@@ -44,17 +44,24 @@ export function mountTitle(root: HTMLElement): void {
   const scene = new TitleScene(canvas);
   const start = performance.now();
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  let lastFrame = -1;
-  const loop = (now: number): void => {
-    const t = (now - start) / 1000;
-    const frame = Math.floor(t * 12);
-    if (frame !== lastFrame) {
-      scene.draw(reduceMotion ? 0 : t);
-      lastFrame = frame;
-    }
-    if (!reduceMotion) requestAnimationFrame(loop);
-  };
-  requestAnimationFrame(loop);
+  if (reduceMotion) {
+    // 動きを減らす設定（OSの「アニメーション効果オフ」など）では静止画を1枚だけ描く
+    scene.draw(0);
+  } else {
+    let lastFrame = Number.NaN;
+    const loop = (now: number): void => {
+      // requestAnimationFrame の時刻は start より少し前になることがあるので0未満にしない
+      const t = Math.max(0, (now - start) / 1000);
+      const frame = Math.floor(t * 12);
+      if (frame !== lastFrame) {
+        scene.draw(t);
+        lastFrame = frame;
+      }
+      requestAnimationFrame(loop);
+    };
+    scene.draw(0);
+    requestAnimationFrame(loop);
+  }
 
   // メッセージウィンドウ（1文字ずつ表示。クリックかキーで全文表示→閉じる）
   let typing: number | undefined;
