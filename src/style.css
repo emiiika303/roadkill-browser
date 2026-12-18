@@ -1,0 +1,186 @@
+:root {
+  --bg: #0b0e10;
+  --paper: #e8e2cf;
+  --dim: #8b8f86;
+  --disabled: #4a4e48;
+  --accent: #9a3428;
+  --window: #0b0e10;
+  --border: #e8e2cf;
+  --font: 'DotGothic16', 'MS Gothic', 'Osaka-Mono', monospace;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+  background: var(--bg);
+  color: var(--paper);
+  font-family: var(--font);
+  -webkit-font-smoothing: none;
+  font-smooth: never;
+  -webkit-text-size-adjust: 100%;
+}
+
+#app {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  justify-content: center;
+}
+
+.screen {
+  width: 100%;
+  max-width: 768px;
+  padding: 12px 12px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* ---- 場面ドット絵 ---- */
+.scene-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 256 / 144;
+  border: 4px solid var(--border);
+  outline: 2px solid var(--bg);
+  outline-offset: -8px;
+  background: #000;
+}
+
+.scene {
+  display: block;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+.logo {
+  position: absolute;
+  inset: 8% 0 auto 0;
+  text-align: center;
+  pointer-events: none;
+}
+
+.logo-main {
+  margin: 0;
+  font-size: clamp(32px, 11vw, 84px);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  line-height: 1;
+  color: var(--paper);
+  text-shadow:
+    4px 4px 0 var(--accent),
+    -2px 0 0 #000,
+    2px 0 0 #000,
+    0 -2px 0 #000;
+}
+
+.logo-sub {
+  margin: 0.6em 0 0;
+  font-size: clamp(11px, 3.2vw, 22px);
+  letter-spacing: 0.3em;
+  color: var(--dim);
+  text-shadow: 2px 2px 0 #000;
+}
+
+/* ---- ウィンドウ（ファミコンADV風の二重枠） ---- */
+.window {
+  border: 4px solid var(--border);
+  outline: 2px solid var(--bg);
+  outline-offset: -8px;
+  background: var(--window);
+  padding: 16px 20px;
+}
+
+.window[hidden] {
+  display: none;
+}
+
+.menu {
+  list-style: none;
+  margin: 0 auto;
+  padding: 0;
+  display: grid;
+  gap: 4px;
+  width: fit-content;
+  min-width: 12em;
+}
+
+.menu-item {
+  all: unset;
+  display: block;
+  box-sizing: border-box;
+  min-height: 44px;
+  padding: 10px 12px 10px 2em;
+  font-family: var(--font);
+  font-size: clamp(16px, 4.4vw, 22px);
+  color: var(--paper);
+  cursor: pointer;
+  position: relative;
+  width: 100%;
+}
+
+.menu-item[aria-current='true']::before {
+  content: '▶';
+  position: absolute;
+  left: 0.4em;
+  animation: blink 1s steps(2, start) infinite;
+}
+
+.menu-item:disabled {
+  color: var(--disabled);
+  cursor: default;
+}
+
+.menu-item:focus-visible {
+  outline: 2px dashed var(--dim);
+  outline-offset: 2px;
+}
+
+.message-window {
+  position: relative;
+  min-height: 7em;
+  cursor: pointer;
+}
+
+.message {
+  margin: 0;
+  white-space: pre-wrap;
+  font-size: clamp(15px, 4vw, 20px);
+  line-height: 1.8;
+}
+
+.message-next {
+  position: absolute;
+  right: 16px;
+  bottom: 10px;
+  animation: blink 0.8s steps(2, start) infinite;
+}
+
+.title-footer {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--dim);
+  padding: 0 4px;
+}
+
+@keyframes blink {
+  to {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .menu-item[aria-current='true']::before,
+  .message-next {
+    animation: none;
+  }
+}

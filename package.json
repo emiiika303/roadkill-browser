@@ -1,0 +1,35 @@
+{
+  "name": "roadkill-browser",
+  "version": "0.0.1",
+  "description": "ROADKILL : ESCAPE FROM HAIMI — 8bit風サバイバルホラーADV／ローグライト",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "validate:data": "node scripts/validate-data.mjs"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/emiiika303/roadkill-browser.git"
+  },
+  "license": "UNLICENSED",
+  "bugs": {
+    "url": "https://github.com/emiiika303/roadkill-browser/issues"
+  },
+  "homepage": "https://github.com/emiiika303/roadkill-browser#readme",
+  "devDependencies": {
+    "typescript": "^7.1.2",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@fontsource/dotgothic16": "^5.3.2"
+  },
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  }
+}
