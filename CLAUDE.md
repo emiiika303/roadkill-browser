@@ -12,7 +12,8 @@
 ## 現在の段階
 
 - **P0（環境・タイトル画面）**：完了（2026-12-19、https://emiiika303.github.io/roadkill-browser/ で公開）
-- 次は **P1 縦切り試作**（GDD 18.2）：2エリア、1クエスト（サブ1）、イベント8、エコーズ3種、戦闘（騒音・残響込み）、絶望値、崩壊3種、基本レシピ6
+- **P1（縦切り試作）**：実装済み・ディレクターの試遊待ち（2エリア、1クエスト＋サブ1、イベント8＋キャラ固有1、エコーズ3種＋ボス、戦闘、絶望値、崩壊3種、基本レシピ6）。範囲と判断は `docs/decisions.md`
+- 次は **P2 一周**（GDD 18.2）。ディレクターの確認後に始める
 
 段階が終わるたびに、ディレクターが実際に遊んで次へ進むかを決める。勝手に次の段階の大きな機能に進まない。
 
@@ -25,6 +26,7 @@ npm test               # ユニットテスト（Vitest）
 npm run typecheck      # 型チェック
 npm run validate:data  # data/ のJSON検証
 npm run build          # 本番ビルド（dist/）
+npm run sim            # 自動周回シミュレーションの集計（方針・キャラ別のクリア率）
 ```
 
 pushする前に `npm run validate:data && npm test && npm run build` が通ることを確認する。
@@ -45,6 +47,16 @@ pushする前に `npm run validate:data && npm test && npm run build` が通る�
 - 文字は DotGothic16。スマホ（幅320px以上、ボタン44px以上）とキーボード操作の両方に対応する。
 - 点滅や揺れは `prefers-reduced-motion` と設定で弱められるようにする。
 - 素材を追加したら `assets/LICENSES.md` に出典を記録する。**第三者作品（恐怖の世界、アイアムアヒーローなど）の文章・絵・音・固有名称は使わない。**
+
+## コードの地図（P1）
+
+- `src/core/engine.ts`：入口。`step(状態, コマンド) → 次の状態`。探索、イベント、クエスト、拠点、持ち物
+- `src/core/combat.ts`：AP戦闘（予約の検証、実行、予兆、騒音、増援、残響）
+- `src/core/rules.ts`：時間、絶望値、体力・精神力、状態、所持品、判定、条件
+- `src/core/types.ts`：データとラン状態の型。`src/core/content.ts`：data/ の読み込み
+- `src/devtools/sim.ts`：自動周回（テストと `npm run sim` で使う）
+- `src/ui/`：画面（`game.ts` 本編、`select.ts` キャラ選択、`title.ts`）、`art/` ドット絵
+- `scripts/validate-data.mjs`：データ検証（参照先、選択肢の数、効果の数、数値の基準、到達可能性）
 
 ## 用語
 

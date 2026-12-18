@@ -1,0 +1,104 @@
+{
+  "locations": [
+    {
+      "id": "base",
+      "name": "拠点（月極駐車場）",
+      "kind": "base",
+      "risk": 0,
+      "edges": ["residential", "shopping"],
+      "sceneId": "base",
+      "description": "住宅街と商店街の間にある月極駐車場。ベルトの切れたワゴン車が、ここでの寝床だ。",
+      "encounterPool": [],
+      "lootPool": "none"
+    },
+    {
+      "id": "residential",
+      "name": "住宅街（北町）",
+      "kind": "area",
+      "risk": 2,
+      "edges": ["base", "shopping"],
+      "sceneId": "residential",
+      "description": "同じ形の家が並ぶ古い住宅街。どの窓にも明かりはない。",
+      "encounterPool": [
+        { "enemyId": "EN01", "weight": 6 },
+        { "enemyId": "EN04", "weight": 3 }
+      ],
+      "lootPool": "residential"
+    },
+    {
+      "id": "shopping",
+      "name": "商店街（駅前通り）",
+      "kind": "area",
+      "risk": 3,
+      "edges": ["base", "residential"],
+      "sceneId": "shopping",
+      "description": "アーケードの屋根を雨が叩く。シャッターの半分は、内側から閉められていた。",
+      "encounterPool": [
+        { "enemyId": "EN03", "weight": 6 },
+        { "enemyId": "EN04", "weight": 3 }
+      ],
+      "lootPool": "shopping"
+    }
+  ],
+  "lootPools": [
+    { "id": "none", "rolls": 0, "entries": [] },
+    {
+      "id": "residential",
+      "rolls": 1,
+      "entries": [
+        { "kind": "material", "id": "cloth", "qty": 1, "weight": 4 },
+        { "kind": "material", "id": "wood", "qty": 1, "weight": 4 },
+        { "kind": "material", "id": "nails", "qty": 1, "weight": 3 },
+        { "kind": "material", "id": "metal", "qty": 1, "weight": 2 },
+        { "kind": "item", "id": "c_water", "qty": 1, "weight": 3 },
+        { "kind": "item", "id": "c_food", "qty": 1, "weight": 2 },
+        { "kind": "item", "id": "w_iron_pipe", "qty": 1, "weight": 1 }
+      ]
+    },
+    {
+      "id": "shopping",
+      "rolls": 1,
+      "entries": [
+        { "kind": "material", "id": "tape", "qty": 1, "weight": 4 },
+        { "kind": "material", "id": "battery", "qty": 1, "weight": 3 },
+        { "kind": "material", "id": "cloth", "qty": 1, "weight": 2 },
+        { "kind": "material", "id": "medicine", "qty": 1, "weight": 2 },
+        { "kind": "material", "id": "metal", "qty": 1, "weight": 2 },
+        { "kind": "item", "id": "c_water", "qty": 1, "weight": 3 },
+        { "kind": "item", "id": "c_food", "qty": 1, "weight": 3 }
+      ]
+    },
+    {
+      "id": "house_small",
+      "rolls": 2,
+      "entries": [
+        { "kind": "item", "id": "c_food", "qty": 1, "weight": 3 },
+        { "kind": "item", "id": "c_water", "qty": 1, "weight": 3 },
+        { "kind": "material", "id": "cloth", "qty": 1, "weight": 3 },
+        { "kind": "material", "id": "battery", "qty": 1, "weight": 2 },
+        { "kind": "item", "id": "m_painkiller", "qty": 1, "weight": 1 }
+      ]
+    },
+    {
+      "id": "hardware",
+      "rolls": 3,
+      "entries": [
+        { "kind": "material", "id": "nails", "qty": 1, "weight": 4 },
+        { "kind": "material", "id": "wood", "qty": 1, "weight": 3 },
+        { "kind": "material", "id": "metal", "qty": 1, "weight": 3 },
+        { "kind": "material", "id": "tape", "qty": 1, "weight": 2 }
+      ]
+    },
+    {
+      "id": "store_big",
+      "rolls": 3,
+      "entries": [
+        { "kind": "item", "id": "c_food", "qty": 1, "weight": 4 },
+        { "kind": "item", "id": "c_water", "qty": 1, "weight": 4 },
+        { "kind": "material", "id": "battery", "qty": 1, "weight": 2 },
+        { "kind": "material", "id": "tape", "qty": 1, "weight": 2 },
+        { "kind": "material", "id": "cloth", "qty": 1, "weight": 2 }
+      ]
+    }
+  ]
+}

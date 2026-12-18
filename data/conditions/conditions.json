@@ -1,0 +1,73 @@
+[
+  {
+    "id": "leg_cut",
+    "name": "脚の裂傷",
+    "description": "逃走−1。移動に10分余計にかかる。",
+    "fleeMod": -1,
+    "moveMinutes": 10,
+    "cure": { "items": ["m_bandage"] }
+  },
+  {
+    "id": "arm_bruise",
+    "name": "腕の打撲",
+    "description": "攻撃の命中−1。",
+    "hitMod": -1,
+    "cure": { "items": ["m_painkiller"], "rests": 2 }
+  },
+  {
+    "id": "rib_crack",
+    "name": "肋骨のひび",
+    "description": "強攻撃ができない。",
+    "noStrongAttack": true,
+    "cure": { "rests": 3 }
+  },
+  {
+    "id": "finger_fracture",
+    "name": "指の骨折",
+    "description": "射撃ができない。",
+    "cure": { "rests": 3 }
+  },
+  {
+    "id": "sprain",
+    "name": "捻挫",
+    "description": "敏捷の判定−1。",
+    "checkMods": { "AGI": -1 },
+    "fleeMod": -1,
+    "cure": { "rests": 1 }
+  },
+  {
+    "id": "bleeding",
+    "name": "失血",
+    "description": "1時間ごとに体力−1。",
+    "hpPerHour": -1,
+    "cure": { "items": ["m_bandage"] }
+  },
+  {
+    "id": "burn",
+    "name": "やけど",
+    "description": "体力の最大値−3。",
+    "maxHpMod": -3,
+    "cure": { "rests": 3 }
+  },
+  {
+    "id": "tinnitus",
+    "name": "耳鳴り",
+    "description": "エコーの解読判定−2。",
+    "decodeMod": -2,
+    "cure": { "rests": 1 }
+  },
+  {
+    "id": "nightmare",
+    "name": "悪夢",
+    "description": "休息での精神力の回復が半分。",
+    "restMindHalf": true,
+    "cure": { "rests": 2 }
+  },
+  {
+    "id": "trembling",
+    "name": "震える手",
+    "description": "次の戦闘で判定−1。",
+    "hitMod": -1,
+    "cure": { "afterCombat": true }
+  }
+]

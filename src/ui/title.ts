@@ -1,5 +1,7 @@
+import type { RunState } from '../core/types';
 import { GAME_VERSION, PHASE } from '../core/version';
-import { isMuted, setMuted, sfx } from './sfx';
+import { FX_LABEL, loadRun, saveSettings, settings } from './settings';
+import { sfx } from './sfx';
 import { TitleScene } from './titleScene';
 
 interface MenuItem {
@@ -10,7 +12,12 @@ interface MenuItem {
 }
 
 /** タイトル画面。背景はCanvas、文字とメニューはDOM（可読性とキーボード操作のため）。 */
-export function mountTitle(root: HTMLElement): void {
+export function mountTitle(
+  root: HTMLElement,
+  opts: { onNew: () => void; onContinue: (s: RunState) => void },
+  signal: AbortSignal,
+): void {
+  const saved = loadRun();
   root.innerHTML = `
     <main class="screen title-screen">
       <div class="scene-frame">
@@ -50,6 +57,7 @@ export function mountTitle(root: HTMLElement): void {
   } else {
     let lastFrame = Number.NaN;
     const loop = (now: number): void => {
+      if (signal.aborted) return;
       // requestAnimationFrame の時刻は start より少し前になることがあるので0未満にしない
       const t = Math.max(0, (now - start) / 1000);
       const frame = Math.floor(t * 12);
@@ -63,26 +71,9 @@ export function mountTitle(root: HTMLElement): void {
     requestAnimationFrame(loop);
   }
 
-  // メッセージウィンドウ（1文字ずつ表示。クリックかキーで全文表示→閉じる）
+  // メッセージウィンドウ（今は使っていないが、お知らせ表示用に残す）
   let typing: number | undefined;
-  let fullText = '';
-  const showMessage = (text: string): void => {
-    fullText = text;
-    messageWin.hidden = false;
-    menuEl.closest('.menu-window')?.setAttribute('hidden', '');
-    messageEl.textContent = '';
-    let i = 0;
-    window.clearInterval(typing);
-    typing = window.setInterval(() => {
-      i++;
-      messageEl.textContent = fullText.slice(0, i);
-      if (i % 2 === 0) sfx.text();
-      if (i >= fullText.length) {
-        window.clearInterval(typing);
-        typing = undefined;
-      }
-    }, 40);
-  };
+  const fullText = '';
   const advanceMessage = (): void => {
     if (typing !== undefined) {
       window.clearInterval(typing);
@@ -98,37 +89,62 @@ export function mountTitle(root: HTMLElement): void {
 
   const items: MenuItem[] = [
     {
+      id: 'continue',
+      label: 'つづきから',
+      enabled: () => saved !== null,
+      run: () => saved && opts.onContinue(saved),
+    },
+    {
       id: 'new',
       label: 'はじめから',
       enabled: () => true,
-      run: () =>
-        showMessage(
-          '灰見市の夜は、まだ明けない。\nキャラクター選択と探索は、次の段階（P1）で遊べるようになる。',
-        ),
-    },
-    {
-      id: 'continue',
-      label: 'つづきから',
-      enabled: () => false, // セーブ機能はP2で実装
-      run: () => undefined,
+      run: () => {
+        if (saved && !window.confirm('保存中のランは消えます。はじめからにしますか？')) return;
+        opts.onNew();
+      },
     },
     {
       id: 'sound',
       label: '',
       enabled: () => true,
       run: () => {
-        setMuted(!isMuted());
+        settings.muted = !settings.muted;
+        saveSettings();
         render();
-        if (!isMuted()) sfx.decide();
+        if (!settings.muted) sfx.decide();
+      },
+    },
+    {
+      id: 'fx',
+      label: '',
+      enabled: () => true,
+      run: () => {
+        settings.fx = settings.fx === 'full' ? 'weak' : settings.fx === 'weak' ? 'off' : 'full';
+        saveSettings();
+        render();
+      },
+    },
+    {
+      id: 'text',
+      label: '',
+      enabled: () => true,
+      run: () => {
+        settings.fastText = !settings.fastText;
+        saveSettings();
+        render();
       },
     },
   ];
 
-  let cursor = 0;
+  let cursor = saved ? 0 : 1;
   const buttons: HTMLButtonElement[] = [];
 
-  const labelOf = (item: MenuItem): string =>
-    item.id === 'sound' ? `おと：${isMuted() ? 'オフ' : 'オン'}` : item.label;
+  const labelOf = (item: MenuItem): string => {
+    if (item.id === 'sound') return `おと：${settings.muted ? 'オフ' : 'オン'}`;
+    if (item.id === 'fx') return `演出：${FX_LABEL[settings.fx]}`;
+    if (item.id === 'text') return `文字送り：${settings.fastText ? '一瞬' : 'ふつう'}`;
+    return item.label;
+  };
 
   const render = (): void => {
     menuEl.innerHTML = '';
@@ -196,6 +212,7 @@ export function mountTitle(root: HTMLElement): void {
   };
 
   window.addEventListener('keydown', (e) => {
+    if (signal.aborted) return;
     if (!messageWin.hidden) {
       if (['Enter', ' ', 'z', 'Z', 'Escape', 'x', 'X'].includes(e.key)) {
         e.preventDefault();
@@ -230,7 +247,8 @@ export function mountTitle(root: HTMLElement): void {
         }
         break;
     }
-  });
+  }, { signal });
 
   render();
+  focusItem(cursor);
 }

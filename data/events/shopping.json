@@ -1,0 +1,275 @@
+[
+  {
+    "id": "ev_shop_super",
+    "title": "灰見中央スーパー",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "割れた自動ドアの向こうで、エプロン姿の影が立っている。\n「いらっしゃい……ませ……」\n棚には、まだ商品が残っているように見える。",
+        "choices": [
+          {
+            "id": "front",
+            "label": "正面から入る",
+            "kind": "auto",
+            "success": {
+              "text": "エプロン姿が、こちらへ向き直った。",
+              "effects": [{ "type": "combat", "enemies": ["EN03"], "distance": "mid", "onWin": "shelves" }]
+            }
+          },
+          {
+            "id": "back",
+            "label": "搬入口を探す",
+            "kind": "check",
+            "check": { "stat": "AGI", "difficulty": 8 },
+            "success": {
+              "text": "裏の搬入口から入り、倉庫の在庫を静かに運び出した。",
+              "effects": [{ "type": "loot", "pool": "store_big" }, { "type": "time", "minutes": 30 }]
+            },
+            "failure": {
+              "text": "暗がりで台車を蹴飛ばした。売り場の奥から、足音が近づく。",
+              "effects": [{ "type": "combat", "enemies": ["EN03"], "distance": "contact", "onWin": "shelves" }],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "bag",
+            "label": "レジ袋を鳴らす",
+            "kind": "locked",
+            "lock": { "condition": { "type": "decoded", "enemyId": "EN03" }, "label": "［要：店員の解読］" },
+            "success": {
+              "text": "カサ、カサ。\n店員は深くお辞儀をしたまま、動かなくなった。その横を通って、棚の物資を集めた。",
+              "effects": [{ "type": "loot", "pool": "store_big" }, { "type": "despair", "value": -2 }]
+            }
+          }
+        ]
+      },
+      "shelves": {
+        "text": "店内は静かになった。\n棚の奥に、まだ手つかずの商品が残っている。",
+        "choices": [
+          {
+            "id": "all",
+            "label": "棚を見て回る",
+            "kind": "auto",
+            "success": {
+              "text": "カゴいっぱいに詰めこんだ。レジは、もう誰も打たない。",
+              "effects": [{ "type": "loot", "pool": "store_big" }, { "type": "time", "minutes": 30 }]
+            }
+          },
+          {
+            "id": "quick",
+            "label": "必要な分だけ取って出る",
+            "kind": "auto",
+            "success": {
+              "text": "入口近くの棚から、手早く拾い集めた。",
+              "effects": [{ "type": "loot", "pool": "shopping" }, { "type": "time", "minutes": 10 }]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_shop_pharmacy",
+    "title": "薬局のシャッター",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "薬局のシャッターが、膝の高さまで開いたまま止まっている。\n中は暗い。消毒液の匂いがする。",
+        "choices": [
+          {
+            "id": "crawl",
+            "label": "潜り込む",
+            "kind": "check",
+            "check": { "stat": "AGI", "difficulty": 7 },
+            "success": {
+              "text": "床を這って奥の棚へ。薬品の箱をいくつか抱えて戻った。",
+              "effects": [{ "type": "material", "materialId": "medicine", "qty": 2 }, { "type": "item", "itemId": "m_bandage", "qty": 1 }]
+            },
+            "failure": {
+              "text": "シャッターの縁で、ふくらはぎを切った。\nそれでも、手に触れた箱だけは持ち出した。",
+              "effects": [{ "type": "addCondition", "conditionId": "leg_cut" }, { "type": "material", "materialId": "medicine", "qty": 1 }]
+            }
+          },
+          {
+            "id": "lift",
+            "label": "シャッターを持ち上げる",
+            "kind": "check",
+            "check": { "stat": "STR", "difficulty": 8 },
+            "success": {
+              "text": "錆びたシャッターが悲鳴を上げて開いた。",
+              "effects": [{ "type": "material", "materialId": "medicine", "qty": 2 }, { "type": "noise", "value": 2 }]
+            },
+            "failure": {
+              "text": "途中で止まったシャッターが、大きな音を立てて落ちた。",
+              "effects": [{ "type": "noise", "value": 3 }, { "type": "addCondition", "conditionId": "arm_bruise" }],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "諦める",
+            "kind": "auto",
+            "success": {
+              "text": "薬局の看板の十字が、雨に濡れて光っていた。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_shop_hardware",
+    "title": "金物屋",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "「創業昭和三十年」の看板が傾いた金物屋。\n店先の棚に、釘や木材がそのまま並んでいる。",
+        "choices": [
+          {
+            "id": "grab",
+            "label": "手当たり次第に詰めこむ",
+            "kind": "auto",
+            "success": {
+              "text": "袋に放りこむたび、金物がぶつかって鳴った。",
+              "effects": [{ "type": "loot", "pool": "hardware" }, { "type": "noise", "value": 3 }]
+            }
+          },
+          {
+            "id": "pick",
+            "label": "静かに選ぶ",
+            "kind": "check",
+            "check": { "stat": "INT", "difficulty": 7 },
+            "success": {
+              "text": "使えそうな物だけを、音を立てずに選び出した。",
+              "effects": [{ "type": "loot", "pool": "hardware" }, { "type": "time", "minutes": 20 }]
+            },
+            "failure": {
+              "text": "どれが使えるのか迷っているうちに、時間ばかり過ぎた。",
+              "effects": [{ "type": "time", "minutes": 40 }, { "type": "material", "materialId": "wood", "qty": 1 }]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "店の奥の柱時計が、止まった時刻を指していた。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_shop_speaker",
+    "title": "商店街の歌",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "アーケードのスピーカーから、商店街のテーマソングが途切れ途切れに流れている。\n音に引かれたのか、通りの奥に影がいくつも集まっていた。",
+        "choices": [
+          {
+            "id": "power",
+            "label": "配電盤を探して止める",
+            "kind": "check",
+            "check": { "stat": "INT", "difficulty": 8 },
+            "success": {
+              "text": "ブレーカーを落とした。歌が止み、影たちがゆっくりと散っていく。",
+              "effects": [{ "type": "despair", "value": -3 }, { "type": "time", "minutes": 20 }]
+            },
+            "failure": {
+              "text": "間違ったスイッチを入れた。音量が、上がった。",
+              "effects": [{ "type": "noise", "value": 3 }, { "type": "despair", "value": 2 }],
+              "fx": "noise"
+            }
+          },
+          {
+            "id": "listen",
+            "label": "しばらく聴いている",
+            "kind": "auto",
+            "success": {
+              "text": "子どものころ、母と来たときに流れていた歌だった。\n影のひとつが、歌に合わせて手を叩いている。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "mind", "value": -2 }]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "立ち去る",
+            "kind": "auto",
+            "success": {
+              "text": "歌は、アーケードの端まで追いかけてきた。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_shop_regular",
+    "title": "勝手知ったる裏口",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 8,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [{ "type": "trait", "tag": "regular" }],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "美穂「ここ……前に働いてたお店。裏口の場所なら分かる」\n従業員用の通路は、表通りが嘘のように静かだ。",
+        "choices": [
+          {
+            "id": "backroom",
+            "label": "バックヤードを探す",
+            "kind": "auto",
+            "success": {
+              "text": "段ボールの山の奥に、出荷前の商品が残っていた。",
+              "effects": [{ "type": "loot", "pool": "store_big" }, { "type": "time", "minutes": 30 }]
+            }
+          },
+          {
+            "id": "locker",
+            "label": "自分のロッカーを開ける",
+            "kind": "check",
+            "check": { "stat": "INT", "difficulty": 7 },
+            "success": {
+              "text": "ダイヤル錠の番号は、娘の誕生日。\n置きっぱなしの救急ポーチと、色あせた写真が入っていた。",
+              "effects": [{ "type": "item", "itemId": "m_bandage", "qty": 1 }, { "type": "mind", "value": 2 }]
+            },
+            "failure": {
+              "text": "番号が、どうしても思い出せない。\n思い出せないことが、少し怖かった。",
+              "effects": [{ "type": "time", "minutes": 20 }, { "type": "mind", "value": -1 }]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

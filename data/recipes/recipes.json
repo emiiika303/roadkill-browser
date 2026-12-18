@@ -1,0 +1,62 @@
+[
+  {
+    "id": "r_nail_bat",
+    "name": "釘バット",
+    "category": "武器",
+    "materials": [{ "materialId": "wood", "qty": 1 }, { "materialId": "nails", "qty": 1 }],
+    "minutes": 20,
+    "basic": true,
+    "resultItemId": "w_nail_bat",
+    "description": "静かな近接武器。ダメージ5。"
+  },
+  {
+    "id": "r_pipe_spear",
+    "name": "パイプ槍",
+    "category": "武器",
+    "materials": [{ "materialId": "metal", "qty": 2 }, { "materialId": "tape", "qty": 1 }],
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "w_pipe_spear",
+    "description": "中距離から突ける。押し返す+2。"
+  },
+  {
+    "id": "r_magazine_armor",
+    "name": "雑誌アーマー",
+    "category": "防具",
+    "materials": [{ "materialId": "cloth", "qty": 1 }, { "materialId": "tape", "qty": 2 }],
+    "minutes": 20,
+    "basic": true,
+    "resultItemId": "a_magazine",
+    "description": "噛みつきのダメージ−2。耐久3。"
+  },
+  {
+    "id": "r_alarm_decoy",
+    "name": "目覚まし囮",
+    "category": "囮",
+    "materials": [{ "materialId": "battery", "qty": 1 }, { "materialId": "metal", "qty": 1 }],
+    "minutes": 20,
+    "basic": true,
+    "resultItemId": "d_alarm",
+    "description": "敵1体を2ラウンド引きつける。"
+  },
+  {
+    "id": "r_can_decoy",
+    "name": "空き缶の囮",
+    "category": "囮",
+    "materials": [{ "materialId": "metal", "qty": 1 }, { "materialId": "cloth", "qty": 1 }],
+    "minutes": 10,
+    "basic": true,
+    "resultItemId": "d_can",
+    "description": "敵1体を1ラウンド引きつける。使い切り。"
+  },
+  {
+    "id": "r_bandage",
+    "name": "簡易包帯",
+    "category": "医療",
+    "materials": [{ "materialId": "cloth", "qty": 1 }, { "materialId": "medicine", "qty": 1 }],
+    "minutes": 20,
+    "basic": true,
+    "resultItemId": "m_bandage",
+    "description": "体力+4。出血を止める。"
+  }
+]

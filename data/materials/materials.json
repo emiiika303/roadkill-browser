@@ -1,0 +1,9 @@
+[
+  { "id": "cloth", "name": "布", "stackLimit": 5 },
+  { "id": "tape", "name": "テープ", "stackLimit": 5 },
+  { "id": "wood", "name": "木材", "stackLimit": 5 },
+  { "id": "nails", "name": "釘・ネジ", "stackLimit": 5 },
+  { "id": "metal", "name": "金属片", "stackLimit": 5 },
+  { "id": "battery", "name": "電池", "stackLimit": 5 },
+  { "id": "medicine", "name": "薬品", "stackLimit": 5 }
+]

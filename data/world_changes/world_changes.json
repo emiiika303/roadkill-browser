@@ -1,0 +1,44 @@
+{
+  "worldChanges": [
+    {
+      "id": "WC01",
+      "name": "大規模停電",
+      "despairDelta": 2,
+      "noticeText": "ワゴン車のラジオが、雨音の向こうで告げた。\n「……市内全域で停電が……復旧の見込みは……」\n振り返ると、街から最後の明かりが消えていた。",
+      "description": "街の明かりが消えた。夜の探索がさらに危険になる（夜の判定−1が−2に）。",
+      "effects": { "blackout": true }
+    },
+    {
+      "id": "WC02",
+      "name": "断水",
+      "despairDelta": 1,
+      "noticeText": "駐車場の水道の蛇口をひねる。\nごぼ、と空気の音がして、それきり何も出なくなった。",
+      "description": "水道が止まった。探索で水が見つかりにくくなる。",
+      "effects": { "lootWaterHalf": true }
+    },
+    {
+      "id": "WC10",
+      "name": "群れの大移動",
+      "despairDelta": 3,
+      "noticeText": "遠くで、たくさんの足音が重なった。\n雨の中、何十もの影が商店街のほうへ流れていく。\n誰も、何も言っていないのに、ざわめきが聞こえた。",
+      "description": "商店街の危険度が上がった（遭遇しやすくなる）。",
+      "effects": { "riskUp": { "area": "shopping", "value": 2 } }
+    }
+  ],
+  "calamities": [
+    {
+      "id": "CA01",
+      "name": "長雨",
+      "summary": "雨が三日、止んでいない。雨音が足音をかき消す——こちらの足音も、あちらの足音も。\n（戦闘の大きな騒音が1減る。ただし先制されやすい）",
+      "noiseReduce": 1,
+      "ambushUp": true
+    }
+  ],
+  "parts": [
+    { "id": "battery", "name": "バッテリー" },
+    { "id": "belt", "name": "ファンベルト" },
+    { "id": "plug", "name": "点火プラグ一式" },
+    { "id": "tire", "name": "タイヤ" },
+    { "id": "fuel", "name": "燃料" }
+  ]
+}

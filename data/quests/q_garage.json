@@ -1,0 +1,316 @@
+{
+  "quest": {
+    "id": "q_garage",
+    "title": "閉ざされたガレージ",
+    "partId": "belt",
+    "area": "residential",
+    "summary": "住宅街の外れ、車好きの老人の家。ガレージに新品のファンベルトがあるはずだ。",
+    "completionDespair": 6,
+    "stages": [
+      { "id": "g1", "area": "residential", "eventId": "ev_q_garage_1", "label": "老人の家へ向かう" },
+      { "id": "g2", "area": "residential", "eventId": "ev_q_garage_2", "label": "老人の家の中を進む" },
+      { "id": "g3", "area": "residential", "eventId": "ev_q_garage_3", "label": "ガレージに入る", "boss": true }
+    ],
+    "sub": {
+      "id": "q_garage_sub",
+      "title": "妻の手紙",
+      "summary": "老人の妻は、夫への手紙を商店街の写真店に預けていた。",
+      "rewardText": "ボスの残響が最初から分かる。手紙を読み上げると、ボスが2ラウンド止まる。特殊な結末になる。",
+      "rewardItemId": "k_letter",
+      "stages": [{ "id": "s1", "area": "shopping", "eventId": "ev_q_garage_s1", "label": "写真店で手紙を受け取る" }]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "ファンベルト",
+        "text": "箱の中のファンベルトは、新品のまま油紙に包まれていた。\n老人が、いつか自分の車に掛けるつもりだったのだろう。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "おかえりなさい",
+        "text": "老人の手は、最後まで帽子を握っていた。\n手紙を、赤いセダンの助手席にそっと置く。\nガレージを出るとき、背中のほうで、誰かが「ただいま」と言った気がした。",
+        "effects": [{ "type": "despair", "value": -5 }, { "type": "mind", "value": 3 }]
+      },
+      {
+        "id": "cost",
+        "title": "騒ぎのあと",
+        "text": "ガレージの外に、足音が集まりはじめていた。\nファンベルトだけを抱え、荷物の半分を捨てて裏の路地へ走った。",
+        "effects": [{ "type": "loseMaterials", "fraction": 0.5 }, { "type": "noise", "value": 4 }]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_garage_1",
+      "title": "閉ざされたガレージ",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": { "maxPerRun": 99 },
+      "conditions": [],
+      "sceneId": "oldhouse",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "住宅街の外れ、生け垣に囲まれた古い一軒家。\nガレージのシャッターは閉ざされている。家の中から、かすれた声がした。\n「ただいま……ただいま……」",
+          "choices": [
+            {
+              "id": "backdoor",
+              "label": "裏口から家に入る",
+              "kind": "auto",
+              "success": {
+                "text": "勝手口の鍵は、開いたままだった。",
+                "effects": [{ "type": "quest", "action": "setStage", "stageId": "g2" }],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "force",
+              "label": "シャッターをこじ開ける",
+              "kind": "check",
+              "check": { "stat": "STR", "difficulty": 9 },
+              "success": {
+                "text": "隙間に棒を差しこみ、力まかせに持ち上げた。\n金属のこすれる音が、通りに響き渡る。",
+                "effects": [{ "type": "noise", "value": 2 }, { "type": "quest", "action": "setStage", "stageId": "g3" }],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "シャッターはびくともしない。腕に嫌な痛みが走った。",
+                "effects": [{ "type": "noise", "value": 2 }, { "type": "addCondition", "conditionId": "arm_bruise" }],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "生け垣の陰から、通りへ戻った。",
+                "effects": [{ "type": "time", "minutes": 10 }]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_garage_2",
+      "title": "老人の家",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": { "maxPerRun": 99 },
+      "conditions": [],
+      "sceneId": "livingroom",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "薄暗い居間。仏壇に、年配の女性の写真が飾られている。\n壁のカレンダーは半年前のまま。ガレージへ続く扉の向こうから、「ただいま」が聞こえる。",
+          "choices": [
+            {
+              "id": "search",
+              "label": "居間を調べる",
+              "kind": "auto",
+              "visibleIf": [{ "type": "flag", "key": "garage_diary", "value": false }],
+              "success": {
+                "text": "仏壇の引き出しに、日記が入っていた。\n最後のページに、別の人の字でこうある。\n『あなたへの手紙は、商店街の写真館に預けました。いつか、受け取りに行ってね　ふみこ』",
+                "effects": [{ "type": "quest", "action": "subActivate" }, { "type": "flag", "key": "garage_diary", "value": true }],
+                "next": "diary"
+              }
+            },
+            {
+              "id": "garage",
+              "label": "ガレージへの扉を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "扉の向こうは、油と雨の匂いがした。",
+                "effects": [{ "type": "quest", "action": "setStage", "stageId": "g3" }],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "勝手口から、そっと外へ出た。",
+                "effects": [{ "type": "time", "minutes": 10 }]
+              }
+            }
+          ]
+        },
+        "diary": {
+          "text": "日記には、毎日の天気と、車の手入れのことばかり書かれていた。\n——写真館は、商店街のアーケードの奥だ。",
+          "choices": [
+            {
+              "id": "garage",
+              "label": "このままガレージへ",
+              "kind": "auto",
+              "success": {
+                "text": "日記を閉じ、扉に手をかけた。",
+                "effects": [{ "type": "quest", "action": "setStage", "stageId": "g3" }],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "先に手紙を取りに行く",
+              "kind": "auto",
+              "success": {
+                "text": "勝手口から外へ出た。商店街へ向かおう。",
+                "effects": [{ "type": "time", "minutes": 10 }]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_garage_3",
+      "title": "ガレージの奥",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": { "maxPerRun": 99 },
+      "conditions": [],
+      "sceneId": "garage",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "磨きこまれた赤いセダンの横に、老人が立っている。\n棚の上に、新品のファンベルトの箱が見えた。\n老人がこちらを向いた。「ただいま……ふみこ……」",
+          "choices": [
+            {
+              "id": "letter",
+              "label": "手紙を読み上げる",
+              "kind": "locked",
+              "lock": { "condition": { "type": "hasItem", "itemId": "k_letter" }, "label": "［要：妻の手紙］" },
+              "success": {
+                "text": "封を開け、声に出して読む。\n老人は動きを止め、助手席のほうを見た。",
+                "effects": [{ "type": "combat", "enemies": ["BOSS_OLDMAN"], "distance": "contact", "stunRounds": 2, "predecoded": true, "onWin": "won" }]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "ファンベルトに手を伸ばす",
+              "kind": "auto",
+              "success": {
+                "text": "老人が、こちらへ走り出した。",
+                "effects": [{ "type": "combat", "enemies": ["BOSS_OLDMAN"], "distance": "mid", "onWin": "won" }]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "老人に背を向け、静かに扉を閉めた。",
+                "effects": [{ "type": "time", "minutes": 10 }]
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "老人は、赤いセダンにもたれるように崩れ落ちた。\n棚から、ファンベルトの箱を下ろす。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "ファンベルトを持ち帰る",
+              "kind": "auto",
+              "success": {
+                "text": "箱を抱えて、ガレージを出た。",
+                "effects": [{ "type": "quest", "action": "complete" }]
+              }
+            },
+            {
+              "id": "hat",
+              "label": "老人の帽子を運転席に置いてから",
+              "kind": "auto",
+              "success": {
+                "text": "帽子のしわを伸ばして、運転席に置いた。\nそれから、箱を抱えてガレージを出た。",
+                "effects": [{ "type": "mind", "value": 1 }, { "type": "quest", "action": "complete" }]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_garage_s1",
+      "title": "写真館",
+      "area": "shopping",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": { "maxPerRun": 99 },
+      "conditions": [],
+      "sceneId": "photoshop",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "アーケードの奥に、古い写真館がある。\nガラス戸の中、カウンターにエプロン姿の女性が立っていた。\n「いらっしゃい……ませ……」",
+          "choices": [
+            {
+              "id": "counter",
+              "label": "カウンターの奥を探す",
+              "kind": "auto",
+              "success": {
+                "text": "女性が、こちらへ向き直った。",
+                "effects": [{ "type": "combat", "enemies": ["EN03"], "distance": "mid", "onWin": "found" }]
+              }
+            },
+            {
+              "id": "back",
+              "label": "裏口から回りこむ",
+              "kind": "check",
+              "check": { "stat": "AGI", "difficulty": 8 },
+              "success": {
+                "text": "裏口から入り、預かり品の棚にたどり着いた。",
+                "effects": [{ "type": "time", "minutes": 20 }],
+                "next": "found"
+              },
+              "failure": {
+                "text": "裏口の戸が、大きく軋んだ。",
+                "effects": [{ "type": "combat", "enemies": ["EN03"], "distance": "contact", "onWin": "found" }],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "bag",
+              "label": "レジ袋を鳴らす",
+              "kind": "locked",
+              "lock": { "condition": { "type": "decoded", "enemyId": "EN03" }, "label": "［要：店員の解読］" },
+              "success": {
+                "text": "カサ、カサ。\n女性は深くお辞儀をしたまま、動かなくなった。",
+                "effects": [{ "type": "despair", "value": -2 }],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "「お預かり品」の棚に、一通の封筒があった。\n表に「あなたへ」。裏に「ふみこ」と書いてある。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "封筒を受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "封筒を、濡れないように上着の内側へしまった。",
+                "effects": [{ "type": "quest", "action": "subComplete" }]
+              }
+            },
+            {
+              "id": "read",
+              "label": "その場で読む",
+              "kind": "auto",
+              "success": {
+                "text": "読んではいけない気がしたが、手が止まらなかった。\n車の話と、天気の話と、最後に短い一行。\n胸の奥が、少しだけ温かくなった。",
+                "effects": [{ "type": "quest", "action": "subComplete" }, { "type": "mind", "value": 2 }]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

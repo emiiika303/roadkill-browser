@@ -184,3 +184,389 @@ body {
     animation: none;
   }
 }
+
+/* =================================================================
+   P1：ゲーム画面
+   ================================================================= */
+.game-screen {
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.status {
+  font-size: clamp(13px, 3.6vw, 16px);
+  line-height: 1.5;
+  border: 2px solid var(--dim);
+  padding: 4px 8px;
+}
+.st-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  justify-content: space-between;
+}
+.st-row.small {
+  font-size: 0.86em;
+  justify-content: flex-start;
+}
+.dim {
+  color: var(--dim);
+}
+.small {
+  font-size: 0.86em;
+}
+.warn {
+  color: #c9a24a;
+}
+.danger {
+  color: #d9583f;
+}
+
+.scene-label {
+  position: absolute;
+  left: 8px;
+  bottom: 6px;
+  font-size: clamp(11px, 3vw, 14px);
+  color: var(--paper);
+  text-shadow: 1px 1px 0 #000, -1px 0 0 #000;
+  pointer-events: none;
+}
+
+.text-window {
+  min-height: 7.5em;
+  padding: 12px 14px;
+  cursor: pointer;
+}
+.text-window .message {
+  font-size: clamp(14px, 3.9vw, 18px);
+  line-height: 1.75;
+}
+.changes {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  font-size: clamp(12px, 3.4vw, 15px);
+  color: var(--dim);
+}
+.changes li::before {
+  content: '・';
+}
+.changes .good {
+  color: #9fbf8f;
+}
+.changes .bad {
+  color: #d9836f;
+}
+
+.cmd-window {
+  padding: 10px 10px;
+}
+.cmd-info:empty {
+  display: none;
+}
+.cmd-info {
+  margin-bottom: 8px;
+  font-size: clamp(12px, 3.4vw, 15px);
+}
+.hint {
+  color: var(--dim);
+}
+
+.cmds {
+  display: grid;
+  gap: 6px;
+}
+.cmds.grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.cmds.list {
+  grid-template-columns: 1fr;
+}
+
+.cmd {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 44px;
+  padding: 6px 10px 6px 1.6em;
+  border: 2px solid #3a3f3b;
+  font-family: var(--font);
+  font-size: clamp(14px, 3.9vw, 18px);
+  color: var(--paper);
+  cursor: pointer;
+  position: relative;
+  line-height: 1.3;
+}
+.cmd .cmd-sub {
+  font-size: 0.78em;
+  color: var(--dim);
+  margin-top: 2px;
+}
+.cmd.primary {
+  border-color: var(--paper);
+}
+.cmd.selected {
+  border-color: var(--paper);
+  background: #1a201e;
+}
+.cmd:hover:not(:disabled),
+.cmd:focus-visible {
+  background: #1a201e;
+  outline: none;
+}
+.cmd:focus-visible::before,
+.cmd:hover:not(:disabled)::before {
+  content: '▶';
+  position: absolute;
+  left: 0.4em;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.8em;
+}
+.cmd:disabled {
+  color: var(--disabled);
+  border-color: #222624;
+  cursor: default;
+}
+.cmd:disabled .cmd-sub {
+  color: #5d625b;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tab {
+  all: unset;
+  box-sizing: border-box;
+  flex: 1 1 0;
+  min-width: 4.5em;
+  min-height: 44px;
+  text-align: center;
+  padding: 10px 4px;
+  border: 2px solid #3a3f3b;
+  font-family: var(--font);
+  font-size: clamp(13px, 3.6vw, 16px);
+  cursor: pointer;
+}
+.tab.active,
+.tab:focus-visible,
+.tab:hover {
+  border-color: var(--paper);
+}
+
+.panel h3 {
+  margin: 8px 0 4px;
+  font-size: 1em;
+  font-weight: 400;
+  color: var(--dim);
+}
+.panel ul {
+  margin: 0;
+  padding-left: 1.2em;
+}
+.panel p {
+  margin: 0 0 6px;
+  line-height: 1.6;
+}
+
+.toast {
+  border: 2px solid var(--accent);
+  padding: 6px 8px;
+  margin-bottom: 8px;
+  color: #e9b3a6;
+}
+
+/* ---- 戦闘 ---- */
+.enemies {
+  display: grid;
+  gap: 4px;
+}
+.enemy {
+  all: unset;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-height: 44px;
+  padding: 6px 8px;
+  border: 2px solid #3a3f3b;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: clamp(12px, 3.4vw, 15px);
+}
+.enemy.selected {
+  border-color: var(--paper);
+}
+.en-name {
+  color: var(--paper);
+  font-size: 1.08em;
+}
+.en-dist {
+  margin-left: 0.4em;
+  color: #c9a24a;
+}
+.en-hp {
+  margin-left: 0.6em;
+  color: #d9836f;
+  letter-spacing: -0.05em;
+}
+.en-intent {
+  color: #e8d9a0;
+}
+.en-echo {
+  color: var(--dim);
+}
+.combat-meter {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin-top: 6px;
+}
+.combat-meter b {
+  font-weight: 400;
+  font-size: 1.2em;
+  color: var(--paper);
+}
+.queue {
+  margin-top: 4px;
+  color: var(--dim);
+}
+
+/* ---- キャラ選択 ---- */
+.select-title {
+  margin: 8px 0 0;
+  font-weight: 400;
+  text-align: center;
+  font-size: clamp(20px, 6vw, 28px);
+}
+.select-chars {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 10px;
+}
+.select-chars p {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+}
+.select-detail h3,
+.select-sets h3 {
+  margin: 0 0 8px;
+  font-weight: 400;
+}
+.select-detail p {
+  margin: 0 0 8px;
+  line-height: 1.7;
+}
+.select-sets {
+  display: grid;
+  gap: 6px;
+}
+.cmd.set .cmd-sub {
+  white-space: pre-wrap;
+}
+.select-actions {
+  display: grid;
+  gap: 6px;
+}
+table.stats {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: clamp(11px, 3vw, 14px);
+  text-align: center;
+}
+table.stats th {
+  font-weight: 400;
+  color: var(--dim);
+}
+table.stats td {
+  letter-spacing: -0.1em;
+}
+
+/* ---- 演出（GDD 11.5 C25）。設定で弱める・切れる ---- */
+.fx-shake {
+  animation: fx-shake 0.35s steps(4) 1;
+}
+.fx-shake-weak {
+  animation: fx-shake-weak 0.3s steps(3) 1;
+}
+@keyframes fx-shake {
+  25% { transform: translate(-4px, 2px); }
+  50% { transform: translate(4px, -2px); }
+  75% { transform: translate(-2px, -1px); }
+}
+@keyframes fx-shake-weak {
+  50% { transform: translate(-1px, 0); }
+}
+.fx-flash::after,
+.fx-flash-weak::after,
+.fx-dark::after,
+.fx-dark-weak::after,
+.fx-noise::after,
+.fx-noise-weak::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.fx-flash::after {
+  background: #fff;
+  animation: fx-fade 0.4s steps(3) forwards;
+}
+.fx-flash-weak::after {
+  background: #fff;
+  opacity: 0.3;
+  animation: fx-fade 0.3s steps(2) forwards;
+}
+.fx-dark::after,
+.fx-dark-weak::after {
+  background: #000;
+  animation: fx-fade 0.6s steps(3) forwards;
+}
+.fx-noise::after {
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.25) 0 2px, transparent 2px 4px);
+  animation: fx-fade 0.5s steps(4) forwards;
+}
+.fx-noise-weak::after {
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 4px);
+  animation: fx-fade 0.4s steps(2) forwards;
+}
+.fx-warp,
+.fx-warp-weak {
+  filter: blur(0.5px) hue-rotate(20deg);
+}
+@keyframes fx-fade {
+  to { opacity: 0; }
+}
+
+/* 精神力が低いときの「動揺」。文字は読めるまま、少し揺らす */
+.cmd-window.shaken .cmd-label {
+  display: inline-block;
+  animation: shaken 2.4s steps(1) infinite;
+}
+@keyframes shaken {
+  0%, 86%, 100% { transform: none; }
+  88% { transform: translate(1px, 0) skewX(-6deg); }
+  92% { transform: translate(-1px, 0); }
+}
+
+@media (min-width: 720px) {
+  .cmds.grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cmd-window.shaken .cmd-label,
+  .fx-shake,
+  .fx-shake-weak {
+    animation: none;
+  }
+}

@@ -1,0 +1,371 @@
+[
+  {
+    "id": "ev_res_door",
+    "title": "玄関の向こう側",
+    "area": "residential",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "hiddenStateRoll": {
+      "key": "door_occupant",
+      "table": [
+        { "value": "survivor", "weight": 5 },
+        { "value": "homecomer", "weight": 5 }
+      ]
+    },
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "玄関の扉の向こうから、かすかな声がする。\n「開けて……お願い……」\n雨音にまぎれて、誰の声かは分からない。",
+        "choices": [
+          {
+            "id": "peek",
+            "label": "窓から確認する",
+            "kind": "check",
+            "check": { "stat": "PER", "difficulty": 7 },
+            "success": {
+              "text": "カーテンの隙間から、中が見えた。",
+              "effects": [{ "type": "revealHidden", "key": "door_occupant" }],
+              "next": { "byHidden": "door_occupant", "map": { "survivor": "peek_survivor", "homecomer": "peek_homecomer" } }
+            },
+            "failure": {
+              "text": "ガラスに触れた指が震え、窓枠がカタリと鳴った。\n中の声が、ぴたりと止んだ。",
+              "effects": [{ "type": "noise", "value": 1 }, { "type": "addCondition", "conditionId": "trembling" }],
+              "fx": "shake",
+              "next": "silent"
+            }
+          },
+          {
+            "id": "open",
+            "label": "扉を開ける",
+            "kind": "auto",
+            "success": { "next": { "byHidden": "door_occupant", "map": { "survivor": "open_survivor", "homecomer": "open_homecomer" } } }
+          },
+          {
+            "id": "leave",
+            "label": "離れる",
+            "kind": "auto",
+            "success": {
+              "text": "声は、あなたが角を曲がるまで続いていた。",
+              "effects": [{ "type": "time", "minutes": 20 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      },
+      "silent": {
+        "text": "扉の向こうで、誰かが息をひそめている。\n人なのか、そうでないのか。",
+        "choices": [
+          {
+            "id": "open",
+            "label": "扉を開ける",
+            "kind": "auto",
+            "success": { "next": { "byHidden": "door_occupant", "map": { "survivor": "open_survivor", "homecomer": "open_homecomer" } } }
+          },
+          {
+            "id": "leave",
+            "label": "離れる",
+            "kind": "auto",
+            "success": {
+              "text": "振り返らずに、その家を離れた。",
+              "effects": [{ "type": "time", "minutes": 20 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      },
+      "peek_survivor": {
+        "text": "台所の隅で、中年の女性が包丁を握りしめて震えている。\n人間だ。こちらにはまだ気づいていない。",
+        "choices": [
+          {
+            "id": "call",
+            "label": "声をかけて開けてもらう",
+            "kind": "auto",
+            "success": { "next": "open_survivor" }
+          },
+          {
+            "id": "leave",
+            "label": "そっと離れる",
+            "kind": "auto",
+            "success": {
+              "text": "自分のことで手一杯だ。そう言い聞かせて、窓から離れた。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "mind", "value": -1 }]
+            }
+          }
+        ]
+      },
+      "peek_homecomer": {
+        "text": "玄関に、濡れたスーツの男が立っている。\n靴を履いたまま、内側からドアノブを何度も回していた。\n「ただいま……あけて……」",
+        "choices": [
+          {
+            "id": "answer",
+            "label": "「おかえり」と答える",
+            "kind": "locked",
+            "lock": { "condition": { "type": "decoded", "enemyId": "EN01" }, "label": "［要：帰宅者の解読］" },
+            "success": {
+              "text": "「……おかえり」\n声が止んだ。扉の向こうで、誰かが靴を脱ぐ音がする。\nその隙に、勝手口から台所の物資を運び出した。",
+              "effects": [{ "type": "despair", "value": -2 }, { "type": "loot", "pool": "house_small" }]
+            }
+          },
+          {
+            "id": "ambush",
+            "label": "扉を開けて不意を打つ",
+            "kind": "auto",
+            "success": {
+              "text": "扉を開けた瞬間、男はまだドアノブのほうを見ていた。",
+              "effects": [{ "type": "combat", "enemies": ["EN01"], "distance": "contact", "stunRounds": 1 }]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "離れる",
+            "kind": "auto",
+            "success": {
+              "text": "「ただいま」の声を背に、通りへ戻った。",
+              "effects": [{ "type": "time", "minutes": 20 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      },
+      "open_survivor": {
+        "text": "扉を開けると、中年の女性がへたりこんだ。\n「よかった……人だ……」\n夫を探しに出るという彼女は、残っていた物資を分けてくれると言った。",
+        "choices": [
+          {
+            "id": "receive",
+            "label": "物資を受け取る",
+            "kind": "auto",
+            "success": {
+              "text": "「気をつけて」と言って、彼女は雨の中へ出ていった。",
+              "effects": [{ "type": "loot", "pool": "house_small" }, { "type": "despair", "value": -2 }]
+            }
+          },
+          {
+            "id": "give_water",
+            "label": "水を一本渡す",
+            "kind": "locked",
+            "lock": { "condition": { "type": "hasItem", "itemId": "c_water" }, "label": "［要：水］" },
+            "success": {
+              "text": "彼女は水を受け取ると、少し泣いた。\n「北町の公民館に、まだ人がいるって聞いた。あなたも、生きて」",
+              "effects": [{ "type": "item", "itemId": "c_water", "qty": -1 }, { "type": "despair", "value": -3 }]
+            }
+          }
+        ]
+      },
+      "open_homecomer": {
+        "text": "扉を開けた瞬間、濡れたスーツの男が振り向いた。\n「ただいま……」\n帰る家を間違えたのは、どちらだろう。",
+        "choices": [
+          {
+            "id": "fight",
+            "label": "迎え撃つ",
+            "kind": "auto",
+            "success": {
+              "text": "男が、こちらへ身を乗り出した。",
+              "effects": [{ "type": "combat", "enemies": ["EN01"], "distance": "contact" }]
+            }
+          },
+          {
+            "id": "shut",
+            "label": "扉を押し戻す",
+            "kind": "check",
+            "check": { "stat": "STR", "difficulty": 8 },
+            "success": {
+              "text": "体重をかけて扉を押し戻し、外からノブを紐で縛った。\n内側から、ドアを叩く音が続いている。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "noise", "value": 1 }]
+            },
+            "failure": {
+              "text": "扉が押し返された。冷たい手が隙間から伸びてくる。",
+              "effects": [{ "type": "combat", "enemies": ["EN01"], "distance": "contact" }],
+              "fx": "shake"
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_res_car",
+    "title": "放置された軽自動車",
+    "area": "residential",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "ハザードランプを点けたままの軽自動車が、電柱にぶつかって止まっている。\n運転席は空っぽだ。ドアは開いたまま、雨が吹きこんでいる。",
+        "choices": [
+          {
+            "id": "trunk",
+            "label": "トランクをこじ開ける",
+            "kind": "check",
+            "check": { "stat": "STR", "difficulty": 7 },
+            "success": {
+              "text": "トランクには工具袋が残っていた。",
+              "effects": [{ "type": "material", "materialId": "metal", "qty": 2 }, { "type": "material", "materialId": "nails", "qty": 1 }]
+            },
+            "failure": {
+              "text": "防犯ブザーが鳴り響いた。慌てて止めたが、遅かった。\n無理な姿勢で腕をひねった。",
+              "effects": [{ "type": "noise", "value": 3 }, { "type": "addCondition", "conditionId": "arm_bruise" }],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "seat",
+            "label": "車内を探す",
+            "kind": "auto",
+            "success": {
+              "text": "座席の下から、散らばった荷物を拾い集めた。\n子ども用のタオルが一枚、まだ乾いていた。",
+              "effects": [{ "type": "material", "materialId": "cloth", "qty": 2 }, { "type": "time", "minutes": 20 }]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "ハザードランプの点滅が、しばらく視界の端に残った。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_res_courier",
+    "title": "届け先",
+    "area": "residential",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "雨の中、一軒の家のドアを叩き続ける音がする。\n「お届けもの……です……」\n帽子をかぶった男——エコーだ。まだこちらに気づいていない。",
+        "choices": [
+          {
+            "id": "observe",
+            "label": "物陰から観察する",
+            "kind": "check",
+            "check": { "stat": "PER", "difficulty": 8 },
+            "success": {
+              "text": "男は伝票をのぞきこんでは首をかしげ、また叩く。\n届け先を探しているのだ。荷物があれば、それに気を取られるかもしれない。",
+              "effects": [{ "type": "decode", "enemyId": "EN04" }, { "type": "time", "minutes": 10 }],
+              "next": "observed"
+            },
+            "failure": {
+              "text": "身を乗り出しすぎた。男の首が、ぐるりとこちらを向いた。",
+              "effects": [{ "type": "combat", "enemies": ["EN04"], "distance": "mid" }]
+            }
+          },
+          {
+            "id": "ambush",
+            "label": "背後から襲う",
+            "kind": "auto",
+            "success": {
+              "text": "足音を殺して、背中へ近づく。",
+              "effects": [{ "type": "combat", "enemies": ["EN04"], "distance": "contact", "stunRounds": 1 }]
+            }
+          },
+          {
+            "id": "detour",
+            "label": "迂回する",
+            "kind": "auto",
+            "success": {
+              "text": "二本向こうの路地まで遠回りした。",
+              "effects": [{ "type": "time", "minutes": 30 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      },
+      "observed": {
+        "text": "男は同じドアを叩き続けている。\n玄関先には、誰かが置いていった段ボール箱が濡れていた。",
+        "choices": [
+          {
+            "id": "parcel",
+            "label": "段ボールを男の前に置く",
+            "kind": "locked",
+            "lock": { "condition": { "type": "decoded", "enemyId": "EN04" }, "label": "［要：配達員の解読］" },
+            "success": {
+              "text": "男は段ボールを抱え上げ、伝票を読むように首をかしげたまま動かない。\nその間に、隣の家の物置を開けた。",
+              "effects": [{ "type": "loot", "pool": "house_small" }, { "type": "despair", "value": -2 }]
+            }
+          },
+          {
+            "id": "ambush",
+            "label": "背後から襲う",
+            "kind": "auto",
+            "success": {
+              "text": "足音を殺して、背中へ近づく。",
+              "effects": [{ "type": "combat", "enemies": ["EN04"], "distance": "contact", "stunRounds": 1 }]
+            }
+          },
+          {
+            "id": "detour",
+            "label": "そっと離れる",
+            "kind": "auto",
+            "success": {
+              "text": "ノックの音が、雨の向こうに遠ざかっていく。",
+              "effects": [{ "type": "time", "minutes": 20 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_res_park",
+    "title": "炊き出しの跡",
+    "area": "residential",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": { "maxPerRun": 1 },
+    "conditions": [],
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "児童公園に、炊き出しのテントが倒れている。\n掲示板には、家族を探す張り紙が何十枚も重なって貼られていた。",
+        "choices": [
+          {
+            "id": "tent",
+            "label": "テントの中を探す",
+            "kind": "check",
+            "check": { "stat": "PER", "difficulty": 7 },
+            "success": {
+              "text": "鍋の陰に、未開封の水と缶詰が残っていた。",
+              "effects": [{ "type": "item", "itemId": "c_water", "qty": 1 }, { "type": "item", "itemId": "c_food", "qty": 1 }]
+            },
+            "failure": {
+              "text": "濡れたテントの布に足を取られ、ぬかるみに転んだ。",
+              "effects": [{ "type": "addCondition", "conditionId": "sprain" }, { "type": "noise", "value": 1 }],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "note",
+            "label": "張り紙に伝言を書き足す",
+            "kind": "auto",
+            "success": {
+              "text": "「北町の駐車場に車あり。生きてる」と書いた。\n誰かが読むかもしれない。そう思うと、少しだけ楽になった。",
+              "effects": [{ "type": "time", "minutes": 20 }, { "type": "mind", "value": 2 }]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "ブランコが、風もないのに小さく揺れていた。",
+              "effects": [{ "type": "time", "minutes": 10 }, { "type": "despair", "value": 2 }]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

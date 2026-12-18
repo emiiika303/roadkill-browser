@@ -1,0 +1,229 @@
+[
+  {
+    "id": "EN01",
+    "name": "帰宅者",
+    "lineage": "daily",
+    "hp": 9,
+    "power": 3,
+    "speed": 2,
+    "damageType": "hp",
+    "canFlee": true,
+    "contactPool": [
+      {
+        "intent": "bite",
+        "weight": 4
+      },
+      {
+        "intent": "grab",
+        "weight": 3
+      },
+      {
+        "intent": "echo",
+        "weight": 2
+      }
+    ],
+    "echo": {
+      "lines": [
+        "ただいま……ただいま……",
+        "かえったよ……",
+        "ただいま……あけて……"
+      ],
+      "decodeDifficulty": 7,
+      "revealText": "帰る家を探している。「おかえり」と返されるのを、ずっと待っている。",
+      "lifeRecord": "毎晩19時すぎ、同じ玄関で同じ言葉を言っていた人。迎える声は、もう何年も前からなかった。",
+      "weakness": {
+        "label": "「おかえり」と返す",
+        "stunRounds": 1,
+        "mindCost": 1,
+        "noiseDelta": 0,
+        "text": "「……おかえり」\nエコーは足を止め、ゆっくりと靴を脱ぐしぐさをした。"
+      }
+    },
+    "introText": "雨どいの影から、濡れたスーツ姿が現れた。\n鍵を探すように、ポケットを何度も叩いている。",
+    "hitTexts": [
+      "冷たい指が首筋をかすめた。",
+      "体ごとぶつかってきた。息が詰まる。",
+      "歯が袖を裂いた。"
+    ],
+    "drop": [
+      {
+        "materialId": "cloth",
+        "qty": 1,
+        "chance": 0.6
+      }
+    ],
+    "spriteId": "homecomer",
+    "areas": [
+      "residential"
+    ]
+  },
+  {
+    "id": "EN03",
+    "name": "店員",
+    "lineage": "daily",
+    "hp": 8,
+    "power": 3,
+    "speed": 3,
+    "damageType": "hp",
+    "canFlee": true,
+    "fleeBonus": 2,
+    "contactPool": [
+      {
+        "intent": "bite",
+        "weight": 4
+      },
+      {
+        "intent": "grab",
+        "weight": 1
+      },
+      {
+        "intent": "echo",
+        "weight": 3
+      }
+    ],
+    "echo": {
+      "lines": [
+        "いらっしゃい……ませ……",
+        "ポイントカード……は……",
+        "またの……ご来店を……"
+      ],
+      "decodeDifficulty": 7,
+      "revealText": "店の入口から離れない。レジの音を聞くと、接客の姿勢で固まる。",
+      "lifeRecord": "レジ打ちが誰よりも速かった人。常連の子どもには、こっそりおまけのシールをくれた。",
+      "weakness": {
+        "label": "レジ袋を鳴らす",
+        "stunRounds": 2,
+        "mindCost": 0,
+        "noiseDelta": 0,
+        "text": "カサ、カサ、とレジ袋を鳴らす。\nエコーは両手を前に揃え、深くお辞儀をしたまま動かなくなった。"
+      }
+    },
+    "introText": "割れた自動ドアの向こうで、エプロン姿が振り向いた。\n名札が、雨に濡れて光っている。",
+    "hitTexts": [
+      "爪が腕に食いこんだ。",
+      "頭突きのように額がぶつかった。",
+      "噛みつかれた。エプロンの紐が首に触れる。"
+    ],
+    "drop": [
+      {
+        "materialId": "tape",
+        "qty": 1,
+        "chance": 0.6
+      }
+    ],
+    "spriteId": "clerk",
+    "areas": [
+      "shopping"
+    ]
+  },
+  {
+    "id": "EN04",
+    "name": "配達員",
+    "lineage": "daily",
+    "hp": 10,
+    "power": 4,
+    "speed": 3,
+    "damageType": "hp",
+    "canFlee": true,
+    "contactPool": [
+      {
+        "intent": "bite",
+        "weight": 4
+      },
+      {
+        "intent": "grab",
+        "weight": 2
+      },
+      {
+        "intent": "knock",
+        "weight": 2
+      }
+    ],
+    "echo": {
+      "lines": [
+        "お届けもの……です……",
+        "ハンコ……を……",
+        "ご不在……でしたので……"
+      ],
+      "decodeDifficulty": 8,
+      "revealText": "届け先を探し続けている。荷物を置くと、それを抱えて立ち尽くす。",
+      "lifeRecord": "一日に二百件を回っていた。不在票の字が丁寧だと、近所で評判だった。",
+      "weakness": {
+        "label": "荷物を置いて離れる",
+        "stunRounds": 2,
+        "mindCost": 0,
+        "noiseDelta": -2,
+        "text": "足元に段ボールを置いて、一歩下がる。\nエコーは荷物を抱え上げ、伝票を読むように首をかしげた。"
+      }
+    },
+    "introText": "雨の中、ドアを叩く音が続いている。\n帽子をかぶった男が、こちらに顔を向けた。",
+    "hitTexts": [
+      "台車ごと突っ込んできた。",
+      "肩を掴まれ、壁に押しつけられた。",
+      "噛みつかれた。制服の匂いがする。"
+    ],
+    "drop": [
+      {
+        "materialId": "metal",
+        "qty": 1,
+        "chance": 0.5
+      }
+    ],
+    "spriteId": "courier",
+    "areas": [
+      "residential",
+      "shopping"
+    ]
+  },
+  {
+    "id": "BOSS_OLDMAN",
+    "name": "老人（帰宅者）",
+    "lineage": "special",
+    "hp": 18,
+    "power": 4,
+    "speed": 2,
+    "damageType": "both",
+    "canFlee": false,
+    "isBoss": true,
+    "contactPool": [
+      {
+        "intent": "grab",
+        "weight": 3
+      },
+      {
+        "intent": "bite",
+        "weight": 3
+      },
+      {
+        "intent": "echo",
+        "weight": 3
+      }
+    ],
+    "echo": {
+      "lines": [
+        "ただいま……ふみこ……",
+        "車……みがいて……おいたよ……",
+        "ただいま……ただいま……"
+      ],
+      "decodeDifficulty": 9,
+      "revealText": "先に逝った妻の名前を呼んでいる。帰りを待つ声が聞こえれば、足を止める。",
+      "lifeRecord": "赤いセダンを四十年乗り続けた人。助手席は、いつも空けてあった。",
+      "weakness": {
+        "label": "「おかえりなさい、あなた」",
+        "stunRounds": 2,
+        "mindCost": 2,
+        "noiseDelta": 0,
+        "text": "手紙の最後の一行を、声に出して読む。\n「おかえりなさい、あなた」\n老人は動きを止め、助手席のほうを見た。"
+      }
+    },
+    "introText": "シャッターの内側。磨きこまれた赤いセダンの横に、老人が立っている。\n膝の上で、帽子を何度もたたみ直していた。",
+    "hitTexts": [
+      "骨ばった腕が、信じられない力で締めつけてきた。",
+      "老人の額が鼻にぶつかった。視界が白くなる。",
+      "噛まれた。痛みより先に、その目の空っぽさが怖かった。"
+    ],
+    "drop": [],
+    "spriteId": "oldman",
+    "areas": []
+  }
+]

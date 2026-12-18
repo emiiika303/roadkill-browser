@@ -1,0 +1,408 @@
+/**
+ * 共通のルール処理：時間、絶望値、体力・精神力、状態、所持品、判定。
+ * すべて Ctx（処理中の状態のコピー＋乱数）を書き換える。DOMには触れない。
+ */
+import { byId } from './content';
+import type { Rng } from './rng';
+import type { Condition, ConditionDef, Content, InvEntry, RunState, Stat, TraitEffect } from './types';
+
+export interface Ctx {
+  s: RunState;
+  c: Content;
+  rng: Rng;
+  /** 「絶望値 +2」など、プレイヤーに見せる変化の一覧 */
+  changes: string[];
+}
+
+export const INVENTORY_SLOTS = 8;
+export const DESPAIR_REDUCTION_CAP = 40;
+export const CONDITION_CAP = 4;
+export const BASE_AP = 10;
+
+const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
+
+// ---------------------------------------------------------------- 特性
+
+export function traitEffects(s: RunState, c: Content): TraitEffect[] {
+  const ch = byId(c.characters, s.player.characterId);
+  const set = ch.traitSets.find((t) => t.id === s.player.traitSetId);
+  return set ? set.effects : [];
+}
+
+export function hasTrait<K extends TraitEffect['type']>(
+  s: RunState,
+  c: Content,
+  type: K,
+): Extract<TraitEffect, { type: K }> | undefined {
+  return traitEffects(s, c).find((t): t is Extract<TraitEffect, { type: K }> => t.type === type);
+}
+
+// ---------------------------------------------------------------- 時間
+
+export function hourOf(clock: number): number {
+  return Math.floor(clock / 60) % 24;
+}
+
+export function dayOf(clock: number): number {
+  return Math.floor(clock / 1440) + 1;
+}
+
+export function isNight(clock: number): boolean {
+  const h = hourOf(clock);
+  return h >= 19 || h < 5;
+}
+
+export function periodOf(clock: number): '朝' | '昼' | '夕' | '夜' {
+  const h = hourOf(clock);
+  if (h >= 5 && h < 10) return '朝';
+  if (h >= 10 && h < 16) return '昼';
+  if (h >= 16 && h < 19) return '夕';
+  return '夜';
+}
+
+export function clockText(clock: number): string {
+  const h = hourOf(clock);
+  const m = clock % 60;
+  return `${dayOf(clock)}日目 ${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')} ${periodOf(clock)}`;
+}
+
+/** 夜の不利（判定への補正）。懐中電灯・特性で打ち消せる。停電で悪化する */
+export function nightPenalty(s: RunState, c: Content): number {
+  if (!isNight(s.clock)) return 0;
+  if (hasTrait(s, c, 'noNightPenalty')) return 0;
+  const acc = s.equipment.accessory;
+  if (acc && byId(c.items, acc.itemId).accessory?.negatesNight) return 0;
+  return s.worldChanges.some((id) => byId(c.worldChanges, id).effects.blackout) ? 2 : 1;
+}
+
+/** 時間を進める。水・食料の消費、出血、疲労、気配の減少もここで処理する */
+export function addTime(ctx: Ctx, minutes: number): void {
+  if (minutes <= 0) return;
+  const { s, c } = ctx;
+  const before = s.clock;
+  s.clock += minutes;
+  const after = s.clock;
+
+  // 出血など、1時間ごとの体力減少
+  const hours = Math.floor(after / 60) - Math.floor(before / 60);
+  if (hours > 0) {
+    let perHour = 0;
+    for (const cond of s.player.conditions) perHour += byId(c.conditions, cond.id).hpPerHour ?? 0;
+    if (perHour !== 0) changeHp(ctx, perHour * hours, '失血');
+  }
+
+  // 気配（騒音の残り）は30分ごとに1減る
+  const ticks = Math.floor(after / 30) - Math.floor(before / 30);
+  if (ticks > 0) {
+    for (const key of Object.keys(s.areaNoise)) {
+      s.areaNoise[key] = Math.max(0, (s.areaNoise[key] ?? 0) - ticks);
+    }
+  }
+
+  // 水と食料
+  while (s.clock >= s.nextWaterAt) {
+    s.nextWaterAt += 360;
+    if (removeItem(ctx, 'c_water', 1)) ctx.changes.push('水を1本飲んだ');
+    else {
+      ctx.changes.push('喉が渇いている（水がない）');
+      changeHp(ctx, -1);
+      changeMind(ctx, -1);
+    }
+  }
+  while (s.clock >= s.nextFoodAt) {
+    s.nextFoodAt += 720;
+    if (removeItem(ctx, 'c_food', 1)) ctx.changes.push('食料を1つ食べた');
+    else {
+      ctx.changes.push('空腹だ（食料がない）');
+      changeHp(ctx, -1);
+      changeMind(ctx, -2);
+    }
+  }
+
+  // 疲労：覚醒8時間ごとに1段階（最大3）
+  s.player.awakeMinutes += minutes;
+  const fatigue = Math.min(3, Math.floor(s.player.awakeMinutes / 480));
+  if (fatigue > s.player.fatigue) ctx.changes.push(`疲労がたまった（判定−${fatigue}）`);
+  s.player.fatigue = fatigue;
+}
+
+// ---------------------------------------------------------------- 数値の増減
+
+export function despairStage(despair: number): number {
+  if (despair >= 75) return 3;
+  if (despair >= 50) return 2;
+  if (despair >= 25) return 1;
+  return 0;
+}
+
+export function changeDespair(ctx: Ctx, delta: number): void {
+  const { s } = ctx;
+  let d = delta;
+  if (d < 0) {
+    const room = Math.max(0, DESPAIR_REDUCTION_CAP - s.despairReductionTotal);
+    d = -Math.min(-d, room);
+    s.despairReductionTotal += -d;
+    if (d === 0) {
+      ctx.changes.push('絶望値は、もう下がらない');
+      return;
+    }
+  }
+  const prev = s.despair;
+  s.despair = Math.max(0, Math.min(100, s.despair + d));
+  const real = s.despair - prev;
+  if (real !== 0) ctx.changes.push(`絶望値 ${sign(real)}`);
+}
+
+export function maxHp(s: RunState, c: Content): number {
+  let mod = 0;
+  for (const cond of s.player.conditions) mod += byId(c.conditions, cond.id).maxHpMod ?? 0;
+  return Math.max(1, s.player.hpMax + mod);
+}
+
+export function changeHp(ctx: Ctx, delta: number, label = '体力'): void {
+  const { s, c } = ctx;
+  const prev = s.player.hp;
+  s.player.hp = Math.max(0, Math.min(maxHp(s, c), s.player.hp + delta));
+  const real = s.player.hp - prev;
+  if (real !== 0) ctx.changes.push(label === '体力' ? `体力 ${sign(real)}` : `${label}：体力 ${sign(real)}`);
+}
+
+export function changeMind(ctx: Ctx, delta: number): void {
+  const { s, c } = ctx;
+  let d = delta;
+  if (d < 0) {
+    const reduce = hasTrait(s, c, 'mindLossReduce');
+    if (reduce) d = Math.min(0, d + reduce.value);
+  }
+  const prev = s.player.mind;
+  s.player.mind = Math.max(0, Math.min(s.player.mindMax, s.player.mind + d));
+  const real = s.player.mind - prev;
+  if (real !== 0) ctx.changes.push(`精神力 ${sign(real)}`);
+}
+
+export function addAreaNoise(ctx: Ctx, value: number): void {
+  const { s } = ctx;
+  const loc = s.locationId;
+  s.areaNoise[loc] = Math.max(0, Math.min(10, (s.areaNoise[loc] ?? 0) + value));
+  if (value > 0) ctx.changes.push(`気配 +${value}`);
+}
+
+// ---------------------------------------------------------------- 状態（負傷）
+
+export function hasCondition(s: RunState, id: string): boolean {
+  return s.player.conditions.some((x) => x.id === id);
+}
+
+export function addCondition(ctx: Ctx, id: string): void {
+  const { s, c } = ctx;
+  const def = byId(c.conditions, id);
+  if (hasCondition(s, id)) return;
+  if (s.player.conditions.length >= CONDITION_CAP) {
+    ctx.changes.push(`これ以上は耐えられない（${def.name}の代わりに）`);
+    changeHp(ctx, -5);
+    return;
+  }
+  s.player.conditions.push({ id, rests: 0 });
+  ctx.changes.push(`状態「${def.name}」`);
+}
+
+export function removeCondition(ctx: Ctx, id: string): void {
+  const { s, c } = ctx;
+  const before = s.player.conditions.length;
+  s.player.conditions = s.player.conditions.filter((x) => x.id !== id);
+  if (s.player.conditions.length < before) ctx.changes.push(`「${byId(c.conditions, id).name}」が治った`);
+  // 最大体力が戻っても、今の体力は増やさない（上限だけ戻る）
+  s.player.hp = Math.min(s.player.hp, maxHp(s, c));
+}
+
+function conditionSum(s: RunState, c: Content, pick: (d: ConditionDef) => number | undefined): number {
+  let total = 0;
+  for (const cond of s.player.conditions) total += pick(byId(c.conditions, cond.id)) ?? 0;
+  return total;
+}
+
+export function conditionCheckMod(s: RunState, c: Content, stat: Stat): number {
+  return conditionSum(s, c, (d) => d.checkMods?.[stat]);
+}
+export function conditionHitMod(s: RunState, c: Content): number {
+  return conditionSum(s, c, (d) => d.hitMod);
+}
+export function conditionFleeMod(s: RunState, c: Content): number {
+  return conditionSum(s, c, (d) => d.fleeMod);
+}
+export function conditionDecodeMod(s: RunState, c: Content): number {
+  return conditionSum(s, c, (d) => d.decodeMod);
+}
+export function conditionMoveMinutes(s: RunState, c: Content): number {
+  return conditionSum(s, c, (d) => d.moveMinutes);
+}
+
+// ---------------------------------------------------------------- 所持品と素材
+
+export function countItem(s: RunState, itemId: string): number {
+  let n = 0;
+  for (const e of s.inventory) if (e.itemId === itemId) n += e.qty;
+  for (const e of [s.equipment.weapon, s.equipment.armor, s.equipment.accessory]) if (e?.itemId === itemId) n += e.qty;
+  return n;
+}
+
+/** 入れられた数を返す。入りきらない分は置いていく */
+export function addItem(ctx: Ctx, itemId: string, qty: number): number {
+  const { s, c } = ctx;
+  const def = byId(c.items, itemId);
+  let left = qty;
+  for (const e of s.inventory) {
+    if (left <= 0) break;
+    if (e.itemId !== itemId) continue;
+    const room = def.stackLimit - e.qty;
+    const put = Math.min(room, left);
+    e.qty += put;
+    left -= put;
+  }
+  while (left > 0 && s.inventory.length < INVENTORY_SLOTS) {
+    const put = Math.min(def.stackLimit, left);
+    const entry: InvEntry = { itemId, qty: put };
+    if (def.durability !== undefined) entry.durability = def.durability;
+    s.inventory.push(entry);
+    left -= put;
+  }
+  const added = qty - left;
+  if (added > 0) ctx.changes.push(`${def.name} +${added}`);
+  if (left > 0) ctx.changes.push(`${def.name}は持ちきれず、置いていった`);
+  return added;
+}
+
+export function canAddItem(s: RunState, c: Content, itemId: string): boolean {
+  const def = byId(c.items, itemId);
+  if (s.inventory.length < INVENTORY_SLOTS) return true;
+  return s.inventory.some((e) => e.itemId === itemId && e.qty < def.stackLimit);
+}
+
+/** 所持品から取り除く。足りなければ何もせず false */
+export function removeItem(ctx: Ctx, itemId: string, qty: number): boolean {
+  const { s } = ctx;
+  let have = 0;
+  for (const e of s.inventory) if (e.itemId === itemId) have += e.qty;
+  if (have < qty) return false;
+  let left = qty;
+  for (let i = s.inventory.length - 1; i >= 0 && left > 0; i--) {
+    const e = s.inventory[i];
+    if (!e || e.itemId !== itemId) continue;
+    const take = Math.min(e.qty, left);
+    e.qty -= take;
+    left -= take;
+    if (e.qty <= 0) s.inventory.splice(i, 1);
+  }
+  return true;
+}
+
+export function addMaterial(ctx: Ctx, materialId: string, qty: number): void {
+  const { s, c } = ctx;
+  const def = byId(c.materials, materialId);
+  const have = s.materials[materialId] ?? 0;
+  if (qty < 0) {
+    s.materials[materialId] = Math.max(0, have + qty);
+    return;
+  }
+  const next = Math.min(def.stackLimit, have + qty);
+  s.materials[materialId] = next;
+  const added = next - have;
+  if (added > 0) ctx.changes.push(`${def.name} +${added}`);
+  if (added < qty) ctx.changes.push(`${def.name}は素材袋に入りきらなかった`);
+}
+
+export function rollLoot(ctx: Ctx, poolId: string): void {
+  const { s, c, rng } = ctx;
+  const pool = byId(c.lootPools, poolId);
+  const waterHalf = s.worldChanges.some((id) => byId(c.worldChanges, id).effects.lootWaterHalf);
+  const entries = pool.entries.map((e) => ({
+    value: e,
+    weight: waterHalf && e.id === 'c_water' ? e.weight / 2 : e.weight,
+  }));
+  for (let i = 0; i < pool.rolls; i++) {
+    const e = rng.weighted(entries);
+    if (!e) continue;
+    if (e.kind === 'item') addItem(ctx, e.id, e.qty);
+    else addMaterial(ctx, e.id, e.qty);
+  }
+}
+
+// ---------------------------------------------------------------- 判定
+
+export function checkMod(s: RunState, c: Content, stat: Stat): number {
+  let mod = (s.player.stats[stat] ?? 3) - 3;
+  mod += conditionCheckMod(s, c, stat);
+  mod -= s.player.fatigue;
+  mod -= nightPenalty(s, c);
+  if (s.player.mind <= 5) mod -= 1; // 動揺
+  return mod;
+}
+
+export type CheckResult = 'success' | 'partial' | 'failure';
+
+export function rollCheck(ctx: Ctx, mod: number, difficulty: number): { roll: number; total: number; result: CheckResult } {
+  const roll = ctx.rng.roll2d6();
+  const total = roll + mod;
+  const result: CheckResult = total >= difficulty ? 'success' : total >= difficulty - 2 ? 'partial' : 'failure';
+  return { roll, total, result };
+}
+
+/** 2d6 + mod ≧ target となる確率 */
+export function chanceAtLeast(mod: number, target: number): number {
+  let hit = 0;
+  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b + mod >= target) hit++;
+  return hit / 36;
+}
+
+/** 選択肢の横に出す成功率の目安（代償付き成功も成功に数える） */
+export function chanceLabel(mod: number, difficulty: number): '高' | '中' | '低' {
+  const p = chanceAtLeast(mod, difficulty - 2);
+  if (p >= 0.75) return '高';
+  if (p >= 0.45) return '中';
+  return '低';
+}
+
+// ---------------------------------------------------------------- 条件
+
+export function evalCondition(s: RunState, c: Content, cond: Condition): boolean {
+  switch (cond.type) {
+    case 'despairRange':
+      return s.despair >= cond.min && s.despair <= cond.max;
+    case 'flag':
+      return (s.flags[cond.key] ?? false) === cond.value;
+    case 'hasItem':
+      return countItem(s, cond.itemId) > 0;
+    case 'decoded':
+      return s.decoded.includes(cond.enemyId);
+    case 'trait':
+      return traitEffects(s, c).some((t) => t.type === 'extraEvents' && t.tag === cond.tag);
+    case 'night':
+      return isNight(s.clock) === cond.value;
+    case 'worldChange':
+      return s.worldChanges.includes(cond.id) === cond.value;
+  }
+}
+
+export function decode(ctx: Ctx, enemyId: string): void {
+  const { s, c } = ctx;
+  if (s.decoded.includes(enemyId)) return;
+  s.decoded.push(enemyId);
+  ctx.changes.push(`残響を解読：${byId(c.enemies, enemyId).name}`);
+}
+
+// ---------------------------------------------------------------- 勝敗
+
+/** 敗北条件を確かめ、成立していれば結果を確定する。敗北なら true */
+export function checkDefeat(ctx: Ctx): boolean {
+  const { s } = ctx;
+  if (s.outcome?.kind === 'defeat') return true;
+  let endingId: string | null = null;
+  if (s.player.hp <= 0) endingId = 'ED08';
+  else if (s.player.mind <= 0) endingId = 'ED08M';
+  else if (s.despair >= 100) endingId = 'ED06';
+  if (!endingId) return false;
+  // 勝利と同時に成立した場合も、敗北を優先する（GDD 2.3）
+  s.outcome = { kind: 'defeat', endingId };
+  s.phase = 'result';
+  return true;
+}

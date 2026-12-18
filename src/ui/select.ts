@@ -1,0 +1,99 @@
+/** キャラクター選択（GDD 5.2・5.3）。キャラを選び、特性セットを1つ選ぶ。 */
+import { CONTENT } from '../core/content';
+import { STATS, type Stat } from '../core/types';
+import { sfx } from './sfx';
+
+const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
+
+export function mountSelect(
+  root: HTMLElement,
+  opts: { onStart: (characterId: string, traitSetId: string) => void; onBack: () => void },
+  signal: AbortSignal,
+): void {
+  const chars = CONTENT.characters.filter((ch) => ch.available);
+  let ci = 0;
+  let si = 0;
+
+  root.innerHTML = `
+    <main class="screen select-screen">
+      <h2 class="select-title">だれで逃げる？</h2>
+      <div class="window select-chars" role="tablist"></div>
+      <section class="window select-detail"></section>
+      <section class="window select-sets"></section>
+      <div class="select-actions"></div>
+    </main>`;
+  const charsEl = root.querySelector<HTMLDivElement>('.select-chars');
+  const detailEl = root.querySelector<HTMLElement>('.select-detail');
+  const setsEl = root.querySelector<HTMLElement>('.select-sets');
+  const actionsEl = root.querySelector<HTMLDivElement>('.select-actions');
+  if (!charsEl || !detailEl || !setsEl || !actionsEl) throw new Error('選択画面の要素がありません');
+
+  const button = (label: string, cls: string, run: () => void, pressed?: boolean): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = cls;
+    b.textContent = label;
+    if (pressed !== undefined) b.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    b.addEventListener('click', () => {
+      sfx.decide();
+      run();
+    });
+    return b;
+  };
+
+  const render = (): void => {
+    const ch = chars[ci];
+    if (!ch) return;
+    charsEl.innerHTML = '';
+    chars.forEach((x, i) => charsEl.appendChild(button(x.name, `cmd${i === ci ? ' selected' : ''}`, () => ((ci = i), (si = 0), render()), i === ci)));
+    const locked = document.createElement('p');
+    locked.className = 'dim small';
+    locked.textContent = '久我 拓也・白石 七海は、次の段階で選べるようになります。';
+    charsEl.appendChild(locked);
+
+    detailEl.innerHTML = `
+      <h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
+      <p>${ch.profile}</p>
+      <table class="stats"><tr>${STATS.map((s) => `<th>${STAT_NAME[s]}</th>`).join('')}</tr>
+      <tr>${STATS.map((s) => `<td>${'●'.repeat(ch.stats[s])}${'○'.repeat(5 - ch.stats[s])}</td>`).join('')}</tr></table>`;
+
+    setsEl.innerHTML = '<h3>特性セット（どちらか1つ）</h3>';
+    ch.traitSets.forEach((set, i) => {
+      const b = button('', `cmd set${i === si ? ' selected' : ''}`, () => ((si = i), render()), i === si);
+      b.innerHTML = `<span class="cmd-label">${i === si ? '▶ ' : ''}［${set.name}］</span><span class="cmd-sub"></span>`;
+      (b.querySelector('.cmd-sub') as HTMLElement).textContent = set.description;
+      setsEl.appendChild(b);
+    });
+
+    actionsEl.innerHTML = '';
+    const set = ch.traitSets[si];
+    actionsEl.appendChild(button('この内容ではじめる', 'cmd primary', () => set && opts.onStart(ch.id, set.id)));
+    actionsEl.appendChild(button('もどる', 'cmd', opts.onBack));
+  };
+
+  window.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' || e.key === 'x' || e.key === 'X') opts.onBack();
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        ci = (ci + (e.key === 'ArrowRight' ? 1 : chars.length - 1)) % chars.length;
+        si = 0;
+        sfx.move();
+        render();
+      }
+      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+        si = 1 - si;
+        sfx.move();
+        render();
+      }
+      if (e.key === 'z' || e.key === 'Z') {
+        const ch = chars[ci];
+        const set = ch?.traitSets[si];
+        if (ch && set) opts.onStart(ch.id, set.id);
+      }
+    },
+    { signal },
+  );
+  render();
+  actionsEl.querySelector('button')?.focus();
+}
