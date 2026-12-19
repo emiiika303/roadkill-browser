@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
-import { applyEffect, availableQuestScenes, newRun, startEvent, step, visibleChoices } from '../../src/core/engine';
+import { applyEffect, availableQuestScenes, canBaseAction, newRun, startEvent, step, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
-import { addCondition, changeDespair, type Ctx } from '../../src/core/rules';
+import { addCondition, changeDespair, type Ctx, gainXp, LEVEL_XP, MAX_LEVEL, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
 
 const c = CONTENT;
@@ -204,22 +204,39 @@ describe('戦闘（T03・T04）', () => {
     expect(canReserve(s, c, [], { action: 'flee' }).ok).toBe(false);
   });
 
-  it('解読前は「残響に応える」が使えず、解読後は使える。同じ敵には2回まで', () => {
-    const s = inCombat(['EN01']);
+  it('残響に応える：正解なら止まり、同じ敵には2回まで', () => {
+    let s = inCombat(['EN01']);
     const t = s.combat!.enemies[0]!.uid;
-    expect(canReserve(s, c, [], { action: 'answer', target: t }).ok).toBe(false);
-    s.combat!.enemies[0]!.decoded = true;
-    expect(canReserve(s, c, [], { action: 'answer', target: t }).ok).toBe(true);
-    expect(canReserve(s, c, [{ action: 'answer', target: t }, { action: 'answer', target: t }], { action: 'answer', target: t }).ok).toBe(false);
+    const right = [0, 2];
+    expect(canReserve(s, c, [], { action: 'answer', target: t, sequence: right }).ok).toBe(true);
+    expect(canReserve(s, c, [], { action: 'answer', target: t, sequence: [0] }).ok).toBe(false);
+    const two = [
+      { action: 'answer' as const, target: t, sequence: right },
+      { action: 'answer' as const, target: t, sequence: right },
+    ];
+    expect(canReserve(s, c, two, { action: 'answer', target: t, sequence: right }).ok).toBe(false);
+    s = step(s, { type: 'combatExecute', actions: [{ action: 'answer', target: t, sequence: right }] }, c);
+    expect(s.combat!.roundLog.join('\n')).toContain('おかえり');
+    expect(s.combat!.enemies[0]!.intent).toBe('stunned');
+    expect(s.decoded).toContain('EN01');
   });
 
-  it('応えると敵が止まる', () => {
+  it('残響に応える：間違えると激昂して攻撃力が上がる', () => {
     let s = inCombat(['EN01']);
-    s.decoded.push('EN01');
-    s.combat!.enemies[0]!.decoded = true;
     const t = s.combat!.enemies[0]!.uid;
-    s = step(s, { type: 'combatExecute', actions: [{ action: 'answer', target: t }] }, c);
-    expect(s.combat!.roundLog.join('\n')).toContain('おかえり');
+    s = step(s, { type: 'combatExecute', actions: [{ action: 'answer', target: t, sequence: [1, 1] }] }, c);
+    expect(s.combat!.enemies[0]!.rage).toBe(2);
+    expect(s.combat!.roundLog.join('\n')).toContain('激昂');
+  });
+
+  it('観察に成功するたびに、応え方が1手ずつ分かる', () => {
+    const s = inHub();
+    const ctx = ctxOf(s);
+    expect(revealStep(ctx, 'EN01')).toBe(0);
+    expect(s.decoded).not.toContain('EN01');
+    expect(revealStep(ctx, 'EN01')).toBe(1);
+    expect(s.decoded).toContain('EN01');
+    expect(revealStep(ctx, 'EN01')).toBeNull();
   });
 
   it('騒音による増援は1戦闘で最大2回', () => {
@@ -242,6 +259,7 @@ describe('戦闘（T03・T04）', () => {
     s.player.hp = 1;
     const ctx = ctxOf(s);
     s.combat!.enemies[0]!.intent = 'bite';
+    s.combat!.enemies[0]!.stun = 0;
     executeRound(ctx, [{ action: 'aim' }]);
     expect(s.combat!.over).toBe('lose');
     expect(s.outcome?.endingId).toBe('ED08');
@@ -287,5 +305,101 @@ describe('クエスト（T06・T17）', () => {
     const ctx = ctxOf(s);
     applyEffect(ctx, { type: 'quest', action: 'complete' });
     expect(s.quest.endingId).toBe('special');
+  });
+});
+
+describe('経験値とレベル（GDD v0.5 5.4）', () => {
+  it('経験値がたまるとレベルが上がり、上限はLv5', () => {
+    const s = inHub();
+    const ctx = ctxOf(s);
+    gainXp(ctx, LEVEL_XP[1]!);
+    expect(s.player.level).toBe(2);
+    expect(s.player.pendingLevelUps).toBe(1);
+    gainXp(ctx, 1000);
+    expect(s.player.level).toBe(MAX_LEVEL);
+    expect(s.player.pendingLevelUps).toBe(MAX_LEVEL - 1);
+  });
+
+  it('レベルアップで能力値+1（上限5）か回復を選ぶ', () => {
+    let s = inHub();
+    s.player.pendingLevelUps = 2;
+    s = step(s, { type: 'levelUp', choice: 'PER' }, c);
+    expect(s.player.stats.PER).toBe(5);
+    expect(() => step(s, { type: 'levelUp', choice: 'PER' }, c)).toThrow();
+    s.player.hp = 10;
+    s = step(s, { type: 'levelUp', choice: 'hp' }, c);
+    expect(s.player.hp).toBe(15);
+    expect(() => step(s, { type: 'levelUp', choice: 'hp' }, c)).toThrow();
+  });
+
+  it('戦闘は、倒しても逃げても同じだけ経験値が入る', () => {
+    const win = inHub(21);
+    const flee = inHub(21);
+    for (const [s, over] of [[win, 'win'], [flee, 'fled']] as const) {
+      s.locationId = 'residential';
+      const ctx = ctxOf(s);
+      startCombat(ctx, { enemies: ['EN01'], distance: 'far' });
+      s.combat!.enemies[0]!.dead = over === 'win';
+      s.combat!.enemies[0]!.hp = over === 'win' ? 0 : 9;
+      s.phase = 'combat';
+    }
+    const a = step(win, { type: 'combatExecute', actions: [{ action: 'aim' }] }, c);
+    const ctx = ctxOf(flee);
+    flee.player.stats.AGI = 5;
+    flee.combat!.enemies[0]!.distance = 'far';
+    // 逃走が成功するまで試す（乱数で失敗することがある）
+    let b = flee;
+    for (let i = 0; i < 20 && !b.combat?.over; i++) b = step(b, { type: 'combatExecute', actions: [{ action: 'flee' }] }, c);
+    void ctx;
+    expect(a.combat?.over).toBe('win');
+    expect(b.combat?.over).toBe('fled');
+    expect(a.player.xp).toBe(5);
+    expect(b.player.xp).toBe(5);
+  });
+});
+
+describe('セーフハウス', () => {
+  it('料理・入浴・ニュースは1クエストに1回。絶望値が上がる', () => {
+    let s = inHub();
+    const d0 = s.despair;
+    s = step(s, { type: 'baseAction', action: 'news' }, c);
+    expect(s.despair).toBe(d0 + 1);
+    expect(canBaseAction(s, c, 'news').ok).toBe(false);
+    s = step(s, { type: 'baseAction', action: 'cook' }, c);
+    expect(canBaseAction(s, c, 'cook').ok).toBe(false);
+    // クエストを終えると、また使える
+    const ctx = ctxOf(s);
+    applyEffect(ctx, { type: 'quest', action: 'complete' });
+    expect(canBaseAction(s, c, 'news').ok).toBe(true);
+  });
+
+  it('断水すると入浴できない。ニュースのヒントは次に起きる崩壊と一致する', () => {
+    const s = inHub();
+    const next = s.nextWorldChange!;
+    const t = step(s, { type: 'baseAction', action: 'news' }, c);
+    expect(t.lastResult?.text).toContain(c.text.safehouse.news.hints[next]!);
+    s.worldChanges.push('WC02');
+    expect(canBaseAction(s, c, 'bath').reason).toBe('断水で使えない');
+  });
+
+  it('バリケードは木材2・釘1を使い、休むときの絶望値が1減る', () => {
+    let s = inHub();
+    s.materials = { wood: 2, nails: 1 };
+    s = step(s, { type: 'baseAction', action: 'barricade' }, c);
+    expect(s.base.barricade).toBe(1);
+    expect(s.materials['wood']).toBe(0);
+    const d0 = s.despair;
+    s = step(s, { type: 'rest' }, c);
+    expect(s.despair).toBe(d0 + 2);
+  });
+
+  it('物置に預けて、取り出せる', () => {
+    let s = inHub();
+    const n = s.inventory.length;
+    s = step(s, { type: 'deposit', index: 0 }, c);
+    expect(s.inventory.length).toBe(n - 1);
+    expect(s.base.storage.length).toBe(1);
+    s = step(s, { type: 'withdraw', index: 0 }, c);
+    expect(s.inventory.length).toBe(n);
   });
 });

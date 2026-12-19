@@ -13,6 +13,9 @@ import {
   changeMind,
   checkDefeat,
   checkMod,
+  gainXp,
+  revealStep,
+  XP,
   conditionDecodeMod,
   conditionFleeMod,
   conditionHitMod,
@@ -45,8 +48,8 @@ export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; ne
   aim: { label: '狙う', ap: 2, needsTarget: false, help: '次の攻撃の命中+2' },
   heal: { label: '応急処置', ap: 5, needsTarget: false, help: '治療品を使う' },
   shake: { label: '振りほどく', ap: 4, needsTarget: false, help: '掴まれた状態から抜け出す' },
-  observe: { label: '観察する', ap: 2, needsTarget: true, help: '残響を解読する（感覚）' },
-  answer: { label: '残響に応える', ap: 2, needsTarget: true, help: '解読済みの敵の弱点を突く' },
+  observe: { label: '観察する', ap: 2, needsTarget: true, help: '応え方が1手分かる（感覚）' },
+  answer: { label: '残響に応える', ap: 2, needsTarget: true, help: '応え方を順に選ぶ。正解で停止、失敗で激昂' },
   flee: { label: '逃げる', ap: 7, needsTarget: false, help: '敏捷で判定。遠いほど有利' },
 };
 
@@ -54,6 +57,7 @@ const UNARMED: NonNullable<ItemDef['weapon']> = { damage: 2, accuracy: 0, reach:
 const HIT_TARGET = 7;
 const MAX_REINFORCEMENTS = 2;
 const MAX_ANSWERS = 2;
+const MAX_RAGE = 4;
 
 export const DIST_LABEL: Record<Distance, string> = { far: '遠', mid: '中', contact: '接触' };
 export const INTENT_LABEL: Record<IntentKind | 'stunned' | 'left', { sign: string; action: string }> = {
@@ -97,6 +101,7 @@ export function spawnEnemy(ctx: Ctx, cs: CombatState, enemyId: string, distance:
     intent: 'sprint',
     stun,
     answered: 0,
+    rage: 0,
     decoded: ctx.s.decoded.includes(enemyId),
     dead: false,
   };
@@ -184,13 +189,21 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       if (!cs.restrained) return { ok: false, reason: '掴まれていない' };
       return { ok: true };
     case 'observe':
-      if (target?.decoded) return { ok: false, reason: '解読済み' };
+      if (target && (s.echoKnown[target.enemyId] ?? 0) >= byId(c.enemies, target.enemyId).echo.answer.sequence.length)
+        return { ok: false, reason: '解読済み' };
       return { ok: true };
-    case 'answer':
-      if (!target?.decoded) return { ok: false, reason: '未解読' };
+    case 'answer': {
+      if (!target) return { ok: false };
       if (target.answered + queue.filter((a) => a.action === 'answer' && a.target === target.uid).length >= MAX_ANSWERS)
         return { ok: false, reason: 'もう通じない' };
+      // UIのボタン判定では順番がまだないので、順番の中身は実行時に確かめる
+      if (next.sequence) {
+        const ans = byId(c.enemies, target.enemyId).echo.answer;
+        if (next.sequence.length !== ans.sequence.length || next.sequence.some((i) => i < 0 || i >= ans.options.length))
+          return { ok: false, reason: '応え方の数が合わない' };
+      }
       return { ok: true };
+    }
     case 'flee':
       if (cs.bossFight) return { ok: false, reason: 'ここからは逃げられない' };
       if (queued('flee') > 0) return { ok: false };
@@ -356,19 +369,36 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const enemy = byId(c.enemies, target.enemyId);
       const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c);
       if (rng.roll2d6() + mod >= enemy.echo.decodeDifficulty) {
-        for (const e of cs.enemies) if (e.enemyId === target.enemyId) e.decoded = true;
-        if (!s.decoded.includes(enemy.id)) s.decoded.push(enemy.id);
-        log.push(`残響を解読した——${enemy.echo.revealText}`);
-        log.push(`（「残響に応える」：${enemy.echo.weakness.label}）`);
+        const step = revealStep(ctx, enemy.id);
+        if (step === null) return;
+        log.push(enemy.echo.answer.hints[step] ?? '');
+        gainXp(ctx, XP.observe);
+        if ((s.echoKnown[enemy.id] ?? 0) >= enemy.echo.answer.sequence.length) {
+          for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
+          log.push(`残響を解読した——${enemy.echo.revealText}`);
+        }
       } else log.push(`「${enemy.echo.lines[rng.int(0, enemy.echo.lines.length - 1)] ?? '……'}」\n言葉の意味は、まだ読み取れない。`);
       return;
     }
     case 'answer': {
-      if (!target || !target.decoded) return;
+      if (!target) return;
       const enemy = byId(c.enemies, target.enemyId);
       const w = enemy.echo.weakness;
+      const ans = enemy.echo.answer;
       if (target.answered >= MAX_ANSWERS) {
         log.push(`${enemy.name}には、もう通じない。`);
+        return;
+      }
+      const seq = a.sequence ?? [];
+      log.push(seq.map((i) => ans.options[i] ?? '……').join(' → '));
+      const correct = seq.length === ans.sequence.length && seq.every((v, i) => v === ans.sequence[i]);
+      if (!correct) {
+        // 失敗：激昂して攻撃力が上がり、すぐに襲ってくる（GDD v0.5 8.2）
+        target.rage = Math.min(MAX_RAGE, target.rage + 2);
+        target.stun = 0;
+        target.intent = target.distance === 'contact' ? 'bite' : 'sprint';
+        log.push(ans.wrongText);
+        log.push(`（${enemy.name}が激昂した：攻撃力+${target.rage}）`);
         return;
       }
       target.answered++;
@@ -376,6 +406,13 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       target.intent = 'stunned';
       cs.restrained = false;
       log.push(w.text);
+      gainXp(ctx, XP.answer);
+      // 正解した応え方は、このランのあいだ覚えている
+      if ((s.echoKnown[enemy.id] ?? 0) < ans.sequence.length) {
+        s.echoKnown[enemy.id] = ans.sequence.length;
+        if (!s.decoded.includes(enemy.id)) s.decoded.push(enemy.id);
+        for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
+      }
       if (w.noiseDelta !== 0) cs.noise = Math.max(0, cs.noise + w.noiseDelta);
       if (w.mindCost > 0) {
         const before = s.player.mind;
@@ -422,7 +459,7 @@ export function useItemEffect(ctx: Ctx, itemId: string): void {
 function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {
   const { s, c, rng } = ctx;
   const def = byId(c.enemies, e.enemyId);
-  let dmg = def.power + (cs.restrained ? 2 : 0) - (cs.guard ? 2 : 0);
+  let dmg = def.power + e.rage + (cs.restrained ? 2 : 0) - (cs.guard ? 2 : 0);
   const armor = s.equipment.armor;
   if (armor) {
     dmg -= byId(c.items, armor.itemId).armor?.biteReduce ?? 0;
@@ -500,6 +537,7 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
   const summary: string[] = [];
   const outer: string[] = ctx.changes;
   ctx.changes = summary;
+  if (result !== 'lose') gainXp(ctx, cs.bossFight ? XP.bossCombat : XP.combat);
   if (result === 'win') {
     summary.push('切り抜けた。');
     for (const e of cs.enemies) {

@@ -131,6 +131,8 @@ export interface EnemyDef {
     revealText: string;
     lifeRecord: string;
     weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string };
+    /** お祓い型の応答：options から sequence の順に選ぶと成功（GDD v0.5 8.2） */
+    answer: { options: string[]; sequence: number[]; hints: string[]; wrongText: string };
   };
   introText: string;
   hitTexts: [string, string, string];
@@ -279,7 +281,7 @@ export interface WorldChangeDef {
   despairDelta: number;
   noticeText: string;
   description: string;
-  effects: { blackout?: boolean; lootWaterHalf?: boolean; riskUp?: { area: string; value: number } };
+  effects: { blackout?: boolean; lootWaterHalf?: boolean; noWater?: boolean; riskUp?: { area: string; value: number } };
 }
 
 export interface CalamityDef {
@@ -298,6 +300,14 @@ export interface EndingDef {
   text: string;
 }
 
+export interface SafehouseText {
+  cook: { done: string; noFood: string };
+  bath: { done: string; noWater: string };
+  news: { tv: string; radio: string; hints: Record<string, string>; noHint: string };
+  barricade: { done: string; max: string; levels: string[] };
+  rest: { done: string; barricaded: string };
+}
+
 export interface Content {
   characters: CharacterDef[];
   items: ItemDef[];
@@ -313,7 +323,7 @@ export interface Content {
   worldChanges: WorldChangeDef[];
   calamities: CalamityDef[];
   endings: EndingDef[];
-  text: { prologue: string[]; broadcasts: { id: string; maxDespair: number; text: string }[] };
+  text: { prologue: string[]; broadcasts: { id: string; maxDespair: number; text: string }[]; safehouse: SafehouseText };
 }
 
 // ---------------------------------------------------------------- ラン状態
@@ -353,6 +363,8 @@ export interface EnemyState {
   intent: IntentKind | 'stunned' | 'left';
   stun: number;
   answered: number;
+  /** 応え方を間違えて激昂した分の攻撃力上昇 */
+  rage: number;
   decoded: boolean;
   dead: boolean;
 }
@@ -361,6 +373,8 @@ export interface CombatAction {
   action: CombatActionId;
   target?: number;
   itemIndex?: number;
+  /** 残響に応える：選んだ応え方の順番（options の番号） */
+  sequence?: number[];
 }
 
 export type CombatActionId =
@@ -420,6 +434,10 @@ export interface PlayerState {
   conditions: { id: string; rests: number }[];
   fatigue: number;
   awakeMinutes: number;
+  level: number;
+  xp: number;
+  /** まだ選んでいないレベルアップの数 */
+  pendingLevelUps: number;
 }
 
 export interface RunState {
@@ -443,10 +461,17 @@ export interface RunState {
   equipment: { weapon: InvEntry | null; armor: InvEntry | null; accessory: InvEntry | null };
   materials: Record<string, number>;
   knownRecipes: string[];
+  /** 完全に解読した敵（応え方がすべて分かっている） */
   decoded: string[];
+  /** 敵ごとに、分かっている応え方の手数 */
+  echoKnown: Record<string, number>;
+  /** セーフハウス：今のクエストで使った設備、バリケードの段階、物置 */
+  base: { used: string[]; barricade: number; storage: InvEntry[] };
   parts: string[];
   quest: QuestState;
   worldChanges: string[];
+  /** 次のクエスト解決で起きる崩壊（ニュースのヒントと一致させるため、先に決めておく） */
+  nextWorldChange: string | null;
   flags: Record<string, boolean>;
   areaNoise: Record<string, number>;
   eventCounts: Record<string, number>;
@@ -477,4 +502,10 @@ export type Command =
   | { type: 'dropItem'; index: number }
   | { type: 'dropMaterial'; materialId: string }
   | { type: 'combatExecute'; actions: CombatAction[] }
-  | { type: 'ackNotice' };
+  | { type: 'ackNotice' }
+  | { type: 'levelUp'; choice: Stat | 'hp' | 'mind' }
+  | { type: 'baseAction'; action: BaseActionId }
+  | { type: 'deposit'; index: number }
+  | { type: 'withdraw'; index: number };
+
+export type BaseActionId = 'cook' | 'bath' | 'news' | 'barricade';

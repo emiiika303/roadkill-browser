@@ -4,9 +4,9 @@
  */
 import { ACTION_DEFS, apMax, canReserve } from '../core/combat';
 import { byId } from '../core/content';
-import { availableQuestScenes, canCraft, choiceAvailable, newRun, step, visibleChoices } from '../core/engine';
+import { availableQuestScenes, canBaseAction, canCraft, choiceAvailable, newRun, step, visibleChoices } from '../core/engine';
 import { Rng } from '../core/rng';
-import type { CombatAction, CombatActionId, Command, Content, RunState } from '../core/types';
+import type { CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
 
@@ -17,8 +17,10 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   const queue: CombatAction[] = [];
   const living = cs.enemies.filter((e) => !e.dead);
   const target = living.find((e) => e.distance === 'contact') ?? living[0];
+  const known = (id: string): boolean => (s.echoKnown[id] ?? 0) >= byId(c.enemies, id).echo.answer.sequence.length;
   const tryAdd = (action: CombatActionId): boolean => {
     const a: CombatAction = ACTION_DEFS[action].needsTarget && target ? { action, target: target.uid } : { action };
+    if (action === 'answer' && target) a.sequence = byId(c.enemies, target.enemyId).echo.answer.sequence.slice();
     if (canReserve(s, c, queue, a).ok) {
       queue.push(a);
       return true;
@@ -29,11 +31,10 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   if (s.player.hp <= 6 && !cs.bossFight && tryAdd('flee')) return queue;
   for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + ACTION_DEFS[a.action].ap, 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
-    if (target && target.decoded && target.intent !== 'stunned' && tryAdd('answer')) continue;
+    if (target && known(target.enemyId) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && tryAdd('heal')) continue;
-    if (target && target.decoded && target.intent !== 'stunned' && rng.next() < 0.5 && tryAdd('answer')) continue;
-    if (target && !target.decoded && rng.next() < 0.3 && tryAdd('observe')) continue;
+    if (target && !known(target.enemyId) && rng.next() < 0.3 && tryAdd('observe')) continue;
     if (tryAdd('attack')) continue;
     if (tryAdd('aim')) continue;
     if (tryAdd('guard')) continue;
@@ -59,6 +60,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       return [{ type: 'combatExecute', actions: planRound(s, c, rng) }];
     }
     case 'hub': {
+      if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
       const out: Command[] = [];
       for (const to of byId(c.locations, s.locationId).edges) out.push({ type: 'travel', to });
       if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
@@ -69,6 +71,8 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         if (idx >= 0 && (!s.equipment.weapon || byId(c.items, s.inventory[idx]!.itemId).category === 'armor')) return [{ type: 'equip', index: idx }];
         const crafts = out.filter((x) => x.type === 'craft');
         if (crafts.length && s.despair < 50) return [crafts[0]!];
+        if (canBaseAction(s, c, 'cook').ok && s.player.hp < 18) return [{ type: 'baseAction', action: 'cook' }];
+        if (canBaseAction(s, c, 'bath').ok && s.player.mind < 16) return [{ type: 'baseAction', action: 'bath' }];
         if (s.player.hp < 14 || s.player.mind < 10) return [{ type: 'rest' }];
         const want = wantedArea(s, c, policy);
         const go = out.filter((x) => x.type === 'travel' && x.to === want);
@@ -77,6 +81,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       return out;
     }
     case 'area': {
+      if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
       const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
       for (const to of byId(c.locations, s.locationId).edges) out.push({ type: 'travel', to });
       const scenes = availableQuestScenes(s, c);
@@ -98,6 +103,13 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     case 'result':
       return [];
   }
+}
+
+function levelChoice(s: RunState): Command {
+  if (s.player.hp < 10) return { type: 'levelUp', choice: 'hp' };
+  const order: Stat[] = ['PER', 'STR', 'AGI'];
+  const stat = order.find((x) => s.player.stats[x] < 5);
+  return { type: 'levelUp', choice: stat ?? 'hp' };
 }
 
 function wantedArea(s: RunState, c: Content, policy: Policy): string {

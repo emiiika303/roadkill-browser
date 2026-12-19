@@ -21,9 +21,14 @@ import {
   conditionMoveMinutes,
   type Ctx,
   decode,
+  gainXp,
+  STAT_CAP,
+  LEVEL_RECOVER,
+  XP,
   despairStage,
   evalCondition,
   hasTrait,
+  countItem,
   removeCondition,
   removeItem,
   rollCheck,
@@ -31,6 +36,7 @@ import {
 } from './rules';
 import { CONTENT_VERSION } from './version';
 import type {
+  BaseActionId,
   ChoiceDef,
   Command,
   Content,
@@ -83,15 +89,21 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
       conditions: [],
       fatigue: 0,
       awakeMinutes: 0,
+      level: 1,
+      xp: 0,
+      pendingLevelUps: 0,
     },
     inventory: [],
     equipment: { weapon: null, armor: null, accessory: null },
     materials: {},
     knownRecipes: c.recipes.filter((r) => r.basic).map((r) => r.id),
     decoded: [],
+    echoKnown: {},
+    base: { used: [], barricade: 0, storage: [] },
     parts: [],
     quest: { questId: quest.id, stageId: quest.stages[0]?.id ?? null, sub: 'hidden', subStageId: null, done: false, endingId: null },
     worldChanges: [],
+    nextWorldChange: null,
     flags: {},
     areaNoise: {},
     eventCounts: {},
@@ -120,7 +132,8 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     } else addItem(ctx, it.itemId, it.qty);
   }
   for (const m of set.startingMaterials) addMaterial(ctx, m.materialId, m.qty);
-  for (const t of set.effects) if (t.type === 'predecoded' && !s.decoded.includes(t.enemyId)) s.decoded.push(t.enemyId);
+  for (const t of set.effects) if (t.type === 'predecoded') decode(ctx, t.enemyId);
+  s.nextWorldChange = rollNextWorldChange(ctx);
   s.rng = rng.toState();
   return s;
 }
@@ -136,6 +149,11 @@ export function step(state: RunState, cmd: Command, c: Content): RunState {
   s.revision++;
   if (s.log.length > 60) s.log = s.log.slice(-60);
   return s;
+}
+
+function rollNextWorldChange(ctx: Ctx): string | null {
+  const pool = ctx.c.worldChanges.filter((w) => !ctx.s.worldChanges.includes(w.id));
+  return ctx.rng.weighted(pool.map((w) => ({ value: w.id, weight: 1 }))) ?? null;
 }
 
 function dispatch(ctx: Ctx, cmd: Command): void {
@@ -196,6 +214,19 @@ function dispatch(ctx: Ctx, cmd: Command): void {
     case 'combatExecute':
       expectPhase(s, ['combat']);
       executeRound(ctx, cmd.actions);
+      return;
+    case 'levelUp':
+      expectPhase(s, ['hub', 'area']);
+      levelUp(ctx, cmd.choice);
+      return;
+    case 'baseAction':
+      expectPhase(s, ['hub']);
+      baseAction(ctx, cmd.action);
+      return;
+    case 'deposit':
+    case 'withdraw':
+      expectPhase(s, ['hub']);
+      storageCommand(ctx, cmd);
       return;
   }
 }
@@ -287,6 +318,7 @@ function explore(ctx: Ctx, careful: boolean): void {
   s.stats.explores++;
   addTime(ctx, careful ? 40 : 20);
   changeDespair(ctx, 1);
+  gainXp(ctx, XP.explore);
   if (checkDefeat(ctx)) return;
 
   const candidates = c.events.filter(
@@ -429,6 +461,13 @@ function continueEvent(ctx: Ctx): void {
 function endEvent(ctx: Ctx): void {
   const { s, c } = ctx;
   s.event = null;
+  // イベントを乗り越えた経験（表示は次の結果にまとめる）
+  const outer = ctx.changes;
+  ctx.changes = [];
+  gainXp(ctx, XP.event);
+  if (s.lastResult) s.lastResult.changes.push(...ctx.changes);
+  else s.lastResult = { text: '', changes: ctx.changes.slice() };
+  ctx.changes = outer;
   if (s.notices.length > 0) {
     s.phase = 'notice';
     return;
@@ -580,6 +619,7 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
   switch (eff.action) {
     case 'setStage':
       s.quest.stageId = eff.stageId;
+      gainXp(ctx, XP.questStage);
       return;
     case 'subActivate':
       if (s.quest.sub === 'hidden') {
@@ -594,6 +634,7 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
         s.quest.subStageId = null;
         if (q.sub.rewardItemId) addItem(ctx, q.sub.rewardItemId, 1);
         ctx.changes.push(`サブクエスト「${q.sub.title}」達成`);
+        gainXp(ctx, XP.subComplete);
       }
       return;
     case 'complete': {
@@ -610,18 +651,21 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
       const outer = ctx.changes;
       ctx.changes = [`部品「${partName}」を手に入れた（${s.parts.length}/5）`];
       changeDespair(ctx, q.completionDespair);
+      gainXp(ctx, XP.questComplete);
+      // セーフハウスの「1クエストに1回」の設備が、また使えるようになる
+      s.base.used = [];
       for (const e of ending?.effects ?? []) applyEffect(ctx, e);
       s.notices.push({ title: `結末：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
 
       // 街の崩壊（未発生のものから1件）
       ctx.changes = [];
-      const pool = c.worldChanges.filter((w) => !s.worldChanges.includes(w.id));
-      const wc = ctx.rng.weighted(pool.map((w) => ({ value: w, weight: 1 })));
+      const wc = s.nextWorldChange ? byId(c.worldChanges, s.nextWorldChange) : null;
       if (wc) {
         s.worldChanges.push(wc.id);
         changeDespair(ctx, wc.despairDelta);
         const notice: Notice = { title: `街の崩壊：${wc.name}`, text: `${wc.noticeText}\n\n${wc.description}`, changes: ctx.changes };
         s.notices.push(notice);
+        s.nextWorldChange = rollNextWorldChange(ctx);
       }
       ctx.changes = outer;
       s.log.push(`部品「${partName}」を手に入れた`);
@@ -636,11 +680,15 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
 export const REST_MINUTES = 120;
 export const REST_DESPAIR = 3;
 
+export function restDespair(s: RunState): number {
+  return REST_DESPAIR - (s.base.barricade >= 1 ? 1 : 0);
+}
+
 function rest(ctx: Ctx): void {
   const { s, c } = ctx;
   s.lastResult = null;
   addTime(ctx, REST_MINUTES);
-  changeDespair(ctx, REST_DESPAIR);
+  changeDespair(ctx, restDespair(s));
   const half = s.player.conditions.some((x) => byId(c.conditions, x.id).restMindHalf);
   changeHp(ctx, 6);
   changeMind(ctx, half ? 2 : 4);
@@ -652,7 +700,8 @@ function rest(ctx: Ctx): void {
     if (need !== undefined && cond.rests >= need) removeCondition(ctx, cond.id);
   }
   if (checkDefeat(ctx)) return;
-  setResult(ctx, 'ワゴン車の後部座席で、少し眠った。\n雨の音が、ずっと屋根を叩いていた。');
+  const t = c.text.safehouse.rest;
+  setResult(ctx, s.base.barricade >= 1 ? t.barricaded : t.done);
 }
 
 export function craftMinutes(s: RunState, c: Content, recipeId: string): number {
@@ -741,4 +790,120 @@ export function broadcastText(s: RunState, c: Content): string {
   const list = c.text.broadcasts;
   const bc = list.find((b) => s.despair <= b.maxDespair) ?? list[list.length - 1];
   return bc?.text ?? '';
+}
+
+// ---------------------------------------------------------------- レベルアップ（GDD v0.5 5.4）
+
+function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind'): void {
+  const { s } = ctx;
+  if (s.player.pendingLevelUps <= 0) throw new Error('レベルアップはない');
+  s.lastResult = null;
+  if (choice === 'hp') changeHp(ctx, LEVEL_RECOVER);
+  else if (choice === 'mind') changeMind(ctx, LEVEL_RECOVER);
+  else {
+    if (s.player.stats[choice] >= STAT_CAP) throw new Error('これ以上は上がらない');
+    s.player.stats[choice] += 1;
+    const names: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
+    ctx.changes.push(`${names[choice]} +1`);
+  }
+  s.player.pendingLevelUps--;
+  setResult(ctx, `Lv${s.player.level}。少しだけ、この街での生き方が分かってきた。`);
+}
+
+// ---------------------------------------------------------------- セーフハウスの設備
+
+export const BASE_ACTIONS: Record<BaseActionId, { label: string; minutes: number; despair: number; oncePerQuest: boolean }> = {
+  cook: { label: '料理', minutes: 30, despair: 1, oncePerQuest: true },
+  bath: { label: '入浴', minutes: 30, despair: 1, oncePerQuest: true },
+  news: { label: 'ニュースを見る', minutes: 10, despair: 1, oncePerQuest: true },
+  barricade: { label: 'バリケード補強', minutes: 60, despair: 2, oncePerQuest: false },
+};
+export const BARRICADE_COST = [
+  { materialId: 'wood', qty: 2 },
+  { materialId: 'nails', qty: 1 },
+];
+export const BARRICADE_MAX = 3;
+export const STORAGE_SLOTS = 20;
+
+function hasWorldEffect(s: RunState, c: Content, key: 'blackout' | 'noWater'): boolean {
+  return s.worldChanges.some((id) => byId(c.worldChanges, id).effects[key]);
+}
+
+export function canBaseAction(s: RunState, c: Content, id: BaseActionId): { ok: boolean; reason?: string } {
+  const def = BASE_ACTIONS[id];
+  if (def.oncePerQuest && s.base.used.includes(id)) return { ok: false, reason: 'このクエスト中は使った' };
+  if (id === 'cook' && countItem(s, 'c_food') <= 0) return { ok: false, reason: '食料がない' };
+  if (id === 'bath' && hasWorldEffect(s, c, 'noWater')) return { ok: false, reason: '断水で使えない' };
+  if (id === 'barricade') {
+    if (s.base.barricade >= BARRICADE_MAX) return { ok: false, reason: 'これ以上は補強できない' };
+    for (const m of BARRICADE_COST) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '木材2・釘1が必要' };
+  }
+  return { ok: true };
+}
+
+function baseAction(ctx: Ctx, id: BaseActionId): void {
+  const { s, c } = ctx;
+  const check = canBaseAction(s, c, id);
+  if (!check.ok) throw new Error(check.reason);
+  const def = BASE_ACTIONS[id];
+  const t = c.text.safehouse;
+  s.lastResult = null;
+  if (def.oncePerQuest) s.base.used.push(id);
+  addTime(ctx, def.minutes);
+  changeDespair(ctx, def.despair);
+  let text = '';
+  switch (id) {
+    case 'cook':
+      removeItem(ctx, 'c_food', 1);
+      ctx.changes.push('食料 −1');
+      changeHp(ctx, 3);
+      changeMind(ctx, 2);
+      if (s.player.conditions.some((x) => x.id === 'nightmare')) removeCondition(ctx, 'nightmare');
+      text = t.cook.done;
+      break;
+    case 'bath':
+      changeMind(ctx, 4);
+      text = t.bath.done;
+      break;
+    case 'news': {
+      if (hasWorldEffect(s, c, 'blackout')) {
+        text = t.news.radio;
+        break;
+      }
+      const lines = c.locations
+        .filter((l) => l.kind === 'area')
+        .map((l) => `・${l.name}：危険度${areaRisk(s, c, l.id)}、気配${s.areaNoise[l.id] ?? 0}`);
+      const hint = s.nextWorldChange ? (t.news.hints[s.nextWorldChange] ?? t.news.noHint) : t.news.noHint;
+      text = `${t.news.tv}\n${lines.join('\n')}\n\n${hint}`;
+      break;
+    }
+    case 'barricade':
+      for (const m of BARRICADE_COST) addMaterial(ctx, m.materialId, -m.qty);
+      s.base.barricade++;
+      text = `${t.barricade.done}\n${t.barricade.levels[s.base.barricade - 1] ?? ''}`;
+      break;
+  }
+  if (checkDefeat(ctx)) return;
+  setResult(ctx, text);
+}
+
+function storageCommand(ctx: Ctx, cmd: Extract<Command, { type: 'deposit' | 'withdraw' }>): void {
+  const { s, c } = ctx;
+  s.lastResult = null;
+  if (cmd.type === 'deposit') {
+    const entry = s.inventory[cmd.index];
+    if (!entry) throw new Error('その持ち物はない');
+    if (byId(c.items, entry.itemId).category === 'key') throw new Error('大事な物は手放せない');
+    if (s.base.storage.length >= STORAGE_SLOTS) throw new Error('物置がいっぱい');
+    s.inventory.splice(cmd.index, 1);
+    s.base.storage.push(entry);
+    setResult(ctx, `${byId(c.items, entry.itemId).name}を物置にしまった。`);
+    return;
+  }
+  const entry = s.base.storage[cmd.index];
+  if (!entry) throw new Error('物置にない');
+  if (s.inventory.length >= 8) throw new Error('持ち物がいっぱい');
+  s.base.storage.splice(cmd.index, 1);
+  s.inventory.push(entry);
+  setResult(ctx, `${byId(c.items, entry.itemId).name}を物置から出した。`);
 }

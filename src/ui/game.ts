@@ -6,19 +6,34 @@ import { ACTION_DEFS, apMax, canReserve, DIST_LABEL, INTENT_LABEL } from '../cor
 import { byId, CONTENT } from '../core/content';
 import {
   availableQuestScenes,
+  BASE_ACTIONS,
   broadcastText,
+  canBaseAction,
   canCraft,
   choiceAvailable,
   craftMinutes,
   currentMainStage,
   currentSubStage,
-  REST_DESPAIR,
   REST_MINUTES,
+  restDespair,
   step,
+  STORAGE_SLOTS,
   visibleChoices,
 } from '../core/engine';
-import { checkMod, chanceLabel, clockText, conditionMoveMinutes, hasTrait, maxHp, periodOf } from '../core/rules';
-import type { CombatAction, CombatActionId, Command, ResultView, RunState, Stat } from '../core/types';
+import {
+  checkMod,
+  chanceLabel,
+  clockText,
+  conditionCheckMod,
+  conditionMoveMinutes,
+  hasTrait,
+  LEVEL_RECOVER,
+  maxHp,
+  nextLevelXp,
+  periodOf,
+  STAT_CAP,
+} from '../core/rules';
+import { type BaseActionId, type CombatAction, type CombatActionId, type Command, type ResultView, type RunState, type Stat, STATS } from '../core/types';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSprite, SPRITE_H, SPRITE_W } from './art/sprites';
 import { PAL } from './palette';
@@ -37,7 +52,7 @@ function changeTone(text: string): string {
 }
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
 
-type Panel = null | 'items' | 'craft' | 'quest' | 'record';
+type Panel = null | 'status' | 'craft' | 'quest' | 'record' | 'storage';
 
 interface Cmd {
   label: string;
@@ -54,6 +69,10 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   let queue: CombatAction[] = [];
   let target: number | null = null;
   let toast = '';
+  /** 残響に応える：入力中の応え方（null なら入力していない） */
+  let answering: number[] | null = null;
+  /** ステータス画面でタップしたアイテム */
+  let picked: { kind: 'inv' | 'eq' | 'mat' | 'store'; key: string | number } | null = null;
 
   root.innerHTML = `
     <main class="screen game-screen">
@@ -107,14 +126,19 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       li.className = changeTone(ch);
       changesEl.appendChild(li);
     }
-    if (text === shownText) return;
+    if (text === shownText) {
+      markOverflow();
+      return;
+    }
     shownText = text;
     fullText = text;
+    textWin.scrollTop = 0;
     window.clearInterval(typingTimer);
     if (settings.fastText || settings.fx === 'off') {
       msgEl.textContent = text;
       typingTimer = undefined;
       changesEl.hidden = false;
+      markOverflow();
       return;
     }
     let i = 0;
@@ -129,14 +153,21 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
         typingTimer = undefined;
         changesEl.hidden = false;
       }
+      markOverflow();
     }, 28);
   };
+  /** 本文が枠に収まらないときは「▼」を出す */
+  const markOverflow = (): void => {
+    textWin.classList.toggle('more', textWin.scrollHeight > textWin.clientHeight + 4 && textWin.scrollTop + textWin.clientHeight < textWin.scrollHeight - 4);
+  };
+  textWin.addEventListener('scroll', markOverflow);
   const skipTyping = (): boolean => {
     if (typingTimer === undefined) return false;
     window.clearInterval(typingTimer);
     typingTimer = undefined;
     msgEl.textContent = fullText;
     changesEl.hidden = false;
+    markOverflow();
     return true;
   };
   textWin.addEventListener('click', skipTyping);
@@ -177,13 +208,15 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
+      answering = null;
     }
+    picked = null;
     render();
     focusFirst();
   };
 
   // ---------------------------------------------------------------- 描画：ステータス
-  const renderStatus = (): void => {
+  const renderHeader = (): void => {
     const s = state;
     const cal = byId(c.calamities, s.calamityId);
     const noise = s.areaNoise[s.locationId] ?? 0;
@@ -193,7 +226,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     const hpMax = maxHp(s, c);
     const danger = (v: number, max: number): string => (v <= max * 0.25 ? 'danger' : v <= max * 0.5 ? 'warn' : '');
     statusEl.innerHTML = `
-      <div class="st-row"><span>${clockText(s.clock)}</span><span class="dim">災厄：${cal.name}</span></div>
+      <div class="st-row"><span>${clockText(s.clock)}</span><span class="dim">Lv${s.player.level}${s.player.pendingLevelUps ? '<span class="warn">↑</span>' : ''}　災厄：${cal.name}</span></div>
       <div class="st-row">
         <span class="${danger(s.player.hp, hpMax)}">体力 ${s.player.hp}/${hpMax}</span>
         <span class="${danger(s.player.mind, s.player.mindMax)}">精神 ${s.player.mind}/${s.player.mindMax}</span>
@@ -293,7 +326,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   };
 
   const showResultOr = (fallback: string, result: ResultView | null): void => {
-    if (result) typeText(result.text, result.changes);
+    if (result) typeText(result.text || fallback, result.changes);
     else typeText(fallback, []);
   };
 
@@ -348,12 +381,27 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     infoEl.innerHTML = '';
     const hint = document.createElement('div');
     hint.className = 'hint';
-    hint.textContent = main ? `依頼：${main.label}（${byId(c.locations, main.area).name}）${sub ? ` ／ サブ：${sub.label}` : ''}` : '';
+    hint.textContent = `${main ? `依頼：${main.label}（${byId(c.locations, main.area).name}）${sub ? ` ／ サブ：${sub.label}` : ''}` : ''}${state.base.barricade ? `　バリケード${state.base.barricade}段階` : ''}`;
     infoEl.appendChild(hint);
+    const baseCmd = (id: BaseActionId, sub: string): Cmd => {
+      const def = BASE_ACTIONS[id];
+      const ok = canBaseAction(state, c, id);
+      return {
+        label: def.label,
+        sub: ok.ok ? `${def.minutes}分・絶望+${def.despair}${def.oncePerQuest ? '・依頼ごとに1回' : ''}${sub ? `・${sub}` : ''}` : (ok.reason ?? ''),
+        disabled: !ok.ok,
+        run: () => act({ type: 'baseAction', action: id }),
+      };
+    };
     renderCmds([
       ...travelCmds(),
-      { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${REST_DESPAIR}`, run: () => act({ type: 'rest' }) },
-      { label: '作る', sub: 'クラフト', run: () => openPanel('craft') },
+      { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(state)}・体力と精神が回復`, run: () => act({ type: 'rest' }) },
+      baseCmd('cook', '食料1→体力・精神'),
+      baseCmd('bath', '精神が回復'),
+      baseCmd('news', '街の情報'),
+      { label: '作業台', sub: '工作（クラフト）', run: () => openPanel('craft') },
+      baseCmd('barricade', '木材2・釘1'),
+      { label: '物置', sub: `預ける・出す（${state.base.storage.length}/${STORAGE_SLOTS}）`, run: () => openPanel('storage') },
     ]);
   };
 
@@ -372,6 +420,23 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       { label: '探索する', sub: '20分・絶望+1', run: () => act({ type: 'explore', careful: false }) },
       { label: '慎重に探索する', sub: '40分・絶望+1・先手を取りやすい', run: () => act({ type: 'explore', careful: true }) },
       ...travelCmds(),
+    ]);
+  };
+
+  const renderLevelUp = (): void => {
+    const p = state.player;
+    typeText(`レベルアップ！（Lv${p.level}）\n能力値を1つ上げるか、体力か精神力を少し回復する。`, []);
+    infoEl.textContent = p.pendingLevelUps > 1 ? `あと${p.pendingLevelUps}回選べる` : '';
+    const stats: Stat[] = ['STR', 'AGI', 'INT', 'PER', 'WIL', 'CHA'];
+    renderCmds([
+      ...stats.map((st) => ({
+        label: `${STAT_NAME[st]} +1`,
+        sub: `${'●'.repeat(p.stats[st])}${'○'.repeat(Math.max(0, STAT_CAP - p.stats[st]))}${p.stats[st] >= STAT_CAP ? ' 上限' : ''}`,
+        disabled: p.stats[st] >= STAT_CAP,
+        run: () => act({ type: 'levelUp', choice: st }),
+      })),
+      { label: `体力を${LEVEL_RECOVER}回復`, sub: `いま ${p.hp}/${maxHp(state, c)}`, run: () => act({ type: 'levelUp', choice: 'hp' }) },
+      { label: `精神力を${LEVEL_RECOVER}回復`, sub: `いま ${p.mind}/${p.mindMax}`, run: () => act({ type: 'levelUp', choice: 'mind' }) },
     ]);
   };
 
@@ -428,7 +493,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       b.innerHTML = `
         <span class="en-name">${e.uid === target ? '▶' : '　'}${def.name}<span class="en-dist">［${DIST_LABEL[e.distance]}］</span><span class="en-hp">${bar}</span></span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
-        <span class="en-echo">残響：${e.decoded ? `解読済み／${def.echo.weakness.label}` : '未解読'}</span>`;
+        <span class="en-echo">残響：${echoStatus(e.enemyId)}${e.rage ? `　<span class="danger">激昂 攻撃+${e.rage}</span>` : ''}</span>`;
       b.addEventListener('click', () => {
         target = e.uid;
         sfx.move();
@@ -450,10 +515,14 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     infoEl.appendChild(meter);
     const qEl = document.createElement('div');
     qEl.className = 'queue';
-    qEl.textContent = queue.length ? `予約：${queue.map((a) => ACTION_DEFS[a.action].label).join(' → ')}` : '行動を選んで予約し、「実行」で確定する';
+    qEl.textContent = queue.length ? `予約：${queue.map((a) => (a.action === 'answer' ? '応える' : ACTION_DEFS[a.action].label)).join(' → ')}` : '行動を選んで予約し、「実行」で確定する';
     infoEl.appendChild(qEl);
 
     const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'observe', 'answer', 'decoy', 'heal', 'shake', 'flee'];
+    if (answering !== null) {
+      renderAnswer();
+      return;
+    }
     const cmds: Cmd[] = [];
     for (const id of order) {
       const def = ACTION_DEFS[id];
@@ -467,6 +536,14 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
         sub: check.ok ? def.help : (check.reason ?? ''),
         disabled: !check.ok,
         run: () => {
+          if (id === 'answer' && target !== null) {
+            // 応え方の入力へ。分かっている手は最初から埋めておく
+            const en = state.combat?.enemies.find((x) => x.uid === target);
+            const ans = en ? byId(c.enemies, en.enemyId).echo.answer : null;
+            answering = ans && en ? ans.sequence.slice(0, state.echoKnown[en.enemyId] ?? 0) : [];
+            render();
+            return;
+          }
           queue.push(a);
           render();
         },
@@ -494,6 +571,77 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     renderCmds(cmds);
   };
 
+  const echoStatus = (enemyId: string): string => {
+    const ans = byId(c.enemies, enemyId).echo.answer;
+    const known = state.echoKnown[enemyId] ?? 0;
+    if (known >= ans.sequence.length) return `解読済み（${ans.sequence.map((i) => ans.options[i]).join('→')}）`;
+    return known > 0 ? `${known}/${ans.sequence.length}手判明（${ans.sequence.slice(0, known).map((i) => ans.options[i]).join('→')}→？）` : `未解読（${ans.sequence.length}手）`;
+  };
+
+  /** 残響に応える：応え方を順番に選ぶ（お祓い型） */
+  const renderAnswer = (): void => {
+    const cs = state.combat;
+    const en = cs?.enemies.find((x) => x.uid === target && !x.dead);
+    if (!cs || !en || answering === null) {
+      answering = null;
+      return;
+    }
+    const def = byId(c.enemies, en.enemyId);
+    const ans = def.echo.answer;
+    const known = state.echoKnown[en.enemyId] ?? 0;
+    const seq = answering;
+    const steps = ans.sequence.map((_, i) => {
+      const v = seq[i];
+      const mark = i < known ? '✓' : '';
+      return `${i + 1}手目：${v === undefined ? '？' : `${ans.options[v] ?? ''}${mark}`}`;
+    });
+    const box = document.createElement('div');
+    box.className = 'answer-box';
+    box.innerHTML = `<div>${def.name}に応える（正解：${def.echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
+    (box.querySelector('.answer-steps') as HTMLElement).textContent = steps.join('　');
+    infoEl.appendChild(box);
+    const full = seq.length >= ans.sequence.length;
+    const cmds: Cmd[] = [];
+    if (!full) {
+      ans.options.forEach((opt, i) => {
+        cmds.push({
+          label: opt,
+          sub: `${seq.length + 1}手目`,
+          run: () => {
+            answering = [...seq, i];
+            render();
+          },
+        });
+      });
+    }
+    cmds.push({
+      label: '1手戻す',
+      disabled: seq.length <= known,
+      run: () => {
+        answering = seq.slice(0, -1);
+        render();
+      },
+    });
+    cmds.push({
+      label: 'この順で応える（AP2）',
+      primary: true,
+      disabled: !full || !canReserve(state, c, queue, { action: 'answer', target: en.uid, sequence: seq }).ok,
+      run: () => {
+        queue.push({ action: 'answer', target: en.uid, sequence: seq });
+        answering = null;
+        render();
+      },
+    });
+    cmds.push({
+      label: 'やめる',
+      run: () => {
+        answering = null;
+        render();
+      },
+    });
+    renderCmds(cmds);
+  };
+
   const renderResult = (): void => {
     const o = state.outcome;
     const ending = o ? byId(c.endings, o.endingId) : null;
@@ -511,46 +659,130 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   // ---------------------------------------------------------------- パネル（持ち物・作る・依頼・記録）
   const openPanel = (p: Panel): void => {
     panel = panel === p ? null : p;
+    picked = null;
     render();
     focusFirst();
   };
   const canManage = (): boolean => state.phase === 'hub' || state.phase === 'area';
 
-  const renderItems = (): void => {
+  const renderStatus = (): void => {
     const s = state;
-    typeText('持ち物', []);
+    const ch = byId(c.characters, s.player.characterId);
+    const set = ch.traitSets.find((t) => t.id === s.player.traitSetId);
+    const p = s.player;
+    const next = nextLevelXp(p.level);
     infoEl.innerHTML = '';
     const box = document.createElement('div');
     box.className = 'panel';
+    const statRows = STATS.map((st) => {
+      const mod = conditionCheckMod(s, c, st);
+      return `<tr><th>${STAT_NAME[st]}</th><td>${'●'.repeat(p.stats[st])}${'○'.repeat(Math.max(0, STAT_CAP - p.stats[st]))}</td><td>${p.stats[st]}${mod ? `<span class="danger">（${mod}）</span>` : ''}</td></tr>`;
+    }).join('');
     const eq = (['weapon', 'armor', 'accessory'] as const).map((slot) => {
       const e = s.equipment[slot];
-      const name = e ? byId(c.items, e.itemId).name + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし';
-      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${name}</li>`;
+      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${e ? byId(c.items, e.itemId).name + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし'}</li>`;
     });
-    const mats = c.materials.filter((m) => (s.materials[m.id] ?? 0) > 0).map((m) => `${m.name}×${s.materials[m.id]}`);
     box.innerHTML = `
+      <h3>${ch.name}　Lv${p.level}　経験値 ${p.xp}${next !== null ? `／次 ${next}` : '（最大）'}</h3>
+      <p>体力 ${p.hp}/${maxHp(s, c)}　精神力 ${p.mind}/${p.mindMax}　疲労 ${p.fatigue}</p>
+      <p class="dim">特性：［${set?.name ?? ''}］</p>
+      <table class="stats-v">${statRows}</table>
+      <h3>状態</h3><p>${p.conditions.map((x) => `${byId(c.conditions, x.id).name}：${byId(c.conditions, x.id).description}`).join('<br>') || 'なし'}</p>
       <h3>装備</h3><ul>${eq.join('')}</ul>
-      <h3>所持品（${s.inventory.length}/8）</h3>
-      <h3>素材袋</h3><p>${mats.length ? mats.join('　') : 'なし'}</p>
-      <h3>状態</h3><p>${s.player.conditions.map((x) => `${byId(c.conditions, x.id).name}：${byId(c.conditions, x.id).description}`).join('<br>') || 'なし'}</p>`;
+      <h3>所持品（${s.inventory.length}/8）・素材 — タップで使う／捨てる</h3>`;
     infoEl.appendChild(box);
+
+    if (picked) {
+      renderPicked();
+      return;
+    }
     const cmds: Cmd[] = [];
+    (['weapon', 'armor', 'accessory'] as const).forEach((slot) => {
+      const e = s.equipment[slot];
+      if (e) cmds.push({ label: `［装備中］${byId(c.items, e.itemId).name}`, sub: byId(c.items, e.itemId).description, run: () => pick('eq', slot) });
+    });
     s.inventory.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      const label = `${def.name}${e.qty > 1 ? `×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`;
-      const canEquip = ['weapon', 'armor', 'accessory'].includes(def.category);
-      if (canEquip) cmds.push({ label: `装備：${label}`, sub: def.description, disabled: !canManage(), run: () => act({ type: 'equip', index: i }) });
-      else if (def.use) cmds.push({ label: `使う：${label}`, sub: def.description, disabled: !canManage(), run: () => act({ type: 'useItem', index: i }) });
-      else cmds.push({ label, sub: def.description, disabled: true, run: () => undefined });
-      if (def.category !== 'key') cmds.push({ label: `捨てる：${def.name}`, disabled: !canManage(), run: () => act({ type: 'dropItem', index: i }) });
+      cmds.push({ label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, sub: def.description, run: () => pick('inv', i) });
     });
-    for (const slot of ['weapon', 'armor', 'accessory'] as const) {
-      const e = s.equipment[slot];
-      if (e) cmds.push({ label: `外す：${byId(c.items, e.itemId).name}`, disabled: !canManage() || s.inventory.length >= 8, run: () => act({ type: 'unequip', slot }) });
-    }
     for (const m of c.materials) {
-      if ((s.materials[m.id] ?? 0) > 0) cmds.push({ label: `捨てる：${m.name}1つ`, disabled: !canManage(), run: () => act({ type: 'dropMaterial', materialId: m.id }) });
+      const n = s.materials[m.id] ?? 0;
+      if (n > 0) cmds.push({ label: `［素材］${m.name} ×${n}`, sub: `素材袋（最大${m.stackLimit}）`, run: () => pick('mat', m.id) });
     }
+    cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
+    renderCmds(cmds, 'list');
+  };
+
+  const pick = (kind: 'inv' | 'eq' | 'mat' | 'store', key: string | number): void => {
+    picked = { kind, key };
+    render();
+    focusFirst();
+  };
+
+  /** タップしたアイテムで何をするか選ぶ */
+  const renderPicked = (): void => {
+    const s = state;
+    if (!picked) return;
+    const back: Cmd = { label: 'やめる', primary: true, run: () => ((picked = null), render()) };
+    const manage = canManage();
+    const note = manage ? '' : '（探索中・拠点でだけ使える）';
+    const cmds: Cmd[] = [];
+    let title = '';
+    if (picked.kind === 'inv' || picked.kind === 'store') {
+      const list = picked.kind === 'inv' ? s.inventory : s.base.storage;
+      const idx = picked.key as number;
+      const e = list[idx];
+      if (!e) return back.run();
+      const def = byId(c.items, e.itemId);
+      title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}：${def.description}`;
+      if (picked.kind === 'store') {
+        cmds.push({ label: '持ち物に出す', disabled: s.inventory.length >= 8, run: () => act({ type: 'withdraw', index: idx }) });
+      } else {
+        if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
+        if (def.use) cmds.push({ label: '使う', sub: note, disabled: !manage, run: () => act({ type: 'useItem', index: idx }) });
+        if (s.phase === 'hub' && def.category !== 'key') cmds.push({ label: '物置に預ける', disabled: s.base.storage.length >= STORAGE_SLOTS, run: () => act({ type: 'deposit', index: idx }) });
+        if (def.category !== 'key') cmds.push({ label: '捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropItem', index: idx }) });
+        else title += '（大事な物）';
+      }
+    } else if (picked.kind === 'eq') {
+      const slot = picked.key as 'weapon' | 'armor' | 'accessory';
+      const e = s.equipment[slot];
+      if (!e) return back.run();
+      title = `${byId(c.items, e.itemId).name}：${byId(c.items, e.itemId).description}`;
+      cmds.push({ label: '外す', sub: note, disabled: !manage || s.inventory.length >= 8, run: () => act({ type: 'unequip', slot }) });
+    } else {
+      const id = picked.key as string;
+      title = `${byId(c.materials, id).name} ×${s.materials[id] ?? 0}`;
+      cmds.push({ label: '1つ捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropMaterial', materialId: id }) });
+    }
+    const t = document.createElement('div');
+    t.className = 'picked';
+    t.textContent = title;
+    infoEl.appendChild(t);
+    renderCmds([...cmds, back], 'list');
+  };
+
+  const renderStorage = (): void => {
+    const s = state;
+    typeText('物置。持ちきれない物を預けておける。', []);
+    infoEl.innerHTML = '';
+    if (picked) {
+      renderPicked();
+      return;
+    }
+    const cmds: Cmd[] = [];
+    s.base.storage.forEach((e, i) => {
+      const def = byId(c.items, e.itemId);
+      cmds.push({ label: `［物置］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => pick('store', i) });
+    });
+    s.inventory.forEach((e, i) => {
+      const def = byId(c.items, e.itemId);
+      cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => pick('inv', i) });
+    });
+    const head = document.createElement('div');
+    head.className = 'hint';
+    head.textContent = `物置 ${s.base.storage.length}/${STORAGE_SLOTS}　持ち物 ${s.inventory.length}/8 — タップして選ぶ`;
+    infoEl.appendChild(head);
     cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
     renderCmds(cmds, 'list');
   };
@@ -613,8 +845,8 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     tabsEl.innerHTML = '';
     const ingame = !['prologue', 'result'].includes(state.phase);
     const tabs: { id: Panel; label: string; show: boolean }[] = [
-      { id: 'items', label: '持ち物', show: ingame },
-      { id: 'craft', label: '作る', show: ingame && state.phase === 'hub' },
+      { id: 'status', label: 'ステータス', show: ingame },
+
       { id: 'quest', label: '依頼', show: ingame },
       { id: 'record', label: '記録', show: ingame },
     ];
@@ -642,11 +874,14 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
 
   // ---------------------------------------------------------------- 全体
   const render = (): void => {
-    if (panel === 'craft' && state.phase !== 'hub') panel = null;
-    renderStatus();
+    if ((panel === 'craft' || panel === 'storage') && state.phase !== 'hub') panel = null;
+    renderHeader();
     labelEl.textContent = state.phase === 'prologue' ? '' : state.phase === 'combat' ? `戦闘：${sceneName()}` : sceneName();
     cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off');
-    if (panel === 'items') renderItems();
+    if (panel === 'status') {
+      typeText(byId(c.characters, state.player.characterId).profile, []);
+      renderStatus();
+    } else if (panel === 'storage') renderStorage();
     else if (panel === 'craft') renderCraft();
     else if (panel === 'quest') renderQuest();
     else if (panel === 'record') renderRecord();
@@ -659,10 +894,12 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
           renderNotice();
           break;
         case 'hub':
-          renderHub();
+          if (state.player.pendingLevelUps > 0) renderLevelUp();
+          else renderHub();
           break;
         case 'area':
-          renderArea();
+          if (state.player.pendingLevelUps > 0) renderLevelUp();
+          else renderArea();
           break;
         case 'event':
           renderEvent();
@@ -727,7 +964,13 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       case 'X':
       case 'Escape':
         if (skipTyping()) break;
-        if (panel) openPanel(null);
+        if (answering !== null) {
+          answering = null;
+          render();
+        } else if (picked) {
+          picked = null;
+          render();
+        } else if (panel) openPanel(null);
         else if (state.phase === 'combat' && queue.length) {
           queue.pop();
           render();

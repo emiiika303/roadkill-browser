@@ -106,6 +106,14 @@ export function validate(root) {
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
     if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
     if (e.isBoss && e.canFlee) errors.push(`enemy ${e.id}: クエストの主からは逃走できない設定にする`);
+    const ans = e.echo?.answer;
+    if (!ans) errors.push(`enemy ${e.id}: 応え方（echo.answer）がありません`);
+    else {
+      if (ans.options.length < 3) errors.push(`enemy ${e.id}: 応え方の選択肢は3つ以上`);
+      if (ans.sequence.length < 1 || ans.sequence.length > 3) errors.push(`enemy ${e.id}: 応え方の手数は1〜3`);
+      if (ans.sequence.some((i) => !Number.isInteger(i) || i < 0 || i >= ans.options.length)) errors.push(`enemy ${e.id}: 応え方の番号が選択肢の範囲外`);
+      if (ans.hints.length !== ans.sequence.length) errors.push(`enemy ${e.id}: ヒントの数は手数と同じにする`);
+    }
   }
   for (const l of locFile.locations) {
     for (const to of l.edges) ref('location', to, `location ${l.id}`);

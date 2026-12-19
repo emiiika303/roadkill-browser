@@ -383,11 +383,62 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
   }
 }
 
+/** 応え方をすべて明かす（手紙・イベントでの解読、初期特性） */
 export function decode(ctx: Ctx, enemyId: string): void {
   const { s, c } = ctx;
+  const def = byId(c.enemies, enemyId);
+  s.echoKnown[enemyId] = def.echo.answer.sequence.length;
   if (s.decoded.includes(enemyId)) return;
   s.decoded.push(enemyId);
-  ctx.changes.push(`残響を解読：${byId(c.enemies, enemyId).name}`);
+  ctx.changes.push(`残響を解読：${def.name}`);
+}
+
+/** 応え方を1手だけ明かす。新しく分かった手の番号を返す（もう全部分かっていれば null） */
+export function revealStep(ctx: Ctx, enemyId: string): number | null {
+  const { s, c } = ctx;
+  const def = byId(c.enemies, enemyId);
+  const len = def.echo.answer.sequence.length;
+  const known = s.echoKnown[enemyId] ?? 0;
+  if (known >= len) return null;
+  s.echoKnown[enemyId] = known + 1;
+  if (known + 1 >= len && !s.decoded.includes(enemyId)) s.decoded.push(enemyId);
+  return known;
+}
+
+// ---------------------------------------------------------------- 経験値とレベル（GDD v0.5 5.4）
+
+export const MAX_LEVEL = 5;
+export const STAT_CAP = 5;
+/** 次のレベルに必要な累計経験値（index = 今のレベル） */
+export const LEVEL_XP = [0, 10, 25, 45, 70];
+export const LEVEL_RECOVER = 5;
+
+export const XP = {
+  explore: 2,
+  event: 3,
+  questStage: 4,
+  subComplete: 6,
+  questComplete: 10,
+  observe: 2,
+  answer: 3,
+  combat: 5,
+  bossCombat: 10,
+} as const;
+
+export function gainXp(ctx: Ctx, amount: number): void {
+  const p = ctx.s.player;
+  if (amount <= 0) return;
+  p.xp += amount;
+  ctx.changes.push(`経験値 +${amount}`);
+  while (p.level < MAX_LEVEL && p.xp >= (LEVEL_XP[p.level] ?? Infinity)) {
+    p.level++;
+    p.pendingLevelUps++;
+    ctx.changes.push(`レベルアップ！（Lv${p.level}）`);
+  }
+}
+
+export function nextLevelXp(level: number): number | null {
+  return level >= MAX_LEVEL ? null : (LEVEL_XP[level] ?? null);
 }
 
 // ---------------------------------------------------------------- 勝敗

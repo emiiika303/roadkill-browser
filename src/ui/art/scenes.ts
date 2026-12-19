@@ -358,7 +358,57 @@ function photoshop(p: Painter, o: SceneOpts): void {
   }
 }
 
+/** セーフハウス：ガレージ付きの古い一軒家の居間。奥の戸口からガレージのワゴン車が見える */
+function safehouse(p: Painter, o: SceneOpts): void {
+  p.rect(0, 0, W, 100, '#33302b');
+  p.dither(0, 0, W, 100, '#2d2a26');
+  p.rect(0, 96, W, 48, '#3f3a33');
+  for (let y = 100; y < H; y += 6) p.rect(0, y, W, 1, '#36322c');
+  // 板を打ちつけた窓
+  p.rect(18, 16, 64, 46, o.period === '夜' ? PAL.night : PAL.sky3);
+  rain(p, { ...o }, 0);
+  for (let i = 0; i < 4; i++) p.rect(14, 20 + i * 11, 72, 6, i % 2 ? PAL.wood : '#6a5440');
+  for (let i = 0; i < 4; i++) p.rect(20 + i * 18, 22 + i * 11, 2, 2, PAL.grey);
+  // テレビ（停電で消える）
+  p.rect(104, 52, 52, 30, PAL.woodDark);
+  p.rect(108, 30, 44, 26, '#1a1c1b');
+  const on = !o.blackout;
+  p.rect(111, 33, 38, 20, on ? (o.frame % 6 < 3 ? '#4f6a72' : '#47626a') : '#0f1110');
+  if (on) {
+    p.rect(114, 36, 14, 8, '#7a2a22');
+    p.rect(130, 38, 16, 2, PAL.paper);
+    p.rect(130, 42, 12, 2, PAL.paper);
+  }
+  // ラジオ
+  p.rect(140, 74, 14, 8, '#5a5a52');
+  p.rect(142, 76, 5, 4, PAL.black);
+  // 卓袱台と布団
+  p.rect(30, 112, 70, 6, PAL.wood);
+  p.rect(36, 118, 4, 12, PAL.woodDark);
+  p.rect(90, 118, 4, 12, PAL.woodDark);
+  p.rect(46, 106, 12, 6, PAL.paper);
+  p.rect(60, 108, 8, 4, '#8a7a5a');
+  // ガレージへの戸口とワゴン車の鼻先
+  p.rect(176, 14, 70, 90, PAL.woodDark);
+  p.rect(180, 18, 62, 86, '#202423');
+  p.rect(184, 60, 58, 28, '#4c5653');
+  p.rect(184, 60, 58, 1, '#6a7470');
+  p.rect(188, 66, 14, 6, PAL.lamp);
+  p.rect(226, 66, 12, 6, PAL.lamp);
+  p.rect(204, 72, 20, 8, '#2a302e');
+  p.rect(184, 88, 58, 2, PAL.black);
+  // 床の工具
+  p.rect(196, 118, 20, 3, PAL.grey);
+  p.rect(150, 126, 10, 6, PAL.red);
+  if (o.period === '夜') {
+    p.ctx.globalAlpha = o.blackout ? 0.4 : 0.2;
+    p.rect(0, 0, W, H, PAL.black);
+    p.ctx.globalAlpha = 1;
+  }
+}
+
 const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
+  safehouse,
   base,
   residential,
   shopping,
@@ -369,7 +419,7 @@ const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
 };
 
 /** 屋内の場面には雨を降らせない */
-const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping']);
+const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping', 'safehouse']);
 
 export function drawScene(ctx: CanvasRenderingContext2D, sceneId: string, o: SceneOpts): void {
   const p = new Painter(ctx);

@@ -570,3 +570,59 @@ table.stats td {
     animation: none;
   }
 }
+
+/* ---- P1手直し：本文の枠は高さ固定（長い文は枠の中でスクロール） ---- */
+.text-window {
+  height: 11.5em;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.stats-v {
+  border-collapse: collapse;
+  margin: 4px 0 6px;
+}
+.stats-v th {
+  font-weight: 400;
+  color: var(--dim);
+  padding-right: 10px;
+  text-align: left;
+}
+.stats-v td {
+  padding-right: 10px;
+  letter-spacing: -0.05em;
+}
+.answer-box {
+  margin-top: 6px;
+  padding: 6px 8px;
+  border: 2px dashed #6b5a3a;
+  color: #e8d9a0;
+}
+.answer-steps {
+  margin-top: 4px;
+  color: var(--paper);
+  font-size: 1.1em;
+}
+.picked {
+  margin: 6px 0 2px;
+  color: var(--paper);
+}
+.text-window {
+  position: relative;
+}
+.text-window.more::after {
+  content: '▼';
+  position: sticky;
+  display: block;
+  bottom: 0;
+  text-align: right;
+  font-size: 12px;
+  color: var(--paper);
+  animation: more-blink 1s steps(1) infinite;
+}
+@keyframes more-blink {
+  50% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .text-window.more::after { animation: none; }
+}
