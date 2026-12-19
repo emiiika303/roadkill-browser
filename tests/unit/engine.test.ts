@@ -206,6 +206,28 @@ describe('戦闘（T03・T04）', () => {
     expect(b.player.hp).toBe(20);
   });
 
+  it('突き飛ばす・構えるを選んだターンは、強攻撃を選べない（AP11でも）', () => {
+    const s = inCombat(['EN01']);
+    const t = s.combat!.enemies[0]!.uid;
+    expect(canReserve(s, c, [{ action: 'guard' }], { action: 'strong', target: t }).ok).toBe(false);
+    expect(canReserve(s, c, [{ action: 'push', target: t }], { action: 'strong', target: t }).ok).toBe(false);
+    expect(canReserve(s, c, [{ action: 'guard' }], { action: 'attack', target: t }).ok).toBe(true);
+  });
+
+  it('構える：このターンに受けるダメージを半分にする（端数切り捨て）', () => {
+    const hit = (action: 'guard' | 'aim'): number => {
+      const s = inCombat(['EN01']);
+      const e = s.combat!.enemies[0]!;
+      e.intent = 'bite';
+      e.rage = 4; // 攻撃力3＋激昂4＝7
+      const hp = s.player.hp;
+      const t = step(s, { type: 'combatExecute', actions: [{ action }] }, c);
+      return hp - t.player.hp;
+    };
+    expect(hit('aim')).toBe(7);
+    expect(hit('guard')).toBe(3);
+  });
+
   it('距離はない：どの敵にもすぐ攻撃できる', () => {
     const s = inCombat(['EN01']);
     const t = s.combat!.enemies[0]!.uid;

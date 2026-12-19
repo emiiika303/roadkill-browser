@@ -44,8 +44,8 @@ import type {
 export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; needsTarget: boolean; help: string }> = {
   attack: { label: '攻撃', ap: 4, needsTarget: true, help: '武器で攻撃する。騒音は武器しだい' },
   strong: { label: '強攻撃', ap: 6, needsTarget: true, help: 'ダメージ1.8倍。外すと体勢を崩す（次のAP−2）' },
-  push: { label: '突き飛ばす', ap: 3, needsTarget: true, help: '成功すると敵の次の攻撃が空振りする。ダメージ2' },
-  guard: { label: '構える', ap: 3, needsTarget: false, help: '次の敵の攻撃を受けにくくする' },
+  push: { label: '突き飛ばす', ap: 6, needsTarget: true, help: '成功すると敵の次の攻撃が空振りする。ダメージ2' },
+  guard: { label: '構える', ap: 6, needsTarget: false, help: 'このターンに受けるダメージを半分にする（掴まれにくくもなる）' },
   decoy: { label: '囮を投げる', ap: 2, needsTarget: true, help: '敵の次の行動を囮に向け、騒音を移す' },
   aim: { label: '狙う', ap: 2, needsTarget: false, help: '次の攻撃の命中+2' },
   heal: { label: '応急処置', ap: 5, needsTarget: false, help: '治療品を使う' },
@@ -501,7 +501,7 @@ export function useItemEffect(ctx: Ctx, itemId: string): void {
 function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {
   const { s, c, rng } = ctx;
   const def = byId(c.enemies, e.enemyId);
-  let dmg = def.power + e.rage + (cs.restrained ? 2 : 0) - (cs.guard ? 2 : 0);
+  let dmg = def.power + e.rage + (cs.restrained ? 2 : 0);
   const armor = s.equipment.armor;
   if (armor) {
     dmg -= byId(c.items, armor.itemId).armor?.biteReduce ?? 0;
@@ -513,6 +513,8 @@ function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
       }
     }
   }
+  // 構えていれば、最後に半分（端数切り捨て、最低1）
+  if (cs.guard) dmg = Math.floor(dmg / 2);
   dmg = Math.max(1, dmg);
   log.push(def.hitTexts[rng.int(0, 2)] ?? '噛みつかれた。');
   const before = s.player.hp;
