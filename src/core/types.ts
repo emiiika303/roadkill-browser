@@ -6,8 +6,8 @@
 export type Stat = 'STR' | 'AGI' | 'INT' | 'PER' | 'WIL' | 'CHA';
 export const STATS: readonly Stat[] = ['STR', 'AGI', 'INT', 'PER', 'WIL', 'CHA'];
 
-export type Distance = 'far' | 'mid' | 'contact';
-export const DISTANCES: readonly Distance[] = ['far', 'mid', 'contact'];
+/** 戦闘の始まり方（GDD v0.7 7.1）。random は開始時に抽選する */
+export type CombatStart = 'first' | 'normal' | 'ambush' | 'random';
 
 export type Fx = 'flash' | 'noise' | 'shake' | 'dark' | 'warp' | 'sfx';
 
@@ -63,7 +63,9 @@ export interface ItemDef {
   stackLimit: number;
   /** 武器・防具の耐久 */
   durability?: number;
-  weapon?: { damage: number; accuracy: number; reach: Distance; pushBonus: number; noise: number };
+  weapon?: { damage: number; accuracy: number; pushBonus: number; noise: number };
+  /** 装備しているあいだの能力値の上乗せ（上限10を超えてよい） */
+  statBonus?: Partial<Record<Stat, number>>;
   armor?: { biteReduce: number };
   accessory?: { negatesNight?: boolean };
   decoy?: { rounds: number };
@@ -109,7 +111,7 @@ export interface ConditionDef {
 
 // ---------------------------------------------------------------- エコーズ
 
-export type IntentKind = 'sprint' | 'grab' | 'bite' | 'echo' | 'knock';
+export type IntentKind = 'grab' | 'bite' | 'echo' | 'knock';
 
 export interface EnemyDef {
   id: string;
@@ -121,9 +123,11 @@ export interface EnemyDef {
   damageType: 'hp' | 'mind' | 'both';
   canFlee: boolean;
   isBoss?: boolean;
+  /** 倒したときの経験値 */
+  xp: number;
   /** 逃走判定への補正（持ち場から離れない敵など） */
   fleeBonus?: number;
-  /** 接触距離での行動の重み */
+  /** 敵の行動の重み */
   contactPool: { intent: IntentKind; weight: number }[];
   echo: {
     lines: string[];
@@ -161,7 +165,7 @@ export type Effect =
   | { type: 'decode'; enemyId: string }
   | { type: 'flag'; key: string; value: boolean }
   | { type: 'revealHidden'; key: string }
-  | { type: 'combat'; enemies: string[]; distance: Distance; onWin?: string; stunRounds?: number; predecoded?: boolean }
+  | { type: 'combat'; enemies: string[]; start: CombatStart; onWin?: string; stunRounds?: number; predecoded?: boolean }
   | { type: 'quest'; action: 'setStage'; stageId: string }
   | { type: 'quest'; action: 'subActivate' | 'subComplete' | 'complete' }
   | { type: 'loseMaterials'; fraction: number };
@@ -366,7 +370,6 @@ export interface EnemyState {
   uid: number;
   enemyId: string;
   hp: number;
-  distance: Distance;
   intent: IntentKind | 'stunned' | 'left';
   stun: number;
   answered: number;
@@ -415,6 +418,8 @@ export interface CombatState {
   roundLog: string[];
   onWin: string | null;
   bossFight: boolean;
+  /** 先制・不意打ち */
+  opening: 'first' | 'normal' | 'ambush';
   over: null | 'win' | 'fled' | 'lose';
   summary: string[];
 }

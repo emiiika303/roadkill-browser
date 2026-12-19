@@ -17,7 +17,7 @@
     "minutes": 30,
     "basic": true,
     "resultItemId": "w_pipe_spear",
-    "description": "中距離から突ける。押し返す+2。"
+    "description": "長さを活かして突き飛ばしやすい（突き飛ばす+3）。"
   },
   {
     "id": "r_magazine_armor",

@@ -11,15 +11,15 @@
     "contactPool": [
       {
         "intent": "bite",
-        "weight": 4
-      },
-      {
-        "intent": "grab",
         "weight": 3
       },
       {
-        "intent": "echo",
+        "intent": "grab",
         "weight": 2
+      },
+      {
+        "intent": "echo",
+        "weight": 3
       }
     ],
     "echo": {
@@ -28,7 +28,7 @@
         "かえったよ……",
         "ただいま……あけて……"
       ],
-      "decodeDifficulty": 7,
+      "decodeDifficulty": 11,
       "revealText": "帰る家を探している。「おかえり」と返されるのを、ずっと待っている。",
       "lifeRecord": "毎晩19時すぎ、同じ玄関で同じ言葉を言っていた人。迎える声は、もう何年も前からなかった。",
       "weakness": {
@@ -81,7 +81,8 @@
     "spriteId": "homecomer",
     "areas": [
       "residential"
-    ]
+    ],
+    "xp": 25
   },
   {
     "id": "EN03",
@@ -96,7 +97,7 @@
     "contactPool": [
       {
         "intent": "bite",
-        "weight": 4
+        "weight": 3
       },
       {
         "intent": "grab",
@@ -104,7 +105,7 @@
       },
       {
         "intent": "echo",
-        "weight": 3
+        "weight": 4
       }
     ],
     "echo": {
@@ -113,7 +114,7 @@
         "ポイントカード……は……",
         "またの……ご来店を……"
       ],
-      "decodeDifficulty": 7,
+      "decodeDifficulty": 11,
       "revealText": "店の入口から離れない。レジの音を聞くと、接客の姿勢で固まる。",
       "lifeRecord": "レジ打ちが誰よりも速かった人。常連の子どもには、こっそりおまけのシールをくれた。",
       "weakness": {
@@ -166,7 +167,8 @@
     "spriteId": "clerk",
     "areas": [
       "shopping"
-    ]
+    ],
+    "xp": 25
   },
   {
     "id": "EN04",
@@ -180,7 +182,7 @@
     "contactPool": [
       {
         "intent": "bite",
-        "weight": 4
+        "weight": 3
       },
       {
         "intent": "grab",
@@ -188,7 +190,7 @@
       },
       {
         "intent": "knock",
-        "weight": 2
+        "weight": 3
       }
     ],
     "echo": {
@@ -197,7 +199,7 @@
         "ハンコ……を……",
         "ご不在……でしたので……"
       ],
-      "decodeDifficulty": 8,
+      "decodeDifficulty": 13,
       "revealText": "届け先を探し続けている。荷物を置くと、それを抱えて立ち尽くす。",
       "lifeRecord": "一日に二百件を回っていた。不在票の字が丁寧だと、近所で評判だった。",
       "weakness": {
@@ -251,14 +253,15 @@
     "areas": [
       "residential",
       "shopping"
-    ]
+    ],
+    "xp": 25
   },
   {
     "id": "BOSS_OLDMAN",
     "name": "老人（帰宅者）",
     "lineage": "special",
-    "hp": 18,
-    "power": 4,
+    "hp": 14,
+    "power": 3,
     "speed": 2,
     "damageType": "both",
     "canFlee": false,
@@ -283,7 +286,7 @@
         "車……みがいて……おいたよ……",
         "ただいま……ただいま……"
       ],
-      "decodeDifficulty": 9,
+      "decodeDifficulty": 14,
       "revealText": "先に逝った妻の名前を呼んでいる。帰りを待つ声が聞こえれば、足を止める。",
       "lifeRecord": "赤いセダンを四十年乗り続けた人。助手席は、いつも空けてあった。",
       "weakness": {
@@ -324,6 +327,7 @@
     ],
     "drop": [],
     "spriteId": "oldman",
-    "areas": []
+    "areas": [],
+    "xp": 60
   }
 ]

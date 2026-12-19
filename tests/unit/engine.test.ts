@@ -3,7 +3,7 @@ import { canReserve, executeRound, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
 import { applyEffect, availableQuestStages, canBaseAction, findPath, newRun, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
-import { addCondition, changeDespair, type Ctx, gainXp, individualKnown, LEVEL_XP, MAX_LEVEL, revealStep } from '../../src/core/rules';
+import { addCondition, chanceAtLeast, changeDespair, type Ctx, effectiveStat, gainXp, individualKnown, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
 
 const c = CONTENT;
@@ -168,11 +168,11 @@ describe('イベント（T09・T20）', () => {
 });
 
 describe('戦闘（T03・T04）', () => {
-  function inCombat(enemies: string[], distance: 'far' | 'mid' | 'contact' = 'contact'): RunState {
+  function inCombat(enemies: string[], start: 'first' | 'normal' | 'ambush' = 'normal'): RunState {
     const s = inHub(9);
     s.locationId = 'residential';
     const ctx = ctxOf(s);
-    startCombat(ctx, { enemies, distance });
+    startCombat(ctx, { enemies, start });
     s.rng = ctx.rng.toState();
     s.phase = 'combat';
     return s;
@@ -185,17 +185,32 @@ describe('戦闘（T03・T04）', () => {
     expect(() => step(s, { type: 'combatExecute', actions: [{ action: 'strong', target: t }, { action: 'strong', target: t }] }, c)).toThrow();
   });
 
-  it('距離が遠い敵には近接攻撃できない', () => {
-    const s = inCombat(['EN01'], 'far');
-    const t = s.combat!.enemies[0]!.uid;
-    expect(canReserve(s, c, [], { action: 'attack', target: t }).ok).toBe(false);
-    expect(s.combat!.enemies[0]!.intent).toBe('sprint');
+  it('先制：最初のターン、敵は動かない', () => {
+    const s = inCombat(['EN01'], 'first');
+    expect(s.combat!.opening).toBe('first');
+    expect(s.combat!.enemies[0]!.intent).toBe('stunned');
+    const hp = s.player.hp;
+    const t = step(s, { type: 'combatExecute', actions: [{ action: 'aim' }] }, c);
+    expect(t.player.hp).toBe(hp);
   });
 
-  it('疾走は1ラウンドで遠から接触まで詰める', () => {
-    let s = inCombat(['EN01'], 'far');
-    s = step(s, { type: 'combatExecute', actions: [{ action: 'guard' }] }, c);
-    expect(s.combat!.enemies[0]!.distance).toBe('contact');
+  it('不意打ち：始まった瞬間に敵が1回攻撃してくる。［配信者の勘］なら防げる', () => {
+    const s = inCombat(['EN01'], 'ambush');
+    expect(s.combat!.opening).toBe('ambush');
+    expect(s.player.hp).toBeLessThan(20);
+    const b = newRun(c, 'aoi', 'aoi_b', 9);
+    b.locationId = 'residential';
+    const ctx = ctxOf(b);
+    startCombat(ctx, { enemies: ['EN01'], start: 'ambush' });
+    expect(b.combat!.opening).toBe('normal');
+    expect(b.player.hp).toBe(20);
+  });
+
+  it('距離はない：どの敵にもすぐ攻撃できる', () => {
+    const s = inCombat(['EN01']);
+    const t = s.combat!.enemies[0]!.uid;
+    expect(canReserve(s, c, [], { action: 'attack', target: t }).ok).toBe(true);
+    expect(canReserve(s, c, [], { action: 'push', target: t }).ok).toBe(true);
   });
 
   it('クエストの主からは逃げられない', () => {
@@ -246,7 +261,7 @@ describe('戦闘（T03・T04）', () => {
       const s = inHub(seed);
       s.locationId = 'residential';
       const ctx = ctxOf(s);
-      startCombat(ctx, { enemies: ['EN01'], distance: 'far' });
+      startCombat(ctx, { enemies: ['EN01'], start: 'normal' });
       const e = s.combat!.enemies[0]!;
       expect(e.answer[0]).toBe(0);
       seconds.add(e.answer[1]!);
@@ -299,7 +314,7 @@ describe('クエスト（T06・T17）', () => {
     s.quest.sub = 'active';
     s.quest.subStageId = 's1';
     const ctx = ctxOf(s);
-    applyEffect(ctx, { type: 'combat', enemies: ['BOSS_OLDMAN'], distance: 'mid' });
+    applyEffect(ctx, { type: 'combat', enemies: ['BOSS_OLDMAN'], start: 'normal' });
     expect(s.quest.sub).toBe('expired');
   });
 
@@ -353,53 +368,82 @@ describe('クエスト（T06・T17）', () => {
   });
 });
 
-describe('経験値とレベル（GDD v0.5 5.4）', () => {
-  it('経験値がたまるとレベルが上がり、上限はLv5', () => {
-    const s = inHub();
-    const ctx = ctxOf(s);
-    gainXp(ctx, LEVEL_XP[1]!);
-    expect(s.player.level).toBe(2);
-    expect(s.player.pendingLevelUps).toBe(1);
-    gainXp(ctx, 1000);
-    expect(s.player.level).toBe(MAX_LEVEL);
-    expect(s.player.pendingLevelUps).toBe(MAX_LEVEL - 1);
+describe('判定（GDD v0.7 5.1：10面サイコロ＋能力値）', () => {
+  it('能力値が1上がると成功率が10%上がる。出目1は必ず失敗で、最大90%', () => {
+    expect(chanceAtLeast(5, 11)).toBeCloseTo(0.5);
+    expect(chanceAtLeast(6, 11)).toBeCloseTo(0.6);
+    expect(chanceAtLeast(20, 11)).toBeCloseTo(0.9);
+    expect(chanceAtLeast(0, 11)).toBeCloseTo(0);
   });
 
-  it('レベルアップで能力値+1（上限5）か回復を選ぶ', () => {
+  it('装備で能力値が上限10を超えられる', () => {
+    const s = inHub();
+    s.player.stats.STR = 10;
+    expect(s.equipment.weapon?.itemId).toBe('w_sturdy_tool');
+    expect(effectiveStat(s, c, 'STR')).toBe(11);
+  });
+});
+
+describe('経験値とレベル（GDD v0.7 5.4）', () => {
+  it('1レベルに必要な経験値は一律100。上限はない', () => {
+    const s = inHub();
+    const ctx = ctxOf(s);
+    gainXp(ctx, 99);
+    expect(s.player.level).toBe(1);
+    gainXp(ctx, 1);
+    expect(s.player.level).toBe(2);
+    gainXp(ctx, 500);
+    expect(s.player.level).toBe(7);
+    expect(s.player.pendingLevelUps).toBe(6);
+  });
+
+  it('レベルアップで能力値+1（上限10）か回復を選ぶ', () => {
     let s = inHub();
     s.player.pendingLevelUps = 2;
+    s.player.stats.PER = 9;
     s = step(s, { type: 'levelUp', choice: 'PER' }, c);
-    expect(s.player.stats.PER).toBe(5);
+    expect(s.player.stats.PER).toBe(10);
     expect(() => step(s, { type: 'levelUp', choice: 'PER' }, c)).toThrow();
     s.player.hp = 10;
     s = step(s, { type: 'levelUp', choice: 'hp' }, c);
     expect(s.player.hp).toBe(15);
-    expect(() => step(s, { type: 'levelUp', choice: 'hp' }, c)).toThrow();
   });
 
-  it('戦闘は、倒しても逃げても同じだけ経験値が入る', () => {
+  it('経験値は戦闘の勝利でだけ入る（逃げても、探索しても入らない）', () => {
     const win = inHub(21);
-    const flee = inHub(21);
-    for (const [s, over] of [[win, 'win'], [flee, 'fled']] as const) {
-      s.locationId = 'residential';
-      const ctx = ctxOf(s);
-      startCombat(ctx, { enemies: ['EN01'], distance: 'far' });
-      s.combat!.enemies[0]!.dead = over === 'win';
-      s.combat!.enemies[0]!.hp = over === 'win' ? 0 : 9;
-      s.phase = 'combat';
-    }
+    win.locationId = 'residential';
+    startCombat(ctxOf(win), { enemies: ['EN01'], start: 'normal' });
+    win.combat!.enemies[0]!.dead = true;
+    win.phase = 'combat';
     const a = step(win, { type: 'combatExecute', actions: [{ action: 'aim' }] }, c);
-    const ctx = ctxOf(flee);
-    flee.player.stats.AGI = 5;
-    flee.combat!.enemies[0]!.distance = 'far';
-    // 逃走が成功するまで試す（乱数で失敗することがある）
-    let b = flee;
-    for (let i = 0; i < 20 && !b.combat?.over; i++) b = step(b, { type: 'combatExecute', actions: [{ action: 'flee' }] }, c);
-    void ctx;
     expect(a.combat?.over).toBe('win');
-    expect(b.combat?.over).toBe('fled');
-    expect(a.player.xp).toBe(5);
-    expect(b.player.xp).toBe(5);
+    expect(a.player.xp).toBe(25);
+
+    let flee = inHub(21);
+    flee.locationId = 'residential';
+    startCombat(ctxOf(flee), { enemies: ['EN01'], start: 'normal' });
+    flee.player.stats.AGI = 10;
+    flee.player.hp = 999;
+    flee.player.hpMax = 999;
+    flee.phase = 'combat';
+    for (let i = 0; i < 30 && !flee.combat?.over; i++) flee = step(flee, { type: 'combatExecute', actions: [{ action: 'flee' }] }, c);
+    expect(flee.combat?.over).toBe('fled');
+    expect(flee.player.xp).toBe(0);
+
+    let ex = inHub(3);
+    ex = step(ex, { type: 'travel', to: 'residential' }, c);
+    if (ex.phase === 'area') ex = step(ex, { type: 'explore', careful: true }, c);
+    expect(ex.player.xp).toBe(0);
+  });
+
+  it('クエスト終了で100、サブクエスト達成で50', () => {
+    const s = inHub();
+    const ctx = ctxOf(s);
+    s.quest.sub = 'active';
+    applyEffect(ctx, { type: 'quest', action: 'subComplete' });
+    expect(s.player.xp).toBe(50);
+    applyEffect(ctx, { type: 'quest', action: 'complete' });
+    expect(s.player.xp).toBe(150);
   });
 });
 

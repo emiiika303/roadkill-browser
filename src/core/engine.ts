@@ -40,7 +40,6 @@ import type {
   ChoiceDef,
   Command,
   Content,
-  Distance,
   Effect,
   EventDef,
   NextRef,
@@ -256,23 +255,6 @@ function afterNotices(ctx: Ctx): void {
 
 // ---------------------------------------------------------------- 移動と探索
 
-function encounterDistance(ctx: Ctx, careful: boolean): Distance {
-  const { s, c, rng } = ctx;
-  let d: Distance;
-  if (careful) d = 'far';
-  else {
-    const ambush = byId(c.calamities, s.calamityId).ambushUp;
-    d =
-      rng.weighted<Distance>([
-        { value: 'far', weight: ambush ? 2 : 3 },
-        { value: 'mid', weight: 3 },
-        { value: 'contact', weight: ambush ? 3 : 2 },
-      ]) ?? 'mid';
-  }
-  if (hasTrait(s, c, 'dangerSense')) d = d === 'contact' ? 'mid' : 'far';
-  return d;
-}
-
 function areaRisk(s: RunState, c: Content, locId: string): number {
   let risk = byId(c.locations, locId).risk;
   for (const id of s.worldChanges) {
@@ -287,7 +269,8 @@ function startEncounter(ctx: Ctx, careful: boolean): void {
   const loc = byId(c.locations, s.locationId);
   const id = rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
   if (!id) return;
-  startCombat(ctx, { enemies: [id], distance: encounterDistance(ctx, careful) });
+  // 先制・不意打ちは開始時に抽選する（慎重な探索なら先制しやすい）
+  startCombat(ctx, { enemies: [id], start: 'random', careful });
   s.phase = 'combat';
 }
 
@@ -359,7 +342,6 @@ function explore(ctx: Ctx, careful: boolean): void {
   s.stats.explores++;
   addTime(ctx, careful ? 40 : 20);
   changeDespair(ctx, 1);
-  gainXp(ctx, XP.explore);
   if (checkDefeat(ctx)) return;
 
   const candidates = c.events.filter(
@@ -502,13 +484,6 @@ function continueEvent(ctx: Ctx): void {
 function endEvent(ctx: Ctx): void {
   const { s, c } = ctx;
   s.event = null;
-  // イベントを乗り越えた経験（表示は次の結果にまとめる）
-  const outer = ctx.changes;
-  ctx.changes = [];
-  gainXp(ctx, XP.event);
-  if (s.lastResult) s.lastResult.changes.push(...ctx.changes);
-  else s.lastResult = { text: '', changes: ctx.changes.slice() };
-  ctx.changes = outer;
   if (s.notices.length > 0) {
     s.phase = 'notice';
     return;
@@ -607,7 +582,7 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       }
       startCombat(ctx, {
         enemies: eff.enemies,
-        distance: hasTrait(s, c, 'dangerSense') && eff.distance === 'contact' && !isBoss ? 'mid' : eff.distance,
+        start: eff.start,
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
         onWin: eff.onWin ?? null,
       });
@@ -679,7 +654,6 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
   switch (eff.action) {
     case 'setStage':
       s.quest.stageId = eff.stageId;
-      gainXp(ctx, XP.questStage);
       return;
     case 'subActivate':
       if (s.quest.sub === 'hidden') {

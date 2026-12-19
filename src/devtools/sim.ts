@@ -17,7 +17,7 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   if (!cs) return [];
   const queue: CombatAction[] = [];
   const living = cs.enemies.filter((e) => !e.dead);
-  const target = living.find((e) => e.distance === 'contact') ?? living[0];
+  const target = living.find((e) => e.intent !== 'stunned') ?? living[0];
   const known = (uid: number): boolean => {
     const e = cs.enemies.find((x) => x.uid === uid);
     return !!e && individualKnown(s, c, e) >= e.answer.length;

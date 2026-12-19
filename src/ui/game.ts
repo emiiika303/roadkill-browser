@@ -1,9 +1,9 @@
 /**
  * ゲーム本編の画面。状態（RunState）を読んで描き、入力をコマンドとしてエンジンに渡すだけ。
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
- * 見た目は「紙とインクのカード」＋差し色1色（GDD v0.6 4.1）。
+ * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, apMax, canReserve, DIST_LABEL, INTENT_LABEL } from '../core/combat';
+import { ACTION_DEFS, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
 import { byId, CONTENT } from '../core/content';
 import {
   availableQuestStages,
@@ -23,11 +23,12 @@ import {
 } from '../core/engine';
 import {
   checkMod,
-  chanceLabel,
+  chancePercent,
   clockText,
   conditionCheckMod,
   cureText,
   dayOf,
+  effectiveStat,
   hasTrait,
   hourOf,
   individualKnown,
@@ -82,7 +83,7 @@ interface Cmd {
 const ACTION_KIND: Record<CombatActionId, string> = {
   attack: '近接攻撃',
   strong: '高威力',
-  push: '距離を取る',
+  push: '崩す',
   guard: '防御',
   decoy: '囮',
   aim: '狙いをつける',
@@ -269,7 +270,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     if (panel === 'map' && state.locationId !== before.locationId) panel = null;
     if (panel === 'quest' && state.phase !== 'hub') panel = null;
     render();
-    focusFirst();
+    if (!cmdsEl.contains(document.activeElement)) focusFirst();
   };
 
   // ---------------------------------------------------------------- 上の欄（顔・体力・絶望・能力値）
@@ -282,7 +283,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     clockEl.textContent = `DAY ${String(dayOf(s.clock)).padStart(2, '0')} / ${String(hourOf(s.clock)).padStart(2, '0')}:${String(s.clock % 60).padStart(2, '0')} ${periodOf(s.clock)}`;
     const hpMax = maxHp(s, c);
     barsEl.innerHTML = bar('体力', `${p.hp}/${hpMax}`, (p.hp / hpMax) * 100) + bar('精神', `${p.mind}/${p.mindMax}`, (p.mind / p.mindMax) * 100) + bar('絶望', `${s.despair}%`, s.despair, true);
-    statsEl.textContent = STATS.map((st) => `${STAT_NAME[st]}${p.stats[st]}`).join(' ');
+    statsEl.textContent = STATS.map((st) => `${STAT_NAME[st]}${effectiveStat(s, c, st)}`).join(' ');
     const noise = s.areaNoise[s.locationId] ?? 0;
     const showNum = !!hasTrait(s, c, 'showNoiseNumber');
     const meter = '■'.repeat(Math.min(5, Math.ceil(noise / 2))) + '□'.repeat(5 - Math.min(5, Math.ceil(noise / 2)));
@@ -335,16 +336,14 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       g.fillRect(0, 0, SCENE_W, SCENE_H);
       g.globalAlpha = 1;
       const living = cs.enemies.filter((e) => !e.dead);
-      const sizeOf = { far: 0.55, mid: 0.8, contact: 1.25 } as const;
-      const order = living.slice().sort((a, b) => sizeOf[a.distance] - sizeOf[b.distance]);
-      order.forEach((e) => {
-        const idx = living.indexOf(e);
-        const k = sizeOf[e.distance];
+      // 距離の概念はないので、全員を同じ大きさで横に並べる
+      const k = living.length > 2 ? 0.85 : 1.15;
+      living.forEach((e, idx) => {
         const w = SPRITE_W * 4 * k;
         const h = SPRITE_H * 4 * k;
-        const cx = SCENE_W / 2 + (idx - (living.length - 1) / 2) * 80;
-        const y = SCENE_H - h + (e.distance === 'contact' ? 34 : e.distance === 'mid' ? -4 : -24);
-        const attacking = e.intent === 'bite' || e.intent === 'grab' || e.intent === 'sprint';
+        const cx = SCENE_W / 2 + (idx - (living.length - 1) / 2) * (living.length > 2 ? 64 : 84);
+        const y = SCENE_H - h + 28;
+        const attacking = e.intent === 'bite' || e.intent === 'grab';
         const f: 0 | 1 = settings.fx === 'off' ? 0 : attacking ? (Math.floor(frame / 3) % 2 === 0 ? 1 : 0) : Math.floor(frame / 8) % 4 === 0 ? 1 : 0;
         drawSpriteBig(g, byId(c.enemies, e.enemyId).spriteId, cx - w / 2, y, w, h, f);
         if (e.uid === target && living.length > 1) {
@@ -486,7 +485,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     renderCmds([
       ...STATS.map((st) => ({
         label: `${STAT_NAME[st]} +1`,
-        sub: `${'●'.repeat(p.stats[st])}${'○'.repeat(Math.max(0, STAT_CAP - p.stats[st]))}${p.stats[st] >= STAT_CAP ? ' 上限' : ''}`,
+        sub: `いま ${p.stats[st]} / ${STAT_CAP}${p.stats[st] >= STAT_CAP ? '（上限）' : ''}`,
         disabled: p.stats[st] >= STAT_CAP,
         run: () => act({ type: 'levelUp', choice: st }),
       })),
@@ -511,7 +510,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       let sub = '';
       if (ch.kind === 'check' && ch.check) {
         const mod = checkMod(state, c, ch.check.stat);
-        sub = `［${STAT_NAME[ch.check.stat]}の判定・成功率 ${chanceLabel(mod, ch.check.difficulty)}］`;
+        sub = `［${STAT_NAME[ch.check.stat]}の判定・成功率 ${chancePercent(mod, ch.check.difficulty)}%］`;
       } else if (ch.kind === 'locked') sub = ok ? `${ch.lock?.label.replace('要：', '✓ ') ?? ''}` : (ch.lock?.label ?? '');
       return { label: ch.label, sub, disabled: !ok, run: () => act({ type: 'choose', choiceId: ch.id }) };
     });
@@ -537,8 +536,9 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) }]);
       return;
     }
-    if (target === null || !living.some((e) => e.uid === target)) target = living.find((e) => e.distance === 'contact')?.uid ?? living[0]?.uid ?? null;
-    typeText(cs.round === 1 ? 'ENCOUNTER' : `TURN ${String(cs.round - 1).padStart(2, '0')} の結果`, cs.roundLog.join('\n'), []);
+    if (target === null || !living.some((e) => e.uid === target)) target = living.find((e) => e.intent !== 'stunned')?.uid ?? living[0]?.uid ?? null;
+    const opening = cs.round === 1 && cs.opening !== 'normal' ? OPENING_LABEL[cs.opening] : '';
+    typeText(opening || (cs.round === 1 ? 'ENCOUNTER' : `TURN ${String(cs.round - 1).padStart(2, '0')} の結果`), cs.roundLog.join('\n'), []);
 
     // 敵の情報（複数いるときはタップで狙う相手を選ぶ）
     infoEl.innerHTML = '';
@@ -554,10 +554,10 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       b.innerHTML = `
         <span class="en-name">${living.length > 1 && e.uid === target ? '▶ ' : ''}${esc(def.name)}</span>
         <span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span>
-        <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span><span>距離：${DIST_LABEL[e.distance]}</span></span>
+        <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}</span>
         <span class="en-line">「${esc(def.echo.lines[0] ?? '……')}」</span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
-        <span class="en-echo">残響：${esc(echoStatus(e))}${e.rage ? `　<b class="bad">激昂 攻撃+${e.rage}</b>` : ''}</span>`;
+        <span class="en-echo">残響：${esc(echoStatus(e))}</span>`;
       b.addEventListener('click', () => {
         target = e.uid;
         sfx.move();
@@ -836,7 +836,9 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     box.className = 'panel card';
     const statRows = STATS.map((st) => {
       const mod = conditionCheckMod(s, c, st);
-      return `<tr><th>${STAT_NAME[st]}</th><td>${'●'.repeat(p.stats[st])}${'○'.repeat(Math.max(0, STAT_CAP - p.stats[st]))}</td><td>${p.stats[st]}${mod ? `<span class="bad">（判定${mod}）</span>` : ''}</td></tr>`;
+      const eff = effectiveStat(s, c, st);
+      const bonus = eff - p.stats[st];
+      return `<tr><th>${STAT_NAME[st]}</th><td class="pips">${'●'.repeat(Math.min(STAT_CAP, p.stats[st]))}${'○'.repeat(Math.max(0, STAT_CAP - p.stats[st]))}</td><td>${eff}${bonus ? `<span class="dim">（装備+${bonus}）</span>` : ''}${mod ? `<span class="bad">（判定${mod}）</span>` : ''}</td></tr>`;
     }).join('');
     const conds = p.conditions
       .map((x) => {
@@ -848,7 +850,8 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     if (p.fatigue > 0) extra.push(`<div class="cond-card"><div class="cond-name">疲労${p.fatigue}</div><div>影響：すべての判定−${p.fatigue}</div><div class="dim">治し方：休む</div></div>`);
     if (p.mind <= 5) extra.push('<div class="cond-card"><div class="cond-name">動揺</div><div>影響：判定−1（精神力5以下）</div><div class="dim">治し方：精神力を6以上に戻す</div></div>');
     box.innerHTML = `
-      <h3>Lv${p.level}　経験値 ${p.xp}${next !== null ? `／次のレベルまで ${next - p.xp}` : '（最大）'}</h3>
+      <h3>Lv${p.level}　経験値 ${p.xp}／次のレベルまで ${next - p.xp}</h3>
+      <p class="dim small">判定：10面サイコロ＋能力値が目標値（ふつう11・難しい14・とても難しい17）以上で成功。出目1は必ず失敗。</p>
       <p>体力 ${p.hp}/${maxHp(s, c)}　精神力 ${p.mind}/${p.mindMax}</p>
       <p class="dim">特性：［${esc(set?.name ?? '')}］${esc((set?.description ?? '').split('\n')[0] ?? '')}</p>
       <table class="stats-v">${statRows}</table>
@@ -1039,7 +1042,35 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   };
 
   // ---------------------------------------------------------------- 全体
+  /** 描き直しても、ページの位置と選んでいたボタンの位置を保つ（GDD v0.7 4.1） */
+  let keptKey = '';
+  let keptHeight = 0;
   const render = (): void => {
+    const y = window.scrollY;
+    const buttonsBefore = Array.from(cmdsEl.querySelectorAll<HTMLButtonElement>('button.cmd'));
+    const activeIdx = buttonsBefore.indexOf(document.activeElement as HTMLButtonElement);
+    const activeLabel = activeIdx >= 0 ? (buttonsBefore[activeIdx]?.querySelector('.cmd-label')?.textContent ?? null) : null;
+    // 同じ画面にいる間は、コマンド欄の高さを縮めない。
+    // 縮むとページの下端が上がって、画面が勝手に上へ動いてしまうため。
+    const key = `${state.phase}|${panel ?? ''}`;
+    keptHeight = key === keptKey ? Math.max(keptHeight, cmdWin.offsetHeight) : 0;
+    cmdWin.style.minHeight = keptHeight > 0 ? `${keptHeight}px` : '';
+    renderInner();
+    const keyAfter = `${state.phase}|${panel ?? ''}`;
+    if (keyAfter !== key) {
+      keptHeight = 0;
+      cmdWin.style.minHeight = '';
+    }
+    keptKey = keyAfter;
+    window.scrollTo(0, keyAfter === key ? y : Math.min(y, window.scrollY));
+    if (activeIdx >= 0) {
+      const after = Array.from(cmdsEl.querySelectorAll<HTMLButtonElement>('button.cmd'));
+      const same = after.find((b) => b.querySelector('.cmd-label')?.textContent === activeLabel && !b.disabled) ?? after[Math.min(activeIdx, after.length - 1)];
+      (same && !same.disabled ? same : after.find((b) => !b.disabled))?.focus({ preventScroll: true });
+    }
+  };
+
+  const renderInner = (): void => {
     if ((panel === 'craft' || panel === 'storage' || panel === 'quest') && state.phase !== 'hub') panel = null;
     renderHud();
     labelEl.textContent = state.phase === 'prologue' ? '灰見市' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();

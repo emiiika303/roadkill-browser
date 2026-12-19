@@ -338,10 +338,23 @@ export function rollLoot(ctx: Ctx, poolId: string): void {
   }
 }
 
-// ---------------------------------------------------------------- 判定
+// ---------------------------------------------------------------- 判定（GDD v0.7 5.1：10面サイコロ＋能力値）
 
+/** 目標値：ふつう11・難しい14・とても難しい17 */
+export const TARGET = { normal: 11, hard: 14, extreme: 17 } as const;
+
+/** 装備の上乗せを含めた能力値（上限10を超えることがある） */
+export function effectiveStat(s: RunState, c: Content, stat: Stat): number {
+  let v = s.player.stats[stat] ?? 5;
+  for (const e of [s.equipment.weapon, s.equipment.armor, s.equipment.accessory]) {
+    if (e) v += byId(c.items, e.itemId).statBonus?.[stat] ?? 0;
+  }
+  return v;
+}
+
+/** 判定に足す値：能力値＋状態・疲労・夜・動揺の補正 */
 export function checkMod(s: RunState, c: Content, stat: Stat): number {
-  let mod = (s.player.stats[stat] ?? 3) - 3;
+  let mod = effectiveStat(s, c, stat);
   mod += conditionCheckMod(s, c, stat);
   mod -= s.player.fatigue;
   mod -= nightPenalty(s, c);
@@ -351,26 +364,25 @@ export function checkMod(s: RunState, c: Content, stat: Stat): number {
 
 export type CheckResult = 'success' | 'partial' | 'failure';
 
-export function rollCheck(ctx: Ctx, mod: number, difficulty: number): { roll: number; total: number; result: CheckResult } {
-  const roll = ctx.rng.roll2d6();
+/** 1d10＋補正 ≧ 目標値で成功、目標値−2以上で代償付き成功。出目1は必ず失敗 */
+export function rollCheck(ctx: Ctx, mod: number, target: number): { roll: number; total: number; result: CheckResult } {
+  const roll = ctx.rng.int(1, 10);
   const total = roll + mod;
-  const result: CheckResult = total >= difficulty ? 'success' : total >= difficulty - 2 ? 'partial' : 'failure';
+  if (roll === 1) return { roll, total, result: 'failure' };
+  const result: CheckResult = total >= target ? 'success' : total >= target - 2 ? 'partial' : 'failure';
   return { roll, total, result };
 }
 
-/** 2d6 + mod ≧ target となる確率 */
+/** 成功（代償なし）する確率。出目1は必ず失敗なので最大90% */
 export function chanceAtLeast(mod: number, target: number): number {
   let hit = 0;
-  for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) if (a + b + mod >= target) hit++;
-  return hit / 36;
+  for (let r = 2; r <= 10; r++) if (r + mod >= target) hit++;
+  return hit / 10;
 }
 
-/** 選択肢の横に出す成功率の目安（代償付き成功も成功に数える） */
-export function chanceLabel(mod: number, difficulty: number): '高' | '中' | '低' {
-  const p = chanceAtLeast(mod, difficulty - 2);
-  if (p >= 0.75) return '高';
-  if (p >= 0.45) return '中';
-  return '低';
+/** 選択肢の横に出す成功率（%） */
+export function chancePercent(mod: number, target: number): number {
+  return Math.round(chanceAtLeast(mod, target) * 100);
 }
 
 // ---------------------------------------------------------------- 条件
@@ -424,24 +436,18 @@ export function revealStep(ctx: Ctx, e: EnemyState): number | null {
   return e.answer[k] ?? null;
 }
 
-// ---------------------------------------------------------------- 経験値とレベル（GDD v0.5 5.4）
+// ---------------------------------------------------------------- 経験値とレベル（GDD v0.7 5.4）
 
-export const MAX_LEVEL = 5;
-export const STAT_CAP = 5;
-/** 次のレベルに必要な累計経験値（index = 今のレベル） */
-export const LEVEL_XP = [0, 10, 25, 45, 70];
+/** レベルアップで上げられる能力値の上限（装備やバフでは超えられる） */
+export const STAT_CAP = 10;
+/** 1レベルに必要な経験値（一律） */
+export const XP_PER_LEVEL = 100;
 export const LEVEL_RECOVER = 5;
 
+/** 経験値は「戦闘の勝利」と「クエストの終了」だけで入る。戦闘は倒した敵ごと（データの xp） */
 export const XP = {
-  explore: 2,
-  event: 3,
-  questStage: 4,
-  subComplete: 6,
-  questComplete: 10,
-  observe: 2,
-  answer: 3,
-  combat: 5,
-  bossCombat: 10,
+  questComplete: 100,
+  subComplete: 50,
 } as const;
 
 export function gainXp(ctx: Ctx, amount: number): void {
@@ -449,15 +455,16 @@ export function gainXp(ctx: Ctx, amount: number): void {
   if (amount <= 0) return;
   p.xp += amount;
   ctx.changes.push(`経験値 +${amount}`);
-  while (p.level < MAX_LEVEL && p.xp >= (LEVEL_XP[p.level] ?? Infinity)) {
+  while (p.xp >= p.level * XP_PER_LEVEL) {
     p.level++;
     p.pendingLevelUps++;
     ctx.changes.push(`レベルアップ！（Lv${p.level}）`);
   }
 }
 
-export function nextLevelXp(level: number): number | null {
-  return level >= MAX_LEVEL ? null : (LEVEL_XP[level] ?? null);
+/** 次のレベルに必要な累計経験値 */
+export function nextLevelXp(level: number): number {
+  return level * XP_PER_LEVEL;
 }
 
 // ---------------------------------------------------------------- 勝敗

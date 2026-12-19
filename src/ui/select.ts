@@ -55,7 +55,8 @@ export function mountSelect(
       <h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
       <p>${ch.profile}</p>
       <table class="stats"><tr>${STATS.map((s) => `<th>${STAT_NAME[s]}</th>`).join('')}</tr>
-      <tr>${STATS.map((s) => `<td>${'●'.repeat(ch.stats[s])}${'○'.repeat(5 - ch.stats[s])}</td>`).join('')}</tr></table>`;
+      <tr>${STATS.map((s) => `<td><b>${ch.stats[s]}</b></td>`).join('')}</tr></table>
+      <p class="dim small">能力値は1〜10（ふつうの大人は5）。判定は10面サイコロ＋能力値。</p>`;
 
     setsEl.innerHTML = '<h3>特性セット（どちらか1つ）</h3>';
     ch.traitSets.forEach((set, i) => {

@@ -89,7 +89,7 @@ export function validate(root) {
   };
 
   for (const ch of characters) {
-    for (const s of STATS) if (typeof ch.stats?.[s] !== 'number' || ch.stats[s] < 1 || ch.stats[s] > 5) errors.push(`character ${ch.id}: ${s} は1〜5`);
+    for (const s of STATS) if (typeof ch.stats?.[s] !== 'number' || ch.stats[s] < 1 || ch.stats[s] > 10) errors.push(`character ${ch.id}: ${s} は1〜10`);
     if (!Array.isArray(ch.traitSets) || ch.traitSets.length !== 2) errors.push(`character ${ch.id}: 特性セットは2つ`);
     for (const set of ch.traitSets ?? []) {
       for (const it of set.startingItems ?? []) ref('item', it.itemId, `character ${ch.id}/${set.id}`);
@@ -105,6 +105,8 @@ export function validate(root) {
     if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
     if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
+    if (!Number.isInteger(e.xp) || e.xp < 0) errors.push(`enemy ${e.id}: 経験値（xp）がない`);
+    if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(e.echo?.decodeDifficulty)) errors.push(`enemy ${e.id}: 解読の目標値は7〜17（10面サイコロ）`);
     if (e.isBoss && e.canFlee) errors.push(`enemy ${e.id}: クエストの主からは逃走できない設定にする`);
     const ans = e.echo?.answer;
     if (!ans) errors.push(`enemy ${e.id}: 応え方（echo.answer）がありません`);
@@ -161,6 +163,7 @@ export function validate(root) {
         if (ch.kind === 'check') {
           if (!ch.check || !STATS.includes(ch.check.stat)) errors.push(`${cw}: 判定の能力がありません`);
           if (!ch.failure) errors.push(`${cw}: 判定ありの選択肢には失敗の結果が必要`);
+          if (ch.check && (ch.check.difficulty < 7 || ch.check.difficulty > 17)) errors.push(`${cw}: 目標値は7〜17（10面サイコロ）`);
         }
         if (ch.kind === 'locked') {
           if (!ch.lock?.label) errors.push(`${cw}: 鍵付きの選択肢には「［要：〇〇］」の表示が必要`);
@@ -180,6 +183,7 @@ export function validate(root) {
             if (e.type === 'decode') ref('enemy', e.enemyId, ew);
             if (e.type === 'combat') {
               for (const id of e.enemies) ref('enemy', id, ew);
+              if (!['first', 'normal', 'ambush', 'random'].includes(e.start)) errors.push(`${ew}: 戦闘の始まり方（start）は first・normal・ambush・random`);
               if (e.onWin) {
                 if (!ev.nodes[e.onWin]) errors.push(`${ew}: 勝利後の場面 "${e.onWin}" がありません`);
                 outs.push(e.onWin);
