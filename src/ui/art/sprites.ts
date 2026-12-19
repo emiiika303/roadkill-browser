@@ -3,6 +3,7 @@
  * 2枚目の絵は、頭を1ドットずらし、口を開けた形を自動で作る（GDD 8.6：通常と攻撃時の2枚）。
  */
 import { PAL } from '../palette';
+import { drawMap, scale2x } from './ink';
 
 type Sprite = { map: string[]; colors: Record<string, string> };
 
@@ -165,4 +166,59 @@ export function drawSprite(
     });
     ctx.globalAlpha = 1;
   }
+}
+
+// ---------------------------------------------------------------- 大きな絵（P1手直し：戦闘で大きく見せる）
+
+/** 2枚目（攻撃時）の文字マップ：頭が1ドット前に出て、口が開く */
+export function spriteFrameMap(id: string, frame: 0 | 1): string[] {
+  const sp = SPRITES[id];
+  if (!sp) return [];
+  if (frame === 0) return sp.map;
+  const headEnd = sp.map.findIndex((row) => /[cC]/.test(row));
+  return sp.map.map((row, ry) => {
+    let out = '';
+    for (let rx = 0; rx < row.length; rx++) {
+      let ch = ry < headEnd ? (row[rx - 1] ?? '.') : (row[rx] ?? '.');
+      const above = ry < headEnd ? sp.map[ry - 1]?.[rx - 1] : sp.map[ry - 1]?.[rx];
+      if (above === 'm' && (ch === 's' || ch === 'S')) ch = 'm';
+      out += ch;
+    }
+    return out;
+  });
+}
+
+const bigCache = new Map<string, HTMLCanvasElement>();
+
+/** 絵の周りに1ドットの黒い縁取り（O）を付ける。白っぽい背景でも輪郭が読めるように */
+function outline(map: string[]): string[] {
+  const at = (x: number, y: number): string => map[y]?.[x] ?? '.';
+  return map.map((row, y) =>
+    Array.from(row, (ch, x) => (ch === '.' && (at(x - 1, y) !== '.' || at(x + 1, y) !== '.' || at(x, y - 1) !== '.' || at(x, y + 1) !== '.') ? 'O' : ch)).join(''),
+  );
+}
+
+/** Scale2xを2回かけた64×96の絵（キャッシュする） */
+function bigSprite(id: string, frame: 0 | 1): HTMLCanvasElement | null {
+  const key = `${id}:${frame}`;
+  const hit = bigCache.get(key);
+  if (hit) return hit;
+  const sp = SPRITES[id];
+  if (!sp) return null;
+  const map = outline(scale2x(scale2x(spriteFrameMap(id, frame))));
+  const cv = document.createElement('canvas');
+  cv.width = SPRITE_W * 4;
+  cv.height = SPRITE_H * 4;
+  const g = cv.getContext('2d');
+  if (!g) return null;
+  drawMap(g, map, { ...sp.colors, O: PAL.black }, 0, 0, 1);
+  bigCache.set(key, cv);
+  return cv;
+}
+
+export function drawSpriteBig(ctx: CanvasRenderingContext2D, id: string, x: number, y: number, w: number, h: number, frame: 0 | 1): void {
+  const img = bigSprite(id, frame);
+  if (!img) return;
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, Math.round(x), Math.round(y), Math.round(w), Math.round(h));
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
-import { applyEffect, availableQuestScenes, canBaseAction, newRun, startEvent, step, visibleChoices } from '../../src/core/engine';
+import { applyEffect, availableQuestStages, canBaseAction, findPath, newRun, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addCondition, changeDespair, type Ctx, gainXp, individualKnown, LEVEL_XP, MAX_LEVEL, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
@@ -303,13 +303,31 @@ describe('クエスト（T06・T17）', () => {
     expect(s.quest.sub).toBe('expired');
   });
 
-  it('サブクエストはアクティブなときだけ、そのエリアで進められる', () => {
-    const s = inHub();
-    s.locationId = 'shopping';
-    expect(availableQuestScenes(s, c)).toHaveLength(0);
+  it('依頼は拠点から出発する。サブクエストはアクティブなときだけ選べる', () => {
+    let s = inHub();
+    expect(availableQuestStages(s, c).map((x) => x.id)).toEqual(['g1']);
     s.quest.sub = 'active';
     s.quest.subStageId = 's1';
-    expect(availableQuestScenes(s, c).map((x) => x.id)).toEqual(['s1']);
+    expect(availableQuestStages(s, c).map((x) => x.id)).toEqual(['g1', 's1']);
+    s.player.hp = 999;
+    s.player.hpMax = 999;
+    s = step(s, { type: 'questDepart', stageId: 's1' }, c);
+    expect(s.locationId).toBe('shopping');
+    // 途中で遭遇しても、戦闘のあとで場面が始まる
+    if (s.phase === 'combat') {
+      s.combat!.over = 'fled';
+      s = step(s, { type: 'continue' }, c);
+    }
+    expect(s.phase).toBe('event');
+    expect(s.event?.eventId).toBe('ev_q_garage_s1');
+  });
+
+  it('都市マップ：遠くの地点へは、通る区間の数だけ時間と絶望値がかかる。封鎖中の地点へは行けない', () => {
+    const s = inHub();
+    s.locationId = 'residential';
+    expect(travelCost(s, c, 'shopping')?.despair).toBe(1);
+    expect(travelCost(s, c, 'hospital')).toBeNull();
+    expect(findPath(c, 'residential', 'station')).toBeNull();
   });
 
   it('クエスト完了は一度だけ反映され、崩壊も1回だけ起きる', () => {

@@ -118,8 +118,19 @@ export function validate(root) {
       if (ans.hints.length !== ans.options.length) errors.push(`enemy ${e.id}: ヒントは選択肢と同じ数にする`);
     }
   }
+  const cells = new Set();
   for (const l of locFile.locations) {
-    for (const to of l.edges) ref('location', to, `location ${l.id}`);
+    for (const to of l.edges) {
+      ref('location', to, `location ${l.id}`);
+      const other = locFile.locations.find((x) => x.id === to);
+      if (other && !other.edges.includes(l.id)) errors.push(`location ${l.id}: ${to} とのつながりが片道になっている`);
+    }
+    if (!l.map || !Number.isInteger(l.map.x) || !Number.isInteger(l.map.y) || !l.map.icon) errors.push(`location ${l.id}: 地図の位置（map）がない`);
+    else {
+      const cell = `${l.map.x},${l.map.y}`;
+      if (cells.has(cell)) errors.push(`location ${l.id}: 地図の位置が重なっている`);
+      cells.add(cell);
+    }
     for (const p of l.encounterPool) ref('enemy', p.enemyId, `location ${l.id}`);
     ref('lootPool', l.lootPool, `location ${l.id}`);
   }

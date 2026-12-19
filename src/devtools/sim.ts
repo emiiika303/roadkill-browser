@@ -4,7 +4,7 @@
  */
 import { ACTION_DEFS, apMax, canReserve } from '../core/combat';
 import { byId } from '../core/content';
-import { availableQuestScenes, canBaseAction, canCraft, choiceAvailable, newRun, step, visibleChoices } from '../core/engine';
+import { availableQuestStages, canBaseAction, canCraft, travelCost, choiceAvailable, newRun, step, visibleChoices } from '../core/engine';
 import { Rng } from '../core/rng';
 import { individualKnown } from '../core/rules';
 import type { CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
@@ -66,7 +66,8 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     case 'hub': {
       if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
       const out: Command[] = [];
-      for (const to of byId(c.locations, s.locationId).edges) out.push({ type: 'travel', to });
+      for (const to of reachable(s, c)) out.push({ type: 'travel', to });
+      for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', stageId: st.id });
       if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
       for (const r of s.knownRecipes) if (canCraft(s, c, r).ok) out.push({ type: 'craft', recipeId: r });
       if (policy !== 'random') {
@@ -78,29 +79,23 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         if (canBaseAction(s, c, 'cook').ok && s.player.hp < 18) return [{ type: 'baseAction', action: 'cook' }];
         if (canBaseAction(s, c, 'bath').ok && s.player.mind < 16) return [{ type: 'baseAction', action: 'bath' }];
         if (s.player.hp < 14 || s.player.mind < 10) return [{ type: 'rest' }];
-        const want = wantedArea(s, c, policy);
-        const go = out.filter((x) => x.type === 'travel' && x.to === want);
-        if (go.length) return go;
+        // まず何度か探索して素材を集めてから、依頼に向かう
+        if (s.stats.explores < 4) return [{ type: 'travel', to: 'residential' }];
+        const stages = availableQuestStages(s, c);
+        const sub = stages.find((st) => st.id.startsWith('s'));
+        if (policy === 'questSub' && sub) return [{ type: 'questDepart', stageId: sub.id }];
+        const main = stages.find((st) => !st.id.startsWith('s'));
+        if (main) return [{ type: 'questDepart', stageId: main.id }];
       }
       return out;
     }
     case 'area': {
       if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
       const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
-      for (const to of byId(c.locations, s.locationId).edges) out.push({ type: 'travel', to });
-      const scenes = availableQuestScenes(s, c);
-      for (const st of scenes) out.push({ type: 'questScene', stageId: st.id });
+      for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       if (policy !== 'random') {
-        if (s.player.hp < 12) return [{ type: 'travel', to: 'base' }];
-        // ボスの前に、何度か探索して素材を集める
-        if (s.stats.explores < 4) return [{ type: 'explore', careful: true }];
-        const subScene = scenes.find((st) => st.id.startsWith('s'));
-        if (policy === 'questSub' && subScene) return [{ type: 'questScene', stageId: subScene.id }];
-        const main = scenes.find((st) => !st.id.startsWith('s'));
-        if (main && (policy === 'quest' || s.quest.sub !== 'active')) return [{ type: 'questScene', stageId: main.id }];
-        const want = wantedArea(s, c, policy);
-        if (want !== s.locationId) return [{ type: 'travel', to: want }];
-        return [{ type: 'explore', careful: false }];
+        if (s.player.hp < 12 || s.stats.explores >= 4) return [{ type: 'travel', to: 'base' }];
+        return [{ type: 'explore', careful: true }];
       }
       return out;
     }
@@ -116,15 +111,10 @@ function levelChoice(s: RunState): Command {
   return { type: 'levelUp', choice: stat ?? 'hp' };
 }
 
-function wantedArea(s: RunState, c: Content, policy: Policy): string {
-  const q = byId(c.quests, s.quest.questId);
-  if (policy === 'questSub' && s.quest.sub === 'active') {
-    const st = q.sub.stages.find((x) => x.id === s.quest.subStageId);
-    if (st) return st.area;
-  }
-  const main = q.stages.find((x) => x.id === s.quest.stageId);
-  return main?.area ?? 'residential';
+function reachable(s: RunState, c: Content): string[] {
+  return c.locations.filter((l) => l.id !== s.locationId && travelCost(s, c, l.id)).map((l) => l.id);
 }
+
 
 /** 問題のある方針（選択肢）を除いて、プレイヤーらしく選ぶ */
 function pickCommand(s: RunState, cmds: Command[], rng: Rng, policy: Policy): Command | undefined {

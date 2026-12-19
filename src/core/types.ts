@@ -264,8 +264,11 @@ export interface PartDef {
 export interface LocationDef {
   id: string;
   name: string;
-  kind: 'base' | 'area';
+  /** locked：地図に見えるが、まだ行けない地点 */
+  kind: 'base' | 'area' | 'locked';
   risk: number;
+  /** 都市マップ上の位置（マス目）と記号 */
+  map: { x: number; y: number; icon: string };
   edges: string[];
   sceneId: string;
   description: string;
@@ -491,6 +494,8 @@ export interface RunState {
   /** 拠点やエリアで、直前の行動の結果を表示する */
   lastResult: ResultView | null;
   outcome: null | { kind: 'clear' | 'defeat'; endingId: string; questEndingId?: string };
+  /** 拠点から依頼に出発し、途中で遭遇したときに、戦闘のあとで始める場面 */
+  pendingQuestStage: string | null;
   stats: { explores: number; battles: number; kills: number; fled: number; crafted: number };
   revision: number;
 }
@@ -499,7 +504,7 @@ export type Command =
   | { type: 'begin' }
   | { type: 'travel'; to: string }
   | { type: 'explore'; careful: boolean }
-  | { type: 'questScene'; stageId: string }
+  | { type: 'questDepart'; stageId: string }
   | { type: 'choose'; choiceId: string }
   | { type: 'continue' }
   | { type: 'rest' }

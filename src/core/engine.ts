@@ -113,6 +113,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     log: [],
     lastResult: null,
     outcome: null,
+    pendingQuestStage: null,
     stats: { explores: 0, battles: 0, kills: 0, fled: 0, crafted: 0 },
     revision: 0,
   };
@@ -182,9 +183,9 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       expectPhase(s, ['area']);
       explore(ctx, cmd.careful);
       return;
-    case 'questScene':
-      expectPhase(s, ['area']);
-      questScene(ctx, cmd.stageId);
+    case 'questDepart':
+      expectPhase(s, ['hub']);
+      questDepart(ctx, cmd.stageId);
       return;
     case 'choose':
       expectPhase(s, ['event']);
@@ -290,26 +291,66 @@ function startEncounter(ctx: Ctx, careful: boolean): void {
   s.phase = 'combat';
 }
 
-function travel(ctx: Ctx, to: string): void {
+/** 行ける地点までの最短の道順（封鎖中の地点は通れない）。行けなければ null */
+export function findPath(c: Content, from: string, to: string): string[] | null {
+  if (from === to) return [from];
+  const prev = new Map<string, string>([[from, from]]);
+  const queue = [from];
+  while (queue.length) {
+    const cur = queue.shift() as string;
+    for (const nx of byId(c.locations, cur).edges) {
+      if (prev.has(nx) || byId(c.locations, nx).kind === 'locked') continue;
+      prev.set(nx, cur);
+      if (nx === to) {
+        const path = [to];
+        let p = cur;
+        while (p !== from) {
+          path.unshift(p);
+          p = prev.get(p) as string;
+        }
+        path.unshift(from);
+        return path;
+      }
+      queue.push(nx);
+    }
+  }
+  return null;
+}
+
+/** 移動にかかる時間と絶望値（通る区間の数だけかかる） */
+export function travelCost(s: RunState, c: Content, to: string): { path: string[]; minutes: number; despair: number } | null {
+  const path = findPath(c, s.locationId, to);
+  if (!path || path.length < 2) return null;
+  const legs = path.length - 1;
+  return { path, minutes: legs * (30 + conditionMoveMinutes(s, c)), despair: legs };
+}
+
+/** 移動する。目的地で遭遇したら true（戦闘が始まっている） */
+function moveTo(ctx: Ctx, to: string): boolean {
   const { s, c, rng } = ctx;
-  const from = byId(c.locations, s.locationId);
-  if (!from.edges.includes(to)) throw new Error(`そこへは行けない：${to}`);
+  const cost = travelCost(s, c, to);
+  if (!cost) throw new Error(`そこへは行けない：${to}`);
   const dest = byId(c.locations, to);
   s.lastResult = null;
-  addTime(ctx, 30 + conditionMoveMinutes(s, c));
-  changeDespair(ctx, 1);
+  addTime(ctx, cost.minutes);
+  changeDespair(ctx, cost.despair);
   s.locationId = to;
-  if (checkDefeat(ctx)) return;
+  if (checkDefeat(ctx)) return false;
   if (dest.kind === 'area') {
     const chance = (areaRisk(s, c, to) * 4 + (s.areaNoise[to] ?? 0) * 4 + despairStage(s.despair) * 5) / 100;
     if (rng.next() < chance) {
       setResult(ctx, `${dest.name}に入ったところで、何かが動いた。`);
       startEncounter(ctx, false);
-      return;
+      return true;
     }
   }
   setResult(ctx, `${dest.name}に着いた。`);
-  returnToLocation(s, c);
+  return false;
+}
+
+function travel(ctx: Ctx, to: string): void {
+  if (moveTo(ctx, to) || ctx.s.phase === 'result') return;
+  returnToLocation(ctx.s, ctx.c);
 }
 
 function explore(ctx: Ctx, careful: boolean): void {
@@ -488,6 +529,14 @@ function finishCombat(ctx: Ctx): void {
     s.phase = 'result';
     return;
   }
+  if (s.pendingQuestStage) {
+    const stage = availableQuestStages(s, ctx.c).find((st) => st.id === s.pendingQuestStage);
+    s.pendingQuestStage = null;
+    if (stage) {
+      beginQuestScene(ctx, stage);
+      return;
+    }
+  }
   if (s.event) {
     if (cs.over === 'win' && cs.onWin) {
       s.event.nodeId = cs.onWin;
@@ -593,21 +642,32 @@ export function currentSubStage(s: RunState, c: Content): QuestStageDef | null {
   return byId(c.quests, s.quest.questId).sub.stages.find((st) => st.id === s.quest.subStageId) ?? null;
 }
 
-/** 今いるエリアで進められるクエストの場面 */
-export function availableQuestScenes(s: RunState, c: Content): QuestStageDef[] {
+/** 拠点から向かえるクエストの場面（本編とサブ） */
+export function availableQuestStages(s: RunState, c: Content): QuestStageDef[] {
   const out: QuestStageDef[] = [];
   const main = currentMainStage(s, c);
-  if (main && main.area === s.locationId) out.push(main);
+  if (main) out.push(main);
   const sub = currentSubStage(s, c);
-  if (sub && sub.area === s.locationId) out.push(sub);
+  if (sub) out.push(sub);
   return out;
 }
 
-function questScene(ctx: Ctx, stageId: string): void {
+/** 拠点から依頼の場所へ向かい、その場面を始める */
+function questDepart(ctx: Ctx, stageId: string): void {
   const { s, c } = ctx;
-  const stage = availableQuestScenes(s, c).find((st) => st.id === stageId);
-  if (!stage) throw new Error(`ここでは進められない：${stageId}`);
-  s.lastResult = null;
+  const stage = availableQuestStages(s, c).find((st) => st.id === stageId);
+  if (!stage) throw new Error(`進められる依頼がない：${stageId}`);
+  if (moveTo(ctx, stage.area)) {
+    s.pendingQuestStage = stage.id;
+    return;
+  }
+  if (s.phase === 'result') return;
+  beginQuestScene(ctx, stage);
+}
+
+function beginQuestScene(ctx: Ctx, stage: QuestStageDef): void {
+  const { s, c } = ctx;
+  s.pendingQuestStage = null;
   addTime(ctx, 20);
   if (checkDefeat(ctx)) return;
   startEvent(ctx, byId(c.events, stage.eventId));

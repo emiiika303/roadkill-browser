@@ -215,6 +215,17 @@ export function removeCondition(ctx: Ctx, id: string): void {
   s.player.hp = Math.min(s.player.hp, maxHp(s, c));
 }
 
+/** 状態の治し方を文で返す（ステータス画面用） */
+export function cureText(c: Content, id: string): string {
+  const cure = byId(c.conditions, id).cure;
+  const ways: string[] = [];
+  for (const it of cure.items ?? []) ways.push(byId(c.items, it).name);
+  if (cure.rests) ways.push(`休む×${cure.rests}`);
+  if (cure.afterCombat) ways.push('戦闘を1回終える');
+  if (id === 'nightmare') ways.push('料理');
+  return ways.join('／') || 'なし';
+}
+
 function conditionSum(s: RunState, c: Content, pick: (d: ConditionDef) => number | undefined): number {
   let total = 0;
   for (const cond of s.player.conditions) total += pick(byId(c.conditions, cond.id)) ?? 0;

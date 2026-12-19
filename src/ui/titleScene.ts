@@ -1,4 +1,5 @@
 import { Rng } from '../core/rng';
+import { inkify } from './art/ink';
 import { PAL } from './palette';
 
 /**
@@ -226,6 +227,9 @@ export class TitleScene {
     }
 
     this.drawCar(28, 118, frame);
+
+    // 白黒＋差し色の見た目に変換（P1手直し）
+    inkify(this.ctx, SCENE_W, SCENE_H, { lo: 0.08, hi: 0.5 });
   }
 
   /** 走行不能の車（ボンネットが開き、前輪がパンクしている） */

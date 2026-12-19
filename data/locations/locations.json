@@ -7,12 +7,18 @@
       "risk": 0,
       "edges": [
         "residential",
-        "shopping"
+        "shopping",
+        "school"
       ],
       "sceneId": "safehouse",
       "description": "住宅街と商店街の間にある、ガレージ付きの古い一軒家。\nガレージには、ベルトの切れたワゴン車が眠っている。",
       "encounterPool": [],
-      "lootPool": "none"
+      "lootPool": "none",
+      "map": {
+        "x": 0,
+        "y": 1,
+        "icon": "家"
+      }
     },
     {
       "id": "residential",
@@ -21,7 +27,8 @@
       "risk": 2,
       "edges": [
         "base",
-        "shopping"
+        "shopping",
+        "hospital"
       ],
       "sceneId": "residential",
       "description": "同じ形の家が並ぶ古い住宅街。どの窓にも明かりはない。",
@@ -35,7 +42,12 @@
           "weight": 3
         }
       ],
-      "lootPool": "residential"
+      "lootPool": "residential",
+      "map": {
+        "x": 0,
+        "y": 0,
+        "icon": "住"
+      }
     },
     {
       "id": "shopping",
@@ -44,7 +56,9 @@
       "risk": 3,
       "edges": [
         "base",
-        "residential"
+        "residential",
+        "hospital",
+        "station"
       ],
       "sceneId": "shopping",
       "description": "アーケードの屋根を雨が叩く。シャッターの半分は、内側から閉められていた。",
@@ -58,7 +72,143 @@
           "weight": 3
         }
       ],
-      "lootPool": "shopping"
+      "lootPool": "shopping",
+      "map": {
+        "x": 1,
+        "y": 1,
+        "icon": "商"
+      }
+    },
+    {
+      "id": "hospital",
+      "name": "病院地区",
+      "kind": "locked",
+      "risk": 4,
+      "edges": [
+        "residential",
+        "shopping"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 1,
+        "y": 0,
+        "icon": "病"
+      }
+    },
+    {
+      "id": "police",
+      "name": "警察署周辺",
+      "kind": "locked",
+      "risk": 4,
+      "edges": [
+        "industrial"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 3,
+        "y": 0,
+        "icon": "警"
+      }
+    },
+    {
+      "id": "industrial",
+      "name": "工業地帯",
+      "kind": "locked",
+      "risk": 3,
+      "edges": [
+        "police",
+        "station",
+        "exit"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 3,
+        "y": 1,
+        "icon": "工"
+      }
+    },
+    {
+      "id": "school",
+      "name": "学校地区",
+      "kind": "locked",
+      "risk": 3,
+      "edges": [
+        "base",
+        "shelter"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 0,
+        "y": 2,
+        "icon": "学"
+      }
+    },
+    {
+      "id": "station",
+      "name": "駅前",
+      "kind": "locked",
+      "risk": 4,
+      "edges": [
+        "shopping",
+        "industrial"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 2,
+        "y": 2,
+        "icon": "駅"
+      }
+    },
+    {
+      "id": "shelter",
+      "name": "避難所",
+      "kind": "locked",
+      "risk": 2,
+      "edges": [
+        "school"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 1,
+        "y": 3,
+        "icon": "避"
+      }
+    },
+    {
+      "id": "exit",
+      "name": "脱出地点",
+      "kind": "locked",
+      "risk": 5,
+      "edges": [
+        "industrial"
+      ],
+      "sceneId": "residential",
+      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "encounterPool": [],
+      "lootPool": "none",
+      "map": {
+        "x": 3,
+        "y": 3,
+        "icon": "出"
+      }
     }
   ],
   "lootPools": [
