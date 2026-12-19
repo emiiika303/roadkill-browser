@@ -439,7 +439,7 @@ describe('経験値とレベル（GDD v0.7 5.4）', () => {
     win.phase = 'combat';
     const a = step(win, { type: 'combatExecute', actions: [{ action: 'aim' }] }, c);
     expect(a.combat?.over).toBe('win');
-    expect(a.player.xp).toBe(25);
+    expect(a.player.xp).toBe(5);
 
     let flee = inHub(21);
     flee.locationId = 'residential';
@@ -458,14 +458,19 @@ describe('経験値とレベル（GDD v0.7 5.4）', () => {
     expect(ex.player.xp).toBe(0);
   });
 
-  it('クエスト終了で100、サブクエスト達成で50', () => {
+  it('クエストはルートで経験値が変わる（A50・B30）。サブ達成だけでは入らない', () => {
     const s = inHub();
     const ctx = ctxOf(s);
     s.quest.sub = 'active';
     applyEffect(ctx, { type: 'quest', action: 'subComplete' });
-    expect(s.player.xp).toBe(50);
+    expect(s.player.xp).toBe(0);
     applyEffect(ctx, { type: 'quest', action: 'complete' });
-    expect(s.player.xp).toBe(150);
+    expect(s.quest.endingId).toBe('special');
+    expect(s.player.xp).toBe(50);
+    const b = inHub();
+    applyEffect(ctxOf(b), { type: 'quest', action: 'complete' });
+    expect(b.quest.endingId).toBe('normal');
+    expect(b.player.xp).toBe(30);
   });
 });
 

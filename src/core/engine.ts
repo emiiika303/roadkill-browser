@@ -24,7 +24,6 @@ import {
   gainXp,
   STAT_CAP,
   LEVEL_RECOVER,
-  XP,
   despairStage,
   evalCondition,
   hasTrait,
@@ -668,7 +667,6 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
         s.quest.subStageId = null;
         if (q.sub.rewardItemId) addItem(ctx, q.sub.rewardItemId, 1);
         ctx.changes.push(`サブクエスト「${q.sub.title}」達成`);
-        gainXp(ctx, XP.subComplete);
       }
       return;
     case 'complete': {
@@ -685,11 +683,11 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
       const outer = ctx.changes;
       ctx.changes = [`部品「${partName}」を手に入れた（${s.parts.length}/5）`];
       changeDespair(ctx, q.completionDespair);
-      gainXp(ctx, XP.questComplete);
+      gainXp(ctx, ending?.xp ?? 0);
       // セーフハウスの「1クエストに1回」の設備が、また使えるようになる
       s.base.used = [];
       for (const e of ending?.effects ?? []) applyEffect(ctx, e);
-      s.notices.push({ title: `結末：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
+      s.notices.push({ title: `結末（${ending?.route ?? ''}ルート）：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
 
       // 街の崩壊（未発生のものから1件）
       ctx.changes = [];

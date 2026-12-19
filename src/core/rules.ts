@@ -444,11 +444,8 @@ export const STAT_CAP = 10;
 export const XP_PER_LEVEL = 100;
 export const LEVEL_RECOVER = 5;
 
-/** 経験値は「戦闘の勝利」と「クエストの終了」だけで入る。戦闘は倒した敵ごと（データの xp） */
-export const XP = {
-  questComplete: 100,
-  subComplete: 50,
-} as const;
+// 経験値は「戦闘の勝利」と「クエストの終了」だけで入る。
+// 戦闘は倒した敵ごと（データの xp：ふつう5、ボス15）、クエストはクリアしたルートの xp（A50・B30・C20）。
 
 export function gainXp(ctx: Ctx, amount: number): void {
   const p = ctx.s.player;

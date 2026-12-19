@@ -231,6 +231,12 @@ export function validate(root) {
     }
     if (!q.sub?.stages?.length) errors.push(`quest ${q.id}: サブクエストが必要です`);
     for (const id of ['normal', 'special', 'cost']) if (!q.endings.some((e) => e.id === id)) errors.push(`quest ${q.id}: 結末 ${id} がありません`);
+    // ルートと経験値：A（special）50・B（normal）30・C（cost）20
+    const ROUTE_XP = { special: ['A', 50], normal: ['B', 30], cost: ['C', 20] };
+    for (const e of q.endings) {
+      const want = ROUTE_XP[e.id];
+      if (want && (e.route !== want[0] || e.xp !== want[1])) errors.push(`quest ${q.id}: 結末 ${e.id} は ${want[0]}ルート・経験値${want[1]} にしてください`);
+    }
     if (q.sub.rewardItemId) ref('item', q.sub.rewardItemId, `quest ${q.id}`);
   }
 

@@ -234,6 +234,10 @@ export interface QuestStageDef {
 export interface QuestEndingDef {
   id: 'normal' | 'special' | 'cost';
   title: string;
+  /** クリアの仕方（A＝手間も危険も大きい、B＝ふつう、C＝楽で安全だが代償あり） */
+  route: 'A' | 'B' | 'C';
+  /** このルートでクリアしたときの経験値（A50・B30・C20） */
+  xp: number;
   text: string;
   effects: Effect[];
 }

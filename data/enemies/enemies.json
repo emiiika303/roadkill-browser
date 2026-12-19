@@ -82,7 +82,7 @@
     "areas": [
       "residential"
     ],
-    "xp": 25
+    "xp": 5
   },
   {
     "id": "EN03",
@@ -168,7 +168,7 @@
     "areas": [
       "shopping"
     ],
-    "xp": 25
+    "xp": 5
   },
   {
     "id": "EN04",
@@ -254,7 +254,7 @@
       "residential",
       "shopping"
     ],
-    "xp": 25
+    "xp": 5
   },
   {
     "id": "BOSS_OLDMAN",
@@ -328,6 +328,6 @@
     "drop": [],
     "spriteId": "oldman",
     "areas": [],
-    "xp": 60
+    "xp": 15
   }
 ]
