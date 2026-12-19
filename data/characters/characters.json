@@ -131,5 +131,165 @@
         ]
       }
     ]
+  },
+  {
+    "id": "takuya",
+    "name": "久我 拓也",
+    "kana": "くが たくや",
+    "profile": "34歳。自動車整備士。口数は少ないが、壊れた物を前にすると手が勝手に動く。",
+    "stats": {
+      "STR": 7,
+      "AGI": 3,
+      "INT": 9,
+      "PER": 5,
+      "WIL": 5,
+      "CHA": 3
+    },
+    "available": true,
+    "traitSets": [
+      {
+        "id": "takuya_a",
+        "name": "整備の勘",
+        "description": "車の修理にかかる時間が半分。車両強化（体当たりバンパー・窓の金網）を作れる。\n初期品：レンチ、工具箱",
+        "effects": [
+          {
+            "type": "repairHalf"
+          },
+          {
+            "type": "recipes",
+            "ids": [
+              "r_bumper",
+              "r_mesh"
+            ]
+          }
+        ],
+        "startingItems": [
+          {
+            "itemId": "w_wrench",
+            "qty": 1,
+            "equip": true
+          },
+          {
+            "itemId": "t_toolbox",
+            "qty": 1
+          }
+        ],
+        "startingMaterials": []
+      },
+      {
+        "id": "takuya_b",
+        "name": "機械いじり",
+        "description": "工作の時間が半分。車両強化を作れて、取り付けられる数が1つ多い。\n初期品：工具箱、金属片2、テープ2",
+        "effects": [
+          {
+            "type": "craftTimeHalf"
+          },
+          {
+            "type": "upgradeSlots",
+            "value": 1
+          },
+          {
+            "type": "recipes",
+            "ids": [
+              "r_bumper",
+              "r_mesh"
+            ]
+          }
+        ],
+        "startingItems": [
+          {
+            "itemId": "t_toolbox",
+            "qty": 1
+          }
+        ],
+        "startingMaterials": [
+          {
+            "materialId": "metal",
+            "qty": 2
+          },
+          {
+            "materialId": "tape",
+            "qty": 2
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "nanami",
+    "name": "白石 七海",
+    "kana": "しらいし ななみ",
+    "profile": "26歳。灰見総合病院の看護師。夜勤明けに街が壊れた。怖がりだが、手当ての手つきだけは迷わない。",
+    "stats": {
+      "STR": 3,
+      "AGI": 5,
+      "INT": 7,
+      "PER": 5,
+      "WIL": 7,
+      "CHA": 7
+    },
+    "available": true,
+    "traitSets": [
+      {
+        "id": "nanami_a",
+        "name": "処置の手順",
+        "description": "治療品の回復量が1.5倍。消毒セットを作れる。\n初期品：医療キット、簡易包帯2",
+        "effects": [
+          {
+            "type": "healBonus",
+            "percent": 50
+          },
+          {
+            "type": "recipes",
+            "ids": [
+              "r_disinfect"
+            ]
+          }
+        ],
+        "startingItems": [
+          {
+            "itemId": "m_medkit",
+            "qty": 1
+          },
+          {
+            "itemId": "m_bandage",
+            "qty": 2
+          }
+        ],
+        "startingMaterials": []
+      },
+      {
+        "id": "nanami_b",
+        "name": "夜勤明け",
+        "description": "夜の探索の不利がない。疲労は12時間ごとにたまる。消毒セットを作れる。\n初期品：簡易包帯2、懐中電灯",
+        "effects": [
+          {
+            "type": "noNightPenalty"
+          },
+          {
+            "type": "fatigueInterval",
+            "minutes": 720
+          },
+          {
+            "type": "recipes",
+            "ids": [
+              "r_disinfect"
+            ]
+          }
+        ],
+        "startingItems": [
+          {
+            "itemId": "m_bandage",
+            "qty": 2
+          },
+          {
+            "itemId": "x_flashlight",
+            "qty": 1,
+            "equip": true
+          }
+        ],
+        "startingMaterials": []
+      }
+    ]
   }
 ]

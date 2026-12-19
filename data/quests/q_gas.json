@@ -1,0 +1,526 @@
+{
+  "quest": {
+    "id": "q_gas",
+    "title": "最後の給油",
+    "partId": "fuel",
+    "area": "highway",
+    "summary": "幹線道路ぞいのガソリンスタンド。給油機は止まっているが、地下タンクの点検口から燃料を汲めるはずだ。ただし、周りには群れが集まっている。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "f1",
+        "area": "highway",
+        "eventId": "ev_q_gas_1",
+        "label": "ガソリンスタンドへ"
+      },
+      {
+        "id": "f2",
+        "area": "highway",
+        "eventId": "ev_q_gas_2",
+        "label": "地下タンクの点検口へ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_gas_sub",
+      "title": "洗車機を動かす",
+      "summary": "隣の洗車場の機械を動かせれば、その音で群れを引き離せるかもしれない。",
+      "rewardText": "洗車機の音で群れが半分に割れ、残りも先制で相手にできる。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_carwash",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "highway",
+          "eventId": "ev_q_gas_s1",
+          "label": "洗車場の機械室を調べる"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "満タン",
+        "route": "B",
+        "xp": 30,
+        "text": "点検口からホースで燃料を汲み上げ、携行缶を満たした。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "列の終わり",
+        "route": "A",
+        "xp": 50,
+        "text": "事務所のロッカーから、スタンドの制服を着た少年が出てきた。\n「父さんが……ここで待ってろって」\n燃料の缶を積み、少年を連れてスタンドを出た。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "半分の缶",
+        "route": "C",
+        "xp": 20,
+        "text": "群れの足音が近づくたびに手が止まり、缶は半分しか満たせなかった。\n走って逃げる途中で、荷物の一部を投げ捨てた。",
+        "effects": [
+          {
+            "type": "loseMaterials",
+            "fraction": 0.3
+          },
+          {
+            "type": "despair",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_gas_1",
+      "title": "最後の給油",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "gasstation",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "歩道橋の上から、ガソリンスタンドが見える。\n給油機の間を、何十もの人影がうろついている。車のキーを握ったまま、順番を待つように。",
+          "choices": [
+            {
+              "id": "office",
+              "label": "事務所の裏へ回りこむ",
+              "kind": "auto",
+              "success": {
+                "text": "歩道橋を降り、植えこみの陰を事務所の裏まで進んだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "wash",
+              "label": "隣の洗車場を見る",
+              "kind": "auto",
+              "success": {
+                "text": "洗車場の機械室の扉が、半開きになっていた。\n中には操作盤と、作業着の男の影。あの機械が動けば、大きな音が出る。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "gas_wash",
+                    "value": true
+                  }
+                ],
+                "next": "after"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "gas_wash",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "歩道橋を戻り、道路を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "after": {
+          "text": "洗車機の轟音なら、群れを引きつけられるかもしれない。",
+          "choices": [
+            {
+              "id": "office",
+              "label": "このまま事務所の裏へ",
+              "kind": "auto",
+              "success": {
+                "text": "植えこみの陰を、事務所の裏まで進んだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "先に洗車場の機械室を調べる",
+              "kind": "auto",
+              "success": {
+                "text": "いったん歩道橋を戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_gas_2",
+      "title": "スタンドの裏",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "gasstation",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "事務所の裏口。ガラス越しに、地下タンクの点検口が見える。\n表では、群れがゆっくりと給油機の周りを回っている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "点検口へ向かう",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "裏口から離れた。群れは、こちらに気づかなかった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "点検口のふたに手をかけたとき、群れの足音が止まった。\n何十もの顔が、一斉にこちらを向く。",
+          "choices": [
+            {
+              "id": "wash",
+              "label": "洗車機を動かす",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_carwash"
+                },
+                "label": "［要：洗車機の操作キー］"
+              },
+              "success": {
+                "text": "キーを回す。洗車機が轟音を上げて回りはじめた。\n群れの半分が、音のほうへ流れていく。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_SWARM_HALF"
+                    ],
+                    "start": "first",
+                    "onWin": "won_a"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "群れを相手にする",
+              "kind": "auto",
+              "success": {
+                "text": "群れのうなりが、一つの声になった。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_SWARM"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "pump",
+              "label": "非常用の手回しポンプで汲む",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "点検口の奥に、停電用の手回しポンプがあった。\n音を立てない回し方を探りながら、缶を満たせるだけ満たして走った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "ポンプが空回りして、甲高い音を立てた。\n群れが、走り出した。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_SWARM"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "群れは散り、スタンドに雨音だけが残った。\n点検口のふたが、足元にある。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "燃料を汲む",
+              "kind": "auto",
+              "success": {
+                "text": "携行缶に燃料を満たした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "keys",
+              "label": "落ちていた車のキーを並べてから",
+              "kind": "auto",
+              "success": {
+                "text": "給油機の前に散らばったキーを、一つずつ並べた。\nそれから、燃料を汲んだ。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "群れの去ったスタンドで、事務所のロッカーが小さく鳴った。",
+          "choices": [
+            {
+              "id": "open",
+              "label": "ロッカーを開ける",
+              "kind": "auto",
+              "success": {
+                "text": "膝を抱えた少年が、こちらを見上げた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "call",
+              "label": "「出てきて大丈夫だ」と声をかける",
+              "kind": "auto",
+              "success": {
+                "text": "ロッカーの扉が、ゆっくりと内側から開いた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_gas_s1",
+      "title": "洗車場の機械室",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "gasstation",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "洗車場の機械室。操作盤の前に、作業着の男が立っている。\n「まだ……間に合う……」——男は腕時計を見ては、操作盤を叩いていた。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "男を操作盤から引き離す",
+              "kind": "auto",
+              "success": {
+                "text": "男がこちらへ走り出した。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN02"
+                    ],
+                    "start": "random",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fix",
+              "label": "男の背後で配線をつなぎ直す",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "男が腕時計に気を取られているうちに、ブレーカーと配線を確かめた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "ブレーカーを上げた瞬間、火花が散った。男がこちらを向く。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN02"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "flash"
+              }
+            },
+            {
+              "id": "watch",
+              "label": "腕時計を見せる",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN02"
+                },
+                "label": "［要：通勤者の解読］"
+              },
+              "success": {
+                "text": "腕時計を見せると、男は「……間に合った」とつぶやき、機械室の隅に座りこんだ。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "操作盤のランプが点いた。差しこまれたままの操作キーがある。\nこれで、いつでも洗車機を動かせる。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "操作キーを抜いて持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "キーを抜き、ポケットに入れた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "test",
+              "label": "一度だけ試しに動かす",
+              "kind": "auto",
+              "success": {
+                "text": "ブラシが一回転して止まった。遠くで、群れがざわめいた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

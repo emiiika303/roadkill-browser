@@ -3,12 +3,16 @@
 ゲームのコンテンツ（キャラクター、エコーズ、イベント、クエスト、アイテム、レシピなど）をJSONで置く場所。
 エンジンのコードとは分離し、コードを触らずに文章や数値を追加・修正できるようにする（GDD 15.2、16章）。
 
-P1で使っているフォルダ：
+P2で使っているフォルダ：
 
 ```
-characters/ conditions/ endings/ enemies/ events/ items/ locations/ materials/
+characters/ conditions/ endings/ enemies/ escape/ events/ items/ locations/ materials/
 quests/ recipes/ text/ world_changes/
 ```
+
+- `quests/`：1ファイル1クエスト（部品1種につき1本、P2は5本）。結末はイベントの効果 `{"type":"quest","action":"complete","ending":"normal|special|cost"}` で指定する（A=special、B=normal、C=cost）。
+- `escape/`：脱出車両（修理の時間と判定）、脱出ルート（ふさぐ崩壊・危険にする崩壊・危険時に加わる敵）、拠点襲撃、最後の危機のイベント。
+- `events/` の `area` と `sceneId` に `"*"` を書くと、どこでも起きるイベント（絵は今いる場所）。
 
 - イベントの選択肢は2〜3個、判定なし（auto）を最低1つ、結果の効果は2つまで（GDD 11.5）。
 - 次の場面は `next`。`"@quest"` はクエストの次の段階へそのまま進む。

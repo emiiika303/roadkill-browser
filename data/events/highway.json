@@ -1,0 +1,404 @@
+[
+  {
+    "id": "ev_hw_jam",
+    "title": "乗り捨てられた車列",
+    "area": "highway",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "国道へ向かう車が、渋滞のまま乗り捨てられている。\nドアの開いた車、鍵のかかった車。どこかで、カーナビが道案内を続けている。",
+        "choices": [
+          {
+            "id": "trunk",
+            "label": "開いた車のトランクを探る",
+            "kind": "auto",
+            "success": {
+              "text": "トランクの中に、誰かの避難用の荷物が残っていた。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "car_trunk"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "glass",
+            "label": "鍵のかかった車の窓を割る",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "窓を割り、助手席の箱を引っぱり出した。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "car_trunk"
+                },
+                {
+                  "type": "noise",
+                  "value": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "ガラスは割れず、防犯ブザーが鳴りだした。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 3
+                },
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN10"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "pass",
+            "label": "カーナビの声から離れる",
+            "kind": "auto",
+            "success": {
+              "text": "「この先、道なりです」——その声が、雨の中に遠ざかっていった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_hw_taxi",
+    "title": "タクシーの運転席",
+    "area": "highway",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "路肩のタクシーの運転席で、制帽の男がハンドルを握っている。\nウインカーを出し続けたまま、車は少しも動かない。\n「次は……終点……」",
+        "choices": [
+          {
+            "id": "observe",
+            "label": "物陰から観察する",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "男は、降車の合図を待つように、何度もルームミラーをのぞきこんでいる。\n——合図があれば、降りていくのかもしれない。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN10"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "ルームミラーの中で、男と目が合った。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN10"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "dash",
+            "label": "助手席のダッシュボードを探る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "男の横から腕を伸ばし、ダッシュボードの中身をつかみ出した。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "ドアを開けた音で、男の顔がこちらを向いた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN10"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "pass",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "ウインカーの音が、雨の中でいつまでも続いていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                },
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_hw_bridge",
+    "title": "歩道橋の落書き",
+    "area": "highway",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "歩道橋の上から、道路が見渡せる。南の国道のほうに、黒い煙が上がっている。\n欄干に、マジックで書かれた落書き。『北橋はまだ通れる　4日目』",
+        "choices": [
+          {
+            "id": "watch",
+            "label": "道路の様子をじっくり見る",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "エコーズの流れが見えた。どの道を、どの時間に通ればいいか、少し分かった。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": -2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "目をこらすうちに、煙の向こうの影が、全部こちらを見ているような気がした。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "reply",
+            "label": "落書きの下に返事を書く",
+            "kind": "auto",
+            "success": {
+              "text": "『こちらも生きてる』と書き足した。\n雨ににじむ文字が、少しだけ心強かった。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "down",
+            "label": "すぐに降りる",
+            "kind": "auto",
+            "success": {
+              "text": "見晴らしのいい場所は、見つかりやすい場所でもある。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_hw_runner",
+    "title": "走る男",
+    "area": "highway",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "反対車線を、スーツの男が全力で走っていく。\n鞄を胸に抱えたまま、一度もつまずかない。\n「まだ……間に合う……」",
+        "choices": [
+          {
+            "id": "observe",
+            "label": "物陰から観察する",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "男は、駅の方角へ走っては、腕時計を見て引き返してくる。\n——発車の合図を待っているのだ。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN02"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "男の足が止まった。こちらを見ている。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "bag",
+            "label": "男が落とした鞄を拾う",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "引き返してくる前に、鞄をつかんで物陰へ転がりこんだ。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "鞄に手をかけた瞬間、男が振り向いた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "hide",
+            "label": "身を伏せてやり過ごす",
+            "kind": "auto",
+            "success": {
+              "text": "足音が、雨の中を何度も行き来した。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

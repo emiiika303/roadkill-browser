@@ -1,0 +1,89 @@
+/**
+ * セーブデータの入れ物と検証（GDD 16.3）。DOMや保存先には触らない純粋な関数だけを置く。
+ * 実際の保存（IndexedDB）は src/ui/store.ts。
+ */
+import type { Content, Phase, RunState } from './types';
+import { CONTENT_VERSION, GAME_VERSION, RNG_VERSION, SAVE_SCHEMA_VERSION } from './version';
+
+export interface SaveFile {
+  kind: 'roadkill-run';
+  schemaVersion: number;
+  contentVersion: number;
+  rngVersion: number;
+  gameVersion: string;
+  revision: number;
+  run: RunState;
+}
+
+export function wrapRun(run: RunState): SaveFile {
+  return {
+    kind: 'roadkill-run',
+    schemaVersion: SAVE_SCHEMA_VERSION,
+    contentVersion: CONTENT_VERSION,
+    rngVersion: RNG_VERSION,
+    gameVersion: GAME_VERSION,
+    revision: run.revision,
+    run,
+  };
+}
+
+export type ParseResult = { ok: true; save: SaveFile } | { ok: false; reason: string };
+
+const PHASES: Phase[] = ['prologue', 'hub', 'area', 'event', 'combat', 'notice', 'result'];
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
+
+/**
+ * 読み込んだデータを確かめる。版が違う・形が壊れている・知らないidがある場合は使わない。
+ * 古い版からの移行は、まだない（P1の途中データは引き継がない）。
+ */
+export function parseSave(data: unknown, c: Content): ParseResult {
+  if (!isObj(data) || data['kind'] !== 'roadkill-run') return { ok: false, reason: 'ROADKILLのセーブデータではありません' };
+  if (data['schemaVersion'] !== SAVE_SCHEMA_VERSION) return { ok: false, reason: `セーブの形の版が違います（${String(data['schemaVersion'])}）` };
+  if (data['contentVersion'] !== CONTENT_VERSION) return { ok: false, reason: 'ゲームの版が違うため読み込めません' };
+  if (data['rngVersion'] !== RNG_VERSION) return { ok: false, reason: '乱数の版が違うため読み込めません' };
+  const run = data['run'];
+  if (!isObj(run)) return { ok: false, reason: 'ランのデータがありません' };
+  const problem = checkRun(run, c);
+  if (problem) return { ok: false, reason: `データが壊れています（${problem}）` };
+  return { ok: true, save: data as unknown as SaveFile };
+}
+
+function checkRun(r: Record<string, unknown>, c: Content): string | null {
+  const has = (list: { id: string }[], id: unknown): boolean => typeof id === 'string' && list.some((x) => x.id === id);
+  if (r['contentVersion'] !== CONTENT_VERSION) return 'contentVersion';
+  if (typeof r['runId'] !== 'string') return 'runId';
+  if (!PHASES.includes(r['phase'] as Phase)) return 'phase';
+  for (const k of ['seed', 'clock', 'despair', 'revision']) if (!isNum(r[k])) return k;
+  const rng = r['rng'];
+  if (!isObj(rng) || rng['algorithm'] !== 'mulberry32' || !isNum(rng['state'])) return 'rng';
+  if (!has(c.locations, r['locationId'])) return 'locationId';
+  if (!has(c.calamities, r['calamityId'])) return 'calamityId';
+  if (!has(c.vehicles, r['vehicleId'])) return 'vehicleId';
+  const p = r['player'];
+  if (!isObj(p) || !isNum(p['hp']) || !isNum(p['mind']) || !isNum(p['level'])) return 'player';
+  const ch = c.characters.find((x) => x.id === p['characterId']);
+  if (!ch || !ch.traitSets.some((t) => t.id === p['traitSetId'])) return 'character';
+  if (!Array.isArray(r['inventory']) || !r['inventory'].every((e) => isObj(e) && has(c.items, e['itemId']))) return 'inventory';
+  if (!isStrArr(r['parts']) || !r['parts'].every((id) => has(c.parts, id))) return 'parts';
+  if (!isStrArr(r['worldChanges']) || !r['worldChanges'].every((id) => has(c.worldChanges, id))) return 'worldChanges';
+  if (!isStrArr(r['knownRecipes']) || !r['knownRecipes'].every((id) => has(c.recipes, id))) return 'knownRecipes';
+  const qs = r['quests'];
+  if (!Array.isArray(qs) || qs.length === 0) return 'quests';
+  for (const q of qs) {
+    if (!isObj(q)) return 'quests';
+    const def = c.quests.find((x) => x.id === q['questId']);
+    if (!def) return `quest ${String(q['questId'])}`;
+    if (q['stageId'] !== null && !def.stages.some((st) => st.id === q['stageId'])) return `quest ${def.id} stage`;
+  }
+  const v = r['vehicle'];
+  if (!isObj(v) || typeof v['repaired'] !== 'boolean' || !isStrArr(v['upgrades'])) return 'vehicle';
+  const ev = r['event'];
+  if (ev !== null && (!isObj(ev) || !has(c.events, ev['eventId']))) return 'event';
+  const cb = r['combat'];
+  if (cb !== null && (!isObj(cb) || !Array.isArray(cb['enemies']) || !cb['enemies'].every((e) => isObj(e) && has(c.enemies, e['enemyId'])))) return 'combat';
+  if (!isObj(r['base']) || !isObj(r['stats']) || !isObj(r['flags'])) return 'base';
+  return null;
+}

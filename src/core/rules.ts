@@ -119,9 +119,10 @@ export function addTime(ctx: Ctx, minutes: number): void {
     }
   }
 
-  // 疲労：覚醒8時間ごとに1段階（最大3）
+  // 疲労：覚醒8時間ごとに1段階（最大3）。七海［夜勤明け］は12時間ごと
   s.player.awakeMinutes += minutes;
-  const fatigue = Math.min(3, Math.floor(s.player.awakeMinutes / 480));
+  const interval = hasTrait(s, c, 'fatigueInterval')?.minutes ?? 480;
+  const fatigue = Math.min(3, Math.floor(s.player.awakeMinutes / interval));
   if (fatigue > s.player.fatigue) ctx.changes.push(`疲労がたまった（判定−${fatigue}）`);
   s.player.fatigue = fatigue;
 }
@@ -403,6 +404,10 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
       return isNight(s.clock) === cond.value;
     case 'worldChange':
       return s.worldChanges.includes(cond.id) === cond.value;
+    case 'calamity':
+      return s.calamityId === cond.id;
+    case 'hasVehicleUpgrade':
+      return s.vehicle.upgrades.includes(cond.id);
   }
 }
 

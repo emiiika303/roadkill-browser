@@ -3,7 +3,16 @@
     "id": "r_nail_bat",
     "name": "釘バット",
     "category": "武器",
-    "materials": [{ "materialId": "wood", "qty": 1 }, { "materialId": "nails", "qty": 1 }],
+    "materials": [
+      {
+        "materialId": "wood",
+        "qty": 1
+      },
+      {
+        "materialId": "nails",
+        "qty": 1
+      }
+    ],
     "minutes": 20,
     "basic": true,
     "resultItemId": "w_nail_bat",
@@ -13,7 +22,16 @@
     "id": "r_pipe_spear",
     "name": "パイプ槍",
     "category": "武器",
-    "materials": [{ "materialId": "metal", "qty": 2 }, { "materialId": "tape", "qty": 1 }],
+    "materials": [
+      {
+        "materialId": "metal",
+        "qty": 2
+      },
+      {
+        "materialId": "tape",
+        "qty": 1
+      }
+    ],
     "minutes": 30,
     "basic": true,
     "resultItemId": "w_pipe_spear",
@@ -23,7 +41,16 @@
     "id": "r_magazine_armor",
     "name": "雑誌アーマー",
     "category": "防具",
-    "materials": [{ "materialId": "cloth", "qty": 1 }, { "materialId": "tape", "qty": 2 }],
+    "materials": [
+      {
+        "materialId": "cloth",
+        "qty": 1
+      },
+      {
+        "materialId": "tape",
+        "qty": 2
+      }
+    ],
     "minutes": 20,
     "basic": true,
     "resultItemId": "a_magazine",
@@ -33,7 +60,16 @@
     "id": "r_alarm_decoy",
     "name": "目覚まし囮",
     "category": "囮",
-    "materials": [{ "materialId": "battery", "qty": 1 }, { "materialId": "metal", "qty": 1 }],
+    "materials": [
+      {
+        "materialId": "battery",
+        "qty": 1
+      },
+      {
+        "materialId": "metal",
+        "qty": 1
+      }
+    ],
     "minutes": 20,
     "basic": true,
     "resultItemId": "d_alarm",
@@ -43,7 +79,16 @@
     "id": "r_can_decoy",
     "name": "空き缶の囮",
     "category": "囮",
-    "materials": [{ "materialId": "metal", "qty": 1 }, { "materialId": "cloth", "qty": 1 }],
+    "materials": [
+      {
+        "materialId": "metal",
+        "qty": 1
+      },
+      {
+        "materialId": "cloth",
+        "qty": 1
+      }
+    ],
     "minutes": 10,
     "basic": true,
     "resultItemId": "d_can",
@@ -53,10 +98,76 @@
     "id": "r_bandage",
     "name": "簡易包帯",
     "category": "医療",
-    "materials": [{ "materialId": "cloth", "qty": 1 }, { "materialId": "medicine", "qty": 1 }],
+    "materials": [
+      {
+        "materialId": "cloth",
+        "qty": 1
+      },
+      {
+        "materialId": "medicine",
+        "qty": 1
+      }
+    ],
     "minutes": 20,
     "basic": true,
     "resultItemId": "m_bandage",
     "description": "体力+4。出血を止める。"
+  },
+  {
+    "id": "r_bumper",
+    "name": "体当たりバンパー",
+    "category": "車両",
+    "materials": [
+      {
+        "materialId": "metal",
+        "qty": 4
+      },
+      {
+        "materialId": "nails",
+        "qty": 1
+      }
+    ],
+    "minutes": 60,
+    "basic": false,
+    "resultItemId": "v_bumper",
+    "description": "車両強化。最後の危機で、群れを押しのけて突破できる。"
+  },
+  {
+    "id": "r_mesh",
+    "name": "窓の金網",
+    "category": "車両",
+    "materials": [
+      {
+        "materialId": "metal",
+        "qty": 2
+      },
+      {
+        "materialId": "nails",
+        "qty": 1
+      }
+    ],
+    "minutes": 40,
+    "basic": false,
+    "resultItemId": "v_mesh",
+    "description": "車両強化。最後の危機で、窓から伸びる手を防ぐ。"
+  },
+  {
+    "id": "r_disinfect",
+    "name": "消毒セット",
+    "category": "医療",
+    "materials": [
+      {
+        "materialId": "medicine",
+        "qty": 2
+      },
+      {
+        "materialId": "cloth",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": false,
+    "resultItemId": "m_disinfect",
+    "description": "打撲・捻挫・やけど・裂傷を治す。"
   }
 ]

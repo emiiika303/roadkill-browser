@@ -50,10 +50,13 @@ export function validate(root) {
   const locFile = get('locations/locations.json') ?? { locations: [], lootPools: [] };
   const world = get('world_changes/world_changes.json') ?? { worldChanges: [], calamities: [], parts: [] };
   const endings = get('endings/endings.json') ?? [];
+  const escape = get('escape/escape.json') ?? { vehicles: [], routes: [], raid: null, events: [] };
   const questFiles = Object.keys(files).filter((k) => k.startsWith('quests/')).map((k) => files[k]);
+  const questEventsOf = new Map(questFiles.map((q) => [q.quest?.id, q.events ?? []]));
   const events = [
     ...Object.keys(files).filter((k) => k.startsWith('events/')).flatMap((k) => files[k]),
     ...questFiles.flatMap((q) => q.events ?? []),
+    ...(escape.events ?? []),
   ];
   const quests = questFiles.map((q) => q.quest);
 
@@ -82,6 +85,8 @@ export function validate(root) {
   register(endings, 'ending');
   register(events, 'event');
   register(quests, 'quest');
+  register(escape.vehicles ?? [], 'vehicle');
+  register(escape.routes ?? [], 'route');
 
   const has = (kind, id) => ids.has(`${kind}:${id}`);
   const ref = (kind, id, where) => {
@@ -94,7 +99,10 @@ export function validate(root) {
     for (const set of ch.traitSets ?? []) {
       for (const it of set.startingItems ?? []) ref('item', it.itemId, `character ${ch.id}/${set.id}`);
       for (const m of set.startingMaterials ?? []) ref('material', m.materialId, `character ${ch.id}/${set.id}`);
-      for (const e of set.effects ?? []) if (e.type === 'predecoded') ref('enemy', e.enemyId, `character ${ch.id}/${set.id}`);
+      for (const e of set.effects ?? []) {
+        if (e.type === 'predecoded') ref('enemy', e.enemyId, `character ${ch.id}/${set.id}`);
+        if (e.type === 'recipes') for (const id of e.ids) ref('recipe', id, `character ${ch.id}/${set.id}`);
+      }
     }
   }
   for (const r of recipes) {
@@ -144,13 +152,27 @@ export function validate(root) {
     if (cond.type === 'hasItem') ref('item', cond.itemId, where);
     if (cond.type === 'decoded') ref('enemy', cond.enemyId, where);
     if (cond.type === 'worldChange') ref('worldChange', cond.id, where);
+    if (cond.type === 'calamity') ref('calamity', cond.id, where);
+    if (cond.type === 'hasVehicleUpgrade') {
+      ref('item', cond.id, where);
+      if (items.find((i) => i.id === cond.id)?.category !== 'vehicle') errors.push(`${where}: "${cond.id}" は車両強化ではありません`);
+    }
   };
-  const questStageIds = new Set(quests.flatMap((q) => [...q.stages, ...q.sub.stages].map((s) => s.id)));
+  // クエストの段階は、そのクエストの中で一意（setStage はイベントの属するクエストの段階を指す）
+  const stageOwner = new Map();
+  for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
+  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade'];
 
   for (const ev of events) {
     const where = `event ${ev.id}`;
     if (!ev.nodes?.[ev.entryNode]) errors.push(`${where}: 入口の場面 "${ev.entryNode}" がありません`);
     for (const c of ev.conditions ?? []) checkCondition(c, where);
+    if (!['random', 'quest', 'escape'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape`);
+    if (ev.kind === 'quest' && !stageOwner.has(ev.id)) errors.push(`${where}: クエストのイベントがクエストのファイルにありません`);
+    if (ev.kind === 'escape' && !(escape.events ?? []).includes(ev)) errors.push(`${where}: 脱出のイベントは escape/escape.json に置く`);
+    let hasEscape = false;
+    const allConds = [];
     const reach = new Set([ev.entryNode]);
     const edges = new Map();
     for (const [nodeId, node] of Object.entries(ev.nodes ?? {})) {
@@ -170,12 +192,25 @@ export function validate(root) {
           checkCondition(ch.lock?.condition, cw);
         }
         for (const c of ch.visibleIf ?? []) checkCondition(c, cw);
+        for (const c of [...(ch.visibleIf ?? []), ...(ch.lock ? [ch.lock.condition] : [])]) allConds.push([c, cw]);
         for (const [label, out] of [['成功', ch.success], ['失敗', ch.failure]]) {
           if (!out) continue;
           const effects = out.effects ?? [];
           if (effects.length > 2) errors.push(`${cw}(${label}): 効果は2つまで`);
           for (const e of effects) {
             const ew = `${cw}(${label})`;
+            if (!KNOWN_EFFECTS.includes(e.type)) errors.push(`${ew}: 知らない効果 "${e.type}"`);
+            if (e.type === 'escape') {
+              hasEscape = true;
+              if (ev.kind !== 'escape') errors.push(`${ew}: 脱出（escape）は脱出のイベントでだけ使える`);
+            }
+            if (e.type === 'quest' && ev.kind !== 'quest') errors.push(`${ew}: クエストの効果はクエストのイベントでだけ使える`);
+            if (e.type === 'quest' && e.action === 'complete') {
+              const q = stageOwner.get(ev.id);
+              if (!['normal', 'special', 'cost'].includes(e.ending)) errors.push(`${ew}: クエスト完了には結末（ending：normal・special・cost）が必要`);
+              else if (q && !q.endings.some((x) => x.id === e.ending)) errors.push(`${ew}: クエスト ${q.id} に結末 ${e.ending} がありません`);
+              if (q) (q.__usedEndings ??= new Set()).add(e.ending);
+            }
             if (e.type === 'item') ref('item', e.itemId, ew);
             if (e.type === 'material') ref('material', e.materialId, ew);
             if (e.type === 'loot') ref('lootPool', e.pool, ew);
@@ -189,7 +224,10 @@ export function validate(root) {
                 outs.push(e.onWin);
               }
             }
-            if (e.type === 'quest' && e.action === 'setStage' && !questStageIds.has(e.stageId)) errors.push(`${ew}: クエストの段階 "${e.stageId}" がありません`);
+            if (e.type === 'quest' && e.action === 'setStage') {
+              const q = stageOwner.get(ev.id);
+              if (!q || !q.stages.some((st) => st.id === e.stageId)) errors.push(`${ew}: クエストの段階 "${e.stageId}" がありません`);
+            }
             if (ev.kind === 'random') {
               if (e.type === 'despair' && Math.abs(e.value) > 4) errors.push(`${ew}: ランダムイベントの絶望値は±4まで`);
               if ((e.type === 'hp' || e.type === 'mind') && Math.abs(e.value) > 3) errors.push(`${ew}: 体力・精神力は±3まで`);
@@ -220,11 +258,19 @@ export function validate(root) {
       }
     }
     for (const nodeId of Object.keys(ev.nodes ?? {})) if (!reach.has(nodeId)) errors.push(`${where}/${nodeId}: どこからもたどり着けない場面です`);
-    if (!has('location', ev.area)) errors.push(`${where}: エリア "${ev.area}" がありません`);
+    if (ev.area !== '*' && !has('location', ev.area)) errors.push(`${where}: エリア "${ev.area}" がありません`);
+    if (ev.kind === 'escape' && !hasEscape) errors.push(`${where}: 脱出のイベントに「脱出（escape）」の効果がありません`);
+    for (const [c, cw] of allConds) if (c && !KNOWN_CONDS.includes(c.type)) errors.push(`${cw}: 知らない条件 "${c.type}"`);
   }
 
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
+    const stageIds = [...q.stages, ...q.sub.stages].map((s) => s.id);
+    if (new Set(stageIds).size !== stageIds.length) errors.push(`quest ${q.id}: 段階のidが重なっている`);
+    for (const id of ['normal', 'special', 'cost']) {
+      if (q.endings.some((e) => e.id === id) && !(q.__usedEndings ?? new Set()).has(id)) errors.push(`quest ${q.id}: 結末 ${id} にたどり着くイベントがない`);
+    }
+    if (q.calamity) ref('calamity', q.calamity, `quest ${q.id}`);
     for (const st of [...q.stages, ...q.sub.stages]) {
       ref('event', st.eventId, `quest ${q.id}/${st.id}`);
       ref('location', st.area, `quest ${q.id}/${st.id}`);
@@ -238,6 +284,31 @@ export function validate(root) {
       if (want && (e.route !== want[0] || e.xp !== want[1])) errors.push(`quest ${q.id}: 結末 ${e.id} は ${want[0]}ルート・経験値${want[1]} にしてください`);
     }
     if (q.sub.rewardItemId) ref('item', q.sub.rewardItemId, `quest ${q.id}`);
+  }
+  // 部品の抽選の保証（GDD 9.2）：どの部品にも、災厄の型によらないクエストが1本以上
+  for (const p of world.parts) {
+    if (!quests.some((q) => q.partId === p.id && !q.calamity)) errors.push(`part ${p.id}: この部品を手に入れるクエストがない`);
+  }
+
+  // ---------------------------------------------------------------- 車両・脱出・拠点襲撃
+  if (!(escape.vehicles ?? []).length) errors.push('escape: 脱出車両がない');
+  for (const v of escape.vehicles ?? []) {
+    if (!(v.repairTarget >= 7 && v.repairTarget <= 17)) errors.push(`vehicle ${v.id}: 修理の目標値は7〜17`);
+    if (!(v.repairMinutes > 0)) errors.push(`vehicle ${v.id}: 修理の時間がない`);
+  }
+  for (const r of escape.routes ?? []) {
+    ref('event', r.eventId, `route ${r.id}`);
+    const ev = events.find((e) => e.id === r.eventId);
+    if (ev && ev.kind !== 'escape') errors.push(`route ${r.id}: 最後の危機のイベントは kind "escape"`);
+    for (const id of [...r.blockedBy, ...r.dangerBy]) ref('worldChange', id, `route ${r.id}`);
+    ref('enemy', r.dangerEnemy, `route ${r.id}`);
+  }
+  // 絶望値100未満なら、最低1つの通行可能なルートを保証する（GDD 9.7）：どの崩壊が起きても通れるルートが1本以上
+  if (!(escape.routes ?? []).some((r) => r.blockedBy.length === 0)) errors.push('escape: どの崩壊でも通れる脱出ルートが1本もない');
+  if (escape.raid) for (const p of escape.raid.pool) ref('enemy', p.enemyId, 'raid');
+  for (const r of recipes) {
+    const it = items.find((i) => i.id === r.resultItemId);
+    if (it?.category === 'vehicle' && r.basic) errors.push(`recipe ${r.id}: 車両強化は基本レシピにしない`);
   }
 
   return { errors, count, idCount: ids.size };

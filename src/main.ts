@@ -6,7 +6,7 @@ import { newRun } from './core/engine';
 import type { RunState } from './core/types';
 import { mountGame } from './ui/game';
 import { mountSelect } from './ui/select';
-import { clearRun, saveRun } from './ui/settings';
+import { clearRun, forgetOldSave, loadRun, saveRun } from './ui/store';
 import { mountTitle } from './ui/title';
 
 const root = document.getElementById('app');
@@ -30,7 +30,10 @@ function freshSeed(): number {
 }
 
 function showTitle(): void {
-  mountTitle(app, { onNew: showSelect, onContinue: showGame }, next());
+  const signal = next();
+  void loadRun().then((loaded) => {
+    if (!signal.aborted) mountTitle(app, { loaded, onNew: showSelect, onContinue: showGame }, signal);
+  });
 }
 
 function showSelect(): void {
@@ -38,10 +41,10 @@ function showSelect(): void {
     app,
     {
       onStart: (characterId, traitSetId) => {
-        clearRun();
         const s = newRun(CONTENT, characterId, traitSetId, freshSeed());
-        saveRun(s);
-        showGame(s);
+        void clearRun()
+          .then(() => saveRun(s))
+          .then(() => showGame(s));
       },
       onBack: showTitle,
     },
@@ -53,4 +56,5 @@ function showGame(s: RunState): void {
   mountGame(app, s, showTitle, next());
 }
 
+forgetOldSave();
 showTitle();

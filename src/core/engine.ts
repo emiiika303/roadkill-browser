@@ -41,12 +41,16 @@ import type {
   Content,
   Effect,
   EventDef,
+  EscapeRouteDef,
   NextRef,
   Notice,
   OutcomeDef,
+  QuestEndingId,
   QuestStageDef,
+  QuestState,
   RunState,
   Stat,
+  VehicleDef,
 } from './types';
 
 export const START_CLOCK = 15 * 60; // 1日目 15:00
@@ -59,8 +63,10 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
   const set = ch.traitSets.find((t) => t.id === traitSetId);
   if (!set) throw new Error(`特性セットが見つかりません: ${traitSetId}`);
   const rng = new Rng(seed);
-  const quest = c.quests[0];
-  if (!quest) throw new Error('クエストがありません');
+  // ラン生成：災厄の型 → 脱出車両 → クエスト5件（GDD 2.1）
+  const calamityId = rng.weighted(c.calamities.map((x) => ({ value: x.id, weight: 1 }))) ?? 'CA01';
+  const vehicleId = rng.weighted(c.vehicles.map((v) => ({ value: v.id, weight: 1 }))) ?? 'wagon';
+  const questIds = pickQuests(c, rng, calamityId);
   const s: RunState = {
     runId: `run-${seed.toString(36)}`,
     contentVersion: CONTENT_VERSION,
@@ -70,8 +76,8 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     clock: START_CLOCK,
     nextWaterAt: START_CLOCK + 360,
     nextFoodAt: START_CLOCK + 720,
-    calamityId: 'CA01', // 初回のランは長雨に固定（GDD 2.4）
-    vehicleId: 'wagon',
+    calamityId,
+    vehicleId,
     locationId: 'base',
     despair: START_DESPAIR,
     despairReductionTotal: 0,
@@ -97,9 +103,14 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     knownRecipes: c.recipes.filter((r) => r.basic).map((r) => r.id),
     decoded: [],
     echoKnown: {},
-    base: { used: [], barricade: 0, storage: [] },
+    base: { used: [], barricade: 0, storage: [], raided: false },
     parts: [],
-    quest: { questId: quest.id, stageId: quest.stages[0]?.id ?? null, sub: 'hidden', subStageId: null, done: false, endingId: null },
+    quests: questIds.map((id) => {
+      const q = byId(c.quests, id);
+      return { questId: id, stageId: q.stages[0]?.id ?? null, sub: 'hidden' as const, subStageId: null, done: false, endingId: null };
+    }),
+    currentQuestId: null,
+    vehicle: { repaired: false, upgrades: [], repairTries: 0 },
     worldChanges: [],
     nextWorldChange: null,
     flags: {},
@@ -131,10 +142,39 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     } else addItem(ctx, it.itemId, it.qty);
   }
   for (const m of set.startingMaterials) addMaterial(ctx, m.materialId, m.qty);
-  for (const t of set.effects) if (t.type === 'predecoded') decode(ctx, t.enemyId);
+  for (const t of set.effects) {
+    if (t.type === 'predecoded') decode(ctx, t.enemyId);
+    if (t.type === 'recipes') for (const id of t.ids) if (!s.knownRecipes.includes(id)) s.knownRecipes.push(id);
+  }
   s.nextWorldChange = rollNextWorldChange(ctx);
   s.rng = rng.toState();
   return s;
+}
+
+/**
+ * クエストの制約付き抽選（GDD 9.2）：部品5種それぞれに1件ずつ。
+ * 災厄の型の専用クエストがあれば、その部品の枠に優先して入れる。
+ * 候補のない部品があれば、検証済みの固定構成（各部品の最初の1件）に戻す。
+ */
+export function pickQuests(c: Content, rng: Rng, calamityId: string): string[] {
+  const picked: string[] = [];
+  for (const part of c.parts) {
+    const all = c.quests.filter((q) => q.partId === part.id && (!q.calamity || q.calamity === calamityId));
+    const special = all.filter((q) => q.calamity === calamityId);
+    const pool = special.length ? special : all;
+    const id = rng.weighted(pool.map((q) => ({ value: q.id, weight: 1 })));
+    if (!id) return fixedQuests(c);
+    picked.push(id);
+  }
+  return picked;
+}
+
+export function fixedQuests(c: Content): string[] {
+  return c.parts.map((p) => {
+    const q = c.quests.find((x) => x.partId === p.id && !x.calamity);
+    if (!q) throw new Error(`部品「${p.name}」のクエストがない`);
+    return q.id;
+  });
 }
 
 // ---------------------------------------------------------------- 入口
@@ -183,7 +223,15 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       return;
     case 'questDepart':
       expectPhase(s, ['hub']);
-      questDepart(ctx, cmd.stageId);
+      questDepart(ctx, cmd.questId, cmd.stageId);
+      return;
+    case 'repair':
+      expectPhase(s, ['hub']);
+      repair(ctx);
+      return;
+    case 'escape':
+      expectPhase(s, ['hub']);
+      startEscape(ctx, cmd.routeId);
       return;
     case 'choose':
       expectPhase(s, ['event']);
@@ -254,11 +302,12 @@ function afterNotices(ctx: Ctx): void {
 
 // ---------------------------------------------------------------- 移動と探索
 
-function areaRisk(s: RunState, c: Content, locId: string): number {
+export function areaRisk(s: RunState, c: Content, locId: string): number {
   let risk = byId(c.locations, locId).risk;
   for (const id of s.worldChanges) {
-    const up = byId(c.worldChanges, id).effects.riskUp;
-    if (up && up.area === locId) risk += up.value;
+    const eff = byId(c.worldChanges, id).effects;
+    if (eff.riskUp && eff.riskUp.area === locId) risk += eff.riskUp.value;
+    risk += eff.riskUpAll ?? 0;
   }
   return risk;
 }
@@ -274,14 +323,15 @@ function startEncounter(ctx: Ctx, careful: boolean): void {
 }
 
 /** 行ける地点までの最短の道順（封鎖中の地点は通れない）。行けなければ null */
-export function findPath(c: Content, from: string, to: string): string[] | null {
+export function findPath(c: Content, from: string, to: string, blocked: [string, string][] = []): string[] | null {
   if (from === to) return [from];
+  const isBlocked = (a: string, b: string): boolean => blocked.some(([x, y]) => (x === a && y === b) || (x === b && y === a));
   const prev = new Map<string, string>([[from, from]]);
   const queue = [from];
   while (queue.length) {
     const cur = queue.shift() as string;
     for (const nx of byId(c.locations, cur).edges) {
-      if (prev.has(nx) || byId(c.locations, nx).kind === 'locked') continue;
+      if (prev.has(nx) || byId(c.locations, nx).kind === 'locked' || isBlocked(cur, nx)) continue;
       prev.set(nx, cur);
       if (nx === to) {
         const path = [to];
@@ -300,11 +350,16 @@ export function findPath(c: Content, from: string, to: string): string[] | null 
 }
 
 /** 移動にかかる時間と絶望値（通る区間の数だけかかる） */
+/** 崩壊（大規模火災など）で通れなくなった道 */
+export function blockedEdges(s: RunState, c: Content): [string, string][] {
+  return s.worldChanges.flatMap((id) => byId(c.worldChanges, id).effects.blockEdges ?? []);
+}
+
 export function travelCost(s: RunState, c: Content, to: string): { path: string[]; minutes: number; despair: number } | null {
-  const path = findPath(c, s.locationId, to);
+  const path = findPath(c, s.locationId, to, blockedEdges(s, c));
   if (!path || path.length < 2) return null;
   const legs = path.length - 1;
-  return { path, minutes: legs * (30 + conditionMoveMinutes(s, c)), despair: legs };
+  return { path, minutes: legs * (30 + conditionMoveMinutes(s, c)), despair: 1 };
 }
 
 /** 移動する。目的地で遭遇したら true（戦闘が始まっている） */
@@ -346,7 +401,7 @@ function explore(ctx: Ctx, careful: boolean): void {
   const candidates = c.events.filter(
     (e) =>
       e.kind === 'random' &&
-      e.area === s.locationId &&
+      (e.area === s.locationId || e.area === '*') &&
       (s.eventCounts[e.id] ?? 0) < e.repeatPolicy.maxPerRun &&
       e.conditions.every((cond) => evalCondition(s, c, cond)),
   );
@@ -467,7 +522,8 @@ function continueEvent(ctx: Ctx): void {
   ae.result = null;
   ae.next = null;
   if (next === '@quest') {
-    const stage = currentMainStage(s, c);
+    const qs = currentQuest(s);
+    const stage = qs ? currentMainStage(c, qs) : null;
     s.event = null;
     if (stage) startEvent(ctx, byId(c.events, stage.eventId));
     else endEvent(ctx);
@@ -504,10 +560,11 @@ function finishCombat(ctx: Ctx): void {
     return;
   }
   if (s.pendingQuestStage) {
-    const stage = availableQuestStages(s, ctx.c).find((st) => st.id === s.pendingQuestStage);
+    const p = s.pendingQuestStage;
+    const found = availableQuestStages(s, ctx.c).find((x) => x.questId === p.questId && x.stage.id === p.stageId);
     s.pendingQuestStage = null;
-    if (stage) {
-      beginQuestScene(ctx, stage);
+    if (found) {
+      beginQuestScene(ctx, found.questId, found.stage);
       return;
     }
   }
@@ -573,14 +630,20 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       if (eff.predecoded) for (const id of eff.enemies) decode(ctx, id);
       // ボス戦を始めた時点で、未達成のサブクエストは消える（GDD 9.4）
       const isBoss = eff.enemies.some((id) => byId(c.enemies, id).isBoss);
-      if (isBoss && s.quest.sub !== 'done' && s.quest.sub !== 'expired') {
-        const q = byId(c.quests, s.quest.questId);
-        if (s.quest.sub === 'active') ctx.changes.push(`サブクエスト「${q.sub.title}」は果たせなくなった`);
-        s.quest.sub = 'expired';
-        s.quest.subStageId = null;
+      const qs = currentQuest(s);
+      if (isBoss && qs && qs.sub !== 'done' && qs.sub !== 'expired') {
+        const q = byId(c.quests, qs.questId);
+        if (qs.sub === 'active') ctx.changes.push(`サブクエスト「${q.sub.title}」は果たせなくなった`);
+        qs.sub = 'expired';
+        qs.subStageId = null;
       }
+      // 最後の危機：崩壊で危険になった脱出ルートでは、敵が1体増える
+      let enemies = eff.enemies;
+      const ev = s.event ? byId(c.events, s.event.eventId) : null;
+      const danger = ev?.kind === 'escape' ? escapeRoutes(s, c).find((r) => r.route.eventId === ev.id && r.danger) : undefined;
+      if (danger) enemies = [...enemies, danger.route.dangerEnemy];
       startCombat(ctx, {
-        enemies: eff.enemies,
+        enemies,
         start: eff.start,
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
         onWin: eff.onWin ?? null,
@@ -601,47 +664,74 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       if (lost > 0) ctx.changes.push(`素材を${lost}個失った`);
       return;
     }
+    case 'escape':
+      if (!s.outcome) {
+        const route = c.escapeRoutes.find((r) => r.eventId === s.event?.eventId);
+        s.outcome = { kind: 'clear', endingId: 'ED01', ...(route ? { routeId: route.id } : {}) };
+        s.log.push('灰見市を出た。');
+      }
+      return;
   }
 }
 
 // ---------------------------------------------------------------- クエスト
 
-export function currentMainStage(s: RunState, c: Content): QuestStageDef | null {
-  if (s.quest.done || !s.quest.stageId) return null;
-  return byId(c.quests, s.quest.questId).stages.find((st) => st.id === s.quest.stageId) ?? null;
+export function questState(s: RunState, questId: string): QuestState {
+  const q = s.quests.find((x) => x.questId === questId);
+  if (!q) throw new Error(`このランにないクエスト：${questId}`);
+  return q;
 }
 
-export function currentSubStage(s: RunState, c: Content): QuestStageDef | null {
-  if (s.quest.sub !== 'active' || !s.quest.subStageId) return null;
-  return byId(c.quests, s.quest.questId).sub.stages.find((st) => st.id === s.quest.subStageId) ?? null;
+/** いま場面を進めているクエスト（なければ null） */
+export function currentQuest(s: RunState): QuestState | null {
+  return s.currentQuestId ? (s.quests.find((x) => x.questId === s.currentQuestId) ?? null) : null;
 }
 
-/** 拠点から向かえるクエストの場面（本編とサブ） */
-export function availableQuestStages(s: RunState, c: Content): QuestStageDef[] {
-  const out: QuestStageDef[] = [];
-  const main = currentMainStage(s, c);
-  if (main) out.push(main);
-  const sub = currentSubStage(s, c);
-  if (sub) out.push(sub);
+export function currentMainStage(c: Content, qs: QuestState): QuestStageDef | null {
+  if (qs.done || !qs.stageId) return null;
+  return byId(c.quests, qs.questId).stages.find((st) => st.id === qs.stageId) ?? null;
+}
+
+export function currentSubStage(c: Content, qs: QuestState): QuestStageDef | null {
+  if (qs.sub !== 'active' || !qs.subStageId) return null;
+  return byId(c.quests, qs.questId).sub.stages.find((st) => st.id === qs.subStageId) ?? null;
+}
+
+export interface QuestStageRef {
+  questId: string;
+  stage: QuestStageDef;
+  sub: boolean;
+}
+
+/** 拠点から向かえるクエストの場面（すべてのクエストの本編とサブ） */
+export function availableQuestStages(s: RunState, c: Content): QuestStageRef[] {
+  const out: QuestStageRef[] = [];
+  for (const qs of s.quests) {
+    const main = currentMainStage(c, qs);
+    if (main) out.push({ questId: qs.questId, stage: main, sub: false });
+    const sub = currentSubStage(c, qs);
+    if (sub) out.push({ questId: qs.questId, stage: sub, sub: true });
+  }
   return out;
 }
 
 /** 拠点から依頼の場所へ向かい、その場面を始める */
-function questDepart(ctx: Ctx, stageId: string): void {
+function questDepart(ctx: Ctx, questId: string, stageId: string): void {
   const { s, c } = ctx;
-  const stage = availableQuestStages(s, c).find((st) => st.id === stageId);
-  if (!stage) throw new Error(`進められる依頼がない：${stageId}`);
-  if (moveTo(ctx, stage.area)) {
-    s.pendingQuestStage = stage.id;
+  const found = availableQuestStages(s, c).find((x) => x.questId === questId && x.stage.id === stageId);
+  if (!found) throw new Error(`進められる依頼がない：${questId}/${stageId}`);
+  if (moveTo(ctx, found.stage.area)) {
+    s.pendingQuestStage = { questId, stageId };
     return;
   }
   if (s.phase === 'result') return;
-  beginQuestScene(ctx, stage);
+  beginQuestScene(ctx, questId, found.stage);
 }
 
-function beginQuestScene(ctx: Ctx, stage: QuestStageDef): void {
+function beginQuestScene(ctx: Ctx, questId: string, stage: QuestStageDef): void {
   const { s, c } = ctx;
   s.pendingQuestStage = null;
+  s.currentQuestId = questId;
   addTime(ctx, 20);
   if (checkDefeat(ctx)) return;
   startEvent(ctx, byId(c.events, stage.eventId));
@@ -649,62 +739,155 @@ function beginQuestScene(ctx: Ctx, stage: QuestStageDef): void {
 
 function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
   const { s, c } = ctx;
-  const q = byId(c.quests, s.quest.questId);
+  const qs = currentQuest(s);
+  if (!qs) throw new Error('クエストの場面ではない');
+  const q = byId(c.quests, qs.questId);
   switch (eff.action) {
     case 'setStage':
-      s.quest.stageId = eff.stageId;
+      qs.stageId = eff.stageId;
       return;
     case 'subActivate':
-      if (s.quest.sub === 'hidden') {
-        s.quest.sub = 'active';
-        s.quest.subStageId = q.sub.stages[0]?.id ?? null;
+      if (qs.sub === 'hidden') {
+        qs.sub = 'active';
+        qs.subStageId = q.sub.stages[0]?.id ?? null;
         ctx.changes.push(`サブクエスト「${q.sub.title}」を見つけた`);
       }
       return;
     case 'subComplete':
-      if (s.quest.sub === 'active') {
-        s.quest.sub = 'done';
-        s.quest.subStageId = null;
+      if (qs.sub === 'active') {
+        qs.sub = 'done';
+        qs.subStageId = null;
         if (q.sub.rewardItemId) addItem(ctx, q.sub.rewardItemId, 1);
         ctx.changes.push(`サブクエスト「${q.sub.title}」達成`);
       }
       return;
-    case 'complete': {
-      if (s.quest.done) return; // 報酬は一度だけ
-      s.quest.done = true;
-      s.quest.stageId = null;
-      const endingId = s.quest.sub === 'done' ? 'special' : s.flags['lastCombatReinforced'] ? 'cost' : 'normal';
-      s.quest.endingId = endingId;
-      const ending = q.endings.find((e) => e.id === endingId);
-      if (!s.parts.includes(q.partId)) s.parts.push(q.partId);
-      const partName = byId(c.parts, q.partId).name;
-
-      // 結末の通知
-      const outer = ctx.changes;
-      ctx.changes = [`部品「${partName}」を手に入れた（${s.parts.length}/5）`];
-      changeDespair(ctx, q.completionDespair);
-      gainXp(ctx, ending?.xp ?? 0);
-      // セーフハウスの「1クエストに1回」の設備が、また使えるようになる
-      s.base.used = [];
-      for (const e of ending?.effects ?? []) applyEffect(ctx, e);
-      s.notices.push({ title: `結末（${ending?.route ?? ''}ルート）：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
-
-      // 街の崩壊（未発生のものから1件）
-      ctx.changes = [];
-      const wc = s.nextWorldChange ? byId(c.worldChanges, s.nextWorldChange) : null;
-      if (wc) {
-        s.worldChanges.push(wc.id);
-        changeDespair(ctx, wc.despairDelta);
-        const notice: Notice = { title: `街の崩壊：${wc.name}`, text: `${wc.noticeText}\n\n${wc.description}`, changes: ctx.changes };
-        s.notices.push(notice);
-        s.nextWorldChange = rollNextWorldChange(ctx);
-      }
-      ctx.changes = outer;
-      s.log.push(`部品「${partName}」を手に入れた`);
-      if (!checkDefeat(ctx)) s.outcome = { kind: 'clear', endingId: 'ED_P1_CLEAR', questEndingId: endingId };
+    case 'complete':
+      completeQuest(ctx, qs, eff.ending);
       return;
-    }
   }
+}
+
+/** クエストの解決：部品、結末、経験値、街の崩壊。報酬と崩壊は一度だけ（GDD 9.2） */
+function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void {
+  const { s, c } = ctx;
+  if (qs.done) return;
+  const q = byId(c.quests, qs.questId);
+  qs.done = true;
+  qs.stageId = null;
+  if (qs.sub === 'active') {
+    qs.sub = 'expired';
+    qs.subStageId = null;
+  }
+  qs.endingId = endingId;
+  const ending = q.endings.find((e) => e.id === endingId);
+  if (!s.parts.includes(q.partId)) s.parts.push(q.partId);
+  const partName = byId(c.parts, q.partId).name;
+
+  // 結末の通知
+  const outer = ctx.changes;
+  ctx.changes = [`部品「${partName}」を手に入れた（${s.parts.length}/5）`];
+  changeDespair(ctx, q.completionDespair);
+  gainXp(ctx, ending?.xp ?? 0);
+  // セーフハウスの「1クエストに1回」の設備が、また使えるようになる。拠点襲撃も、また起こりうる
+  s.base.used = [];
+  s.base.raided = false;
+  for (const e of ending?.effects ?? []) applyEffect(ctx, e);
+  s.notices.push({ title: `結末（${ending?.route ?? ''}ルート）：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
+
+  // 街の崩壊（前もって決めておいた1件）
+  ctx.changes = [];
+  const wc = s.nextWorldChange ? byId(c.worldChanges, s.nextWorldChange) : null;
+  if (wc) {
+    s.worldChanges.push(wc.id);
+    changeDespair(ctx, wc.despairDelta);
+    const notice: Notice = { title: `街の崩壊：${wc.name}`, text: `${wc.noticeText}\n\n${wc.description}`, changes: ctx.changes };
+    s.notices.push(notice);
+    s.nextWorldChange = rollNextWorldChange(ctx);
+  }
+  if (s.parts.length >= c.parts.length) {
+    s.notices.push({ title: '部品が揃った', text: c.text.escape.partsReady, changes: [] });
+  }
+  ctx.changes = outer;
+  s.currentQuestId = null;
+  s.log.push(`部品「${partName}」を手に入れた`);
+  checkDefeat(ctx);
+}
+
+// ---------------------------------------------------------------- 修理と脱出（GDD 9.6・9.7）
+
+export function vehicleDef(s: RunState, c: Content): VehicleDef {
+  return byId(c.vehicles, s.vehicleId);
+}
+
+export function repairMinutes(s: RunState, c: Content): number {
+  const base = vehicleDef(s, c).repairMinutes;
+  return hasTrait(s, c, 'repairHalf') ? Math.ceil(base / 2) : base;
+}
+
+/** 修理の判定に足す値：知力＋工具 */
+export function repairMod(s: RunState, c: Content): number {
+  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0);
+}
+export const TOOLBOX_BONUS = 2;
+
+export function canRepair(s: RunState, c: Content): { ok: boolean; reason?: string } {
+  if (s.vehicle.repaired) return { ok: false, reason: 'もう直っている' };
+  if (s.parts.length < c.parts.length) return { ok: false, reason: `部品が足りない（${s.parts.length}/${c.parts.length}）` };
+  return { ok: true };
+}
+
+function repair(ctx: Ctx): void {
+  const { s, c } = ctx;
+  const check = canRepair(s, c);
+  if (!check.ok) throw new Error(check.reason);
+  const v = vehicleDef(s, c);
+  const t = c.text.escape.repair;
+  s.lastResult = null;
+  s.vehicle.repairTries++;
+  const minutes = repairMinutes(s, c);
+  addTime(ctx, minutes);
+  changeDespair(ctx, Math.max(1, Math.round(minutes / 60)));
+  if (checkDefeat(ctx)) return;
+  const r = rollCheck(ctx, repairMod(s, c), v.repairTarget);
+  let text: string;
+  if (r.result === 'failure') {
+    text = `［知力の判定：失敗］\n${t.failure}`;
+  } else {
+    s.vehicle.repaired = true;
+    text = r.result === 'success' ? `［知力の判定：成功］\n${t.success}` : `［知力の判定：かろうじて成功］\n${t.partial}`;
+    if (r.result === 'partial') {
+      addTime(ctx, 30);
+      changeDespair(ctx, 1);
+    }
+    s.log.push(`${v.name}が直った`);
+  }
+  if (checkDefeat(ctx)) return;
+  setResult(ctx, text);
+}
+
+/** 通れる脱出ルート。絶望値100未満なら、最低1本は必ず通れる（GDD 9.7） */
+export function escapeRoutes(s: RunState, c: Content): { route: EscapeRouteDef; open: boolean; danger: boolean }[] {
+  const list = c.escapeRoutes.map((route) => ({
+    route,
+    open: !route.blockedBy.some((id) => s.worldChanges.includes(id)),
+    danger: route.dangerBy.some((id) => s.worldChanges.includes(id)),
+  }));
+  if (!list.some((x) => x.open) && list[0]) list[0].open = true;
+  return list;
+}
+
+function startEscape(ctx: Ctx, routeId: string): void {
+  const { s, c } = ctx;
+  if (!s.vehicle.repaired) throw new Error('車がまだ直っていない');
+  const r = escapeRoutes(s, c).find((x) => x.route.id === routeId);
+  if (!r) throw new Error(`脱出ルートがない：${routeId}`);
+  if (!r.open) throw new Error('その道は通れない');
+  s.lastResult = null;
+  s.currentQuestId = null;
+  s.log.push(c.text.escape.departure.split('\n')[0] ?? '');
+  addTime(ctx, 30);
+  if (checkDefeat(ctx)) return;
+  startEvent(ctx, byId(c.events, r.route.eventId));
 }
 
 // ---------------------------------------------------------------- 拠点
@@ -734,6 +917,28 @@ function rest(ctx: Ctx): void {
   if (checkDefeat(ctx)) return;
   const t = c.text.safehouse.rest;
   setResult(ctx, s.base.barricade >= 1 ? t.barricaded : t.done);
+  maybeRaid(ctx);
+}
+
+/**
+ * 拠点襲撃（GDD 3.4、P2の簡易版）：絶望値が高いと、休んでいるところを襲われうる。
+ * 1クエストのあいだに1回まで。バリケード1段階につき敵が1体減り、2段階以上なら先制できる。
+ */
+function maybeRaid(ctx: Ctx): void {
+  const { s, c, rng } = ctx;
+  const r = c.raid;
+  if (s.base.raided || s.despair < r.minDespair || rng.next() >= r.chance) return;
+  s.base.raided = true;
+  const strong = s.base.barricade >= 2;
+  // バリケード1段階につき敵が1体減る（最低1体）。2段階なら先制もできる
+  const n = Math.max(1, r.enemies - s.base.barricade);
+  const enemies: string[] = [];
+  for (let i = 0; i < n; i++) enemies.push(rng.weighted(r.pool.map((p) => ({ value: p.enemyId, weight: p.weight }))) ?? 'EN01');
+  const prev = s.lastResult?.text ?? '';
+  setResult(ctx, `${prev}\n\n${strong ? r.text.barricaded : r.text.start}`);
+  startCombat(ctx, { enemies, start: strong ? 'first' : 'random', raid: true });
+  s.phase = 'combat';
+  s.log.push('拠点が襲われた');
 }
 
 export function craftMinutes(s: RunState, c: Content, recipeId: string): number {
@@ -741,10 +946,21 @@ export function craftMinutes(s: RunState, c: Content, recipeId: string): number 
   return hasTrait(s, c, 'craftTimeHalf') ? Math.ceil(r.minutes / 2) : r.minutes;
 }
 
+/** 車両強化を取り付けられる数（拓也［機械いじり］は+1） */
+export function upgradeSlots(s: RunState, c: Content): number {
+  return vehicleDef(s, c).upgradeSlots + (hasTrait(s, c, 'upgradeSlots')?.value ?? 0);
+}
+
 export function canCraft(s: RunState, c: Content, recipeId: string): { ok: boolean; reason?: string } {
   const r = byId(c.recipes, recipeId);
   if (!s.knownRecipes.includes(r.id)) return { ok: false, reason: '作り方を知らない' };
   for (const m of r.materials) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
+  const item = byId(c.items, r.resultItemId);
+  if (item.category === 'vehicle') {
+    if (s.vehicle.upgrades.includes(item.id)) return { ok: false, reason: 'もう取り付けた' };
+    if (s.vehicle.upgrades.length >= upgradeSlots(s, c)) return { ok: false, reason: 'これ以上は取り付けられない' };
+    return { ok: true };
+  }
   if (!canAddItem(s, c, r.resultItemId)) return { ok: false, reason: '持ち物がいっぱい' };
   return { ok: true };
 }
@@ -763,7 +979,11 @@ function craft(ctx: Ctx, recipeId: string): void {
   const plus = Math.floor(s.craftMinutesBank / 30);
   s.craftMinutesBank -= plus * 30;
   if (plus > 0) changeDespair(ctx, plus);
-  addItem(ctx, r.resultItemId, 1);
+  const item = byId(c.items, r.resultItemId);
+  if (item.category === 'vehicle') {
+    s.vehicle.upgrades.push(item.id);
+    ctx.changes.push(`車両強化「${item.name}」を取り付けた`);
+  } else addItem(ctx, r.resultItemId, 1);
   s.stats.crafted++;
   if (checkDefeat(ctx)) return;
   setResult(ctx, `${r.name}を作った。（${minutes}分）`);
@@ -819,6 +1039,7 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
 
 /** 拠点のラジオ（絶望値で内容が変わる） */
 export function broadcastText(s: RunState, c: Content): string {
+  if (hasWorldEffect(s, c, 'noNews')) return c.text.safehouse.news.silent;
   const list = c.text.broadcasts;
   const bc = list.find((b) => s.despair <= b.maxDespair) ?? list[list.length - 1];
   return bc?.text ?? '';
@@ -857,7 +1078,7 @@ export const BARRICADE_COST = [
 export const BARRICADE_MAX = 3;
 export const STORAGE_SLOTS = 20;
 
-function hasWorldEffect(s: RunState, c: Content, key: 'blackout' | 'noWater'): boolean {
+function hasWorldEffect(s: RunState, c: Content, key: 'blackout' | 'noWater' | 'noNews'): boolean {
   return s.worldChanges.some((id) => byId(c.worldChanges, id).effects[key]);
 }
 
@@ -898,6 +1119,10 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
       text = t.bath.done;
       break;
     case 'news': {
+      if (hasWorldEffect(s, c, 'noNews')) {
+        text = t.news.silent;
+        break;
+      }
       if (hasWorldEffect(s, c, 'blackout')) {
         text = t.news.radio;
         break;

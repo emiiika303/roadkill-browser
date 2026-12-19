@@ -1,0 +1,624 @@
+{
+  "quest": {
+    "id": "q_hospital",
+    "title": "23時の院内放送",
+    "partId": "battery",
+    "area": "hospital",
+    "summary": "止まったはずの灰見総合病院から、夜ごと院内放送が流れる。地下の非常用電源室に、予備のバッテリーがあるはずだ。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "h1",
+        "area": "hospital",
+        "eventId": "ev_q_hosp_1",
+        "label": "病院の正面玄関へ"
+      },
+      {
+        "id": "h2",
+        "area": "hospital",
+        "eventId": "ev_q_hosp_2",
+        "label": "病棟を抜ける"
+      },
+      {
+        "id": "h3",
+        "area": "hospital",
+        "eventId": "ev_q_hosp_3",
+        "label": "地下の電源室へ降りる",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_hospital_sub",
+      "title": "ナースステーションのカルテ",
+      "summary": "院長の回診記録が、医局の机にあるらしい。",
+      "rewardText": "ボスの残響（横たわる→カルテ→目を閉じる）が最初から分かる。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_chart",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "hospital",
+          "eventId": "ev_q_hosp_s1",
+          "label": "医局で回診記録を探す"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "非常用電源",
+        "route": "B",
+        "xp": 30,
+        "text": "発電機の横に、予備のバッテリーが並んでいた。\n一つを抱え上げる。放送のスピーカーは、もう何も言わなかった。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "眠っている患者",
+        "route": "A",
+        "xp": 50,
+        "text": "発電機の陰で、入院着の老婦人がうずくまっていた。\n「先生が……毎晩、見回りに来てくれたの」\n老婦人の手を引いて、バッテリーと一緒に地上へ出た。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "置き去りの声",
+        "route": "C",
+        "xp": 20,
+        "text": "バッテリーを抱えて階段を駆け上がる。\n背中のほうで、誰かが弱々しく「先生……」と呼んだ。\n足は、止まらなかった。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "mind",
+            "value": -2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_hosp_1",
+      "title": "23時の院内放送",
+      "area": "hospital",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "hospital",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "灰見総合病院の正面玄関。自動ドアは半開きで止まっている。\n誰もいないはずの館内から、放送が聞こえた。\n「……23時……回診の……時間です……」",
+          "choices": [
+            {
+              "id": "front",
+              "label": "正面から入る",
+              "kind": "auto",
+              "success": {
+                "text": "ロビーの長椅子に、誰かの傘が置かれたままだった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "er",
+              "label": "救急搬入口から回りこむ",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "搬入口のシャッターが、人ひとり分だけ開いていた。\n救急カートの陰を抜け、病棟への近道に出た。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "暗がりで、点滴スタンドを蹴り倒した。\n金属音が廊下の奥まで響いていく。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 3
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ],
+                "next": "@quest",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "玄関前の植えこみの陰から、坂道を下りた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_hosp_2",
+      "title": "病棟の廊下",
+      "area": "hospital",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "ward",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "非常灯だけが灯る病棟。ナースステーションの前を、看護師がカートを押して巡回している。\n「お熱……測りますね……」",
+          "choices": [
+            {
+              "id": "station",
+              "label": "ナースステーションを調べる",
+              "kind": "auto",
+              "success": {
+                "text": "カウンターの内側に、院長あての伝言メモが貼られていた。\n『回診記録は医局の机に。23時の回診は、患者を起こさないように』",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "hosp_station",
+                    "value": true
+                  }
+                ],
+                "next": "station"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "hosp_station",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "stairs",
+              "label": "地下への階段へ急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "看護師の背中が角を曲がるのを待って、非常階段の扉を開けた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "来た道を戻り、病院を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "station": {
+          "text": "医局は、この廊下の突き当たりだ。\nただ、巡回の看護師がその前を行き来している。",
+          "choices": [
+            {
+              "id": "stairs",
+              "label": "このまま地下へ",
+              "kind": "auto",
+              "success": {
+                "text": "非常階段の扉を開けた。下から、発電機の匂いがする。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻って出直す",
+              "kind": "auto",
+              "success": {
+                "text": "足音を殺して、病院を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_hosp_3",
+      "title": "地下の電源室",
+      "area": "hospital",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "powerroom",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "非常階段の下。電源室の扉の小窓から、白衣の老人が見えた。\n発電機の前に、予備のバッテリーが並んでいる。\n「回診の……時間です……」",
+          "choices": [
+            {
+              "id": "go",
+              "label": "電源室に入る",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "扉から離れ、階段を上った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "院長がこちらを向いた。胸の名札が、非常灯に光る。\n「……眠れない……患者さんですか……」",
+          "choices": [
+            {
+              "id": "chart",
+              "label": "回診記録どおりに振る舞う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_chart"
+                },
+                "label": "［要：院長の回診記録］"
+              },
+              "success": {
+                "text": "床に横たわり、回診記録を胸に置いて、目を閉じた。\n院長の足音が止まる。——今だ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_DIRECTOR"
+                    ],
+                    "start": "first",
+                    "onWin": "won_a",
+                    "stunRounds": 2,
+                    "predecoded": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "バッテリーに手を伸ばす",
+              "kind": "auto",
+              "success": {
+                "text": "院長の手が、聴診器をつかんだ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_DIRECTOR"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "run",
+              "label": "息を殺して、回診をやり過ごす",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "壁に背をつけ、息を止めた。\n院長は、すぐ横を通り過ぎていった。回診の途中だからだ。\n一番手前のバッテリーを抱えて、階段へ急いだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "こらえきれず、息が漏れた。\n院長の首が、ゆっくりこちらを向いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_DIRECTOR"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "院長は、発電機にもたれるように座りこんだ。\nスピーカーの放送が、ぷつりと途切れた。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "バッテリーを持ち出す",
+              "kind": "auto",
+              "success": {
+                "text": "一番新しいバッテリーを選び、階段を上った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "coat",
+              "label": "院長の白衣の襟を直してから",
+              "kind": "auto",
+              "success": {
+                "text": "白衣の襟を直し、名札をまっすぐにした。\nそれから、バッテリーを抱えた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "院長は、回診を終えたように静かに座りこんだ。\n発電機の陰で、何かが動いた。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "発電機の陰をのぞく",
+              "kind": "auto",
+              "success": {
+                "text": "入院着の老婦人が、毛布にくるまっていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "call",
+              "label": "「誰かいますか」と声をかける",
+              "kind": "auto",
+              "success": {
+                "text": "「……先生？」か細い声が返ってきた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_hosp_s1",
+      "title": "医局",
+      "area": "hospital",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "ward",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "医局の扉の前で、看護師が立ち止まっている。\n「消灯の……時間です……」\n扉の小窓の向こうに、院長の机が見えた。",
+          "choices": [
+            {
+              "id": "sleep",
+              "label": "廊下の長椅子に横たわってやり過ごす",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "長椅子に横たわり、目を閉じる。\n看護師の手が額に触れ——足音が、遠ざかっていった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "息が乱れた。看護師の顔が、すぐ目の前にあった。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "看護師を押しのけて入る",
+              "kind": "auto",
+              "success": {
+                "text": "看護師が、カートを押しのけてこちらへ来た。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "random",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "arm",
+              "label": "腕を差し出す",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN09"
+                },
+                "label": "［要：看護師の解読］"
+              },
+              "success": {
+                "text": "袖をまくって腕を差し出す。\n看護師は脈をとるしぐさをして、満足そうに次の病室へ向かった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "院長の机の上に、黒い表紙の回診記録があった。\n最後のページ：『23時。眠っている患者は起こさない。私が報告していれば——』",
+          "choices": [
+            {
+              "id": "take",
+              "label": "回診記録を持ち出す",
+              "kind": "auto",
+              "success": {
+                "text": "記録を上着の内側にしまった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "read",
+              "label": "最後まで読む",
+              "kind": "auto",
+              "success": {
+                "text": "最初の症例は、三週間前だった。\n院長は、それを誰にも言わなかった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

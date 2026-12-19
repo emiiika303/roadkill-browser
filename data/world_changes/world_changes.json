@@ -22,6 +22,41 @@
       }
     },
     {
+      "id": "WC04",
+      "name": "報道停止",
+      "despairDelta": 2,
+      "noticeText": "ラジオの声が途切れた。\nチューニングを回しても、どの局からも雨音しか聞こえない。\nそれきり、何も聞こえなくなった。",
+      "description": "ニュースもラジオも止まった。セーフハウスで街の様子や、次に起きる崩壊のヒントが得られなくなる。",
+      "effects": {
+        "noNews": true
+      }
+    },
+    {
+      "id": "WC07",
+      "name": "大規模火災",
+      "despairDelta": 3,
+      "noticeText": "北の空が、雨雲の下で赤く光っている。\n消防車のサイレンは、一度も聞こえなかった。\n煙の匂いが、街じゅうに流れてくる。",
+      "description": "住宅街と病院のあいだの道が火事で通れなくなった（遠回りが必要）。国道ぞいも燃えていて、脱出ルート「郊外道路」が使えなくなる。",
+      "effects": {
+        "blockEdges": [
+          [
+            "residential",
+            "hospital"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "WC08",
+      "name": "警察機能の崩壊",
+      "despairDelta": 2,
+      "noticeText": "交差点に、パトカーがドアを開けたまま止まっている。\n無線機が、誰も応えない呼び出しを繰り返していた。",
+      "description": "街に秩序を保つ人がいなくなった。すべてのエリアの危険度が1上がる。",
+      "effects": {
+        "riskUpAll": 1
+      }
+    },
+    {
       "id": "WC10",
       "name": "群れの大移動",
       "despairDelta": 3,
@@ -30,6 +65,19 @@
       "effects": {
         "riskUp": {
           "area": "shopping",
+          "value": 2
+        }
+      }
+    },
+    {
+      "id": "WC11",
+      "name": "燃料の枯渇",
+      "despairDelta": 1,
+      "noticeText": "幹線道路ぞいのスタンドに、「売り切れ」の札が下がっている。\nその前を、燃料を探す人影が何十もうろついていた。",
+      "description": "燃料を求める人々（とエコーズ）が幹線道路に集まり、危険度が2上がる。",
+      "effects": {
+        "riskUp": {
+          "area": "highway",
           "value": 2
         }
       }

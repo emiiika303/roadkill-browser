@@ -58,7 +58,8 @@
         "base",
         "residential",
         "hospital",
-        "station"
+        "station",
+        "highway"
       ],
       "sceneId": "shopping",
       "description": "アーケードの屋根を雨が叩く。シャッターの半分は、内側から閉められていた。",
@@ -82,21 +83,65 @@
     {
       "id": "hospital",
       "name": "病院地区",
-      "kind": "locked",
-      "risk": 4,
+      "kind": "area",
+      "risk": 3,
       "edges": [
         "residential",
-        "shopping"
+        "shopping",
+        "highway"
       ],
-      "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
-      "encounterPool": [],
-      "lootPool": "none",
+      "sceneId": "hospital",
+      "description": "丘の上の灰見総合病院。正面玄関の自動ドアは、半開きのまま止まっている。",
+      "encounterPool": [
+        {
+          "enemyId": "EN09",
+          "weight": 6
+        },
+        {
+          "enemyId": "EN01",
+          "weight": 2
+        }
+      ],
+      "lootPool": "hospital",
       "map": {
         "x": 1,
         "y": 0,
         "icon": "病"
       }
+    },
+    {
+      "id": "highway",
+      "name": "幹線道路（国道へ）",
+      "kind": "area",
+      "risk": 3,
+      "map": {
+        "x": 2,
+        "y": 1,
+        "icon": "道"
+      },
+      "edges": [
+        "shopping",
+        "hospital",
+        "station",
+        "industrial"
+      ],
+      "sceneId": "highway",
+      "description": "国道へ続く片側二車線の道路。乗り捨てられた車が、雨に打たれたまま並んでいる。",
+      "encounterPool": [
+        {
+          "enemyId": "EN10",
+          "weight": 5
+        },
+        {
+          "enemyId": "EN02",
+          "weight": 4
+        },
+        {
+          "enemyId": "EN04",
+          "weight": 1
+        }
+      ],
+      "lootPool": "highway"
     },
     {
       "id": "police",
@@ -107,7 +152,7 @@
         "industrial"
       ],
       "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {
@@ -124,10 +169,11 @@
       "edges": [
         "police",
         "station",
-        "exit"
+        "exit",
+        "highway"
       ],
       "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {
@@ -146,7 +192,7 @@
         "shelter"
       ],
       "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {
@@ -162,10 +208,11 @@
       "risk": 4,
       "edges": [
         "shopping",
-        "industrial"
+        "industrial",
+        "highway"
       ],
       "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {
@@ -183,7 +230,7 @@
         "school"
       ],
       "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {
@@ -201,7 +248,7 @@
         "industrial"
       ],
       "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P2以降で解放）。",
+      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {
@@ -406,6 +453,162 @@
           "id": "tape",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "hospital",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "m_bandage",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "m_painkiller",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "highway",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "nails",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "t_toolbox",
+          "qty": 1,
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "car_trunk",
+      "rolls": 2,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "t_toolbox",
+          "qty": 1,
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "ward",
+      "rolls": 2,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "m_bandage",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "m_medkit",
+          "qty": 1,
+          "weight": 1
         },
         {
           "kind": "material",
