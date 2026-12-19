@@ -30,15 +30,15 @@
     "sub": {
       "id": "q_garage_sub",
       "title": "妻の手紙",
-      "summary": "老人の妻は、夫への手紙を商店街の写真店に預けていた。",
-      "rewardText": "ボスの残響が最初から分かる。手紙を読み上げると、ボスが2ラウンド止まる。特殊な結末になる。",
+      "summary": "老人の妻は、夫への手紙を商店街の写真館に預けていた。",
+      "rewardText": "ボスの残響が最初から分かり、手紙を読み上げると2ラウンド止まる。特殊な結末（Aルート）になる。",
       "rewardItemId": "k_letter",
       "stages": [
         {
           "id": "s1",
           "area": "shopping",
           "eventId": "ev_q_garage_s1",
-          "label": "写真店で手紙を受け取る"
+          "label": "写真館で手紙を受け取る"
         }
       ]
     },
@@ -73,7 +73,7 @@
         "title": "騒ぎのあと",
         "route": "C",
         "xp": 20,
-        "text": "ガレージの外に、足音が集まりはじめていた。\nファンベルトだけを抱え、荷物の半分を捨てて裏の路地へ走った。",
+        "text": "シャッターの音を聞きつけて、足音が集まりはじめていた。\nファンベルトだけを抱え、荷物の半分を捨てて裏の路地へ走った。",
         "effects": [
           {
             "type": "loseMaterials",
@@ -134,14 +134,9 @@
                   {
                     "type": "noise",
                     "value": 2
-                  },
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "g3"
                   }
                 ],
-                "next": "@quest"
+                "next": "shutter"
               },
               "failure": {
                 "text": "シャッターはびくともしない。腕に嫌な痛みが走った。",
@@ -173,6 +168,58 @@
               }
             }
           ]
+        },
+        "shutter": {
+          "text": "シャッターの隙間から、ガレージの中が見えた。\n棚の上に、新品のファンベルトの箱。奥の扉の向こうで、老人の声がする。",
+          "choices": [
+            {
+              "id": "grab",
+              "label": "箱だけつかんで逃げる",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "体を滑りこませ、箱をつかんで転がり出る。\n背後で扉が開く音がした。振り返らずに走った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "棚に肩がぶつかり、工具が床に散らばった。\n奥の扉が開く。もう、正面から向き合うしかない。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "g3"
+                  }
+                ],
+                "next": "@quest",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "enter",
+              "label": "このままガレージに入る",
+              "kind": "auto",
+              "success": {
+                "text": "シャッターをくぐり、油の匂いの中へ入った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "g3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
         }
       }
     },
@@ -196,13 +243,6 @@
               "id": "search",
               "label": "居間を調べる",
               "kind": "auto",
-              "visibleIf": [
-                {
-                  "type": "flag",
-                  "key": "garage_diary",
-                  "value": false
-                }
-              ],
               "success": {
                 "text": "仏壇の引き出しに、日記が入っていた。\n最後のページに、別の人の字でこうある。\n『あなたへの手紙は、商店街の写真館に預けました。いつか、受け取りに行ってね　ふみこ』",
                 "effects": [
@@ -217,7 +257,14 @@
                   }
                 ],
                 "next": "diary"
-              }
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "garage_diary",
+                  "value": false
+                }
+              ]
             },
             {
               "id": "garage",
@@ -305,6 +352,34 @@
           "text": "磨きこまれた赤いセダンの横に、老人が立っている。\n棚の上に、新品のファンベルトの箱が見えた。\n老人がこちらを向いた。「ただいま……ふみこ……」",
           "choices": [
             {
+              "id": "go",
+              "label": "老人に近づく",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "老人に背を向け、静かに扉を閉めた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "老人は帽子を握りしめ、こちらへ一歩踏み出した。",
+          "choices": [
+            {
               "id": "letter",
               "label": "手紙を読み上げる",
               "kind": "locked",
@@ -323,10 +398,10 @@
                     "enemies": [
                       "BOSS_OLDMAN"
                     ],
+                    "start": "normal",
+                    "onWin": "won_a",
                     "stunRounds": 2,
-                    "predecoded": true,
-                    "onWin": "won",
-                    "start": "normal"
+                    "predecoded": true
                   }
                 ]
               }
@@ -343,8 +418,8 @@
                     "enemies": [
                       "BOSS_OLDMAN"
                     ],
-                    "onWin": "won",
-                    "start": "normal"
+                    "start": "normal",
+                    "onWin": "won"
                   }
                 ]
               }
@@ -377,7 +452,8 @@
                 "effects": [
                   {
                     "type": "quest",
-                    "action": "complete"
+                    "action": "complete",
+                    "ending": "normal"
                   }
                 ]
               }
@@ -395,7 +471,43 @@
                   },
                   {
                     "type": "quest",
-                    "action": "complete"
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "老人は、助手席を見つめたまま静かに崩れ落ちた。\n手の中の帽子は、きちんとたたまれていた。",
+          "choices": [
+            {
+              "id": "letter",
+              "label": "手紙を助手席に置く",
+              "kind": "auto",
+              "success": {
+                "text": "手紙を助手席に置き、ファンベルトの箱を抱えた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "take",
+              "label": "帽子を手紙に添える",
+              "kind": "auto",
+              "success": {
+                "text": "帽子を手紙の上に重ね、ドアをそっと閉めた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
                   }
                 ]
               }
@@ -432,8 +544,8 @@
                     "enemies": [
                       "EN03"
                     ],
-                    "onWin": "found",
-                    "start": "random"
+                    "start": "random",
+                    "onWin": "found"
                   }
                 ]
               }
@@ -464,8 +576,8 @@
                     "enemies": [
                       "EN03"
                     ],
-                    "onWin": "found",
-                    "start": "ambush"
+                    "start": "ambush",
+                    "onWin": "found"
                   }
                 ],
                 "fx": "shake"

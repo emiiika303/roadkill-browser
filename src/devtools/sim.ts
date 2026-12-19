@@ -4,10 +4,10 @@
  */
 import { ACTION_DEFS, apMax, canReserve } from '../core/combat';
 import { byId } from '../core/content';
-import { availableQuestStages, canBaseAction, canCraft, travelCost, choiceAvailable, newRun, step, visibleChoices } from '../core/engine';
+import { availableQuestStages, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, travelCost, visibleChoices } from '../core/engine';
 import { Rng } from '../core/rng';
-import { individualKnown } from '../core/rules';
-import type { CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
+import { checkMod, individualKnown, maxHp } from '../core/rules';
+import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
 
@@ -32,13 +32,31 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
     return false;
   };
   const ap = apMax(s, c);
+  const decodeGood = (uid: number): boolean => {
+    const e = cs.enemies.find((x) => x.uid === uid);
+    if (!e) return false;
+    const need = byId(c.enemies, e.enemyId).echo.decodeDifficulty - checkMod(s, c, 'PER');
+    return Array.from({ length: 9 }, (_, i) => i + 2).filter((r) => r >= need).length / 10 >= 0.4;
+  };
+  // 突き飛ばしは成功しやすいときだけ（筋力＋長柄の補正が7以上＝成功率50%以上）
+  const w = s.equipment.weapon ? byId(c.items, s.equipment.weapon.itemId).weapon : undefined;
+  const pushGood = checkMod(s, c, 'STR') + (w?.pushBonus ?? 0) * 2 >= 7;
   if (s.player.hp <= 6 && !cs.bossFight && tryAdd('flee')) return queue;
+  // 噛みつき・掴みの予兆が2体以上なら、構えてから1回だけ攻撃する
+  const threats = living.filter((e) => e.intent === 'bite' || e.intent === 'grab').length;
+  if (threats >= 2 && !cs.restrained && tryAdd('guard')) {
+    tryAdd('attack');
+    return queue;
+  }
+  // 雑魚が増えてきたら、ボス戦でなければ逃げる
+  if (!cs.bossFight && living.length >= 3 && tryAdd('flee')) return queue;
   for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + ACTION_DEFS[a.action].ap, 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
-    if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && rng.next() < 0.5 && tryAdd('push')) continue;
+    if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && tryAdd('heal')) continue;
-    if (target && !known(target.uid) && rng.next() < 0.3 && tryAdd('observe')) continue;
+    // 感覚が高ければ、まず観察して応え方を探る（読めそうなら優先する）
+    if (target && !known(target.uid) && (decodeGood(target.uid) || rng.next() < 0.3) && tryAdd('observe')) continue;
     if (tryAdd('attack')) continue;
     if (tryAdd('aim')) continue;
     if (tryAdd('guard')) continue;
@@ -67,25 +85,40 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
       const out: Command[] = [];
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
-      for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', stageId: st.id });
+      for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', questId: st.questId, stageId: st.stage.id });
       if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
       for (const r of s.knownRecipes) if (canCraft(s, c, r).ok) out.push({ type: 'craft', recipeId: r });
+      if (canRepair(s, c).ok) out.push({ type: 'repair' });
+      const routes = escapeRoutes(s, c).filter((r) => r.open);
+      if (s.vehicle.repaired) for (const r of routes) out.push({ type: 'escape', routeId: r.route.id });
       if (policy !== 'random') {
         // 備える：武器がなければ装備・制作、傷んでいれば休む
         const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).category === 'weapon' || (byId(c.items, e.itemId).category === 'armor' && !s.equipment.armor));
         if (idx >= 0 && (!s.equipment.weapon || byId(c.items, s.inventory[idx]!.itemId).category === 'armor')) return [{ type: 'equip', index: idx }];
         const crafts = out.filter((x) => x.type === 'craft');
-        if (crafts.length && s.despair < 50) return [crafts[0]!];
+        if (crafts.length && s.despair < 60) return [crafts[0]!];
+        // 崩壊末期の襲撃に備えて、バリケードを補強しておく
+        if (s.despair >= 55 && s.base.barricade < 2 && canBaseAction(s, c, 'barricade').ok) return [{ type: 'baseAction', action: 'barricade' }];
         if (canBaseAction(s, c, 'cook').ok && s.player.hp < 18) return [{ type: 'baseAction', action: 'cook' }];
         if (canBaseAction(s, c, 'bath').ok && s.player.mind < 16) return [{ type: 'baseAction', action: 'bath' }];
         if (s.player.hp < 14 || s.player.mind < 10) return [{ type: 'rest' }];
-        // まず何度か探索して素材を集めてから、依頼に向かう
-        if (s.stats.explores < 4) return [{ type: 'travel', to: 'residential' }];
+        // クエストの主に挑む前は、体力を満タン近くまで戻す
+        // 依頼は途中で戻れずにボスまで続くことがあるので、出発前は満タン近くまで戻す
+        if (s.player.hp < maxHp(s, c) - 3 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
+        if (canRepair(s, c).ok) return [{ type: 'repair' }];
+        if (s.vehicle.repaired) {
+          const best = routes.find((r) => !r.danger) ?? routes[0];
+          if (best) return [{ type: 'escape', routeId: best.route.id }];
+        }
+        // 依頼ごとに何度か探索して素材を集めてから、依頼に向かう
         const stages = availableQuestStages(s, c);
-        const sub = stages.find((st) => st.id.startsWith('s'));
-        if (policy === 'questSub' && sub) return [{ type: 'questDepart', stageId: sub.id }];
-        const main = stages.find((st) => !st.id.startsWith('s'));
-        if (main) return [{ type: 'questDepart', stageId: main.id }];
+        if (s.stats.explores < exploreBudget(s)) return [{ type: 'travel', to: stages[0]?.stage.area ?? 'residential' }];
+        // 進めかけのクエストを優先する
+        const ordered = [...stages].sort((a, b) => questProgress(s, b.questId) - questProgress(s, a.questId));
+        const sub = ordered.find((st) => st.sub);
+        if (policy === 'questSub' && sub) return [{ type: 'questDepart', questId: sub.questId, stageId: sub.stage.id }];
+        const main = ordered.find((st) => !st.sub);
+        if (main) return [{ type: 'questDepart', questId: main.questId, stageId: main.stage.id }];
       }
       return out;
     }
@@ -94,7 +127,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       if (policy !== 'random') {
-        if (s.player.hp < 12 || s.stats.explores >= 4) return [{ type: 'travel', to: 'base' }];
+        if (s.player.hp < 12 || s.stats.explores >= exploreBudget(s)) return [{ type: 'travel', to: 'base' }];
         return [{ type: 'explore', careful: true }];
       }
       return out;
@@ -104,10 +137,23 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
   }
 }
 
+/** 探索の回数の目安（素材集め）。多すぎると絶望値が足りなくなる */
+export const EXPLORE_PLAN = { base: 2, perPart: 1 };
+function exploreBudget(s: RunState): number {
+  return EXPLORE_PLAN.base + s.parts.length * EXPLORE_PLAN.perPart;
+}
+
+/** クエストの進み具合（始めたものを先に終わらせる） */
+function questProgress(s: RunState, questId: string): number {
+  const q = s.quests.find((x) => x.questId === questId);
+  if (!q) return 0;
+  return (q.sub !== 'hidden' ? 1 : 0) + (q.stageId && !/1$/.test(q.stageId) ? 2 : 0);
+}
+
 function levelChoice(s: RunState): Command {
   if (s.player.hp < 10) return { type: 'levelUp', choice: 'hp' };
   const order: Stat[] = ['PER', 'STR', 'AGI'];
-  const stat = order.find((x) => s.player.stats[x] < 5);
+  const stat = order.find((x) => s.player.stats[x] < 8);
   return { type: 'levelUp', choice: stat ?? 'hp' };
 }
 
@@ -117,16 +163,39 @@ function reachable(s: RunState, c: Content): string[] {
 
 
 /** 問題のある方針（選択肢）を除いて、プレイヤーらしく選ぶ */
-function pickCommand(s: RunState, cmds: Command[], rng: Rng, policy: Policy): Command | undefined {
+export function pickCommand(s: RunState, c: Content, cmds: Command[], rng: Rng, policy: Policy): Command | undefined {
   if (s.phase === 'event' && policy !== 'random') {
-    // クエスト方針では、「離れる」系をなるべく選ばない
-    if (policy === 'questSub' && s.quest.sub === 'active' && s.event?.eventId.startsWith('ev_q_garage_') && s.event.eventId !== 'ev_q_garage_s1') {
-      const leave = cmds.find((x) => x.type === 'choose' && x.choiceId === 'leave');
+    const choices = cmds.filter((x): x is Extract<Command, { type: 'choose' }> => x.type === 'choose');
+    const byId = (id: string): ChoiceDef | undefined => visibleChoices(s, c).find((ch) => ch.id === id);
+    const qs = s.quests.find((x) => x.questId === s.currentQuestId);
+    const ev = s.event ? c.events.find((e) => e.id === s.event?.eventId) : undefined;
+    const q = qs ? c.quests.find((x) => x.id === qs.questId) : undefined;
+    const inMain = !!q && !!ev && q.stages.some((st) => st.eventId === ev.id);
+    // サブを先に：サブが進行中なら、本編の場面はいったん離れる
+    if (policy === 'questSub' && qs?.sub === 'active' && inMain) {
+      const leave = choices.find((x) => x.choiceId === 'leave');
       if (leave) return leave;
     }
-    const first = cmds.find((x) => x.type === 'choose' && (['letter', 'take'].includes(x.choiceId) || (policy === 'questSub' && x.choiceId === 'search')));
-    if (first) return first;
-    const prefer = cmds.filter((x) => x.type === 'choose' && !['leave', 'detour'].includes(x.choiceId));
+    // 鍵付きの選択肢（最良の結果）が使えるなら、それを選ぶ
+    const lockedOk = choices.find((x) => byId(x.choiceId)?.kind === 'locked');
+    if (lockedOk) return lockedOk;
+    // サブを探す方針では、見つけるための選択肢（表示条件つき）を選ぶ
+    if (policy === 'questSub') {
+      const discover = choices.find((x) => (byId(x.choiceId)?.visibleIf ?? []).length > 0);
+      if (discover) return discover;
+    }
+    // 依頼の場面では、得意な判定（かろうじて成功を含めて60%以上）を選ぶ
+    if (inMain) {
+      const good = choices.find((x) => {
+        const ch = byId(x.choiceId);
+        if (ch?.kind !== 'check' || !ch.check) return false;
+        const need = ch.check.difficulty - 2 - checkMod(s, c, ch.check.stat);
+        const p = Array.from({ length: 9 }, (_, i) => i + 2).filter((r) => r >= need).length / 10;
+        return p >= 0.6;
+      });
+      if (good) return good;
+    }
+    const prefer = choices.filter((x) => !['leave', 'detour', 'pass', 'back', 'give', 'down', 'hide', 'around', 'close'].includes(x.choiceId));
     if (prefer.length) return prefer[rng.int(0, prefer.length - 1)];
   }
   return cmds[rng.int(0, cmds.length - 1)];
@@ -136,7 +205,9 @@ export interface SimResult {
   seed: number;
   outcome: 'clear' | 'defeat' | 'stuck' | 'timeout' | 'error';
   endingId?: string;
-  questEnding?: string;
+  /** 集めた部品の数と、各クエストの結末（normal/special/cost の頭文字） */
+  parts?: number;
+  questEndings?: string;
   steps: number;
   despair: number;
   error?: string;
@@ -149,11 +220,12 @@ export function simulate(c: Content, seed: number, policy: Policy, characterId =
     if (s.phase === 'result') {
       const base: SimResult = { seed, outcome: s.outcome?.kind ?? 'stuck', steps: i, despair: s.despair };
       if (s.outcome?.endingId) base.endingId = s.outcome.endingId;
-      if (s.quest.endingId) base.questEnding = s.quest.endingId;
+      base.parts = s.parts.length;
+      base.questEndings = s.quests.map((q) => q.endingId ?? '-').join(',');
       return base;
     }
     const cmds = legalCommands(s, c, rng, policy);
-    const cmd = pickCommand(s, cmds, rng, policy);
+    const cmd = pickCommand(s, c, cmds, rng, policy);
     if (!cmd) return { seed, outcome: 'stuck', steps: i, despair: s.despair };
     try {
       s = step(s, cmd, c);

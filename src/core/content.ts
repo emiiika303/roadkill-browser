@@ -6,12 +6,20 @@ import characters from '../../data/characters/characters.json';
 import conditions from '../../data/conditions/conditions.json';
 import endings from '../../data/endings/endings.json';
 import enemies from '../../data/enemies/enemies.json';
+import escapeData from '../../data/escape/escape.json';
+import highwayEvents from '../../data/events/highway.json';
+import hospitalEvents from '../../data/events/hospital.json';
+import rainEvents from '../../data/events/rain.json';
 import resEvents from '../../data/events/residential.json';
 import shopEvents from '../../data/events/shopping.json';
 import items from '../../data/items/items.json';
 import locations from '../../data/locations/locations.json';
 import materials from '../../data/materials/materials.json';
+import qBus from '../../data/quests/q_bus.json';
+import qDelivery from '../../data/quests/q_delivery.json';
 import garage from '../../data/quests/q_garage.json';
+import qGas from '../../data/quests/q_gas.json';
+import qHospital from '../../data/quests/q_hospital.json';
 import recipes from '../../data/recipes/recipes.json';
 import story from '../../data/text/story.json';
 import world from '../../data/world_changes/world_changes.json';
@@ -22,6 +30,7 @@ import type {
   Content,
   EndingDef,
   EnemyDef,
+  EscapeRouteDef,
   EventDef,
   ItemDef,
   LocationDef,
@@ -29,13 +38,18 @@ import type {
   MaterialDef,
   PartDef,
   QuestDef,
+  RaidDef,
   RecipeDef,
+  VehicleDef,
   WorldChangeDef,
 } from './types';
 
 function as<T>(value: unknown): T {
   return value as T;
 }
+
+/** クエストのファイル（部品の順に並べる必要はない。抽選は部品ごとに行う） */
+const QUEST_FILES = [garage, qHospital, qDelivery, qBus, qGas];
 
 export const CONTENT: Content = {
   characters: as<CharacterDef[]>(characters),
@@ -44,14 +58,25 @@ export const CONTENT: Content = {
   recipes: as<RecipeDef[]>(recipes),
   conditions: as<ConditionDef[]>(conditions),
   enemies: as<EnemyDef[]>(enemies),
-  events: [...as<EventDef[]>(resEvents), ...as<EventDef[]>(shopEvents), ...as<EventDef[]>(garage.events)],
-  quests: [as<QuestDef>(garage.quest)],
+  events: [
+    ...as<EventDef[]>(resEvents),
+    ...as<EventDef[]>(shopEvents),
+    ...as<EventDef[]>(hospitalEvents),
+    ...as<EventDef[]>(highwayEvents),
+    ...as<EventDef[]>(rainEvents),
+    ...QUEST_FILES.flatMap((f) => as<EventDef[]>(f.events)),
+    ...as<EventDef[]>(escapeData.events),
+  ],
+  quests: QUEST_FILES.map((f) => as<QuestDef>(f.quest)),
   parts: as<PartDef[]>(world.parts),
   locations: as<LocationDef[]>(locations.locations),
   lootPools: as<LootPoolDef[]>(locations.lootPools),
   worldChanges: as<WorldChangeDef[]>(world.worldChanges),
   calamities: as<CalamityDef[]>(world.calamities),
   endings: as<EndingDef[]>(endings),
+  vehicles: as<VehicleDef[]>(escapeData.vehicles),
+  escapeRoutes: as<EscapeRouteDef[]>(escapeData.routes),
+  raid: as<RaidDef>(escapeData.raid),
   text: as<Content['text']>(story),
 };
 

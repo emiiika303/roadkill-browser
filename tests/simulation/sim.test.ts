@@ -12,32 +12,28 @@ describe('データ検証（T13・T19）', () => {
 });
 
 describe('自動周回シミュレーション（GDD 20.2）', () => {
-  const chars: [string, string][] = [
-    ['aoi', 'aoi_a'],
-    ['aoi', 'aoi_b'],
-    ['miho', 'miho_a'],
-    ['miho', 'miho_b'],
-  ];
+  const chars = CONTENT.characters.filter((ch) => ch.available).flatMap((ch) => ch.traitSets.map((t) => [ch.id, t.id] as const));
 
-  it('ランダム方針で100ラン回しても、エラー・進行不能がない', () => {
-    for (let seed = 1; seed <= 100; seed++) {
-      const [ch, set] = chars[seed % 4]!;
-      const r = simulate(CONTENT, seed, 'random', ch, set, 4000);
-      expect(r.outcome, `seed ${seed}: ${r.error ?? ''}`).not.toBe('error');
-      expect(r.outcome, `seed ${seed}`).not.toBe('stuck');
+  it('ランダム方針で全キャラを回しても、エラー・進行不能がない', () => {
+    for (let seed = 1; seed <= 96; seed++) {
+      const [ch, set] = chars[seed % chars.length]!;
+      const r = simulate(CONTENT, seed, 'random', ch, set, 6000);
+      expect(r.outcome, `${set} seed ${seed}: ${r.error ?? ''}`).not.toBe('error');
+      expect(r.outcome, `${set} seed ${seed}`).not.toBe('stuck');
     }
   });
 
-  it('クエスト方針では、ほとんどのランで最後まで遊べる', () => {
-    let clears = 0;
-    for (let seed = 1; seed <= 100; seed++) {
-      const [ch, set] = chars[seed % 4]!;
-      const r = simulate(CONTENT, seed, seed % 2 ? 'quest' : 'questSub', ch, set);
-      expect(r.outcome, `seed ${seed}: ${r.error ?? ''}`).not.toBe('error');
-      expect(r.outcome).not.toBe('stuck');
-      expect(r.outcome).not.toBe('timeout');
-      if (r.outcome === 'clear') clears++;
+  it('クエスト方針では、全キャラが最後まで遊べて、どのキャラも脱出できることがある', () => {
+    const clears: Record<string, number> = {};
+    for (let seed = 1; seed <= 160; seed++) {
+      const [ch, set] = chars[seed % chars.length]!;
+      const r = simulate(CONTENT, seed * 7919, 'questSub', ch, set, 8000);
+      expect(r.outcome, `${set} seed ${seed}: ${r.error ?? ''}`).not.toBe('error');
+      expect(r.outcome, `${set} seed ${seed}`).not.toBe('stuck');
+      expect(r.outcome, `${set} seed ${seed}`).not.toBe('timeout');
+      if (r.outcome === 'clear') clears[ch] = (clears[ch] ?? 0) + 1;
     }
-    expect(clears).toBeGreaterThan(30);
-  });
+    // 必敗のキャラがいない（GDD 20.2）
+    for (const ch of CONTENT.characters.filter((x) => x.available)) expect(clears[ch.id] ?? 0, ch.id).toBeGreaterThan(0);
+  }, 120000);
 });

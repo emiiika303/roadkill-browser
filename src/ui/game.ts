@@ -6,19 +6,28 @@
 import { ACTION_DEFS, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
 import { byId, CONTENT } from '../core/content';
 import {
+  areaRisk,
   availableQuestStages,
   BASE_ACTIONS,
+  blockedEdges,
   broadcastText,
   canBaseAction,
   canCraft,
+  canRepair,
   choiceAvailable,
   craftMinutes,
   currentMainStage,
+  currentSubStage,
+  escapeRoutes,
+  repairMinutes,
+  repairMod,
   REST_MINUTES,
   restDespair,
   step,
   STORAGE_SLOTS,
   travelCost,
+  upgradeSlots,
+  vehicleDef,
   visibleChoices,
 } from '../core/engine';
 import {
@@ -53,7 +62,8 @@ import {
 import { drawPortrait, inkify } from './art/ink';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
-import { clearRun, saveRun, settings } from './settings';
+import { settings } from './settings';
+import { clearRun, exportRun, saveRun } from './store';
 import { sfx } from './sfx';
 
 const c = CONTENT;
@@ -70,7 +80,7 @@ function changeTone(text: string): string {
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch);
 
-type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'storage' | 'quest';
+type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'storage' | 'quest' | 'escape';
 
 interface Cmd {
   label: string;
@@ -238,8 +248,35 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     window.setTimeout(() => frameEl.classList.remove(cls), 600);
   };
 
+  // ---------------------------------------------------------------- 保存（GDD 16.3）
+  /** 保存に失敗したら、次の操作を止めて、再試行か書き出しを出す */
+  let saveFailed = false;
+  const persist = (): void => {
+    const snapshot = state;
+    if (snapshot.phase === 'result') {
+      void clearRun();
+      return;
+    }
+    void saveRun(snapshot).then((ok) => {
+      if (signal.aborted || snapshot !== state) return;
+      if (ok === saveFailed) {
+        saveFailed = !ok;
+        render();
+      }
+    });
+  };
+  const renderSaveFailed = (): void => {
+    typeText('保存に失敗しました', 'ブラウザの容量や設定のため、進行を保存できませんでした。\nもう一度保存するか、ファイルに書き出してから続けてください。', []);
+    renderCmds([
+      { label: 'もう一度保存する', primary: true, run: () => persist() },
+      { label: 'ファイルに書き出す', run: () => exportRun(state) },
+      { label: '保存せずに続ける', sub: 'ページを閉じると、ここまでの進行が消えることがあります', run: () => ((saveFailed = false), render()) },
+    ]);
+  };
+
   // ---------------------------------------------------------------- エンジン呼び出し
   const act = (cmd: Command): void => {
+    if (saveFailed) return;
     const before = state;
     try {
       state = step(state, cmd, c);
@@ -250,7 +287,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       return;
     }
     toast = '';
-    if (!saveRun(state)) toast = '保存に失敗しました（ブラウザの容量や設定を確認してください）';
+    persist();
     if (state.player.hp < before.player.hp) {
       sfx.hit();
       playFx('shake');
@@ -259,7 +296,6 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       playFx(fx === 'sfx' ? 'flash' : fx);
     }
     if (state.parts.length > before.parts.length) sfx.good();
-    if (state.phase === 'result') clearRun();
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
@@ -268,7 +304,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     picked = null;
     // 移動したら地図を閉じる
     if (panel === 'map' && state.locationId !== before.locationId) panel = null;
-    if (panel === 'quest' && state.phase !== 'hub') panel = null;
+    if ((panel === 'quest' || panel === 'escape') && state.phase !== 'hub') panel = null;
     render();
     if (!cmdsEl.contains(document.activeElement)) focusFirst();
   };
@@ -290,7 +326,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     const chips: string[] = [
       `<span class="chip">Lv${p.level}${p.pendingLevelUps ? '↑' : ''}</span>`,
       `<span class="chip">気配 ${showNum ? `${noise}/10` : meter}</span>`,
-      `<span class="chip">部品 ${s.parts.length}/5</span>`,
+      `<span class="chip">部品 ${s.parts.length}/${c.parts.length}${s.vehicle.repaired ? '・車○' : ''}</span>`,
       `<span class="chip">${byId(c.calamities, s.calamityId).name}</span>`,
     ];
     if (p.fatigue > 0) chips.push(`<span class="chip bad">疲労${p.fatigue}</span>`);
@@ -309,8 +345,13 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   // ---------------------------------------------------------------- 場面の絵
   const sceneId = (): string => {
     const s = state;
-    if (s.event) return byId(c.events, s.event.eventId).sceneId;
-    return byId(c.locations, s.locationId).sceneId;
+    const here = byId(c.locations, s.locationId).sceneId;
+    if (s.event) {
+      const id = byId(c.events, s.event.eventId).sceneId;
+      // 「*」はどこでも起きるイベント：今いる場所の絵を使う
+      return id === '*' ? here : id;
+    }
+    return here;
   };
   const sceneName = (): string => {
     const s = state;
@@ -451,7 +492,22 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
         run: () => act({ type: 'baseAction', action: id }),
       };
     };
+    const fix = canRepair(state, c);
+    const vehicleCmds: Cmd[] = state.vehicle.repaired
+      ? [{ label: '脱出する', sub: `${vehicleDef(state, c).name}で灰見を出る・ルートを選ぶ`, primary: true, run: () => openPanel('escape') }]
+      : [
+          {
+            label: '車を直す',
+            sub: fix.ok
+              ? `${repairMinutes(state, c)}分・成功率${chancePercent(repairMod(state, c), vehicleDef(state, c).repairTarget)}%（知力${state.inventory.some((e) => e.itemId === 't_toolbox') ? '＋工具箱' : ''}）`
+              : (fix.reason ?? ''),
+            primary: fix.ok,
+            disabled: !fix.ok,
+            run: () => act({ type: 'repair' }),
+          },
+        ];
     renderCmds([
+      ...(state.parts.length >= c.parts.length ? vehicleCmds : []),
       { label: '依頼に向かう', sub: stages.length ? `${stages.length}件・場所へ移動して始める` : '進められる依頼はない', primary: stages.length > 0, disabled: stages.length === 0, run: () => openPanel('quest') },
       { label: '出かける', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
       { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(state)}・体力と精神が回復`, run: () => act({ type: 'rest' }) },
@@ -461,6 +517,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       { label: '作業台', sub: '工作（クラフト）', run: () => openPanel('craft') },
       baseCmd('barricade', '木材2・釘1'),
       { label: '物置', sub: `預ける・出す（${state.base.storage.length}/${STORAGE_SLOTS}）`, run: () => openPanel('storage') },
+      ...(state.parts.length < c.parts.length ? vehicleCmds : []),
     ]);
   };
 
@@ -696,14 +753,45 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     const o = state.outcome;
     const ending = o ? byId(c.endings, o.endingId) : null;
     const st = state.stats;
-    const qd = byId(c.quests, state.quest.questId);
-    typeText(`${o?.kind === 'clear' ? '試作版クリア' : '敗北'}：${ending?.name ?? ''}`, ending?.text ?? '', [
-      `${clockText(state.clock)}（絶望値 ${state.despair}%）・Lv${state.player.level}`,
+    const route = o?.routeId ? c.escapeRoutes.find((r) => r.id === o.routeId) : undefined;
+    const ROUTE_NAME = { special: 'A', normal: 'B', cost: 'C' } as const;
+    const questLines = state.quests.map((qs) => {
+      const qd = byId(c.quests, qs.questId);
+      const e = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
+      return `・${qd.title}：${e ? `${ROUTE_NAME[e.id]}「${e.title}」` : '未完了'}`;
+    });
+    typeText(`${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`, ending?.text ?? '', [
+      `${clockText(state.clock)}（絶望値 ${state.despair}%）・Lv${state.player.level}・部品 ${state.parts.length}/${c.parts.length}`,
+      ...(route ? [`脱出ルート：${route.name}`] : []),
+      ...questLines,
       `探索 ${st.explores}回・戦闘 ${st.battles}回・撃破 ${st.kills}・逃走 ${st.fled}・制作 ${st.crafted}`,
       `解読したエコーズ ${state.decoded.length}種`,
-      ...(state.quest.endingId ? [`「${qd.title}」の結末：${qd.endings.find((e) => e.id === state.quest.endingId)?.title ?? ''}`] : []),
     ]);
     renderCmds([{ label: 'タイトルへ', primary: true, run: onExit }]);
+  };
+
+  // ---------------------------------------------------------------- 脱出（ルートを選ぶ）
+  const renderEscape = (): void => {
+    const s = state;
+    const list = escapeRoutes(s, c);
+    typeText(
+      '脱出ルート',
+      `${vehicleDef(s, c).name}は動く。灰見を出る道を選ぶ。\n出発すると、もう戻れない。\n\n${list
+        .map((r) => `${r.route.name}：${r.open ? (r.danger ? '危険（最後の危機で敵が増える）' : '通れる') : '通れない'}\n${r.route.description}`)
+        .join('\n\n')}`,
+      [],
+    );
+    const cmds: Cmd[] = list.map((r) => ({
+      label: `${r.route.name}で出る ▶`,
+      sub: r.open ? (r.danger ? '危険・30分' : '30分') : '崩壊でふさがれている',
+      primary: r.open && !r.danger,
+      disabled: !r.open || s.phase !== 'hub',
+      run: () => {
+        if (window.confirm(`${r.route.name}で脱出しますか？（もう拠点には戻れません）`)) act({ type: 'escape', routeId: r.route.id });
+      },
+    }));
+    cmds.push({ label: '閉じる', run: () => openPanel(null) });
+    renderCmds(cmds, 'list');
   };
 
   // ---------------------------------------------------------------- 都市マップ（CITY MAP）
@@ -713,9 +801,11 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     const cols = Math.max(...locs.map((l) => l.map.x)) + 1;
     const rows = Math.max(...locs.map((l) => l.map.y)) + 1;
     const stages = availableQuestStages(s, c);
-    const questAreas = new Set(stages.map((st) => st.area));
-    if (!mapSel || mapSel === s.locationId) mapSel = stages.find((st) => st.area !== s.locationId)?.area ?? locs.find((l) => l.id !== s.locationId && l.kind !== 'locked')?.id ?? null;
-    typeText('CITY MAP', '行き先を選ぶ。遠くの地点へは、途中の地点を通るぶん時間と絶望値がかかる。', []);
+    const questAreas = new Set(stages.map((st) => st.stage.area));
+    const blocked = blockedEdges(s, c).map(([a, b]) => [a, b].sort().join('-'));
+    if (!mapSel || mapSel === s.locationId)
+      mapSel = stages.find((st) => st.stage.area !== s.locationId)?.stage.area ?? locs.find((l) => l.id !== s.locationId && l.kind !== 'locked')?.id ?? null;
+    typeText('CITY MAP', '行き先を選ぶ。遠くの地点へは、途中の地点を通るぶん時間がかかる（絶望値は1回の移動で+1）。', []);
     infoEl.innerHTML = '';
 
     const box = document.createElement('div');
@@ -737,7 +827,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
         const m = byId(c.locations, to);
         const [x1, y1] = pos(l);
         const [x2, y2] = pos(m);
-        const open = l.kind !== 'locked' && m.kind !== 'locked';
+        const open = l.kind !== 'locked' && m.kind !== 'locked' && !blocked.includes(key);
         lines += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" class="${open ? 'open' : 'closed'}" />`;
       }
     }
@@ -764,14 +854,14 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     // 脱出計画（部品5つ）
     const plan = document.createElement('div');
     plan.className = 'plan card';
-    const q = byId(c.quests, s.quest.questId);
-    plan.innerHTML = `<div class="cm-head"><span>脱出計画</span><span>${s.parts.length} / 5</span></div>${c.parts
+    plan.innerHTML = `<div class="cm-head"><span>脱出計画</span><span>${s.parts.length} / ${c.parts.length}</span></div>${c.parts
       .map((p) => {
         const done = s.parts.includes(p.id);
-        const note = p.id === q.partId ? `（${q.title}）` : '（P2で追加）';
+        const qs = s.quests.find((x) => byId(c.quests, x.questId).partId === p.id);
+        const note = qs ? `（${byId(c.quests, qs.questId).title}）` : '';
         return `<div class="plan-row${done ? ' done' : ''}"><span class="box">${done ? '☑' : '☐'}</span><span>${esc(p.name)}を手に入れる<span class="dim">${esc(note)}</span></span></div>`;
       })
-      .join('')}`;
+      .join('')}<div class="plan-row${s.vehicle.repaired ? ' done' : ''}"><span class="box">${s.vehicle.repaired ? '☑' : '☐'}</span><span>${esc(vehicleDef(s, c).name)}を直す</span></div>`;
     infoEl.appendChild(plan);
 
     // 選択中のロケーション
@@ -781,10 +871,11 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       const cost = travelCost(s, c, sel.id);
       const info = document.createElement('div');
       info.className = 'sel card';
-      const risk = sel.kind === 'base' ? '—' : `${'★'.repeat(Math.min(5, sel.risk))}${'☆'.repeat(Math.max(0, 5 - sel.risk))}`;
+      const r = areaRisk(s, c, sel.id);
+      const risk = sel.kind === 'base' ? '—' : `${'★'.repeat(Math.min(5, r))}${'☆'.repeat(Math.max(0, 5 - r))}${r > sel.risk ? '（崩壊で上昇）' : ''}`;
       info.innerHTML = `<div class="dim small">選択中のロケーション</div><div class="sel-name">${esc(sel.name)}</div>
         <div>危険度：${risk}</div>
-        <div>${sel.kind === 'locked' ? '封鎖中（P2以降で行けるようになる）' : cost ? `移動時間：${cost.minutes}分（絶望+${cost.despair}）` : 'ここにいる'}</div>
+        <div>${sel.kind === 'locked' ? '封鎖中（P4以降で行けるようになる）' : sel.id === s.locationId ? 'ここにいる' : cost ? `移動時間：${cost.minutes}分（絶望+${cost.despair}）` : '道がふさがれている'}</div>
         ${questAreas.has(sel.id) ? '<div class="bad">！依頼がある（拠点の「依頼に向かう」から出発）</div>' : ''}`;
       infoEl.appendChild(info);
       cmds.push({
@@ -801,22 +892,39 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   // ---------------------------------------------------------------- 依頼（拠点から出発）
   const renderQuest = (): void => {
     const s = state;
-    const qd = byId(c.quests, s.quest.questId);
-    const main = currentMainStage(s, c);
-    const subText = { hidden: '（まだ見つけていない）', active: `${qd.sub.summary}\n報酬：${qd.sub.rewardText}`, done: '達成', expired: '果たせなかった' }[s.quest.sub];
-    typeText(
-      `依頼：${qd.title}`,
-      `${qd.summary}\n部品：${byId(c.parts, qd.partId).name}\n今やること：${s.quest.done ? '完了' : main ? `${main.label}（${byId(c.locations, main.area).name}）` : '—'}\n\nサブクエスト「${s.quest.sub === 'hidden' ? '？？？' : qd.sub.title}」\n${subText}`,
-      [],
-    );
+    typeText('依頼', `部品を${c.parts.length}つ集めて、車を直す。\n行き先を選ぶと、拠点から現地へ向かう。`, []);
+    infoEl.innerHTML = '';
+    const box = document.createElement('div');
+    box.className = 'plan card';
+    box.innerHTML = `<div class="cm-head"><span>依頼の一覧</span><span>${s.parts.length} / ${c.parts.length}</span></div>${s.quests
+      .map((qs) => {
+        const qd = byId(c.quests, qs.questId);
+        const part = byId(c.parts, qd.partId).name;
+        const main = currentMainStage(c, qs);
+        const sub = currentSubStage(c, qs);
+        const ending = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
+        const now = qs.done
+          ? `結末：${esc(ending?.title ?? '')}`
+          : `今やること：${main ? `${esc(main.label)}（${esc(byId(c.locations, main.area).name)}）` : '—'}`;
+        const subLine =
+          qs.sub === 'hidden'
+            ? ''
+            : `<div class="dim small">サブ「${esc(qd.sub.title)}」：${
+                { active: sub ? `${esc(sub.label)}（${esc(byId(c.locations, sub.area).name)}）／報酬：${esc(qd.sub.rewardText)}` : '進行中', done: '達成', expired: '果たせなかった' }[qs.sub]
+              }</div>`;
+        return `<div class="plan-row${qs.done ? ' done' : ''}"><span class="box">${qs.done ? '☑' : '☐'}</span><span><b>${esc(qd.title)}</b><span class="dim">（${esc(part)}）</span><div class="small">${now}</div>${subLine}</span></div>`;
+      })
+      .join('')}`;
+    infoEl.appendChild(box);
     const cmds: Cmd[] = availableQuestStages(s, c).map((st) => {
-      const cost = travelCost(s, c, st.area);
+      const cost = travelCost(s, c, st.stage.area);
+      const qd = byId(c.quests, st.questId);
       return {
-        label: `${st.id.startsWith('s') ? '［サブ］' : '［本編］'}${st.label}`,
-        sub: `${byId(c.locations, st.area).name}・移動${cost?.minutes ?? 0}分＋20分・絶望+${cost?.despair ?? 0}`,
-        primary: true,
-        disabled: s.phase !== 'hub' || !cost,
-        run: () => act({ type: 'questDepart', stageId: st.id }),
+        label: `${st.sub ? '［サブ］' : ''}${qd.title}：${st.stage.label}`,
+        sub: `${byId(c.locations, st.stage.area).name}・移動${cost?.minutes ?? 0}分・絶望+${cost?.despair ?? 0}${st.stage.boss ? '・クエストの主' : ''}`,
+        primary: !st.sub,
+        disabled: s.phase !== 'hub' || (!cost && st.stage.area !== s.locationId),
+        run: () => act({ type: 'questDepart', questId: st.questId, stageId: st.stage.id }),
       };
     });
     cmds.push({ label: '閉じる', run: () => openPanel(null) });
@@ -972,7 +1080,9 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     infoEl.innerHTML = '';
     const box = document.createElement('div');
     box.className = 'panel card';
-    box.innerHTML = `<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>`;
+    const ups = s.vehicle.upgrades.map((id) => byId(c.items, id).name);
+    box.innerHTML = `<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>
+      <h3>${esc(vehicleDef(s, c).name)}の改造（${ups.length}/${upgradeSlots(s, c)}）</h3><p>${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出の最後の危機で役に立つ）</span>'}</p>`;
     infoEl.appendChild(box);
     const cmds: Cmd[] = s.knownRecipes.map((rid) => {
       const r = byId(c.recipes, rid);
@@ -1027,7 +1137,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     for (const t of tabs) {
       const b = document.createElement('button');
       b.type = 'button';
-      const active = panel === t.id || (t.id === null && (panel === null || panel === 'craft' || panel === 'storage' || panel === 'quest'));
+      const active = panel === t.id || (t.id === null && (panel === null || panel === 'craft' || panel === 'storage' || panel === 'quest' || panel === 'escape'));
       b.className = `tab${active ? ' active' : ''}`;
       b.innerHTML = `${TAB_ICONS[t.key] ?? ''}<span>${t.label}</span>`;
       b.addEventListener('click', () => {
@@ -1071,19 +1181,21 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
   };
 
   const renderInner = (): void => {
-    if ((panel === 'craft' || panel === 'storage' || panel === 'quest') && state.phase !== 'hub') panel = null;
+    if ((panel === 'craft' || panel === 'storage' || panel === 'quest' || panel === 'escape') && state.phase !== 'hub') panel = null;
     renderHud();
     labelEl.textContent = state.phase === 'prologue' ? '灰見市' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
     rightEl.textContent = state.phase === 'combat' ? '' : periodOf(state.clock);
     cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off');
     infoEl.innerHTML = '';
-    if (panel === 'map') renderMap();
+    if (saveFailed) renderSaveFailed();
+    else if (panel === 'map') renderMap();
     else if (panel === 'equip') renderEquip();
     else if (panel === 'person') renderPerson();
     else if (panel === 'record') renderRecord();
     else if (panel === 'craft') renderCraft();
     else if (panel === 'storage') renderStorage();
     else if (panel === 'quest') renderQuest();
+    else if (panel === 'escape') renderEscape();
     else {
       switch (state.phase) {
         case 'prologue':

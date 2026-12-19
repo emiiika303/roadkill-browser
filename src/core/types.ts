@@ -23,7 +23,15 @@ export type TraitEffect =
   | { type: 'mindLossReduce'; value: number }
   | { type: 'craftTimeHalf' }
   | { type: 'healBonus'; percent: number }
-  | { type: 'noNightPenalty' };
+  | { type: 'noNightPenalty' }
+  /** 修理の時間が半分（拓也［整備の勘］） */
+  | { type: 'repairHalf' }
+  /** 疲労がたまる間隔（分）。ふつうは480（七海［夜勤明け］は720） */
+  | { type: 'fatigueInterval'; minutes: number }
+  /** 特別なレシピを最初から知っている（拓也の車両系、七海の医療系） */
+  | { type: 'recipes'; ids: string[] }
+  /** 車両強化を取り付けられる数が増える（拓也［機械いじり］） */
+  | { type: 'upgradeSlots'; value: number };
 
 export interface StartingItem {
   itemId: string;
@@ -53,7 +61,7 @@ export interface CharacterDef {
 
 // ---------------------------------------------------------------- アイテム・素材・レシピ
 
-export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'medical' | 'food' | 'key';
+export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle';
 
 export interface ItemDef {
   id: string;
@@ -86,6 +94,7 @@ export interface RecipeDef {
   materials: { materialId: string; qty: number }[];
   minutes: number;
   basic: boolean;
+  /** 作るとアイテムになる。車両強化は vehicleUpgrade（所持品を使わない） */
   resultItemId: string;
   description: string;
 }
@@ -127,6 +136,8 @@ export interface EnemyDef {
   xp: number;
   /** 逃走判定への補正（持ち場から離れない敵など） */
   fleeBonus?: number;
+  /** 群体：噛みつきの回数の上限。体力が減るほど回数が減る（GDD 8.3） */
+  swarm?: number;
   /** 敵の行動の重み */
   contactPool: { intent: IntentKind; weight: number }[];
   echo: {
@@ -134,7 +145,8 @@ export interface EnemyDef {
     decodeDifficulty: number;
     revealText: string;
     lifeRecord: string;
-    weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string };
+    /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
+    weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
     /**
      * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
      * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
@@ -167,8 +179,12 @@ export type Effect =
   | { type: 'revealHidden'; key: string }
   | { type: 'combat'; enemies: string[]; start: CombatStart; onWin?: string; stunRounds?: number; predecoded?: boolean }
   | { type: 'quest'; action: 'setStage'; stageId: string }
-  | { type: 'quest'; action: 'subActivate' | 'subComplete' | 'complete' }
-  | { type: 'loseMaterials'; fraction: number };
+  | { type: 'quest'; action: 'subActivate' | 'subComplete' }
+  /** クエストを終える。どの結末（ルート）になるかはイベント側で決める */
+  | { type: 'quest'; action: 'complete'; ending: QuestEndingId }
+  | { type: 'loseMaterials'; fraction: number }
+  /** 最後の危機を越えて、街を出る（勝利） */
+  | { type: 'escape' };
 
 export type Condition =
   | { type: 'despairRange'; min: number; max: number }
@@ -177,7 +193,9 @@ export type Condition =
   | { type: 'decoded'; enemyId: string }
   | { type: 'trait'; tag: string }
   | { type: 'night'; value: boolean }
-  | { type: 'worldChange'; id: string; value: boolean };
+  | { type: 'worldChange'; id: string; value: boolean }
+  | { type: 'calamity'; id: string }
+  | { type: 'hasVehicleUpgrade'; id: string };
 
 export type NextRef = string | { byHidden: string; map: Record<string, string> };
 
@@ -209,8 +227,8 @@ export interface EventDef {
   id: string;
   title: string;
   area: string;
-  /** 'random' = 探索で抽選、'quest' = クエストの場面 */
-  kind: 'random' | 'quest';
+  /** 'random' = 探索で抽選、'quest' = クエストの場面、'escape' = 脱出ルートの最後の危機。area '*' はどこでも */
+  kind: 'random' | 'quest' | 'escape';
   weight: number;
   repeatPolicy: { maxPerRun: number };
   conditions: Condition[];
@@ -231,8 +249,10 @@ export interface QuestStageDef {
   boss?: boolean;
 }
 
+export type QuestEndingId = 'normal' | 'special' | 'cost';
+
 export interface QuestEndingDef {
-  id: 'normal' | 'special' | 'cost';
+  id: QuestEndingId;
   title: string;
   /** クリアの仕方（A＝手間も危険も大きい、B＝ふつう、C＝楽で安全だが代償あり） */
   route: 'A' | 'B' | 'C';
@@ -260,6 +280,8 @@ export interface QuestDef {
   endings: QuestEndingDef[];
   /** クエスト解決で絶望値に加える量（街が次の段階へ） */
   completionDespair: number;
+  /** 災厄の型の専用クエスト（その型のランで優先して選ぶ） */
+  calamity?: string;
 }
 
 export interface PartDef {
@@ -296,7 +318,53 @@ export interface WorldChangeDef {
   despairDelta: number;
   noticeText: string;
   description: string;
-  effects: { blackout?: boolean; lootWaterHalf?: boolean; noWater?: boolean; riskUp?: { area: string; value: number } };
+  effects: {
+    blackout?: boolean;
+    lootWaterHalf?: boolean;
+    noWater?: boolean;
+    riskUp?: { area: string; value: number };
+    /** すべてのエリアの危険度が上がる */
+    riskUpAll?: number;
+    /** ニュースから街の情報と崩壊のヒントが消える（報道停止） */
+    noNews?: boolean;
+    /** 通れなくなる道（地点の組） */
+    blockEdges?: [string, string][];
+  };
+}
+
+export interface VehicleDef {
+  id: string;
+  name: string;
+  seats: number;
+  description: string;
+  /** 修理にかかる時間（分）と、知力の判定の目標値 */
+  repairMinutes: number;
+  repairTarget: number;
+  /** 取り付けられる強化の数 */
+  upgradeSlots: number;
+}
+
+export interface EscapeRouteDef {
+  id: string;
+  name: string;
+  description: string;
+  /** 最後の危機のイベント */
+  eventId: string;
+  /** この崩壊が起きていると通れない */
+  blockedBy: string[];
+  /** この崩壊が起きていると危険になる（最後の危機の戦闘に dangerEnemy が1体加わる） */
+  dangerBy: string[];
+  /** 危険なときに、最後の危機の戦闘に加わる敵 */
+  dangerEnemy: string;
+}
+
+export interface RaidDef {
+  /** 絶望値がこの値以上で、休むと襲われうる */
+  minDespair: number;
+  chance: number;
+  enemies: number;
+  pool: { enemyId: string; weight: number }[];
+  text: { start: string; barricaded: string; win: string };
 }
 
 export interface CalamityDef {
@@ -315,10 +383,16 @@ export interface EndingDef {
   text: string;
 }
 
+export interface EscapeText {
+  partsReady: string;
+  repair: { success: string; partial: string; failure: string; notReady: string };
+  departure: string;
+}
+
 export interface SafehouseText {
   cook: { done: string; noFood: string };
   bath: { done: string; noWater: string };
-  news: { tv: string; radio: string; hints: Record<string, string>; noHint: string };
+  news: { tv: string; radio: string; silent: string; hints: Record<string, string>; noHint: string };
   barricade: { done: string; max: string; levels: string[] };
   rest: { done: string; barricaded: string };
 }
@@ -338,7 +412,15 @@ export interface Content {
   worldChanges: WorldChangeDef[];
   calamities: CalamityDef[];
   endings: EndingDef[];
-  text: { prologue: string[]; broadcasts: { id: string; maxDespair: number; text: string }[]; safehouse: SafehouseText };
+  vehicles: VehicleDef[];
+  escapeRoutes: EscapeRouteDef[];
+  raid: RaidDef;
+  text: {
+    prologue: string[];
+    broadcasts: { id: string; maxDespair: number; text: string }[];
+    safehouse: SafehouseText;
+    escape: EscapeText;
+  };
 }
 
 // ---------------------------------------------------------------- ラン状態
@@ -377,6 +459,8 @@ export interface EnemyState {
   intent: IntentKind | 'stunned' | 'left';
   stun: number;
   answered: number;
+  /** 応えられて戦闘から離れていった（倒したことにはならない） */
+  gone?: boolean;
   /** 応え方を間違えて激昂した分の攻撃力上昇 */
   rage: number;
   /** この1体の正しい応え方（options の番号） */
@@ -422,6 +506,8 @@ export interface CombatState {
   roundLog: string[];
   onWin: string | null;
   bossFight: boolean;
+  /** 拠点襲撃の戦闘（撃退すると絶望値が下がる） */
+  raid?: boolean;
   /** 先制・不意打ち */
   opening: 'first' | 'normal' | 'ambush';
   over: null | 'win' | 'fled' | 'lose';
@@ -430,11 +516,12 @@ export interface CombatState {
 
 export interface QuestState {
   questId: string;
+  /** 本編の今の段階（終わったら null） */
   stageId: string | null;
   sub: 'hidden' | 'active' | 'done' | 'expired';
   subStageId: string | null;
   done: boolean;
-  endingId: string | null;
+  endingId: QuestEndingId | null;
 }
 
 export interface Notice {
@@ -486,9 +573,15 @@ export interface RunState {
   /** 種類ごとに、分かっている「決まった手」の数（1体ごとに違う手は含まない） */
   echoKnown: Record<string, number>;
   /** セーフハウス：今のクエストで使った設備、バリケードの段階、物置 */
-  base: { used: string[]; barricade: number; storage: InvEntry[] };
+  /** raided：このクエストのあいだに、もう襲撃を受けたか */
+  base: { used: string[]; barricade: number; storage: InvEntry[]; raided: boolean };
   parts: string[];
-  quest: QuestState;
+  /** このランで選ばれたクエスト（部品1種につき1本、計5本） */
+  quests: QuestState[];
+  /** いま場面を進めているクエスト（クエストの効果はこれに効く） */
+  currentQuestId: string | null;
+  /** 脱出車両：修理済みか、取り付けた強化 */
+  vehicle: { repaired: boolean; upgrades: string[]; repairTries: number };
   worldChanges: string[];
   /** 次のクエスト解決で起きる崩壊（ニュースのヒントと一致させるため、先に決めておく） */
   nextWorldChange: string | null;
@@ -502,9 +595,9 @@ export interface RunState {
   log: string[];
   /** 拠点やエリアで、直前の行動の結果を表示する */
   lastResult: ResultView | null;
-  outcome: null | { kind: 'clear' | 'defeat'; endingId: string; questEndingId?: string };
+  outcome: null | { kind: 'clear' | 'defeat'; endingId: string; routeId?: string };
   /** 拠点から依頼に出発し、途中で遭遇したときに、戦闘のあとで始める場面 */
-  pendingQuestStage: string | null;
+  pendingQuestStage: { questId: string; stageId: string } | null;
   stats: { explores: number; battles: number; kills: number; fled: number; crafted: number };
   revision: number;
 }
@@ -513,7 +606,9 @@ export type Command =
   | { type: 'begin' }
   | { type: 'travel'; to: string }
   | { type: 'explore'; careful: boolean }
-  | { type: 'questDepart'; stageId: string }
+  | { type: 'questDepart'; questId: string; stageId: string }
+  | { type: 'repair' }
+  | { type: 'escape'; routeId: string }
   | { type: 'choose'; choiceId: string }
   | { type: 'continue' }
   | { type: 'rest' }

@@ -1,0 +1,306 @@
+[
+  {
+    "id": "ev_rain_puddle",
+    "title": "水たまり",
+    "area": "*",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      }
+    ],
+    "sceneId": "*",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "道のくぼみに、大きな水たまりができている。\n水面に映った誰かの顔が、自分の顔だと気づくまで、少しかかった。",
+        "choices": [
+          {
+            "id": "draw",
+            "label": "雨水を汲んでいく",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "布で漉して、空のボトルに詰めた。煮沸すれば飲めるはずだ。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "口に含んだ雨水が、ひどく苦かった。腹が痛む。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -1
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "wash",
+            "label": "顔を洗う",
+            "kind": "auto",
+            "success": {
+              "text": "冷たい水で顔を洗うと、少しだけ頭がはっきりした。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_rain_gutter",
+    "title": "雨どいの音",
+    "area": "*",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      }
+    ],
+    "sceneId": "*",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "雨どいを流れる水の音に、足音がまぎれている。\nどこまでが雨で、どこからが足音なのか、分からない。",
+        "choices": [
+          {
+            "id": "listen",
+            "label": "耳をすます",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "足音は三つ。左の路地から、ゆっくり遠ざかっていく。\n反対側の道を選んだ。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": -2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "雨音に気を取られた瞬間、すぐ後ろで水を踏む音がした。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "hurry",
+            "label": "雨音にまぎれて急ぐ",
+            "kind": "auto",
+            "success": {
+              "text": "水しぶきを上げて走った。後ろを振り返る余裕はなかった。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                },
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "wait",
+            "label": "軒下で雨が弱まるのを待つ",
+            "kind": "auto",
+            "success": {
+              "text": "雨は弱まらなかった。足音も、いつの間にか聞こえなくなっていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_rain_umbrella",
+    "title": "傘の列",
+    "area": "*",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      }
+    ],
+    "sceneId": "*",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "軒下に、たたまれた傘が何十本も並んでいる。\n持ち主たちは、どこへ行ったのだろう。",
+        "choices": [
+          {
+            "id": "borrow",
+            "label": "傘を一本借りる",
+            "kind": "auto",
+            "success": {
+              "text": "黒い傘を一本借りた。骨の一本が曲がっていた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "cut",
+            "label": "傘の布を切り取って持っていく",
+            "kind": "auto",
+            "success": {
+              "text": "丈夫な布が取れた。持ち主の名前のタグは、見ないようにした。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 2
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_rain_flood",
+    "title": "冠水した道",
+    "area": "*",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      }
+    ],
+    "sceneId": "*",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "道路が冠水している。膝まで水につかれば、近道になる。\n水の中で、何かがゆっくり動いた気がした。",
+        "choices": [
+          {
+            "id": "wade",
+            "label": "水の中を渡る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "流されてきた荷物が、電柱に引っかかっていた。\n水から上がり、中身を確かめる。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "car_trunk"
+                }
+              ]
+            },
+            "failure": {
+              "text": "沈んだ何かに足を取られ、すねを深く切った。",
+              "effects": [
+                {
+                  "type": "addCondition",
+                  "conditionId": "leg_cut"
+                },
+                {
+                  "type": "noise",
+                  "value": 2
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "around",
+            "label": "遠回りする",
+            "kind": "auto",
+            "success": {
+              "text": "高いほうの道を、ぐるりと回った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

@@ -5,7 +5,7 @@
     "category": "weapon",
     "description": "柄の長いバール。静かで、扱いやすい。装備中は筋力+1。",
     "stackLimit": 1,
-    "durability": 14,
+    "durability": 21,
     "weapon": {
       "damage": 4,
       "accuracy": 0,
@@ -22,7 +22,7 @@
     "category": "weapon",
     "description": "園芸用より一回り大きい。柄が長く、突き飛ばしやすい。",
     "stackLimit": 1,
-    "durability": 10,
+    "durability": 15,
     "weapon": {
       "damage": 4,
       "accuracy": 0,
@@ -36,7 +36,7 @@
     "category": "weapon",
     "description": "錆びた水道管。重いが、よく効く。",
     "stackLimit": 1,
-    "durability": 10,
+    "durability": 15,
     "weapon": {
       "damage": 4,
       "accuracy": -1,
@@ -50,7 +50,7 @@
     "category": "weapon",
     "description": "木材に釘を打ち込んだ。音が小さく、傷は深い。",
     "stackLimit": 1,
-    "durability": 8,
+    "durability": 12,
     "weapon": {
       "damage": 5,
       "accuracy": 0,
@@ -64,7 +64,7 @@
     "category": "weapon",
     "description": "金属片をテープで巻きつけた槍。長さを活かして、突き飛ばしやすい。",
     "stackLimit": 1,
-    "durability": 8,
+    "durability": 12,
     "weapon": {
       "damage": 4,
       "accuracy": 0,
@@ -177,6 +177,100 @@
     "name": "宛先のない小包",
     "category": "key",
     "description": "伝票が雨でにじんでいる。誰かが待っていた荷物。",
+    "stackLimit": 1
+  },
+  {
+    "id": "w_wrench",
+    "name": "レンチ",
+    "category": "weapon",
+    "description": "大ぶりのモンキーレンチ。ダメージ4、命中+1。",
+    "stackLimit": 1,
+    "durability": 21,
+    "weapon": {
+      "damage": 4,
+      "accuracy": 1,
+      "pushBonus": 0,
+      "noise": 1
+    }
+  },
+  {
+    "id": "t_toolbox",
+    "name": "工具箱",
+    "category": "tool",
+    "description": "使いこまれた工具一式。持っていると、車の修理の判定+2。",
+    "stackLimit": 1
+  },
+  {
+    "id": "m_medkit",
+    "name": "医療キット",
+    "category": "medical",
+    "description": "体力+6。出血・裂傷・やけどを治す。",
+    "stackLimit": 2,
+    "use": {
+      "hp": 6,
+      "cures": [
+        "bleeding",
+        "leg_cut",
+        "burn"
+      ]
+    }
+  },
+  {
+    "id": "m_disinfect",
+    "name": "消毒セット",
+    "category": "medical",
+    "description": "体力+2。打撲・捻挫・やけど・裂傷を治す。",
+    "stackLimit": 3,
+    "use": {
+      "hp": 2,
+      "cures": [
+        "arm_bruise",
+        "sprain",
+        "burn",
+        "leg_cut"
+      ]
+    }
+  },
+  {
+    "id": "v_bumper",
+    "name": "体当たりバンパー",
+    "category": "vehicle",
+    "description": "車両強化。最後の危機で、群れや車列を押しのけて突破できる。",
+    "stackLimit": 1
+  },
+  {
+    "id": "v_mesh",
+    "name": "窓の金網",
+    "category": "vehicle",
+    "description": "車両強化。最後の危機で、窓から伸びる手を防ぐ。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_chart",
+    "name": "院長の回診記録",
+    "category": "key",
+    "description": "「23時。眠っている患者は起こさない」と書かれた記録。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_receipt",
+    "name": "配達票の控え",
+    "category": "key",
+    "description": "「配達済」の判が押された控え。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_logbook",
+    "name": "運転士の日報",
+    "category": "key",
+    "description": "最終便の運転士の日報。最後の欄は震える字で書かれている。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_carwash",
+    "name": "洗車機の操作キー",
+    "category": "key",
+    "description": "ガソリンスタンドの洗車機を動かす鍵。",
     "stackLimit": 1
   }
 ]

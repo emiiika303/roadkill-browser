@@ -1,0 +1,584 @@
+[
+  {
+    "id": "ev_hosp_waiting",
+    "title": "外来の待合室",
+    "area": "hospital",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "hospital",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "外来の待合室。テレビが、同じニュースを繰り返している。\n長椅子の下に、誰かの診察券が落ちていた。受付の奥で、ストレッチャーが軋む。",
+        "choices": [
+          {
+            "id": "desk",
+            "label": "受付の奥を探る",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "受付のカウンターの下に、救急箱が押しこまれていた。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "hospital"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "ストレッチャーの陰から、白い服が起き上がった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "vend",
+            "label": "自販機をこじ開ける",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "扉がゆがみ、水のペットボトルが転がり出た。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 2
+                },
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "取っ手が折れ、指を強く打った。金属音が廊下に響く。",
+              "effects": [
+                {
+                  "type": "addCondition",
+                  "conditionId": "arm_bruise"
+                },
+                {
+                  "type": "noise",
+                  "value": 2
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "tv",
+            "label": "テレビを消して立ち去る",
+            "kind": "auto",
+            "success": {
+              "text": "ニュースの声が消えると、待合室はひどく静かだった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_hosp_call",
+    "title": "ナースコール",
+    "area": "hospital",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "ward",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "病室の前で、ナースコールのランプが点滅し続けている。\nドアの向こうから、かすれた声。\n「誰か……」",
+        "choices": [
+          {
+            "id": "peek",
+            "label": "ドアの隙間からのぞく",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "息を殺して、隙間に目を当てた。",
+              "effects": [],
+              "next": {
+                "byHidden": "who",
+                "map": {
+                  "alive": "alive",
+                  "echo": "echo"
+                }
+              }
+            },
+            "failure": {
+              "text": "ドアが軋んだ。廊下の奥で、何かがこちらを向いた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "open",
+            "label": "ドアを開ける",
+            "kind": "auto",
+            "success": {
+              "effects": [],
+              "next": {
+                "byHidden": "who",
+                "map": {
+                  "alive": "alive",
+                  "echo": "echo_open"
+                }
+              }
+            }
+          },
+          {
+            "id": "pass",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "「誰か……」という声が、背中で小さくなっていった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "alive": {
+        "text": "ベッドの上に、点滴につながれた老人がいた。生きている。\n「水を……少しでいい……」",
+        "choices": [
+          {
+            "id": "water",
+            "label": "水を分ける",
+            "kind": "locked",
+            "lock": {
+              "condition": {
+                "type": "hasItem",
+                "itemId": "c_water"
+              },
+              "label": "［要：水］"
+            },
+            "success": {
+              "text": "ペットボトルを口元に当てると、老人は少しずつ飲んだ。\n「ありがとう。……もう、行きなさい」",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": -1
+                },
+                {
+                  "type": "despair",
+                  "value": -3
+                }
+              ]
+            }
+          },
+          {
+            "id": "stay",
+            "label": "しばらく話し相手になる",
+            "kind": "auto",
+            "success": {
+              "text": "老人は、孫の話をした。雨が少し弱くなるまで、聞いていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                },
+                {
+                  "type": "mind",
+                  "value": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "そっと出る",
+            "kind": "auto",
+            "success": {
+              "text": "ドアを閉める手が、少し震えた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "echo": {
+        "text": "ベッドの上の入院患者が、ナースコールを押し続けていた。\n目が、濁っている。もう、人ではない。",
+        "choices": [
+          {
+            "id": "fight",
+            "label": "背後から襲う",
+            "kind": "auto",
+            "success": {
+              "text": "ベッドの脇へ、静かに回りこんだ。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "first"
+                }
+              ]
+            }
+          },
+          {
+            "id": "close",
+            "label": "ドアを閉めて離れる",
+            "kind": "auto",
+            "success": {
+              "text": "ランプの点滅だけが、ドアの小窓に映っていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "echo_open": {
+        "text": "ドアを開けると、ベッドの上の入院患者が、ゆっくりとこちらを向いた。\n濁った目。ナースコールを握ったまま、立ち上がる。",
+        "choices": [
+          {
+            "id": "fight",
+            "label": "身構える",
+            "kind": "auto",
+            "success": {
+              "text": "患者が、全力で走ってきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal"
+                }
+              ]
+            }
+          },
+          {
+            "id": "shut",
+            "label": "ドアを閉めて押さえる",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "ドアを閉め、全体重をかけて押さえた。\nやがて、向こう側の力が抜けていった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "ドアが押し返された。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          }
+        ]
+      }
+    },
+    "hiddenStateRoll": {
+      "key": "who",
+      "table": [
+        {
+          "value": "alive",
+          "weight": 4
+        },
+        {
+          "value": "echo",
+          "weight": 6
+        }
+      ]
+    }
+  },
+  {
+    "id": "ev_hosp_pharmacy",
+    "title": "院内薬局",
+    "area": "hospital",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "ward",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "院内薬局のシャッターが、こぶしの高さまで開いている。\n奥に薬の棚。床には、割れたアンプルが散らばっている。",
+        "choices": [
+          {
+            "id": "reach",
+            "label": "隙間から腕を入れて探る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "指先に箱が触れた。引き寄せると、包帯と消毒薬だった。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "ward"
+                }
+              ]
+            },
+            "failure": {
+              "text": "ガラスの破片で、手首を深く切った。",
+              "effects": [
+                {
+                  "type": "addCondition",
+                  "conditionId": "bleeding"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "force",
+            "label": "シャッターをこじ開ける",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "シャッターが悲鳴を上げて持ち上がった。棚から、使えそうな物をかき集める。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "ward"
+                },
+                {
+                  "type": "noise",
+                  "value": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "びくともしない。音だけが、廊下に響いた。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 3
+                },
+                {
+                  "type": "hp",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "give",
+            "label": "あきらめる",
+            "kind": "auto",
+            "success": {
+              "text": "割れたアンプルを踏まないように、そっと離れた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_hosp_round",
+    "title": "見回り",
+    "area": "hospital",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "ward",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "廊下の先で、看護師が病室を一つずつのぞきこんでいる。\n空のベッドにも、毛布をかけ直すしぐさをしていた。\n「お熱……測りますね……」",
+        "choices": [
+          {
+            "id": "observe",
+            "label": "物陰から観察する",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "看護師は、横たわっている者には触れずに通り過ぎていく。\n——眠っている患者は、起こさないのだ。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN09"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "身を乗り出しすぎた。看護師の首が、ゆっくりとこちらを向く。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "bed",
+            "label": "空いたベッドに横たわる",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "目を閉じて、息をひそめた。毛布が肩までかけられる。\n足音が、遠ざかっていった。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN09"
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            },
+            "failure": {
+              "text": "毛布をかけようとした手が、首に回った。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "back",
+            "label": "引き返す",
+            "kind": "auto",
+            "success": {
+              "text": "非常階段から、別の階へ回った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                },
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

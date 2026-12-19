@@ -1,7 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
-import { applyEffect, availableQuestStages, canBaseAction, findPath, newRun, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
+import {
+  applyEffect,
+  availableQuestStages,
+  canBaseAction,
+  canRepair,
+  escapeRoutes,
+  findPath,
+  newRun,
+  questState,
+  startEvent,
+  step,
+  travelCost,
+  visibleChoices,
+} from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addCondition, chanceAtLeast, changeDespair, type Ctx, effectiveStat, gainXp, individualKnown, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
@@ -17,6 +30,12 @@ function inHub(seed = 1, ch = 'aoi', set = 'aoi_a'): RunState {
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;
+}
+
+/** ガレージのクエストを進めている状態にする（クエストの効果は「今のクエスト」に効く） */
+function garage(s: RunState): ReturnType<typeof questState> {
+  s.currentQuestId = 'q_garage';
+  return questState(s, 'q_garage');
 }
 
 describe('ラン生成とキャラ（T01・T22）', () => {
@@ -219,12 +238,12 @@ describe('戦闘（T03・T04）', () => {
       const s = inCombat(['EN01']);
       const e = s.combat!.enemies[0]!;
       e.intent = 'bite';
-      e.rage = 4; // 攻撃力3＋激昂4＝7
+      e.rage = 4; // 攻撃力2＋激昂4＝6
       const hp = s.player.hp;
       const t = step(s, { type: 'combatExecute', actions: [{ action }] }, c);
       return hp - t.player.hp;
     };
-    expect(hit('aim')).toBe(7);
+    expect(hit('aim')).toBe(6);
     expect(hit('guard')).toBe(3);
   });
 
@@ -330,25 +349,40 @@ describe('戦闘（T03・T04）', () => {
   });
 });
 
-describe('クエスト（T06・T17）', () => {
-  it('ボス戦を始めると、未達成のサブクエストは消える', () => {
-    const s = inHub();
-    s.quest.sub = 'active';
-    s.quest.subStageId = 's1';
-    const ctx = ctxOf(s);
-    applyEffect(ctx, { type: 'combat', enemies: ['BOSS_OLDMAN'], start: 'normal' });
-    expect(s.quest.sub).toBe('expired');
+describe('クエスト（T02・T06・T17）', () => {
+  it('ランごとに部品5種のクエストが1本ずつ選ばれる', () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const s = newRun(c, 'aoi', 'aoi_a', seed);
+      expect(s.quests).toHaveLength(c.parts.length);
+      const parts = s.quests.map((q) => c.quests.find((x) => x.id === q.questId)!.partId);
+      expect(new Set(parts).size).toBe(c.parts.length);
+    }
   });
 
-  it('依頼は拠点から出発する。サブクエストはアクティブなときだけ選べる', () => {
+  it('ボス戦を始めると、そのクエストの未達成のサブクエストは消える', () => {
+    const s = inHub();
+    const q = garage(s);
+    q.sub = 'active';
+    q.subStageId = 's1';
+    const other = questState(s, 'q_hospital');
+    other.sub = 'active';
+    applyEffect(ctxOf(s), { type: 'combat', enemies: ['BOSS_OLDMAN'], start: 'normal' });
+    expect(q.sub).toBe('expired');
+    expect(other.sub).toBe('active');
+  });
+
+  it('依頼は拠点から出発する。どのクエストの場面も選べ、サブはアクティブなときだけ', () => {
     let s = inHub();
-    expect(availableQuestStages(s, c).map((x) => x.id)).toEqual(['g1']);
-    s.quest.sub = 'active';
-    s.quest.subStageId = 's1';
-    expect(availableQuestStages(s, c).map((x) => x.id)).toEqual(['g1', 's1']);
+    const first = availableQuestStages(s, c);
+    expect(first.filter((x) => x.sub)).toHaveLength(0);
+    expect(new Set(first.map((x) => x.questId)).size).toBe(c.parts.length);
+    const q = questState(s, 'q_garage');
+    q.sub = 'active';
+    q.subStageId = 's1';
+    expect(availableQuestStages(s, c).some((x) => x.questId === 'q_garage' && x.sub && x.stage.id === 's1')).toBe(true);
     s.player.hp = 999;
     s.player.hpMax = 999;
-    s = step(s, { type: 'questDepart', stageId: 's1' }, c);
+    s = step(s, { type: 'questDepart', questId: 'q_garage', stageId: 's1' }, c);
     expect(s.locationId).toBe('shopping');
     // 途中で遭遇しても、戦闘のあとで場面が始まる
     if (s.phase === 'combat') {
@@ -357,36 +391,156 @@ describe('クエスト（T06・T17）', () => {
     }
     expect(s.phase).toBe('event');
     expect(s.event?.eventId).toBe('ev_q_garage_s1');
+    expect(s.currentQuestId).toBe('q_garage');
   });
 
-  it('都市マップ：遠くの地点へは、通る区間の数だけ時間と絶望値がかかる。封鎖中の地点へは行けない', () => {
+  it('都市マップ：遠くの地点へは通る区間の分だけ時間がかかり、絶望値は1回の移動で+1。封鎖中の地点へは行けない', () => {
     const s = inHub();
     s.locationId = 'residential';
     expect(travelCost(s, c, 'shopping')?.despair).toBe(1);
-    expect(travelCost(s, c, 'hospital')).toBeNull();
+    const far = travelCost(s, c, 'highway');
+    expect(far?.path).toHaveLength(3);
+    expect(far?.despair).toBe(1);
+    expect(far?.minutes).toBe(60);
     expect(findPath(c, 'residential', 'station')).toBeNull();
   });
 
-  it('クエスト完了は一度だけ反映され、崩壊も1回だけ起きる', () => {
+  it('大規模火災で道がふさがると、遠回りになる', () => {
     const s = inHub();
-    const ctx = ctxOf(s);
-    const d0 = s.despair;
-    applyEffect(ctx, { type: 'quest', action: 'complete' });
-    applyEffect(ctx, { type: 'quest', action: 'complete' });
-    expect(s.parts).toEqual(['belt']);
-    expect(s.worldChanges).toHaveLength(1);
-    expect(s.notices).toHaveLength(2);
-    const wc = c.worldChanges.find((w) => w.id === s.worldChanges[0])!;
-    expect(s.despair).toBe(d0 + 6 + wc.despairDelta);
-    expect(s.outcome?.kind).toBe('clear');
+    s.locationId = 'residential';
+    expect(travelCost(s, c, 'hospital')?.path).toHaveLength(2);
+    s.worldChanges.push('WC07');
+    expect(travelCost(s, c, 'hospital')?.path).toHaveLength(3);
   });
 
-  it('サブクエストを達成していると特殊結末になる', () => {
+  it('クエスト完了は一度だけ反映され、崩壊も1回だけ起きる。結末はイベントが指定する', () => {
     const s = inHub();
-    s.quest.sub = 'done';
+    const q = garage(s);
     const ctx = ctxOf(s);
-    applyEffect(ctx, { type: 'quest', action: 'complete' });
-    expect(s.quest.endingId).toBe('special');
+    const d0 = s.despair;
+    applyEffect(ctx, { type: 'quest', action: 'complete', ending: 'normal' });
+    // 同じクエストをもう一度完了しようとしても、何も起きない（連打・再読込の対策）
+    s.currentQuestId = 'q_garage';
+    applyEffect(ctx, { type: 'quest', action: 'complete', ending: 'special' });
+    s.currentQuestId = null;
+    expect(q.done).toBe(true);
+    expect(q.endingId).toBe('normal');
+    expect(s.parts).toEqual(['belt']);
+    expect(s.worldChanges).toHaveLength(1);
+    const wc = c.worldChanges.find((w) => w.id === s.worldChanges[0])!;
+    expect(s.despair).toBe(d0 + 6 + wc.despairDelta);
+    expect(s.outcome).toBeNull();
+    expect(s.currentQuestId).toBeNull();
+  });
+
+  it('5本のクエストで、崩壊は毎回ちがうものが1件ずつ起きる', () => {
+    const s = inHub(7);
+    for (const qs of s.quests) {
+      s.currentQuestId = qs.questId;
+      applyEffect(ctxOf(s), { type: 'quest', action: 'complete', ending: 'normal' });
+    }
+    expect(s.parts).toHaveLength(5);
+    expect(s.worldChanges).toHaveLength(5);
+    expect(new Set(s.worldChanges).size).toBe(5);
+  });
+
+  it('特殊結末（A）は絶望値が下がる', () => {
+    const a = inHub();
+    garage(a);
+    const b = structuredClone(a);
+    applyEffect(ctxOf(a), { type: 'quest', action: 'complete', ending: 'special' });
+    applyEffect(ctxOf(b), { type: 'quest', action: 'complete', ending: 'normal' });
+    expect(a.despair).toBeLessThan(b.despair);
+    expect(questState(a, 'q_garage').endingId).toBe('special');
+  });
+});
+
+describe('車の修理と脱出（T08・GDD 9.5〜9.7）', () => {
+  it('部品が5つ揃うまで修理できない', () => {
+    const s = inHub();
+    expect(canRepair(s, c).ok).toBe(false);
+    s.parts = c.parts.map((p) => p.id);
+    expect(canRepair(s, c).ok).toBe(true);
+  });
+
+  it('修理に失敗しても、もう一度挑戦できる。成功すると脱出できる', () => {
+    let s = inHub();
+    s.parts = c.parts.map((p) => p.id);
+    s.player.stats.INT = 1;
+    for (let i = 0; i < 30 && !s.vehicle.repaired; i++) s = step(s, { type: 'repair' }, c);
+    expect(s.vehicle.repaired).toBe(true);
+    expect(s.vehicle.repairTries).toBeGreaterThan(0);
+    s = step(s, { type: 'escape', routeId: 'north' }, c);
+    expect(s.phase).toBe('event');
+    expect(s.event?.eventId).toBe('ev_escape_north');
+  });
+
+  it('崩壊で道がふさがっても、脱出ルートは最低1本は必ず通れる', () => {
+    const s = inHub();
+    for (const wc of c.worldChanges) s.worldChanges.push(wc.id);
+    expect(escapeRoutes(s, c).some((r) => r.open)).toBe(true);
+    expect(escapeRoutes(s, c).find((r) => r.route.id === 'south')?.open).toBe(false);
+  });
+
+  it('脱出の効果でランが終わる（ED01）', () => {
+    const s = inHub();
+    s.parts = c.parts.map((p) => p.id);
+    s.vehicle.repaired = true;
+    startEvent(ctxOf(s), c.events.find((e) => e.id === 'ev_escape_north')!);
+    applyEffect(ctxOf(s), { type: 'escape' });
+    expect(s.outcome?.kind).toBe('clear');
+    expect(s.outcome?.endingId).toBe('ED01');
+  });
+
+  it('危険なルートでは、最後の危機の戦闘に敵が1体加わる', () => {
+    const s = inHub();
+    s.worldChanges.push('WC10');
+    const ctx = ctxOf(s);
+    startEvent(ctx, c.events.find((e) => e.id === 'ev_escape_north')!);
+    applyEffect(ctx, { type: 'combat', enemies: ['EN13'], start: 'normal' });
+    expect(s.combat?.enemies.map((e) => e.enemyId)).toEqual(['EN13', 'EN02']);
+  });
+});
+
+describe('拠点襲撃（GDD 3.4の簡易版）', () => {
+  const restUntilRaid = (barricade: number): RunState | null => {
+    for (let seed = 1; seed <= 40; seed++) {
+      let s = inHub(seed);
+      s.despair = 80;
+      s.base.barricade = barricade;
+      s = step(s, { type: 'rest' }, c);
+      if (s.phase === 'combat') return s;
+    }
+    return null;
+  };
+
+  it('絶望値75以上で休むと襲われることがある。バリケードで敵が減り、2段階なら先制できる', () => {
+    const a = restUntilRaid(0);
+    expect(a?.combat?.raid).toBe(true);
+    expect(a?.combat?.enemies).toHaveLength(2);
+    const b = restUntilRaid(2);
+    expect(b?.combat?.enemies).toHaveLength(1);
+    expect(b?.combat?.opening).toBe('first');
+  });
+
+  it('襲撃は1クエストに1回まで。絶望値75未満では起きない', () => {
+    let s = inHub(3);
+    for (let i = 0; i < 10; i++) {
+      s.despair = 60;
+      s = step(s, { type: 'rest' }, c);
+    }
+    expect(s.stats.battles).toBe(0);
+    let r = restUntilRaid(0)!;
+    expect(r.base.raided).toBe(true);
+    r.combat!.over = 'win';
+    r = step(r, { type: 'continue' }, c);
+    const battles = r.stats.battles;
+    for (let i = 0; i < 10 && r.phase === 'hub'; i++) {
+      r.despair = 80;
+      r = step(r, { type: 'rest' }, c);
+    }
+    expect(r.stats.battles).toBe(battles);
+    expect(r.phase).toBe('hub');
   });
 });
 
@@ -458,19 +612,23 @@ describe('経験値とレベル（GDD v0.7 5.4）', () => {
     expect(ex.player.xp).toBe(0);
   });
 
-  it('クエストはルートで経験値が変わる（A50・B30）。サブ達成だけでは入らない', () => {
+  it('クエストはルートで経験値が変わる（A50・B30・C20）。サブ達成だけでは入らない', () => {
     const s = inHub();
+    const q = garage(s);
     const ctx = ctxOf(s);
-    s.quest.sub = 'active';
+    q.sub = 'active';
     applyEffect(ctx, { type: 'quest', action: 'subComplete' });
     expect(s.player.xp).toBe(0);
-    applyEffect(ctx, { type: 'quest', action: 'complete' });
-    expect(s.quest.endingId).toBe('special');
+    applyEffect(ctx, { type: 'quest', action: 'complete', ending: 'special' });
     expect(s.player.xp).toBe(50);
     const b = inHub();
-    applyEffect(ctxOf(b), { type: 'quest', action: 'complete' });
-    expect(b.quest.endingId).toBe('normal');
+    garage(b);
+    applyEffect(ctxOf(b), { type: 'quest', action: 'complete', ending: 'normal' });
     expect(b.player.xp).toBe(30);
+    const d = inHub();
+    garage(d);
+    applyEffect(ctxOf(d), { type: 'quest', action: 'complete', ending: 'cost' });
+    expect(d.player.xp).toBe(20);
   });
 });
 
@@ -484,8 +642,8 @@ describe('セーフハウス', () => {
     s = step(s, { type: 'baseAction', action: 'cook' }, c);
     expect(canBaseAction(s, c, 'cook').ok).toBe(false);
     // クエストを終えると、また使える
-    const ctx = ctxOf(s);
-    applyEffect(ctx, { type: 'quest', action: 'complete' });
+    garage(s);
+    applyEffect(ctxOf(s), { type: 'quest', action: 'complete', ending: 'normal' });
     expect(canBaseAction(s, c, 'news').ok).toBe(true);
   });
 

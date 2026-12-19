@@ -1,0 +1,321 @@
+{
+  "vehicles": [
+    {
+      "id": "wagon",
+      "name": "ワゴン車",
+      "seats": 2,
+      "repairMinutes": 120,
+      "repairTarget": 11,
+      "upgradeSlots": 3,
+      "description": "白いワゴン車。走行距離は十八万キロ。標準的な同乗枠（仲間2人）。"
+    }
+  ],
+  "routes": [
+    {
+      "id": "south",
+      "name": "郊外道路（国道へ）",
+      "description": "南の国道へ抜ける郊外道路。乗り捨てられた車が多い。",
+      "eventId": "ev_escape_south",
+      "blockedBy": [
+        "WC07"
+      ],
+      "dangerBy": [
+        "WC08",
+        "WC11"
+      ],
+      "dangerEnemy": "EN02"
+    },
+    {
+      "id": "north",
+      "name": "北橋",
+      "description": "北の川を渡る市道の橋。群れが集まりやすい。",
+      "eventId": "ev_escape_north",
+      "blockedBy": [],
+      "dangerBy": [
+        "WC10"
+      ],
+      "dangerEnemy": "EN02"
+    }
+  ],
+  "raid": {
+    "minDespair": 75,
+    "chance": 0.5,
+    "enemies": 2,
+    "pool": [
+      {
+        "enemyId": "EN01",
+        "weight": 5
+      },
+      {
+        "enemyId": "EN04",
+        "weight": 3
+      },
+      {
+        "enemyId": "EN02",
+        "weight": 2
+      }
+    ],
+    "text": {
+      "start": "眠りの底で、ガラスの割れる音がした。\n一階の窓から、いくつもの足音がなだれこんでくる。——拠点が襲われた！",
+      "barricaded": "玄関の板を叩く音で目が覚めた。\nバリケードが持ちこたえているうちに、先に身構えることができた。——拠点が襲われた！",
+      "win": "最後の一体を外へ押し出し、割れた窓に板を打ちつけた。（拠点を守り抜いた）"
+    }
+  },
+  "events": [
+    {
+      "id": "ev_escape_south",
+      "title": "郊外道路",
+      "area": "base",
+      "kind": "escape",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "escape_road",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "国道へ続く郊外道路。乗り捨てられた車の列が、二車線をふさいでいる。\nヘッドライトに照らされて、車の間の人影が一斉に振り向いた。",
+          "choices": [
+            {
+              "id": "bumper",
+              "label": "バンパーで車列を押しのける",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasVehicleUpgrade",
+                  "id": "v_bumper"
+                },
+                "label": "［要：体当たりバンパー］"
+              },
+              "success": {
+                "text": "アクセルを踏みこむ。鉄の板が軽自動車の鼻先を押しのけ、道が開いた。\n窓の外を、いくつもの手が流れていく。",
+                "effects": [],
+                "next": "clear",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "weave",
+              "label": "車列の隙間をすり抜ける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "ハンドルを切り返し、車と車の間を縫うように進む。\nサイドミラーが一枚もげたが、止まらなかった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "clear"
+              },
+              "failure": {
+                "text": "隙間に鼻先を突っこんだまま、車が止まった。\n窓の外から、白い手袋が伸びてくる。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN10",
+                      "EN02"
+                    ],
+                    "start": "ambush",
+                    "onWin": "clear"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "車を降りて道を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "エンジンをかけたまま、ドアを開けた。\n雨の中を、影が全力で走ってくる。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN10",
+                      "EN02"
+                    ],
+                    "start": "normal",
+                    "onWin": "clear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "clear": {
+          "text": "最後の車を越えると、国道の青い標識が見えた。\n「灰見市　ここまで」",
+          "choices": [
+            {
+              "id": "go",
+              "label": "アクセルを踏む",
+              "kind": "auto",
+              "success": {
+                "text": "タイヤが水を跳ね上げる。標識が、後ろへ流れていった。",
+                "effects": [
+                  {
+                    "type": "escape"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "look",
+              "label": "一度だけ振り返る",
+              "kind": "auto",
+              "success": {
+                "text": "ルームミラーの中で、街の明かりのない輪郭が遠ざかる。\n小さく息を吐いて、前を向いた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "escape"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_escape_north",
+      "title": "北橋",
+      "area": "base",
+      "kind": "escape",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "escape_bridge",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "北橋。増水した川の上に、一本だけ道が伸びている。\n橋の中ほどで、群れが立ち止まっていた。何十もの顔が、雨の中でこちらを向く。",
+          "choices": [
+            {
+              "id": "mesh",
+              "label": "窓を閉めて群れの中を進む",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasVehicleUpgrade",
+                  "id": "v_mesh"
+                },
+                "label": "［要：窓の金網］"
+              },
+              "success": {
+                "text": "金網に、いくつもの指がかかる。きしむ音が車じゅうに響いた。\nそれでも、手は一本も中に入ってこなかった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "clear",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "horn",
+              "label": "クラクションで群れを橋の外へ誘う",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "クラクションを長く三回。群れが音のほうへ流れ、欄干の向こうの土手へ降りていく。\n震える足で、アクセルを踏んだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "clear"
+              },
+              "failure": {
+                "text": "音に引かれた群れが、そのまま車のほうへ押し寄せてきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN13"
+                    ],
+                    "start": "ambush",
+                    "onWin": "clear"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "車を降りて道を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "ドアを開けた瞬間、群れのつぶやきが一つの声になった。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN13"
+                    ],
+                    "start": "normal",
+                    "onWin": "clear"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "clear": {
+          "text": "橋を渡りきると、雨の向こうに、隣町の明かりがかすかに見えた。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "アクセルを踏む",
+              "kind": "auto",
+              "success": {
+                "text": "橋の継ぎ目を、タイヤが一つ、また一つ越えていく。",
+                "effects": [
+                  {
+                    "type": "escape"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "river",
+              "label": "川に向かって「さよなら」と言う",
+              "kind": "auto",
+              "success": {
+                "text": "誰に言ったのか、自分でも分からなかった。\nそれでも、少しだけ胸が軽くなった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "escape"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

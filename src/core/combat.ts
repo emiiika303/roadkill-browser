@@ -60,8 +60,10 @@ const UNARMED: NonNullable<ItemDef['weapon']> = { damage: 2, accuracy: 0, pushBo
 const HIT_TARGET = TARGET.normal;
 const PUSH_TARGET = 13;
 const FLEE_TARGET = 13;
-const GRAB_RESIST_TARGET = 13;
+const GRAB_RESIST_TARGET = 11;
 const MAX_REINFORCEMENTS = 2;
+/** ボス戦・拠点襲撃の増援は1回まで（P2の調整。逃げられない戦いや、はじめから複数の敵がいる戦いで増援が重なると詰むため） */
+const MAX_REINFORCEMENTS_BOSS = 1;
 const MAX_ANSWERS = 2;
 const MAX_RAGE = 4;
 
@@ -140,7 +142,7 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
 
 export function startCombat(
   ctx: Ctx,
-  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null },
+  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean },
 ): void {
   const cs: CombatState = {
     round: 1,
@@ -155,6 +157,7 @@ export function startCombat(
     roundLog: [],
     onWin: opts.onWin ?? null,
     bossFight: false,
+    ...(opts.raid ? { raid: true } : {}),
     opening: 'normal',
     over: null,
     summary: [],
@@ -275,6 +278,13 @@ function enemyName(ctx: Ctx, e: EnemyState): string {
 
 function alive(cs: CombatState): EnemyState[] {
   return cs.enemies.filter((e) => !e.dead);
+}
+
+/** 群体の噛みつき回数：体力が減るほど少なくなる（GDD 8.3） */
+export function swarmAttacks(c: Content, e: EnemyState): number {
+  const def = byId(c.enemies, e.enemyId);
+  if (!def.swarm) return 1;
+  return Math.max(1, Math.ceil((Math.max(0, e.hp) / def.hp) * def.swarm));
 }
 
 /** 命中は感覚（PER）、ダメージは筋力（STR）で補正する（GDD 5.1） */
@@ -448,6 +458,13 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       target.intent = 'stunned';
       cs.restrained = false;
       log.push(w.text);
+      if (w.leaves) {
+        // 応えると、戦闘から離れていく（倒したことにはならない）
+        target.dead = true;
+        target.gone = true;
+        target.intent = 'left';
+        log.push(`${enemy.name}は、どこかへ去っていった。`);
+      }
       // 正解した1体の応え方は全部分かる。種類としては、決まった手（正体）だけを覚える
       target.known = target.answer.length;
       if ((s.echoKnown[enemy.id] ?? 0) < ans.fixed.length) {
@@ -553,9 +570,11 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
       }
       return;
     }
-    case 'bite':
-      enemyBite(ctx, cs, e, log);
+    case 'bite': {
+      const n = swarmAttacks(c, e);
+      for (let i = 0; i < n && s.player.hp > 0; i++) enemyBite(ctx, cs, e, log);
       return;
+    }
   }
 }
 
@@ -569,9 +588,13 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
   if (result === 'win') {
     summary.push('切り抜けた。');
     // 経験値は勝ったときだけ。倒した敵ごとに入る（GDD v0.7 5.4）
-    gainXp(ctx, cs.enemies.filter((e) => e.dead).reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
-    for (const e of cs.enemies) {
-      if (!e.dead) continue;
+    const beaten = cs.enemies.filter((e) => e.dead && !e.gone);
+    gainXp(ctx, beaten.reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
+    if (cs.raid) {
+      summary.push(c.raid.text.win);
+      changeDespair(ctx, -2);
+    }
+    for (const e of beaten) {
       for (const d of byId(c.enemies, e.enemyId).drop) if (rng.next() < d.chance) addMaterial(ctx, d.materialId, d.qty);
     }
   } else if (result === 'fled') {
@@ -625,7 +648,7 @@ export function executeRound(ctx: Ctx, actions: CombatAction[]): void {
       if (s.player.hp <= 0 || s.player.mind <= 0) break;
     }
     // 騒音による増援（GDD 7.4）
-    if (cs.reinforcements < MAX_REINFORCEMENTS && s.player.hp > 0) {
+    if (cs.reinforcements < (cs.bossFight || cs.raid ? MAX_REINFORCEMENTS_BOSS : MAX_REINFORCEMENTS) && s.player.hp > 0) {
       const sure = cs.noise >= 8;
       const maybe = cs.noise >= 5 && ctx.rng.next() < 0.5;
       if (sure || maybe) {

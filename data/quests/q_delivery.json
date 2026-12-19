@@ -1,0 +1,527 @@
+{
+  "quest": {
+    "id": "q_delivery",
+    "title": "配達未完了",
+    "partId": "plug",
+    "area": "shopping",
+    "summary": "商店街の裏にある運送会社の営業所。整備工場あての荷物の中に、点火プラグ一式があるはずだ。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "d1",
+        "area": "shopping",
+        "eventId": "ev_q_deliv_1",
+        "label": "運送会社の営業所へ"
+      },
+      {
+        "id": "d2",
+        "area": "shopping",
+        "eventId": "ev_q_deliv_2",
+        "label": "仕分け棚の奥へ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_delivery_sub",
+      "title": "未配達の荷物",
+      "summary": "「至急」の札がついた荷物が、住宅街の宛先に届いていない。",
+      "rewardText": "所長が配達済みの控えに気を取られ、2ラウンド動かない。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_receipt",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "residential",
+          "eventId": "ev_q_deliv_s1",
+          "label": "荷物を宛先に届ける"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "点火プラグ一式",
+        "route": "B",
+        "xp": 30,
+        "text": "「ハイミ整備　様」と書かれた箱を開けると、点火プラグが油紙に包まれて並んでいた。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "最後の一個",
+        "route": "A",
+        "xp": 50,
+        "text": "棚の陰から、制服の若い男が這い出してきた。\n「所長が……最後まで、荷物を守ってて……」\n点火プラグの箱を受け取り、男には避難所への道を教えた。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -4
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "崩れた棚",
+        "route": "C",
+        "xp": 20,
+        "text": "棚をよじ登って箱をつかんだとき、棚ごと崩れた。\n荷物の山の下から、うめき声が聞こえた気がした。\n肩を押さえて、走った。",
+        "effects": [
+          {
+            "type": "hp",
+            "value": -3
+          },
+          {
+            "type": "despair",
+            "value": 2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_deliv_1",
+      "title": "配達未完了",
+      "area": "shopping",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "depot",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "シャッターの半分開いた営業所。トラックの荷台から、段ボールが雨に濡れて崩れている。\n奥で、台車の音がする。",
+          "choices": [
+            {
+              "id": "enter",
+              "label": "搬入口から入る",
+              "kind": "auto",
+              "success": {
+                "text": "伝票の束を踏まないように、仕分け場へ進んだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "boxes",
+              "label": "崩れた荷物を調べる",
+              "kind": "auto",
+              "success": {
+                "text": "一つだけ、濡れないように包み直された箱があった。\n伝票には『北町三丁目　至急』。配達員のサインが、途中で途切れている。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "deliv_boxes",
+                    "value": true
+                  }
+                ],
+                "next": "boxes"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "deliv_boxes",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "トラックの陰を通って、アーケードへ戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boxes": {
+          "text": "「至急」の箱は、思ったより軽い。\n宛先は、住宅街の北町三丁目だ。",
+          "choices": [
+            {
+              "id": "enter",
+              "label": "このまま営業所の奥へ",
+              "kind": "auto",
+              "success": {
+                "text": "箱を棚に戻し、仕分け場へ進んだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "先に荷物を届けに行く",
+              "kind": "auto",
+              "success": {
+                "text": "箱を抱えて、住宅街へ向かうことにした。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_deliv_2",
+      "title": "営業所の奥",
+      "area": "shopping",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "depot",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "仕分け棚の迷路の奥。大きな影が、荷物を抱えては下ろしている。\n棚の上段に「ハイミ整備　様」の箱が見えた。\n「今日中に……全部……」",
+          "choices": [
+            {
+              "id": "go",
+              "label": "棚の奥へ進む",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "台車の陰から、そっと外へ出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "影がこちらを向いた。天井に頭がつきそうな、作業着の男だ。",
+          "choices": [
+            {
+              "id": "receipt",
+              "label": "配達済みの控えを見せる",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_receipt"
+                },
+                "label": "［要：配達票の控え］"
+              },
+              "success": {
+                "text": "「配達済」の判を見せると、所長は控えをのぞきこみ、動きを止めた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_MANAGER"
+                    ],
+                    "start": "normal",
+                    "onWin": "won_a",
+                    "stunRounds": 2
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "箱を取りに行く",
+              "kind": "auto",
+              "success": {
+                "text": "所長が、段ボールを投げ捨てて向かってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_MANAGER"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "climb",
+              "label": "死角を読んで、箱だけ取る",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "所長は、同じ棚の前を行き来しているだけだ。\n背中を向けた瞬間に、上段の箱を引き抜いた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "箱に手をかけた瞬間、所長が振り向いた。\n大きな手が、手首をつかむ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_MANAGER"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "所長は、荷物の山に倒れこんだ。\n最後まで、段ボールを抱えたままだった。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "点火プラグの箱を取る",
+              "kind": "auto",
+              "success": {
+                "text": "棚の上段から、「ハイミ整備　様」の箱を下ろした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "stamp",
+              "label": "所長の伝票に判を押してから",
+              "kind": "auto",
+              "success": {
+                "text": "落ちていた判を拾い、所長の伝票に「完了」と押した。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "所長は、控えを握ったまま静かに崩れた。\n棚の陰で、誰かが息を呑む音がした。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "棚の陰をのぞく",
+              "kind": "auto",
+              "success": {
+                "text": "制服の若い男が、荷物の間にうずくまっていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "call",
+              "label": "「もう大丈夫だ」と声をかける",
+              "kind": "auto",
+              "success": {
+                "text": "「……ほんとに？」震える声が返ってきた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_deliv_s1",
+      "title": "北町三丁目",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "residential",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "伝票の宛先の家。玄関の前で、配達員が呼び鈴を押し続けている。\n「お届けもの……です……」",
+          "choices": [
+            {
+              "id": "answer",
+              "label": "「はーい、今出ます」と応える",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN04"
+                },
+                "label": "［要：配達員の解読］"
+              },
+              "success": {
+                "text": "ドア越しに返事をすると、配達員は伝票を差し出すしぐさをして、動かなくなった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "deliver"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "配達員を玄関から引き離す",
+              "kind": "auto",
+              "success": {
+                "text": "配達員がこちらを向いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN04"
+                    ],
+                    "start": "random",
+                    "onWin": "deliver"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sneak",
+              "label": "裏から回って玄関に置く",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "生け垣を抜け、配達員の背後に回りこんだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "deliver"
+              },
+              "failure": {
+                "text": "枝の折れる音がした。配達員の首が、ぐるりと回る。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN04"
+                    ],
+                    "start": "ambush",
+                    "onWin": "deliver"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "deliver": {
+          "text": "玄関の前に、箱をそっと置いた。\n伝票の控えには、すでに「配達済」の判が押してあった。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "控えを持ち帰る",
+              "kind": "auto",
+              "success": {
+                "text": "控えを折りたたんで、ポケットに入れた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "knock",
+              "label": "家の中に声をかけてから",
+              "kind": "auto",
+              "success": {
+                "text": "「お届けものです」\n返事はなかった。控えをポケットに入れた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

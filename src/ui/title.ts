@@ -1,7 +1,8 @@
 import type { RunState } from '../core/types';
 import { GAME_VERSION, PHASE } from '../core/version';
-import { FX_LABEL, loadRun, saveSettings, settings } from './settings';
+import { FX_LABEL, saveSettings, settings } from './settings';
 import { sfx } from './sfx';
+import { exportRun, type LoadResult, pickImportFile, saveRun } from './store';
 import { TitleScene } from './titleScene';
 
 interface MenuItem {
@@ -14,10 +15,10 @@ interface MenuItem {
 /** タイトル画面。背景はCanvas、文字とメニューはDOM（可読性とキーボード操作のため）。 */
 export function mountTitle(
   root: HTMLElement,
-  opts: { onNew: () => void; onContinue: (s: RunState) => void },
+  opts: { loaded: LoadResult; onNew: () => void; onContinue: (s: RunState) => void },
   signal: AbortSignal,
 ): void {
-  const saved = loadRun();
+  const saved = opts.loaded.run;
   root.innerHTML = `
     <main class="screen title-screen">
       <div class="scene-frame">
@@ -71,9 +72,16 @@ export function mountTitle(
     requestAnimationFrame(loop);
   }
 
-  // メッセージウィンドウ（今は使っていないが、お知らせ表示用に残す）
+  // メッセージウィンドウ（保存についてのお知らせ）
   let typing: number | undefined;
-  const fullText = '';
+  let fullText = '';
+  const showMessage = (text: string): void => {
+    fullText = text;
+    messageEl.textContent = text;
+    messageWin.hidden = false;
+    menuEl.closest('.menu-window')?.setAttribute('hidden', '');
+    messageWin.focus?.();
+  };
   const advanceMessage = (): void => {
     if (typing !== undefined) {
       window.clearInterval(typing);
@@ -101,6 +109,37 @@ export function mountTitle(
       run: () => {
         if (saved && !window.confirm('保存中のランは消えます。はじめからにしますか？')) return;
         opts.onNew();
+      },
+    },
+    {
+      id: 'export',
+      label: '書き出す（ファイルに保存）',
+      enabled: () => saved !== null,
+      run: () => {
+        if (!saved) return;
+        exportRun(saved);
+        showMessage(SAVE_NOTE);
+      },
+    },
+    {
+      id: 'import',
+      label: '読み込む（ファイルから）',
+      enabled: () => true,
+      run: () => {
+        void pickImportFile().then(async (r) => {
+          if (signal.aborted || !r) return;
+          if ('error' in r) {
+            sfx.cancel();
+            showMessage(`読み込めませんでした。\n${r.error}`);
+            return;
+          }
+          if (saved && !window.confirm('いまの保存を、読み込んだランで置き換えますか？')) return;
+          if (!(await saveRun(r.run))) {
+            showMessage('保存に失敗しました。ブラウザの容量や設定を確認してください。');
+            return;
+          }
+          opts.onContinue(r.run);
+        });
       },
     },
     {
@@ -251,4 +290,9 @@ export function mountTitle(
 
   render();
   focusItem(cursor);
+  if (opts.loaded.fromBackup) showMessage('保存データが壊れていたため、1つ前の保存から戻しました。');
+  else if (opts.loaded.problem) showMessage(`保存データを読めませんでした。\n${opts.loaded.problem}`);
 }
+
+const SAVE_NOTE =
+  'ランをファイルに書き出しました。\n保存はこのブラウザの中にあり、ブラウザのデータを消すと一緒に消えます。大事なランは、書き出したファイルを「読み込む」で戻せます。';

@@ -1,4 +1,8 @@
-export const GAME_VERSION = '0.1.0';
-export const PHASE = 'P1';
-export const CONTENT_VERSION = 1;
-export const SAVE_SCHEMA_VERSION = 1;
+export const GAME_VERSION = '0.2.0';
+export const PHASE = 'P2';
+/** データ（data/）の版。ランの途中データと合わない版を見分ける */
+export const CONTENT_VERSION = 2;
+/** セーブの入れ物の形の版 */
+export const SAVE_SCHEMA_VERSION = 2;
+/** 乱数の作り方の版（変えると同じシードでも結果が変わる） */
+export const RNG_VERSION = 1;

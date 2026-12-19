@@ -1,0 +1,527 @@
+{
+  "quest": {
+    "id": "q_bus",
+    "title": "動かないバス",
+    "partId": "tire",
+    "area": "highway",
+    "summary": "幹線道路で横転した路線バス。車体の下に、ほとんど新品のスペアタイヤが固定されている。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "b1",
+        "area": "highway",
+        "eventId": "ev_q_bus_1",
+        "label": "横転したバスへ"
+      },
+      {
+        "id": "b2",
+        "area": "highway",
+        "eventId": "ev_q_bus_2",
+        "label": "バスの車内に近づく",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_bus_sub",
+      "title": "運転士の日報",
+      "summary": "最終便の運転士の日報が、道路ぞいの詰所に残っているらしい。",
+      "rewardText": "降車ブザーで運転手と乗客を降ろせる（戦わずに済む）。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_logbook",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "highway",
+          "eventId": "ev_q_bus_s1",
+          "label": "詰所で日報を探す"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "スペアタイヤ",
+        "route": "B",
+        "xp": 30,
+        "text": "車体の下の金具をゆるめると、スペアタイヤが重く転がり出た。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "終点です",
+        "route": "A",
+        "xp": 50,
+        "text": "乗客たちが一人ずつ、雨の中へ降りていった。\n最後の座席に、制服の少女が震えていた。\n少女の手を引いてタイヤを外し、避難所のほうへ送り出した。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "揺れる車体",
+        "route": "C",
+        "xp": 20,
+        "text": "ジャッキを差しこむたびに、横倒しの車体がきしんだ。\n窓の中の乗客たちが、ずっとこちらを見ていた。\nタイヤを転がして逃げるころには、道路じゅうの影が集まっていた。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "noise",
+            "value": 3
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_bus_1",
+      "title": "動かないバス",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "bus",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "片側二車線の幹線道路。横倒しの路線バスが道をふさいでいる。\n割れた窓の中で、つり革が揺れていた。\n「次は……終点……」",
+          "choices": [
+            {
+              "id": "under",
+              "label": "車体の下を調べる",
+              "kind": "auto",
+              "success": {
+                "text": "車体の下に、スペアタイヤが固定されていた。\n外すには、車内のレバーを引く必要がある。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "b2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "stop",
+              "label": "停留所の時刻表を見る",
+              "kind": "auto",
+              "success": {
+                "text": "時刻表の隅に『灰見交通　運転士詰所　→100m』。\n最終便の欄だけ、赤いペンで丸がついていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "bus_stop",
+                    "value": true
+                  }
+                ],
+                "next": "after"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "bus_stop",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "乗り捨てられた車の陰を通って、道路を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "after": {
+          "text": "詰所に行けば、最終便のことが分かるかもしれない。",
+          "choices": [
+            {
+              "id": "under",
+              "label": "このままバスへ",
+              "kind": "auto",
+              "success": {
+                "text": "横倒しの車体に近づいた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "b2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "先に詰所へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "道路ぞいに、詰所のほうへ歩いた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_bus_2",
+      "title": "横転したバス",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "bus",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "割れたフロントガラスから車内が見える。\n座席に座ったまま揺れる乗客たち。運転席の男が、ハンドルを握っている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "車内に乗りこむ",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "バスから離れた。つり革の揺れる音が、背中で続いていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "運転手がこちらを向いた。乗客たちの首も、一斉に回る。\n「お降りの……方は……」",
+          "choices": [
+            {
+              "id": "buzzer",
+              "label": "降車ブザーを鳴らす",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_logbook"
+                },
+                "label": "［要：運転士の日報］"
+              },
+              "success": {
+                "text": "日報の最後の欄を読み上げ、降車ブザーを押した。\nピンポーン。\n「……終点です」運転手が帽子を取った。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -1
+                  }
+                ],
+                "next": "buzzer"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "運転手を相手にする",
+              "kind": "auto",
+              "success": {
+                "text": "運転手が立ち上がった。\n乗客たちは、座席に座ったまま揺れている。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BUS"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "jack",
+              "label": "外からタイヤだけ外す",
+              "kind": "check",
+              "check": {
+                "stat": "STR",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "ジャッキを噛ませ、金具を力ずくでゆるめた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "ジャッキが外れ、車体が大きく揺れた。\n運転席の男が、ゆっくりと立ち上がる。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BUS"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "buzzer": {
+          "text": "乗客たちが一人ずつ、降車口から雨の中へ降りていく。\n最後の座席に、制服の少女が膝を抱えていた。",
+          "choices": [
+            {
+              "id": "girl",
+              "label": "少女に手を差し出す",
+              "kind": "auto",
+              "success": {
+                "text": "少女は、しばらくしてからその手をつかんだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "wait",
+              "label": "少女が顔を上げるまで待つ",
+              "kind": "auto",
+              "success": {
+                "text": "「……終点、ですか」少女がつぶやいた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "運転手は、ハンドルに額をつけて動かなくなった。\n車体の下のレバーが、運転席の横にある。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "レバーを引いてタイヤを外す",
+              "kind": "auto",
+              "success": {
+                "text": "ガコン、と音がして、スペアタイヤが道路に落ちた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hat",
+              "label": "運転手の帽子をかぶせ直してから",
+              "kind": "auto",
+              "success": {
+                "text": "ずれた制帽をかぶせ直してから、レバーを引いた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_bus_s1",
+      "title": "運転士詰所",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "highway",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "道路ぞいのプレハブの詰所。窓の中で、制服の男が時刻表を指でなぞっている。\n「次は……終点……」",
+          "choices": [
+            {
+              "id": "buzzer",
+              "label": "詰所の呼び鈴を鳴らす",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN10"
+                },
+                "label": "［要：運転手の解読］"
+              },
+              "success": {
+                "text": "ピンポーン。\n男は「終点です」とつぶやき、帽子を直して雨の中へ出ていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "男を外へ引きずり出す",
+              "kind": "auto",
+              "success": {
+                "text": "男がこちらを向いた。白い手袋が伸びてくる。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN10"
+                    ],
+                    "start": "random",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sneak",
+              "label": "裏の窓から入って机を探る",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "窓をくぐり、男の背中のすぐ後ろで机の引き出しを開けた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "窓枠がきしんだ。男がゆっくりと振り向く。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN10"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "机の上に、最終便の日報があった。\n最後の欄に、震える字で『乗客を全員降ろすまで、私は降りない』。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "日報を持ち帰る",
+              "kind": "auto",
+              "success": {
+                "text": "日報を、雨に濡れないように上着にしまった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "read",
+              "label": "最後まで読む",
+              "kind": "auto",
+              "success": {
+                "text": "乗客の名前が、一人ずつ書き出されていた。\n最後の一人の名前の横に、「女子高生、まだ座っている」とあった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
