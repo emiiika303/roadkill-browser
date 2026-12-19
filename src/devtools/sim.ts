@@ -6,6 +6,7 @@ import { ACTION_DEFS, apMax, canReserve } from '../core/combat';
 import { byId } from '../core/content';
 import { availableQuestScenes, canBaseAction, canCraft, choiceAvailable, newRun, step, visibleChoices } from '../core/engine';
 import { Rng } from '../core/rng';
+import { individualKnown } from '../core/rules';
 import type { CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
@@ -17,10 +18,13 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   const queue: CombatAction[] = [];
   const living = cs.enemies.filter((e) => !e.dead);
   const target = living.find((e) => e.distance === 'contact') ?? living[0];
-  const known = (id: string): boolean => (s.echoKnown[id] ?? 0) >= byId(c.enemies, id).echo.answer.sequence.length;
+  const known = (uid: number): boolean => {
+    const e = cs.enemies.find((x) => x.uid === uid);
+    return !!e && individualKnown(s, c, e) >= e.answer.length;
+  };
   const tryAdd = (action: CombatActionId): boolean => {
     const a: CombatAction = ACTION_DEFS[action].needsTarget && target ? { action, target: target.uid } : { action };
-    if (action === 'answer' && target) a.sequence = byId(c.enemies, target.enemyId).echo.answer.sequence.slice();
+    if (action === 'answer' && target) a.sequence = target.answer.slice();
     if (canReserve(s, c, queue, a).ok) {
       queue.push(a);
       return true;
@@ -31,10 +35,10 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   if (s.player.hp <= 6 && !cs.bossFight && tryAdd('flee')) return queue;
   for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + ACTION_DEFS[a.action].ap, 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
-    if (target && known(target.enemyId) && target.intent !== 'stunned' && tryAdd('answer')) continue;
+    if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && tryAdd('heal')) continue;
-    if (target && !known(target.enemyId) && rng.next() < 0.3 && tryAdd('observe')) continue;
+    if (target && !known(target.uid) && rng.next() < 0.3 && tryAdd('observe')) continue;
     if (tryAdd('attack')) continue;
     if (tryAdd('aim')) continue;
     if (tryAdd('guard')) continue;

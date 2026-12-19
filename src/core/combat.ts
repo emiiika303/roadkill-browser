@@ -14,6 +14,7 @@ import {
   checkDefeat,
   checkMod,
   gainXp,
+  individualKnown,
   revealStep,
   XP,
   conditionDecodeMod,
@@ -93,6 +94,11 @@ function pickIntent(ctx: Ctx, e: EnemyState): EnemyState['intent'] {
 
 export function spawnEnemy(ctx: Ctx, cs: CombatState, enemyId: string, distance: Distance, stun = 0): EnemyState {
   const def = byId(ctx.c.enemies, enemyId);
+  // 応え方：最初の手は種類ごとに決まり、残りは1体ごとに違う（GDD v0.5 8.2）
+  const ans = def.echo.answer;
+  const pool = ans.pool.slice();
+  const answer = ans.fixed.slice();
+  while (answer.length < ans.length && pool.length > 0) answer.push(pool.splice(ctx.rng.int(0, pool.length - 1), 1)[0] ?? 0);
   const e: EnemyState = {
     uid: cs.nextUid++,
     enemyId,
@@ -102,6 +108,8 @@ export function spawnEnemy(ctx: Ctx, cs: CombatState, enemyId: string, distance:
     stun,
     answered: 0,
     rage: 0,
+    answer,
+    known: 0,
     decoded: ctx.s.decoded.includes(enemyId),
     dead: false,
   };
@@ -189,8 +197,7 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       if (!cs.restrained) return { ok: false, reason: '掴まれていない' };
       return { ok: true };
     case 'observe':
-      if (target && (s.echoKnown[target.enemyId] ?? 0) >= byId(c.enemies, target.enemyId).echo.answer.sequence.length)
-        return { ok: false, reason: '解読済み' };
+      if (target && individualKnown(s, c, target) >= target.answer.length) return { ok: false, reason: 'もう分かっている' };
       return { ok: true };
     case 'answer': {
       if (!target) return { ok: false };
@@ -199,7 +206,7 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       // UIのボタン判定では順番がまだないので、順番の中身は実行時に確かめる
       if (next.sequence) {
         const ans = byId(c.enemies, target.enemyId).echo.answer;
-        if (next.sequence.length !== ans.sequence.length || next.sequence.some((i) => i < 0 || i >= ans.options.length))
+        if (next.sequence.length !== ans.length || next.sequence.some((i) => i < 0 || i >= ans.options.length))
           return { ok: false, reason: '応え方の数が合わない' };
       }
       return { ok: true };
@@ -369,13 +376,14 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const enemy = byId(c.enemies, target.enemyId);
       const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c);
       if (rng.roll2d6() + mod >= enemy.echo.decodeDifficulty) {
-        const step = revealStep(ctx, enemy.id);
-        if (step === null) return;
-        log.push(enemy.echo.answer.hints[step] ?? '');
+        const wasDecoded = s.decoded.includes(enemy.id);
+        const opt = revealStep(ctx, target);
+        if (opt === null) return;
+        log.push(enemy.echo.answer.hints[opt] ?? '');
         gainXp(ctx, XP.observe);
-        if ((s.echoKnown[enemy.id] ?? 0) >= enemy.echo.answer.sequence.length) {
+        if (!wasDecoded && s.decoded.includes(enemy.id)) {
           for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
-          log.push(`残響を解読した——${enemy.echo.revealText}`);
+          log.push(`正体が分かった——${enemy.echo.revealText}`);
         }
       } else log.push(`「${enemy.echo.lines[rng.int(0, enemy.echo.lines.length - 1)] ?? '……'}」\n言葉の意味は、まだ読み取れない。`);
       return;
@@ -391,7 +399,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       }
       const seq = a.sequence ?? [];
       log.push(seq.map((i) => ans.options[i] ?? '……').join(' → '));
-      const correct = seq.length === ans.sequence.length && seq.every((v, i) => v === ans.sequence[i]);
+      const correct = seq.length === target.answer.length && seq.every((v, i) => v === target.answer[i]);
       if (!correct) {
         // 失敗：激昂して攻撃力が上がり、すぐに襲ってくる（GDD v0.5 8.2）
         target.rage = Math.min(MAX_RAGE, target.rage + 2);
@@ -407,9 +415,10 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       cs.restrained = false;
       log.push(w.text);
       gainXp(ctx, XP.answer);
-      // 正解した応え方は、このランのあいだ覚えている
-      if ((s.echoKnown[enemy.id] ?? 0) < ans.sequence.length) {
-        s.echoKnown[enemy.id] = ans.sequence.length;
+      // 正解した1体の応え方は全部分かる。種類としては、決まった手（正体）だけを覚える
+      target.known = target.answer.length;
+      if ((s.echoKnown[enemy.id] ?? 0) < ans.fixed.length) {
+        s.echoKnown[enemy.id] = ans.fixed.length;
         if (!s.decoded.includes(enemy.id)) s.decoded.push(enemy.id);
         for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
       }

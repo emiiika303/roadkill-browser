@@ -4,7 +4,7 @@
  */
 import { byId } from './content';
 import type { Rng } from './rng';
-import type { Condition, ConditionDef, Content, InvEntry, RunState, Stat, TraitEffect } from './types';
+import type { Condition, ConditionDef, Content, EnemyState, InvEntry, RunState, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -383,26 +383,34 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
   }
 }
 
-/** 応え方をすべて明かす（手紙・イベントでの解読、初期特性） */
+/** 種類として解読する：決まった手（正体）が分かる（手紙・イベント・初期特性） */
 export function decode(ctx: Ctx, enemyId: string): void {
   const { s, c } = ctx;
   const def = byId(c.enemies, enemyId);
-  s.echoKnown[enemyId] = def.echo.answer.sequence.length;
+  s.echoKnown[enemyId] = def.echo.answer.fixed.length;
   if (s.decoded.includes(enemyId)) return;
   s.decoded.push(enemyId);
   ctx.changes.push(`残響を解読：${def.name}`);
 }
 
-/** 応え方を1手だけ明かす。新しく分かった手の番号を返す（もう全部分かっていれば null） */
-export function revealStep(ctx: Ctx, enemyId: string): number | null {
+/** この1体について分かっている手数（種類として知っている決まった手を含む） */
+export function individualKnown(s: RunState, c: Content, e: EnemyState): number {
+  const fixed = byId(c.enemies, e.enemyId).echo.answer.fixed.length;
+  return Math.max(e.known, Math.min(s.echoKnown[e.enemyId] ?? 0, fixed));
+}
+
+/** 観察の成功：この1体の応え方を1手明かす。明かした手（options の番号）を返す。全部分かっていれば null */
+export function revealStep(ctx: Ctx, e: EnemyState): number | null {
   const { s, c } = ctx;
-  const def = byId(c.enemies, enemyId);
-  const len = def.echo.answer.sequence.length;
-  const known = s.echoKnown[enemyId] ?? 0;
-  if (known >= len) return null;
-  s.echoKnown[enemyId] = known + 1;
-  if (known + 1 >= len && !s.decoded.includes(enemyId)) s.decoded.push(enemyId);
-  return known;
+  const ans = byId(c.enemies, e.enemyId).echo.answer;
+  const k = individualKnown(s, c, e);
+  if (k >= ans.length) return null;
+  e.known = k + 1;
+  if (k < ans.fixed.length) {
+    s.echoKnown[e.enemyId] = Math.max(s.echoKnown[e.enemyId] ?? 0, k + 1);
+    if ((s.echoKnown[e.enemyId] ?? 0) >= ans.fixed.length && !s.decoded.includes(e.enemyId)) s.decoded.push(e.enemyId);
+  }
+  return e.answer[k] ?? null;
 }
 
 // ---------------------------------------------------------------- 経験値とレベル（GDD v0.5 5.4）

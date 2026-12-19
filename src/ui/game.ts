@@ -27,13 +27,14 @@ import {
   conditionCheckMod,
   conditionMoveMinutes,
   hasTrait,
+  individualKnown,
   LEVEL_RECOVER,
   maxHp,
   nextLevelXp,
   periodOf,
   STAT_CAP,
 } from '../core/rules';
-import { type BaseActionId, type CombatAction, type CombatActionId, type Command, type ResultView, type RunState, type Stat, STATS } from '../core/types';
+import { type BaseActionId, type CombatAction, type CombatActionId, type Command, type EnemyState, type ResultView, type RunState, type Stat, STATS } from '../core/types';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSprite, SPRITE_H, SPRITE_W } from './art/sprites';
 import { PAL } from './palette';
@@ -493,7 +494,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       b.innerHTML = `
         <span class="en-name">${e.uid === target ? '▶' : '　'}${def.name}<span class="en-dist">［${DIST_LABEL[e.distance]}］</span><span class="en-hp">${bar}</span></span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
-        <span class="en-echo">残響：${echoStatus(e.enemyId)}${e.rage ? `　<span class="danger">激昂 攻撃+${e.rage}</span>` : ''}</span>`;
+        <span class="en-echo">残響：${echoStatus(e)}${e.rage ? `　<span class="danger">激昂 攻撃+${e.rage}</span>` : ''}</span>`;
       b.addEventListener('click', () => {
         target = e.uid;
         sfx.move();
@@ -539,8 +540,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
           if (id === 'answer' && target !== null) {
             // 応え方の入力へ。分かっている手は最初から埋めておく
             const en = state.combat?.enemies.find((x) => x.uid === target);
-            const ans = en ? byId(c.enemies, en.enemyId).echo.answer : null;
-            answering = ans && en ? ans.sequence.slice(0, state.echoKnown[en.enemyId] ?? 0) : [];
+            answering = en ? en.answer.slice(0, individualKnown(state, c, en)) : [];
             render();
             return;
           }
@@ -571,11 +571,12 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     renderCmds(cmds);
   };
 
-  const echoStatus = (enemyId: string): string => {
-    const ans = byId(c.enemies, enemyId).echo.answer;
-    const known = state.echoKnown[enemyId] ?? 0;
-    if (known >= ans.sequence.length) return `解読済み（${ans.sequence.map((i) => ans.options[i]).join('→')}）`;
-    return known > 0 ? `${known}/${ans.sequence.length}手判明（${ans.sequence.slice(0, known).map((i) => ans.options[i]).join('→')}→？）` : `未解読（${ans.sequence.length}手）`;
+  const echoStatus = (e: EnemyState): string => {
+    const ans = byId(c.enemies, e.enemyId).echo.answer;
+    const known = individualKnown(state, c, e);
+    const shown = e.answer.slice(0, known).map((i) => ans.options[i]).join('→');
+    if (known >= e.answer.length) return `応え方が分かっている（${shown}）`;
+    return known > 0 ? `${known}/${e.answer.length}手判明（${shown}→？）` : `未解読（${e.answer.length}手）`;
   };
 
   /** 残響に応える：応え方を順番に選ぶ（お祓い型） */
@@ -588,9 +589,9 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     }
     const def = byId(c.enemies, en.enemyId);
     const ans = def.echo.answer;
-    const known = state.echoKnown[en.enemyId] ?? 0;
+    const known = individualKnown(state, c, en);
     const seq = answering;
-    const steps = ans.sequence.map((_, i) => {
+    const steps = en.answer.map((_, i) => {
       const v = seq[i];
       const mark = i < known ? '✓' : '';
       return `${i + 1}手目：${v === undefined ? '？' : `${ans.options[v] ?? ''}${mark}`}`;
@@ -600,7 +601,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     box.innerHTML = `<div>${def.name}に応える（正解：${def.echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
     (box.querySelector('.answer-steps') as HTMLElement).textContent = steps.join('　');
     infoEl.appendChild(box);
-    const full = seq.length >= ans.sequence.length;
+    const full = seq.length >= en.answer.length;
     const cmds: Cmd[] = [];
     if (!full) {
       ans.options.forEach((opt, i) => {

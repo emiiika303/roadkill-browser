@@ -131,8 +131,12 @@ export interface EnemyDef {
     revealText: string;
     lifeRecord: string;
     weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string };
-    /** お祓い型の応答：options から sequence の順に選ぶと成功（GDD v0.5 8.2） */
-    answer: { options: string[]; sequence: number[]; hints: string[]; wrongText: string };
+    /**
+     * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
+     * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
+     * hints：options と同じ並びの、観察で分かったときの文
+     */
+    answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
   };
   introText: string;
   hitTexts: [string, string, string];
@@ -365,6 +369,10 @@ export interface EnemyState {
   answered: number;
   /** 応え方を間違えて激昂した分の攻撃力上昇 */
   rage: number;
+  /** この1体の正しい応え方（options の番号） */
+  answer: number[];
+  /** この1体について分かっている手数 */
+  known: number;
   decoded: boolean;
   dead: boolean;
 }
@@ -463,7 +471,7 @@ export interface RunState {
   knownRecipes: string[];
   /** 完全に解読した敵（応え方がすべて分かっている） */
   decoded: string[];
-  /** 敵ごとに、分かっている応え方の手数 */
+  /** 種類ごとに、分かっている「決まった手」の数（1体ごとに違う手は含まない） */
   echoKnown: Record<string, number>;
   /** セーフハウス：今のクエストで使った設備、バリケードの段階、物置 */
   base: { used: string[]; barricade: number; storage: InvEntry[] };

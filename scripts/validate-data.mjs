@@ -109,10 +109,13 @@ export function validate(root) {
     const ans = e.echo?.answer;
     if (!ans) errors.push(`enemy ${e.id}: 応え方（echo.answer）がありません`);
     else {
+      const inRange = (i) => Number.isInteger(i) && i >= 0 && i < ans.options.length;
       if (ans.options.length < 3) errors.push(`enemy ${e.id}: 応え方の選択肢は3つ以上`);
-      if (ans.sequence.length < 1 || ans.sequence.length > 3) errors.push(`enemy ${e.id}: 応え方の手数は1〜3`);
-      if (ans.sequence.some((i) => !Number.isInteger(i) || i < 0 || i >= ans.options.length)) errors.push(`enemy ${e.id}: 応え方の番号が選択肢の範囲外`);
-      if (ans.hints.length !== ans.sequence.length) errors.push(`enemy ${e.id}: ヒントの数は手数と同じにする`);
+      if (ans.length < 1 || ans.length > 3) errors.push(`enemy ${e.id}: 応え方の手数は1〜3`);
+      if (ans.fixed.length < 1 || ans.fixed.length > ans.length) errors.push(`enemy ${e.id}: 決まった手は1手以上、手数以下`);
+      if (![...ans.fixed, ...ans.pool].every(inRange)) errors.push(`enemy ${e.id}: 応え方の番号が選択肢の範囲外`);
+      if (ans.pool.length < ans.length - ans.fixed.length) errors.push(`enemy ${e.id}: 1体ごとに選ぶ手の候補が足りない`);
+      if (ans.hints.length !== ans.options.length) errors.push(`enemy ${e.id}: ヒントは選択肢と同じ数にする`);
     }
   }
   for (const l of locFile.locations) {

@@ -3,7 +3,7 @@ import { canReserve, executeRound, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
 import { applyEffect, availableQuestScenes, canBaseAction, newRun, startEvent, step, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
-import { addCondition, changeDespair, type Ctx, gainXp, LEVEL_XP, MAX_LEVEL, revealStep } from '../../src/core/rules';
+import { addCondition, changeDespair, type Ctx, gainXp, individualKnown, LEVEL_XP, MAX_LEVEL, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
 
 const c = CONTENT;
@@ -207,7 +207,8 @@ describe('戦闘（T03・T04）', () => {
   it('残響に応える：正解なら止まり、同じ敵には2回まで', () => {
     let s = inCombat(['EN01']);
     const t = s.combat!.enemies[0]!.uid;
-    const right = [0, 2];
+    const right = s.combat!.enemies[0]!.answer;
+    expect(right[0]).toBe(0);
     expect(canReserve(s, c, [], { action: 'answer', target: t, sequence: right }).ok).toBe(true);
     expect(canReserve(s, c, [], { action: 'answer', target: t, sequence: [0] }).ok).toBe(false);
     const two = [
@@ -224,19 +225,45 @@ describe('戦闘（T03・T04）', () => {
   it('残響に応える：間違えると激昂して攻撃力が上がる', () => {
     let s = inCombat(['EN01']);
     const t = s.combat!.enemies[0]!.uid;
-    s = step(s, { type: 'combatExecute', actions: [{ action: 'answer', target: t, sequence: [1, 1] }] }, c);
+    s = step(s, { type: 'combatExecute', actions: [{ action: 'answer', target: t, sequence: [4, 4] }] }, c);
     expect(s.combat!.enemies[0]!.rage).toBe(2);
     expect(s.combat!.roundLog.join('\n')).toContain('激昂');
   });
 
-  it('観察に成功するたびに、応え方が1手ずつ分かる', () => {
-    const s = inHub();
+  it('観察に成功するたびに、その1体の応え方が1手ずつ分かる', () => {
+    const s = inCombat(['EN01']);
     const ctx = ctxOf(s);
-    expect(revealStep(ctx, 'EN01')).toBe(0);
-    expect(s.decoded).not.toContain('EN01');
-    expect(revealStep(ctx, 'EN01')).toBe(1);
-    expect(s.decoded).toContain('EN01');
-    expect(revealStep(ctx, 'EN01')).toBeNull();
+    const e = s.combat!.enemies[0]!;
+    expect(revealStep(ctx, e)).toBe(0);
+    expect(s.decoded).toContain('EN01'); // 1手目（正体）が分かれば、種類として解読済み
+    expect(revealStep(ctx, e)).toBe(e.answer[1]);
+    expect(revealStep(ctx, e)).toBeNull();
+  });
+
+  it('最初の手は種類ごとに同じ、2手目は1体ごとに違う。種類の知識で分かるのは最初の手だけ', () => {
+    const seconds = new Set<number>();
+    for (let seed = 1; seed <= 40; seed++) {
+      const s = inHub(seed);
+      s.locationId = 'residential';
+      const ctx = ctxOf(s);
+      startCombat(ctx, { enemies: ['EN01'], distance: 'far' });
+      const e = s.combat!.enemies[0]!;
+      expect(e.answer[0]).toBe(0);
+      seconds.add(e.answer[1]!);
+      // 解読済みでも、分かっているのは1手目まで
+      s.decoded.push('EN01');
+      s.echoKnown['EN01'] = 1;
+      expect(individualKnown(s, c, e)).toBe(1);
+    }
+    expect(seconds.size).toBeGreaterThan(1);
+  });
+
+  it('ボスの応え方は固定（手紙で全部分かる）', () => {
+    const s = inCombat(['BOSS_OLDMAN']);
+    const ctx = ctxOf(s);
+    expect(s.combat!.enemies[0]!.answer).toEqual([0, 1, 2]);
+    applyEffect(ctx, { type: 'decode', enemyId: 'BOSS_OLDMAN' });
+    expect(individualKnown(s, c, s.combat!.enemies[0]!)).toBe(3);
   });
 
   it('騒音による増援は1戦闘で最大2回', () => {
