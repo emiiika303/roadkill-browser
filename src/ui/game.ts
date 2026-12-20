@@ -69,7 +69,8 @@ import {
   type Stat,
   STATS,
 } from '../core/types';
-import { drawPortrait, inkify } from './art/ink';
+import { inkify } from './art/ink';
+import { artReady, enemySprite, faceUrl } from './art/images';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
 import { settings } from './settings';
@@ -165,7 +166,7 @@ export function mountGame(
       <section class="card hud">
         <div class="hud-top"><span class="brand">ROADKILL</span><span class="hud-clock"></span><button type="button" class="menu-btn" aria-label="タイトルへ">≡</button></div>
         <div class="hud-body">
-          <canvas class="portrait" width="48" height="48" aria-hidden="true"></canvas>
+          <img class="portrait" alt="" width="96" height="96">
           <div class="hud-bars"></div>
           <dl class="hud-stats" aria-label="能力値"></dl>
         </div>
@@ -207,7 +208,7 @@ export function mountGame(
   const mapHeadEl = q<HTMLElement>('.map-head');
   const cbEnemiesEl = q<HTMLElement>('.cb-enemies');
   const cbStatusEl = q<HTMLElement>('.cb-status');
-  const portrait = q<HTMLCanvasElement>('canvas.portrait');
+  const portrait = q<HTMLImageElement>('img.portrait');
   const frameEl = q<HTMLDivElement>('.scene-frame');
   const canvas = q<HTMLCanvasElement>('canvas.scene');
   const labelEl = q<HTMLElement>('.scene-label');
@@ -227,12 +228,22 @@ export function mountGame(
     if (state.phase === 'result' || window.confirm('タイトルに戻りますか？（進行は自動で保存されています）')) onExit();
   });
 
-  canvas.width = SCENE_W;
-  canvas.height = SCENE_H;
-  const g = canvas.getContext('2d', { willReadFrequently: true });
-  if (!g) throw new Error('Canvas 2D が使えません');
-  const pg = portrait.getContext('2d', { willReadFrequently: true });
-  if (pg) drawPortrait(pg, state.player.characterId);
+  // 場面は256×144で描いて網点にし、画面のキャンバス（4倍）にぼかさず拡大して写す。
+  // 用意された敵の絵（64×96の4倍＝256×384）は、その4倍のキャンバスに1倍で重ねる（細かい模様を残すため）
+  const SCALE = 4;
+  const small = document.createElement('canvas');
+  small.width = SCENE_W;
+  small.height = SCENE_H;
+  const g = small.getContext('2d', { willReadFrequently: true });
+  canvas.width = SCENE_W * SCALE;
+  canvas.height = SCENE_H * SCALE;
+  const big = canvas.getContext('2d');
+  if (!g || !big) throw new Error('Canvas 2D が使えません');
+  big.imageSmoothingEnabled = false;
+  // 用意された絵（顔・敵）が読めたら描き直す
+  void artReady.then(() => {
+    if (!signal.aborted) render();
+  });
 
   // ---------------------------------------------------------------- 文字送り
   let typingTimer: number | undefined;
@@ -416,6 +427,8 @@ export function mountGame(
     const s = state;
     const p = s.player;
     clockEl.textContent = clockLabel(s.clock);
+    const face = faceUrl(p.characterId);
+    if (portrait.getAttribute('src') !== face) portrait.src = face;
     barsEl.innerHTML = vitalBars();
     statsEl.innerHTML = STATS.map((st) => `<div><dt>${STAT_NAME[st]}</dt><dd>${effectiveStat(s, c, st)}</dd></div>`).join('');
     const noise = s.areaNoise[s.locationId] ?? 0;
@@ -464,6 +477,8 @@ export function mountGame(
       frame,
     });
     const cs = s.combat;
+    /** 用意された絵の敵（網点にした背景のあとで、4倍のキャンバスに重ねる） */
+    const overlays: { img: HTMLCanvasElement; x: number; y: number; w: number; h: number }[] = [];
     if (cs && s.phase === 'combat') {
       // 戦闘：背景を紙の色に近づけて薄くし、敵を大きく描く（白地に黒い人影）
       g.globalAlpha = 0.5;
@@ -474,21 +489,37 @@ export function mountGame(
       // 距離の概念はないので、全員を同じ大きさで横に並べる
       const k = living.length > 2 ? 0.85 : 1.15;
       living.forEach((e, idx) => {
-        const w = SPRITE_W * 4 * k;
-        const h = SPRITE_H * 4 * k;
         const cx = SCENE_W / 2 + (idx - (living.length - 1) / 2) * (living.length > 2 ? 64 : 84);
-        const y = SCENE_H - h + 28;
         const attacking = e.intent === 'bite' || e.intent === 'grab';
-        const f: 0 | 1 = settings.fx === 'off' ? 0 : attacking ? (Math.floor(frame / 3) % 2 === 0 ? 1 : 0) : Math.floor(frame / 8) % 4 === 0 ? 1 : 0;
-        drawSpriteBig(g, byId(c.enemies, e.enemyId).spriteId, cx - w / 2, y, w, h, f);
+        const spriteId = byId(c.enemies, e.enemyId).spriteId;
+        const stand = enemySprite(spriteId, 0);
+        let top: number;
+        if (stand) {
+          // 用意された絵：ふだんは「立つ」、噛みつき・掴みの予兆のときは「襲いかかる」と交互に出す。
+          // 1〜2体なら元の大きさ（1倍）、3体以上なら3/4にする
+          const kp = living.length > 2 ? 0.75 : 1;
+          const w = SPRITE_W * 4 * kp;
+          const h = SPRITE_H * 4 * kp;
+          top = SCENE_H - h + 28;
+          const f: 0 | 1 = attacking && settings.fx !== 'off' && Math.floor(frame / 3) % 2 === 0 ? 1 : 0;
+          overlays.push({ img: enemySprite(spriteId, f) ?? stand, x: cx - w / 2, y: top, w, h });
+        } else {
+          const w = SPRITE_W * 4 * k;
+          const h = SPRITE_H * 4 * k;
+          top = SCENE_H - h + 28;
+          const f: 0 | 1 = settings.fx === 'off' ? 0 : attacking ? (Math.floor(frame / 3) % 2 === 0 ? 1 : 0) : Math.floor(frame / 8) % 4 === 0 ? 1 : 0;
+          drawSpriteBig(g, spriteId, cx - w / 2, top, w, h, f);
+        }
         if (e.uid === target && living.length > 1) {
           g.fillStyle = '#e8e2cf';
-          g.fillRect(cx - 3, Math.max(2, y - 8), 7, 3);
-          g.fillRect(cx - 1, Math.max(2, y - 5), 3, 2);
+          g.fillRect(cx - 3, Math.max(2, top - 8), 7, 3);
+          g.fillRect(cx - 1, Math.max(2, top - 5), 3, 2);
         }
       });
     }
     inkify(g, SCENE_W, SCENE_H, { lo: 0.06, hi: 0.42 });
+    big.drawImage(small, 0, 0, SCENE_W * SCALE, SCENE_H * SCALE);
+    for (const o of overlays) big.drawImage(o.img, Math.round(o.x * SCALE), Math.round(o.y * SCALE), Math.round(o.w * SCALE), Math.round(o.h * SCALE));
   };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = 0;
@@ -691,7 +722,8 @@ export function mountGame(
     const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
     const box = document.createElement('div');
     box.className = 'panel card';
-    box.innerHTML = `<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
+    const keeperFace = faceUrl(shop.id);
+    box.innerHTML = `${keeperFace ? `<img class="face-card" src="${keeperFace}" alt="${esc(shop.keeper.fullName)}" width="96" height="96">` : ''}<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
       <ul><li>帳面の貸し：<b>${s.shop.credit}</b></li>
       <li>引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</li>
       ${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
@@ -1321,8 +1353,9 @@ export function mountGame(
     const extra: string[] = [];
     if (p.fatigue > 0) extra.push(`<div class="cond-card"><div class="cond-name">疲労${p.fatigue}</div><div>影響：すべての判定−${p.fatigue}</div><div class="dim">治し方：休む</div></div>`);
     if (p.mind <= 5) extra.push('<div class="cond-card"><div class="cond-name">動揺</div><div>影響：判定−1（精神力5以下）</div><div class="dim">治し方：精神力を6以上に戻す</div></div>');
+    const myFace = faceUrl(p.characterId);
     box.innerHTML = `
-      <h3>Lv${p.level}　経験値 ${p.xp}／次のレベルまで ${next - p.xp}</h3>
+      ${myFace ? `<img class="face-card" src="${myFace}" alt="" width="96" height="96">` : ''}<h3>Lv${p.level}　経験値 ${p.xp}／次のレベルまで ${next - p.xp}</h3>
       <p class="dim small">判定：10面サイコロ＋能力値が目標値（ふつう11・難しい14・とても難しい17）以上で成功。出目1は必ず失敗。</p>
       <p>体力 ${p.hp}/${maxHp(s, c)}　精神力 ${p.mind}/${p.mindMax}</p>
       <p class="dim">特性：［${esc(set?.name ?? '')}］${esc((set?.description ?? '').split('\n')[0] ?? '')}</p>
@@ -1358,7 +1391,8 @@ export function mountGame(
           ? `<div class="bar-row"><span>信頼</span><span>${x.trust}</span></div><div class="bar"><i style="width:${x.trust}%"></i></div>
              <div class="bar-row"><span>恐怖</span><span>${x.fear}${x.warned ? '（去りそう）' : ''}</span></div><div class="bar accent"><i style="width:${x.fear}%"></i></div>`
           : '';
-        return `<div class="info-card"><div class="info-name">${esc(def.fullName)}<span class="dim">（${esc(def.role)}）・${STATUS[x.status]}</span></div>
+        const face = faceUrl(x.id);
+        return `<div class="info-card">${face ? `<img class="face-card" src="${face}" alt="" width="96" height="96">` : ''}<div class="info-name">${esc(def.fullName)}<span class="dim">（${esc(def.role)}）・${STATUS[x.status]}</span></div>
           <div class="dim small">${esc(def.profile)}</div>${bars}
           ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>
           ${def.request ? `<div>戦闘で頼む：${esc(def.request.label)}（4AP・成功${askPercent(x)}%${def.request.biteChance > 0 ? `・噛まれるおそれ${Math.round(def.request.biteChance * 100)}%` : ''}${x.fear >= ASK_REFUSE_FEAR ? '・いまは怖がって動けない' : ''}）</div>` : '<div class="dim">戦闘では頼めない（守る相手）</div>'}` : ''}</div>`;
