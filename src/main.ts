@@ -5,6 +5,7 @@ import { CONTENT } from './core/content';
 import { newRun } from './core/engine';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from './core/meta';
 import type { RunState } from './core/types';
+import { installAudio } from './ui/audio/output';
 import { mountGame } from './ui/game';
 import { mountRecords } from './ui/records';
 import { mountSelect } from './ui/select';
@@ -79,5 +80,6 @@ function showGame(s: RunState): void {
   mountGame(app, s, showTitle, next(), recordProgress);
 }
 
+installAudio();
 forgetOldSave();
 showTitle();

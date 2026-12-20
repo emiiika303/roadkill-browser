@@ -73,6 +73,8 @@ import { inkify } from './art/ink';
 import { artReady, enemySprite, faceUrl } from './art/images';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
+import { chooseSong } from './audio/choose';
+import { playMusic } from './audio/music';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
 import { sfx } from './sfx';
@@ -1700,6 +1702,7 @@ export function mountGame(
     }
     renderTabs();
     drawFrame();
+    playMusic(chooseSong(state, c));
   };
 
   const focusFirst = (): void => {

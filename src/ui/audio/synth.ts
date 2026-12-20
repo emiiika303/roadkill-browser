@@ -253,13 +253,14 @@ function renderPart(part: Part, song: Song, buf: Float32Array, sr: number, wrap:
     const gateTime = ev.length * stepSec * gate;
     const n = Math.floor((gateTime + env.release) * sr);
     let phase = 0;
+    let f = base;
+    const vib = part.vibrato;
     for (let i = 0; i < n; i++) {
       const t = i / sr;
-      let f = base;
-      const vib = part.vibrato;
-      if (vib && t > vib.delay) {
+      // ビブラートの高さは16サンプルごとに計算する（耳では分からず、ずっと速い）
+      if (vib && (i & 15) === 0 && t > vib.delay) {
         const ramp = Math.min(1, (t - vib.delay) / 0.2);
-        f *= Math.pow(2, (vib.depth * ramp * Math.sin(2 * Math.PI * vib.rate * (t - vib.delay))) / 12);
+        f = base * Math.pow(2, (vib.depth * ramp * Math.sin(2 * Math.PI * vib.rate * (t - vib.delay))) / 12);
       }
       const dt = f / sr;
       phase += dt;
@@ -302,7 +303,7 @@ function lowPass(buf: Float32Array, sr: number, cutoff: number, wrap: boolean): 
 }
 
 /** 曲を波形にする。くり返す曲は1周ぶんちょうど（そのまま継ぎ目なくくり返せる）、1回の曲は余韻つき */
-export function renderSong(song: Song, sampleRate: number): Float32Array {
+export function renderSong(song: Song, sampleRate: number): Float32Array<ArrayBuffer> {
   const wrap = song.loop;
   const seconds = songSeconds(song) + (wrap ? 0 : TAIL_SECONDS);
   const buf = new Float32Array(Math.round(seconds * sampleRate));

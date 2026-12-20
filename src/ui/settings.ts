@@ -1,15 +1,19 @@
 /** 設定（localStorage）。ランの保存は store.ts（IndexedDB）。 */
-import { setMuted } from './sfx';
+import { clampLevel, setLevels } from './audio/output';
 
 export type FxLevel = 'full' | 'weak' | 'off';
 
 export interface Settings {
-  muted: boolean;
+  /** BGMの音量（0〜5。0は消音） */
+  bgm: number;
+  /** 効果音の音量（0〜5。0は消音） */
+  sfx: number;
   fx: FxLevel;
   fastText: boolean;
 }
 
 const SETTINGS_KEY = 'roadkill.settings.v1';
+const DEFAULT_LEVEL = 3;
 
 function storage(): Storage | null {
   try {
@@ -21,20 +25,33 @@ function storage(): Storage | null {
 
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
+/** 保存された設定を読む。前の版の「おと：オン／オフ」（muted）は、オフなら0、オンなら3として読む */
+export function readSettings(raw: unknown, base: Settings): Settings {
+  const out = { ...base };
+  if (!raw || typeof raw !== 'object') return out;
+  const r = raw as Record<string, unknown>;
+  const old = r['muted'] === true ? 0 : DEFAULT_LEVEL;
+  out.bgm = clampLevel(r['bgm'], old);
+  out.sfx = clampLevel(r['sfx'], old);
+  if (r['fx'] === 'full' || r['fx'] === 'weak' || r['fx'] === 'off') out.fx = r['fx'];
+  if (typeof r['fastText'] === 'boolean') out.fastText = r['fastText'];
+  return out;
+}
+
 export const settings: Settings = (() => {
-  const base: Settings = { muted: false, fx: reduceMotion ? 'weak' : 'full', fastText: false };
+  let s: Settings = { bgm: DEFAULT_LEVEL, sfx: DEFAULT_LEVEL, fx: reduceMotion ? 'weak' : 'full', fastText: false };
   try {
     const raw = storage()?.getItem(SETTINGS_KEY);
-    if (raw) Object.assign(base, JSON.parse(raw) as Partial<Settings>);
+    if (raw) s = readSettings(JSON.parse(raw), s);
   } catch {
     // 読めなければ初期値
   }
-  setMuted(base.muted);
-  return base;
+  setLevels(s.bgm, s.sfx);
+  return s;
 })();
 
 export function saveSettings(): void {
-  setMuted(settings.muted);
+  setLevels(settings.bgm, settings.sfx);
   try {
     storage()?.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch {
