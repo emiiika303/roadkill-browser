@@ -3,7 +3,21 @@
  * 距離の概念はない（GDD v0.7）。全員が全力疾走することは、先制・不意打ちと逃げにくさで表す。
  * 判定は10面サイコロ＋能力値（GDD v0.7 5.1）。
  */
-import { BITE_INFECT_CHANCE, foodMultiplier, healBonusPercent, infectionCheck, onCallerDefeated } from './companions';
+import {
+  ASK_FEAR,
+  ASK_REFUSE_FEAR,
+  ASK_TRUST,
+  askPercent,
+  BITE_INFECT_CHANCE,
+  biteCompanion,
+  changeFear,
+  changeTrust,
+  companionDef,
+  foodMultiplier,
+  healBonusPercent,
+  infectionCheck,
+  onCallerDefeated,
+} from './companions';
 import { byId } from './content';
 import {
   addAreaNoise,
@@ -61,6 +75,7 @@ export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; ne
   observe: { label: '観察する', ap: 2, needsTarget: true, help: '応え方が1手分かる（感覚）' },
   answer: { label: '残響に応える', ap: 2, needsTarget: true, help: '応え方を順に選ぶ。正解で停止、失敗で激昂' },
   flee: { label: '逃げる', ap: 7, needsTarget: false, help: '敏捷で判定。敵が止まっていると有利' },
+  ask: { label: '仲間に頼む', ap: 4, needsTarget: false, help: '同行している仲間に手を借りる。1人につき1戦闘1回。頼むたびに恐怖が上がり、噛まれるおそれもある' },
 };
 
 const UNARMED: NonNullable<ItemDef['weapon']> = { weight: 'normal', damage: 2, accuracy: 0, pushBonus: 0, noise: 1 };
@@ -296,6 +311,16 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       }
       return { ok: true };
     }
+    case 'ask': {
+      const st = s.companions.find((x) => x.id === next.companionId);
+      if (!st || st.status !== 'with') return { ok: false, reason: '同行していない' };
+      if ((cs.asked ?? []).includes(st.id) || queue.some((a) => a.action === 'ask' && a.companionId === st.id))
+        return { ok: false, reason: 'この戦闘ではもう頼んだ' };
+      if (st.fear >= ASK_REFUSE_FEAR) return { ok: false, reason: '怖がって動けない' };
+      const needsEnemy = companionDef(c, st.id).request.effect.type !== 'heal';
+      if (needsEnemy && !target) return { ok: false, reason: '相手がいない' };
+      return { ok: true };
+    }
     case 'flee':
       if (cs.bossFight) return { ok: false, reason: 'ここからは逃げられない' };
       if (queued('flee') > 0) return { ok: false };
@@ -523,6 +548,45 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         changeMind(ctx, -w.mindCost);
         if (before !== s.player.mind) log.push(`（精神力−${before - s.player.mind}）`);
       }
+      return;
+    }
+    case 'ask': {
+      const st = s.companions.find((x) => x.id === a.companionId && x.status === 'with');
+      if (!st) {
+        log.push('（頼める仲間がいない）');
+        return;
+      }
+      const cdef = companionDef(c, st.id);
+      const req = cdef.request;
+      const eff = req.effect;
+      if (eff.type !== 'heal' && !target) {
+        log.push(`（${cdef.name}に頼む：相手がいない）`);
+        return;
+      }
+      cs.asked = [...(cs.asked ?? []), st.id];
+      const name = target ? enemyName(ctx, target) : '';
+      const ok = rng.int(1, 100) <= askPercent(st);
+      if (eff.type === 'shout') addNoise(ctx, cs, eff.noise);
+      log.push((ok ? req.successText : req.failText).replaceAll('{enemy}', name));
+      if (ok) {
+        if (eff.type === 'attack' && target) {
+          target.hp -= eff.damage;
+          log.push(`（${name}に${eff.damage}ダメージ）`);
+          if (target.hp <= 0) killEnemy(ctx, target, log);
+        } else if (eff.type === 'shout' && target) {
+          target.stun = Math.max(target.stun, eff.stunRounds);
+          target.intent = 'stunned';
+          log.push(`（${name}は${eff.stunRounds}ターン動かない）`);
+        } else if (eff.type === 'heal') {
+          const before = s.player.hp;
+          changeHp(ctx, eff.hp);
+          log.push(`（体力+${s.player.hp - before}）`);
+        }
+        changeTrust(ctx, st, ASK_TRUST);
+      }
+      changeFear(ctx, st, ASK_FEAR);
+      // 頼んだ仲間は、前に出たぶん噛まれるおそれがある（GDD 12.1、C50）
+      if (rng.next() < req.biteChance) biteCompanion(ctx, st.id);
       return;
     }
     case 'flee': {

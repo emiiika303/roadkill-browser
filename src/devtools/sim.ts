@@ -52,6 +52,14 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   }
   // 雑魚が増えてきたら、ボス戦でなければ逃げる
   if (!cs.bossFight && living.length >= 3 && tryAdd('flee')) return queue;
+  // 仲間に頼む（P4）：手当ては体力が減ったとき、攻撃・大声は噛みつき・掴みの予兆が出ている相手に。恐怖が高すぎる仲間には頼まない
+  for (const st of s.companions.filter((x) => x.status === 'with' && x.fear < 55)) {
+    const eff = byId(c.companions, st.id).request.effect;
+    const want = eff.type === 'heal' ? s.player.hp <= 12 : !!target && (target.intent === 'bite' || target.intent === 'grab');
+    if (!want) continue;
+    const a: CombatAction = eff.type === 'heal' || !target ? { action: 'ask', companionId: st.id } : { action: 'ask', target: target.uid, companionId: st.id };
+    if (canReserve(s, c, queue, a).ok) queue.push(a);
+  }
   // 重い武器：ふつうの攻撃では倒しきれず、強攻撃なら倒せる相手には、狙ってから強攻撃（P4）
   if (w?.weight === 'heavy' && target && !cs.restrained && target.hp > weaponDamage(s, c, false) && target.hp <= weaponDamage(s, c, true)) {
     tryAdd('aim');

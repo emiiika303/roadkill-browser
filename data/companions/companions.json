@@ -16,6 +16,17 @@
     },
     "skillText": "咬傷の処置：噛まれて感染が決まりそうなとき、1回だけ防いでくれる",
     "skillTrust": 40,
+    "request": {
+      "label": "その場で手当て",
+      "short": "手当て",
+      "effect": {
+        "type": "heal",
+        "hp": 4
+      },
+      "biteChance": 0.05,
+      "successText": "小百合が身をかがめて駆け寄り、手早く傷を押さえた。「動かないで。……はい、大丈夫」",
+      "failText": "小百合が駆け寄ろうとしたが、足がすくんで動けなかった。「ごめん、手が……」"
+    },
     "startTrust": 30,
     "startFear": 20,
     "callerEnemyId": "EN15_SAYURI",
@@ -111,6 +122,18 @@
     },
     "skillText": "裏道：移動の時間が10分短くなる",
     "skillTrust": 40,
+    "request": {
+      "label": "大声で引きつける",
+      "short": "大声",
+      "effect": {
+        "type": "shout",
+        "stunRounds": 1,
+        "noise": 2
+      },
+      "biteChance": 0.05,
+      "successText": "「おおい、こっちだ！　郵便だぞ！」\n源さんのしわがれた大声に、{enemy}が振り向いて足を止めた。",
+      "failText": "「おおい、こっちだ！」\n源さんの声は雨音にかき消された。{enemy}は止まらない。"
+    },
     "startTrust": 35,
     "startFear": 10,
     "callerEnemyId": "EN15_GEN",
@@ -223,6 +246,17 @@
     },
     "skillText": "炊き出し：休むとき、精神力がさらに3回復する",
     "skillTrust": 40,
+    "request": {
+      "label": "包丁で切りつける",
+      "short": "包丁",
+      "effect": {
+        "type": "attack",
+        "damage": 4
+      },
+      "biteChance": 0.1,
+      "successText": "千鶴が横から踏み込み、包丁を一閃させた。「……魚よりは、やわらかいね」",
+      "failText": "千鶴の包丁は空を切った。「くそっ、速い……！」"
+    },
     "startTrust": 30,
     "startFear": 15,
     "callerEnemyId": "EN15_CHIZURU",

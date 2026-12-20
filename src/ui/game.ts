@@ -4,7 +4,7 @@
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
 import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL, weaponWeightText } from '../core/combat';
-import { companionDef, presentCompanions } from '../core/companions';
+import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
 import {
   areaRisk,
@@ -116,6 +116,7 @@ const ACTION_KIND: Record<CombatActionId, string> = {
   observe: '解読',
   answer: '残響',
   flee: '逃走',
+  ask: '仲間',
 };
 
 export function mountGame(
@@ -740,7 +741,12 @@ export function mountGame(
       const row = document.createElement('div');
       row.className = 'q-row';
       const en = a.target !== undefined ? cs.enemies.find((x) => x.uid === a.target) : undefined;
-      const name = a.action === 'answer' ? `応える（${a.sequence?.length ?? 0}手）` : ACTION_DEFS[a.action].label;
+      const name =
+        a.action === 'answer'
+          ? `応える（${a.sequence?.length ?? 0}手）`
+          : a.action === 'ask' && a.companionId
+            ? `${companionDef(c, a.companionId).name}に頼む`
+            : ACTION_DEFS[a.action].label;
       row.innerHTML = `<span>${i + 1}. ${esc(name)}${en && living.length > 1 ? ` → ${esc(byId(c.enemies, en.enemyId).name)}` : ''}</span>`;
       const x = document.createElement('button');
       x.type = 'button';
@@ -761,13 +767,33 @@ export function mountGame(
       renderAnswer();
       return;
     }
-    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'observe', 'answer', 'decoy', 'heal', 'shake', 'flee'];
+    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'observe', 'answer', 'ask', 'decoy', 'heal', 'shake', 'flee'];
     const cmds: Cmd[] = [];
     for (const id of order) {
       const def = ACTION_DEFS[id];
       const a: CombatAction = def.needsTarget && target !== null ? { action: id, target } : { action: id };
       const check = canReserve(state, c, queue, a);
       if (id === 'shake' && !cs.restrained) continue;
+      if (id === 'ask') {
+        // 仲間に頼む（P4）：同行している仲間ごとにボタンを出す。成功率と噛まれる確率は前もって見せる
+        for (const st of state.companions.filter((x) => x.status === 'with')) {
+          const cdef = companionDef(c, st.id);
+          const needsEnemy = cdef.request.effect.type !== 'heal';
+          const ask: CombatAction = needsEnemy && target !== null ? { action: 'ask', target, companionId: st.id } : { action: 'ask', companionId: st.id };
+          const ck = canReserve(state, c, queue, ask);
+          const odds = `成功${askPercent(st)}%・噛まれる${Math.round(cdef.request.biteChance * 100)}%`;
+          cmds.push({
+            label: `${cdef.name}に頼む（${cdef.request.short}）`,
+            sub: `${actionAp(state, c, 'ask')} AP / ${ck.ok ? odds : (ck.reason ?? '')}`,
+            disabled: !ck.ok,
+            run: () => {
+              queue.push(ask);
+              render();
+            },
+          });
+        }
+        continue;
+      }
       if (id === 'flee' && cs.bossFight) continue;
       cmds.push({
         label: def.label,
@@ -1097,7 +1123,8 @@ export function mountGame(
           : '';
         return `<div class="info-card"><div class="info-name">${esc(def.fullName)}<span class="dim">（${esc(def.role)}）・${STATUS[x.status]}</span></div>
           <div class="dim small">${esc(def.profile)}</div>${bars}
-          ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>` : ''}</div>`;
+          ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>
+          <div>戦闘で頼む：${esc(def.request.label)}（4AP・成功${askPercent(x)}%・噛まれるおそれ${Math.round(def.request.biteChance * 100)}%${x.fear >= ASK_REFUSE_FEAR ? '・いまは怖がって動けない' : ''}）</div>` : ''}</div>`;
       })
       .join('');
   };

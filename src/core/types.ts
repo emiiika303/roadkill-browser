@@ -477,6 +477,27 @@ export type CompanionBuff =
   | { type: 'moveDespairHalf' }
   | { type: 'foodDouble' };
 
+/** 戦闘で「〇〇に頼む」ときの中身（P4、GDD 12.1） */
+export type CompanionRequestEffect =
+  /** 敵1体にダメージ */
+  | { type: 'attack'; damage: number }
+  /** 敵1体を止める（騒音は成功・失敗とも） */
+  | { type: 'shout'; stunRounds: number; noise: number }
+  /** 自分の体力を回復する */
+  | { type: 'heal'; hp: number };
+
+export interface CompanionRequest {
+  /** ボタンに出す短い説明（例「包丁で切りつける」） */
+  label: string;
+  /** ボタンの名前に添える一言（例「包丁」）。狭い画面でも切れないように短く */
+  short: string;
+  effect: CompanionRequestEffect;
+  /** 頼んだときに仲間が噛まれる確率（0〜1） */
+  biteChance: number;
+  successText: string;
+  failText: string;
+}
+
 /** 専用コマンド（信頼が skillTrust 以上で働く） */
 export type CompanionSkill =
   /** 咬傷の処置：感染の確定を一度だけ防ぐ */
@@ -508,6 +529,8 @@ export interface CompanionDef {
   skill: CompanionSkill;
   skillText: string;
   skillTrust: number;
+  /** 戦闘で頼めること */
+  request: CompanionRequest;
   startTrust: number;
   startFear: number;
   /** 感染して去ったあとに現れる「呼ぶ者」 */
@@ -634,6 +657,8 @@ export interface CombatAction {
   itemIndex?: number;
   /** 残響に応える：選んだ応え方の順番（options の番号） */
   sequence?: number[];
+  /** 仲間に頼む：頼む相手 */
+  companionId?: string;
 }
 
 export type CombatActionId =
@@ -647,7 +672,8 @@ export type CombatActionId =
   | 'shake'
   | 'observe'
   | 'answer'
-  | 'flee';
+  | 'flee'
+  | 'ask';
 
 export interface CombatState {
   round: number;
@@ -669,6 +695,8 @@ export interface CombatState {
   opening: 'first' | 'normal' | 'ambush';
   over: null | 'win' | 'fled' | 'lose';
   summary: string[];
+  /** この戦闘で、もう頼んだ仲間（1人につき1戦闘1回。古いセーブにはない） */
+  asked?: string[];
 }
 
 export interface QuestState {

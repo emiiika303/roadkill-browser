@@ -396,6 +396,19 @@ export function validate(root) {
     for (const k of ['startTrust', 'startFear', 'skillTrust']) if (!(cp[k] >= 0 && cp[k] <= 100)) errors.push(`${w}: ${k} は0〜100`);
     for (const k of ['warning', 'farewell', 'bittenFarewell', 'escapeLine']) if (!cp[k]) errors.push(`${w}: ${k} の台詞がない`);
     if (!(cp.short?.length >= 1)) errors.push(`${w}: 短い一言（short）がない`);
+    // 戦闘で頼めること（P4）
+    const rq = cp.request;
+    if (!rq) errors.push(`${w}: 戦闘で頼めること（request）がない`);
+    else {
+      const ef = rq.effect ?? {};
+      if (ef.type === 'attack' && !(ef.damage >= 1 && ef.damage <= 6)) errors.push(`${w}: 頼む攻撃のダメージは1〜6`);
+      else if (ef.type === 'shout' && !(ef.stunRounds >= 1 && ef.stunRounds <= 2 && ef.noise >= 0)) errors.push(`${w}: 大声は1〜2ターン、騒音0以上`);
+      else if (ef.type === 'heal' && !(ef.hp >= 1 && ef.hp <= 8)) errors.push(`${w}: 頼む手当ての回復は1〜8`);
+      else if (!['attack', 'shout', 'heal'].includes(ef.type)) errors.push(`${w}: 知らない頼みごと "${ef.type}"`);
+      if (!(rq.biteChance >= 0 && rq.biteChance <= 0.3)) errors.push(`${w}: 頼んだときに噛まれる確率は0〜0.3`);
+      for (const k of ['label', 'short', 'successText', 'failText']) if (!rq[k]) errors.push(`${w}: request.${k} がない`);
+      if (rq.short && rq.short.length > 3) errors.push(`${w}: request.short は3文字まで（ボタンで切れないように）`);
+    }
     if (!(cp.talk?.length >= 5)) errors.push(`${w}: 会話は5行以上`);
     const lineIds = new Set();
     for (const l of cp.talk ?? []) {
