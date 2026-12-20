@@ -51,6 +51,8 @@ export interface Song {
   /** くり返す曲か（ゲームオーバーのように1回で終わる曲は false） */
   loop: boolean;
   echo?: Echo;
+  /** 音の明るさ（高い音を削る境目のHz）。小さいほど暗くこもる。初期値 7500 */
+  brightness?: number;
   parts: Part[];
 }
 
@@ -306,7 +308,7 @@ export function renderSong(song: Song, sampleRate: number): Float32Array {
   const buf = new Float32Array(Math.round(seconds * sampleRate));
   for (const part of song.parts) renderPart(part, song, buf, sampleRate, wrap);
   if (song.echo) applyEcho(buf, song.echo, song, sampleRate, wrap);
-  lowPass(buf, sampleRate, 7500, wrap);
+  lowPass(buf, sampleRate, song.brightness ?? 7500, wrap);
   let peak = 0;
   for (const v of buf) peak = Math.max(peak, Math.abs(v));
   if (peak > 0.9) {

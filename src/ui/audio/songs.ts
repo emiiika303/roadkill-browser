@@ -20,6 +20,7 @@ export type SongId =
 const VOICING: Record<string, readonly [string, string, string, string]> = {
   Dm: ['d4', 'a4', 'd5', 'f5'],
   Bb: ['bb3', 'f4', 'bb4', 'd5'],
+  'Bbmaj7#11': ['bb3', 'd4', 'e4', 'a4'],
   Bbm: ['bb3', 'f4', 'bb4', 'db5'],
   Gm: ['g3', 'd4', 'g4', 'bb4'],
   Gm7: ['g3', 'd4', 'f4', 'bb4'],
@@ -28,6 +29,12 @@ const VOICING: Record<string, readonly [string, string, string, string]> = {
   C: ['c4', 'g4', 'c5', 'e5'],
   Eb: ['eb4', 'g4', 'bb4', 'eb5'],
   Am: ['a3', 'e4', 'a4', 'c5'],
+  'Am/G': ['g3', 'c4', 'e4', 'a4'],
+  'G#dim7': ['g#3', 'b3', 'd4', 'f4'],
+  'F#m7b5': ['f#3', 'a3', 'c4', 'e4'],
+  'Fmaj7#11': ['f3', 'a3', 'b3', 'e4'],
+  'E7b9': ['e3', 'g#3', 'd4', 'f4'],
+  'Dm/C': ['c4', 'f4', 'a4', 'd5'],
   G: ['g3', 'd4', 'g4', 'b4'],
   E: ['e4', 'g#4', 'b4', 'e5'],
 };
@@ -103,33 +110,36 @@ const title: Song = {
   ],
 };
 
-// ─── 拠点（昼）「仮の灯り」：静かで、少しほっとする（ヘ長調） ───
-const BASE_CHORDS = ['F', 'Am', 'Bb', 'C', 'F', 'Dm', 'Gm7', 'C', 'Bb', 'F', 'Gm', 'Dm', 'Bb', 'C', 'F', 'C'];
+// ─── 拠点（昼）「仮の灯り」：休めるはずの場所なのに落ち着かない。半音ずつ下がるベースと心音（イ短調） ───
+const BASE_CHORDS = ['Am', 'G#dim7', 'Am/G', 'F#m7b5', 'Fmaj7#11', 'E', 'E7b9', 'E', 'Dm', 'Dm/C', 'Bbmaj7#11', 'Am', 'Fmaj7#11', 'E', 'Am', 'E'];
+const BASE_BASS = ['a2', 'g#2', 'g2', 'f#2', 'f2', 'e2', 'e2', 'e2', 'd2', 'c2', 'bb1', 'a1', 'f2', 'e2', 'a1', 'e2'];
 const base: Song = {
   id: 'base',
   title: '仮の灯り',
-  bpm: 88,
+  bpm: 80,
   loop: true,
-  echo: { steps: 2, feedback: 0.25, mix: 0.25 },
+  brightness: 5000,
+  echo: { steps: 3, feedback: 0.35, mix: 0.3 },
   parts: [
     {
       wave: 'pulse25',
-      volume: 0.15,
+      volume: 0.14,
       env: LEAD_ENV,
-      vibrato: VIB,
+      vibrato: { depth: 0.2, rate: 4.5, delay: 0.3 },
       notes: `
-        c5:4 a4:4 c5:4 f5:4 | e5:8 c5:8 | d5:4 c5:4 bb4:4 d5:4 | c5:12 r:4
-        a4:4 c5:4 f5:4 a5:4 | g5:6 f5:2 d5:8 | f5:4 e5:4 d5:4 bb4:4 | c5:12 r:4
-        d5:6 f5:2 d5:4 bb4:4 | c5:6 a4:2 f4:8 | bb4:4 d5:4 g5:4 f5:4 | f5:6 e5:2 d5:8
-        d5:4 f5:4 bb5:4 a5:4 | g5:6 f5:2 e5:4 g5:4 | f5:8 c5:4 a4:4 | bb4:4 a4:4 g4:8`,
+        e5:12 r:4 | f5:12 r:4 | e5:6 d5:2 c5:8 | c5:6 b4:2 a4:8
+        b4:12 r:4 | g#4:8 a4:4 g#4:4 | f5:8 e5:8 | r:16
+        a4:6 bb4:2 a4:8 | f5:8 e5:8 | e5:12 r:4 | c5:6 b4:2 a4:8
+        a4:4 b4:4 c5:4 e5:4 | f5:8 e5:8 | c5:8 b4:4 a4:4 | g#4:12 r:4`,
     },
-    { wave: 'pulse12', volume: 0.09, env: ARP_ENV, notes: `v10 ${arp(BASE_CHORDS, [1, 2, 3, 2, 1, 2, 3, 2], 2)}` },
-    { wave: 'triangle', volume: 0.28, env: BASS_ENV, gate: 0.8, notes: bass(BASE_CHORDS, (r) => `${r}2:4 ${r}3:4 ${r}2:4 ${r}3:4`) },
-    { wave: 'noise', volume: 0.12, notes: rep('v2 r:2 h:2 v1 r:2 h:2 v2 r:2 h:2 v1 r:2 h:2', 16) },
+    { wave: 'pulse12', volume: 0.09, env: ARP_ENV, notes: `v9 ${arp(BASE_CHORDS, [0, 2, 1, 3, 0, 2, 1, 3], 2)}` },
+    { wave: 'triangle', volume: 0.28, env: BASS_ENV, gate: 0.85, notes: BASE_BASS.map((r) => `${r}:8 ${r}:8`).join(' | ') },
+    // 心音
+    { wave: 'noise', volume: 0.14, notes: rep('v6 k:1 v3 k:7 v6 k:1 v3 k:7', 16) },
   ],
 };
 
-// ─── 拠点（夜）「雨の夜」：昼の拠点の旋律を短調で、まばらに（ニ短調） ───
+// ─── 拠点（夜）「雨の夜」：ゆっくり、まばらに。時計の音（ニ短調） ───
 const NIGHT_CHORDS = ['Dm', 'Bb', 'Gm', 'A', 'Dm', 'F', 'Gm', 'A', 'Bb', 'F', 'Gm', 'Dm', 'Bb', 'Gm', 'A', 'A'];
 const baseNight: Song = {
   id: 'baseNight',
@@ -199,29 +209,60 @@ const explore: Song = {
   ],
 };
 
-// ─── 戦闘「走ってくる」：速く、あせらせる（イ短調） ───
-const COMBAT_CHORDS = ['Am', 'Am', 'F', 'G', 'Am', 'Am', 'F', 'E', 'Dm', 'Dm', 'Am', 'Am', 'F', 'G', 'E', 'E'];
-const COMBAT_BEAT = 'v15 k:2 h v10 s v15 h k k v10 s v15 h';
-const COMBAT_FILL = 'v10 s:1 s s:2 s:1 s s:2 v12 s:1 s s s s:2 v15 s:2';
+// ─── 戦闘「走ってくる」：低い音で、迫ってくる怖さとあせり（ホ・フリギア） ───
+// ベース1小節：根音・その下・半音上（不安な音）
+const combatBass = (r: string, lo: string, up: string): string => `${r}:2 ${r} ${r} ${lo} ${r} ${r} ${up} ${r}`;
+// 半音でふるえる伴奏（1小節ぶん）
+const tremolo = (a: string, b: string): string => rep(`${a}:1 ${b}`, 8).replace(/ \| /g, ' ');
+const COMBAT_BEAT = 'v15 k:2 v6 h:1 h v12 s:2 v6 h:1 h v15 k:2 k v12 s v6 h:1 h';
+const COMBAT_FILL = 'v15 k:2 v12 s:1 s v15 k:2 v12 s:1 s s s s s v13 s:2 v15 c:2';
 const combat: Song = {
   id: 'combat',
   title: '走ってくる',
-  bpm: 152,
+  bpm: 144,
   loop: true,
+  brightness: 3500,
   parts: [
     {
-      wave: 'pulse50',
-      volume: 0.13,
-      env: { attack: 0.005, decay: 0.25, sustain: 0.6, release: 0.05 },
-      vibrato: { depth: 0.12, rate: 6, delay: 0.2 },
+      wave: 'pulse25',
+      volume: 0.17,
+      env: { attack: 0.005, decay: 0.3, sustain: 0.7, release: 0.05 },
+      vibrato: { depth: 0.15, rate: 6, delay: 0.2 },
       notes: `
-        a4:2 c5:2 e5:4 d5:2 c5:2 b4:4 | c5:2 b4:2 a4:4 e4:8 | c5:2 a4:2 f5:4 e5:2 d5:2 c5:4 | d5:2 b4:2 g4:4 d5:4 b4:4
-        a5:4 g5:2 e5:2 a5:4 g5:2 e5:2 | c5:2 d5:2 e5:4 c5:4 a4:4 | f5:4 e5:2 d5:2 c5:4 a4:4 | g#4:4 b4:4 e5:4 g#5:4
-        f5:6 e5:2 d5:8 | a4:2 d5:2 f5:2 a5:2 g5:4 f5:4 | e5:6 d5:2 c5:8 | a4:2 c5:2 e5:2 a5:2 g5:4 e5:4
-        f5:4 a5:4 g5:4 f5:4 | g5:4 f5:4 e5:4 d5:4 | e5:2 f5:2 e5:2 d#5:2 e5:4 b4:4 | g#4:4 b4:4 d5:4 e5:4`,
+        e3:4 f3:4 e3:2 d3:2 e3:4 | g3:4 f3:4 e3:8 | e3:4 f3:4 g3:2 a3:2 bb3:4 | a3:8 g3:4 f3:4
+        f3:4 gb3:4 f3:2 eb3:2 f3:4 | ab3:4 gb3:4 f3:8 | e3:2 e3 g3 e3 bb3:4 a3:4 | g3:4 f3:4 e3:4 d#3:4
+        c4:4 e4:4 g4:4 f#4:4 | e4:12 r:4 | g4:4 f#4:4 e4:4 c4:4 | b3:12 r:4
+        a3:4 c4:4 e4:4 f4:4 | f4:4 e4:4 d4:4 bb3:4 | b3:4 d#4:4 f#4:4 a4:4 | g4:4 f#4:4 d#4:4 b3:4`,
     },
-    { wave: 'pulse25', volume: 0.08, env: ARP_ENV, gate: 0.6, notes: `v10 ${arp(COMBAT_CHORDS, [2, 3, 1, 3, 2, 3, 1, 3], 2)}` },
-    { wave: 'triangle', volume: 0.3, env: BASS_ENV, gate: 0.75, notes: bass(COMBAT_CHORDS, (r) => rep(`${r}2:2 ${r}3:2`, 4).replace(/ \| /g, ' ')) },
+    {
+      wave: 'pulse12',
+      volume: 0.06,
+      env: { attack: 0.002, decay: 0.05, sustain: 0.5, release: 0.02 },
+      notes: `v8 ${[
+        rep(tremolo('e4', 'f4'), 4),
+        rep(tremolo('f4', 'gb4'), 2),
+        rep(tremolo('e4', 'f4'), 2),
+        rep(tremolo('g4', 'ab4'), 4),
+        tremolo('e4', 'f4'),
+        tremolo('f4', 'gb4'),
+        rep(tremolo('f#4', 'g4'), 2),
+      ].join(' | ')}`,
+    },
+    {
+      wave: 'triangle',
+      volume: 0.34,
+      env: BASS_ENV,
+      gate: 0.75,
+      notes: [
+        rep(combatBass('e2', 'e1', 'f2'), 4),
+        rep(combatBass('f2', 'f1', 'gb2'), 2),
+        rep(combatBass('e2', 'e1', 'f2'), 2),
+        rep(combatBass('c2', 'g1', 'db2'), 4),
+        combatBass('a1', 'a1', 'bb1'),
+        combatBass('bb1', 'bb1', 'b1'),
+        rep(combatBass('b1', 'b1', 'c2'), 2),
+      ].join(' | '),
+    },
     { wave: 'noise', volume: 0.16, notes: `${rep(COMBAT_BEAT, 7)} | ${COMBAT_FILL} | ${rep(COMBAT_BEAT, 7)} | ${COMBAT_FILL}` },
   ],
 };
