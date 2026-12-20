@@ -121,7 +121,10 @@ export interface CharacterDef {
 
 // ---------------------------------------------------------------- アイテム・素材・レシピ
 
-export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle';
+/** 武器の重さ（GDD 7.3、P4）：攻撃のAPが変わる。軽い3・ふつう4・重い5、強攻撃は+2 */
+export type WeaponWeight = 'light' | 'normal' | 'heavy';
+
+export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'throw' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle' | 'base';
 
 export interface ItemDef {
   id: string;
@@ -129,22 +132,91 @@ export interface ItemDef {
   category: ItemCategory;
   description: string;
   stackLimit: number;
+  /** 物々交換の価値（P4、GDD 3.5）。大事な物・車の部品と強化・noTrade の物にはない */
+  value?: number;
+  /** 交換できない（仲間の遺品など） */
+  noTrade?: boolean;
   /** 武器・防具の耐久 */
   durability?: number;
-  weapon?: { damage: number; accuracy: number; pushBonus: number; noise: number };
+  /** strongApCut：強攻撃のAPがこの分だけ少ない（特注の大型レンチなど） */
+  weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number; strongApCut?: number };
   /** 装備しているあいだの能力値の上乗せ（上限10を超えてよい） */
   statBonus?: Partial<Record<Stat, number>>;
-  armor?: { biteReduce: number };
+  /** shakeBonus：「拘束を解く」の判定に足す（防咬手袋） */
+  armor?: { biteReduce: number; shakeBonus?: number };
   accessory?: { negatesNight?: boolean };
   decoy?: { rounds: number };
-  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬） */
-  use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number };
+  /** 戦闘で投げる（火炎瓶）：敵全員にダメージ。屋内では使えない */
+  throw?: { damage: number; noise: number };
+  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
+  use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
+  /** 拠点の設備（持ち物の枠を使わない）。firstStrike：拠点が襲われたとき必ず先制 */
+  base?: { firstStrike?: boolean };
 }
 
 export interface MaterialDef {
   id: string;
   name: string;
   stackLimit: number;
+  /** 物々交換の価値（P4） */
+  value: number;
+}
+
+// ---------------------------------------------------------------- 物々交換の店（P4、GDD 3.5）
+
+export interface ShopGoodsRef {
+  kind: 'item' | 'material';
+  id: string;
+}
+
+export interface ShopWantedDef {
+  id: string;
+  label: string;
+  /** 店主がこの種類を欲しがるときの台詞 */
+  line: string;
+  categories: ItemCategory[];
+  items: string[];
+  materials: string[];
+}
+
+export interface ShopPriceMod {
+  worldChange: string;
+  mult: number;
+  items?: string[];
+  materials?: string[];
+  /** すべての物 */
+  all?: boolean;
+  /** 店が出す品物の値段だけに効く（引き取りの値段は変わらない） */
+  shopSellOnly?: boolean;
+  note?: string;
+}
+
+export interface ShopDef {
+  id: string;
+  shopName: string;
+  location: string;
+  keeper: { name: string; fullName: string; kana: string; profile: string };
+  visitMinutes: number;
+  stockSize: number;
+  /** 引き取るときの割合（欲しがっている種類は満額） */
+  buyRate: number;
+  texts: { enter: string; again: string; leave: string; sell: string; sellWanted: string; buy: string };
+  wanted: ShopWantedDef[];
+  stock: (ShopGoodsRef & { weight: number })[];
+  priceMods: ShopPriceMod[];
+}
+
+/** ランの中の店の状態。品ぞろえはシードと「終えた依頼の数」から決まるので、買った枠だけを覚える */
+export interface ShopState {
+  /** 店の中にいる */
+  inside: boolean;
+  /** 一度でも入ったか（あいさつの文を変える） */
+  visited: boolean;
+  /** 帳面の貸し */
+  credit: number;
+  /** 品ぞろえの回（終えた依頼の数）と、その回にもう持っていった枠 */
+  round: number;
+  bought: number[];
 }
 
 export interface RecipeDef {
@@ -152,6 +224,8 @@ export interface RecipeDef {
   name: string;
   category: string;
   materials: { materialId: string; qty: number }[];
+  /** 材料に使う持ち物（温かい食事の食料・水など） */
+  items?: { itemId: string; qty: number }[];
   minutes: number;
   basic: boolean;
   /** 作るとアイテムになる。車両強化は vehicleUpgrade（所持品を使わない） */
@@ -182,10 +256,43 @@ export interface ConditionDef {
 
 export type IntentKind = 'grab' | 'bite' | 'echo' | 'knock';
 
+export interface EchoDef {
+  lines: string[];
+  decodeDifficulty: number;
+  revealText: string;
+  lifeRecord: string;
+  /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
+  weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
+  /**
+   * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
+   * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
+   * hints：options と同じ並びの、観察で分かったときの文
+   */
+  answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
+}
+
+/** 人間の敵（P4後半③）。話しかけると退く。体力が減ると逃げ出す */
+export interface HumanDef {
+  /** 怒鳴る・脅すときの台詞 */
+  lines: string[];
+  /** 「話しかける」（魅力）の目標値 */
+  talkDifficulty: number;
+  talkText: string;
+  talkFailText: string;
+  /** 体力がこの割合以下になると、毎ターン一定の確率で逃げ出す（0なら逃げない） */
+  fleeBelow: number;
+  fleeText: string;
+  /** 受けるダメージを減らす（構えが固い） */
+  armor?: number;
+  /** 掴むと、素材を1つ奪う */
+  robs?: boolean;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
-  lineage: 'daily' | 'job' | 'mutant' | 'swarm' | 'special';
+  /** human：人間の敵（残響がない。話しかけて退かせる。噛まないので感染しない） */
+  lineage: 'daily' | 'job' | 'mutant' | 'swarm' | 'special' | 'human';
   hp: number;
   power: number;
   speed: number;
@@ -198,22 +305,16 @@ export interface EnemyDef {
   fleeBonus?: number;
   /** 群体：噛みつきの回数の上限。体力が減るほど回数が減る（GDD 8.3） */
   swarm?: number;
+  /** 探索中に出会ったとき、同じ種類がもう1体いっしょに現れる確率（生徒など、GDD 8.4） */
+  groupChance?: number;
+  /** 動けるあいだ、毎ラウンドこの分だけ騒音が増える（叫び手など）。狙って当てると止まる */
+  screamNoise?: number;
   /** 敵の行動の重み */
   contactPool: { intent: IntentKind; weight: number }[];
-  echo: {
-    lines: string[];
-    decodeDifficulty: number;
-    revealText: string;
-    lifeRecord: string;
-    /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
-    weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
-    /**
-     * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
-     * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
-     * hints：options と同じ並びの、観察で分かったときの文
-     */
-    answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
-  };
+  /** エコーズの残響（人間の敵にはない） */
+  echo?: EchoDef;
+  /** 人間の敵だけ */
+  human?: HumanDef;
   introText: string;
   hitTexts: [string, string, string];
   drop: { materialId: string; qty: number; chance: number }[];
@@ -249,6 +350,8 @@ export type Effect =
   | { type: 'fragment'; id: string }
   /** 仲間が加わる（同行の空きがあるとき） */
   | { type: 'recruit'; companionId: string }
+  /** 設計メモ：作り方を覚える */
+  | { type: 'learnRecipe'; recipeId: string }
   /** 同行している仲間のだれか1人が噛まれる（数時間後に去る） */
   | { type: 'companionBitten' }
   /** 感染判定（噛まれたとき。選択肢に「噛まれるおそれ」を必ず書く） */
@@ -317,6 +420,10 @@ export interface EventDef {
   fragment?: string;
   /** 仲間の加入イベント：その仲間にこのランでもう会っていれば出ない */
   companion?: string;
+  /** 人間が相手のイベント（加藤の「顔が利く」が効く） */
+  human?: boolean;
+  /** 条件を満たすと、出やすさが factor 倍になる（人間のイベントと崩壊など） */
+  boost?: { condition: Condition; factor: number };
 }
 
 // ---------------------------------------------------------------- クエスト
@@ -410,6 +517,8 @@ export interface WorldChangeDef {
     noNews?: boolean;
     /** 通れなくなる道（地点の組） */
     blockEdges?: [string, string][];
+    /** 見つかりにくくなる素材・アイテム（探索で出る重みが半分） */
+    lootScarce?: string[];
   };
 }
 
@@ -472,7 +581,42 @@ export interface EndingDef {
 export type CompanionBuff =
   | { type: 'healBonus'; percent: number }
   | { type: 'moveDespairHalf' }
-  | { type: 'foodDouble' };
+  | { type: 'foodDouble' }
+  /** 戦闘のAPが増える（合計の上限は AP_CAP） */
+  | { type: 'apBonus'; value: number }
+  /** 拠点の工作で、いちばん多く使う素材が1つ少なくてすむ（2つ以上使うときだけ） */
+  | { type: 'craftSave' }
+  /** 精神力が減るとき、減る量が少なくなる。信頼が braveTrust 以上なら braveValue（ミオの勇気の場面） */
+  | { type: 'mindLossReduce'; value: number; braveTrust?: number; braveValue?: number }
+  /** 能力の判定に足す */
+  | { type: 'checkBonus'; stat: Stat; value: number }
+  /** 解読（観察）の判定に足す */
+  | { type: 'decodeBonus'; value: number };
+
+/** 戦闘で「〇〇に頼む」ときの中身（P4、GDD 12.1） */
+export type CompanionRequestEffect =
+  /** 敵1体にダメージ（noise：成功・失敗とも出る騒音） */
+  | { type: 'attack'; damage: number; noise?: number }
+  /** 人間の敵1体を退かせる（エコーズ・主には使えない） */
+  | { type: 'intimidate' }
+  /** エコーズ1体の応え方を1手明かす（人間には使えない） */
+  | { type: 'listen' }
+  /** 敵1体を止める（騒音は成功・失敗とも） */
+  | { type: 'shout'; stunRounds: number; noise: number }
+  /** 自分の体力を回復する */
+  | { type: 'heal'; hp: number };
+
+export interface CompanionRequest {
+  /** ボタンに出す短い説明（例「包丁で切りつける」） */
+  label: string;
+  /** ボタンの名前に添える一言（例「包丁」）。狭い画面でも切れないように短く */
+  short: string;
+  effect: CompanionRequestEffect;
+  /** 頼んだときに仲間が噛まれる確率（0〜1） */
+  biteChance: number;
+  successText: string;
+  failText: string;
+}
 
 /** 専用コマンド（信頼が skillTrust 以上で働く） */
 export type CompanionSkill =
@@ -481,7 +625,17 @@ export type CompanionSkill =
   /** 裏道：移動時間が短くなる */
   | { type: 'backstreet'; minutes: number }
   /** 炊き出し：休むときに精神力がさらに回復する */
-  | { type: 'soupKitchen'; mind: number };
+  | { type: 'soupKitchen'; mind: number }
+  /** 修羅場慣れ：不意打ちを受けない */
+  | { type: 'noAmbush' }
+  /** 目利き：車の修理の判定に足す */
+  | { type: 'repairBonus'; value: number }
+  /** 顔が利く：人間のイベントの判定に足す */
+  | { type: 'humanEventBonus'; value: number }
+  /** 調べもの：1依頼に1回、イベントの判定に失敗したら振り直す */
+  | { type: 'reroll' }
+  /** 専用の力を持たない（守る相手） */
+  | { type: 'none' };
 
 export interface TalkLine {
   id: string;
@@ -505,12 +659,16 @@ export interface CompanionDef {
   skill: CompanionSkill;
   skillText: string;
   skillTrust: number;
+  /** 戦闘で頼めること（ない仲間もいる：守る相手） */
+  request?: CompanionRequest;
   startTrust: number;
   startFear: number;
   /** 感染して去ったあとに現れる「呼ぶ者」 */
   callerEnemyId: string;
   /** 呼ぶ者を倒すと手に入る遺品 */
   keepsakeItemId: string;
+  /** 加わったときに教えてくれる作り方 */
+  teachRecipe?: string;
   talk: TalkLine[];
   /** 同じ依頼のあいだに、もう一度話したときの短い一言 */
   short: string[];
@@ -567,6 +725,7 @@ export interface Content {
   companions: CompanionDef[];
   fragments: FragmentDef[];
   levelTraits: LevelTraitDef[];
+  shop: ShopDef;
   text: {
     prologue: string[];
     broadcasts: { id: string; maxDespair: number; text: string }[];
@@ -623,6 +782,8 @@ export interface EnemyState {
   known: number;
   decoded: boolean;
   dead: boolean;
+  /** 狙った攻撃で喉を打たれ、叫べなくなった */
+  silenced?: boolean;
 }
 
 export interface CombatAction {
@@ -631,6 +792,8 @@ export interface CombatAction {
   itemIndex?: number;
   /** 残響に応える：選んだ応え方の順番（options の番号） */
   sequence?: number[];
+  /** 仲間に頼む：頼む相手 */
+  companionId?: string;
 }
 
 export type CombatActionId =
@@ -644,10 +807,15 @@ export type CombatActionId =
   | 'shake'
   | 'observe'
   | 'answer'
-  | 'flee';
+  | 'flee'
+  | 'ask'
+  | 'talk'
+  | 'throw';
 
 export interface CombatState {
   round: number;
+  /** 屋内の戦闘（火炎瓶を投げられない） */
+  indoor?: boolean;
   enemies: EnemyState[];
   noise: number;
   reinforcements: number;
@@ -666,6 +834,8 @@ export interface CombatState {
   opening: 'first' | 'normal' | 'ambush';
   over: null | 'win' | 'fled' | 'lose';
   summary: string[];
+  /** この戦闘で、もう頼んだ仲間（1人につき1戦闘1回。古いセーブにはない） */
+  asked?: string[];
 }
 
 export interface QuestState {
@@ -707,6 +877,8 @@ export interface PlayerState {
   infectionBank: number;
   /** 抑制薬で進行が止まっている時刻（この時刻まで止まる） */
   suppressedUntil: number;
+  /** 手製のランタン：この時刻まで夜の不利がない */
+  lightUntil?: number;
   /** 七海［処置の手順］の判定を使ったか（1ランに1回） */
   biteCareUsed: boolean;
 }
@@ -728,6 +900,8 @@ export interface CompanionState {
   bittenAt: number | null;
   /** 専用コマンドを使った回数（咬傷の処置は1回まで、源さんは移動の回数） */
   uses: number;
+  /** この依頼のあいだに専用の力を使ったか（律の調べもの） */
+  usedThisQuest?: boolean;
   /** 呼ぶ者として、もう現れない（倒した） */
   callerDone: boolean;
 }
@@ -759,7 +933,7 @@ export interface RunState {
   echoKnown: Record<string, number>;
   /** セーフハウス：今のクエストで使った設備、バリケードの段階、物置 */
   /** raided：このクエストのあいだに、もう襲撃を受けたか */
-  base: { used: string[]; barricade: number; storage: InvEntry[]; raided: boolean };
+  base: { used: string[]; barricade: number; storage: InvEntry[]; raided: boolean; installed?: string[] };
   parts: string[];
   /** このランで選ばれたクエスト（部品1種につき1本、計5本） */
   quests: QuestState[];
@@ -788,6 +962,8 @@ export interface RunState {
   revision: number;
   /** 仲間（加わった順） */
   companions: CompanionState[];
+  /** 物々交換の店（P4） */
+  shop: ShopState;
   /** このランで見つけた真相の断片 */
   fragments: string[];
   /** 前のランから引き継いだもの（周回の記録、GDD 14.2）。ランの開始時に決まる */
@@ -818,6 +994,10 @@ export type Command =
   | { type: 'baseAction'; action: BaseActionId }
   | { type: 'deposit'; index: number }
   | { type: 'withdraw'; index: number }
-  | { type: 'talk'; companionId: string };
+  | { type: 'talk'; companionId: string }
+  | { type: 'shop'; action: 'enter' | 'leave' }
+  | { type: 'shopSell'; kind: 'item'; index: number }
+  | { type: 'shopSell'; kind: 'material'; id: string }
+  | { type: 'shopBuy'; slot: number };
 
 export type BaseActionId = 'cook' | 'bath' | 'news' | 'barricade';

@@ -5,8 +5,10 @@
     "category": "weapon",
     "description": "柄の長いバール。静かで、扱いやすい。装備中は筋力+1。",
     "stackLimit": 1,
+    "value": 50,
     "durability": 21,
     "weapon": {
+      "weight": "normal",
       "damage": 4,
       "accuracy": 0,
       "pushBonus": 1,
@@ -20,28 +22,32 @@
     "id": "w_shovel",
     "name": "スコップ",
     "category": "weapon",
-    "description": "園芸用より一回り大きい。柄が長く、突き飛ばしやすい。",
+    "description": "園芸用より一回り大きい。重くて振りは遅いが、柄が長く、突き飛ばしやすい。",
     "stackLimit": 1,
+    "value": 40,
     "durability": 15,
     "weapon": {
-      "damage": 4,
+      "weight": "heavy",
+      "damage": 6,
       "accuracy": 0,
       "pushBonus": 2,
-      "noise": 1
+      "noise": 2
     }
   },
   {
     "id": "w_iron_pipe",
     "name": "鉄パイプ",
     "category": "weapon",
-    "description": "錆びた水道管。重いが、よく効く。",
+    "description": "錆びた水道管。重くて振りは遅いが、よく効く。",
     "stackLimit": 1,
+    "value": 45,
     "durability": 15,
     "weapon": {
-      "damage": 4,
+      "weight": "heavy",
+      "damage": 7,
       "accuracy": -1,
       "pushBonus": 0,
-      "noise": 1
+      "noise": 2
     }
   },
   {
@@ -50,8 +56,10 @@
     "category": "weapon",
     "description": "木材に釘を打ち込んだ。音が小さく、傷は深い。",
     "stackLimit": 1,
+    "value": 30,
     "durability": 12,
     "weapon": {
+      "weight": "normal",
       "damage": 5,
       "accuracy": 0,
       "pushBonus": 0,
@@ -64,8 +72,10 @@
     "category": "weapon",
     "description": "金属片をテープで巻きつけた槍。長さを活かして、突き飛ばしやすい。",
     "stackLimit": 1,
+    "value": 35,
     "durability": 12,
     "weapon": {
+      "weight": "normal",
       "damage": 4,
       "accuracy": 0,
       "pushBonus": 3,
@@ -78,6 +88,7 @@
     "category": "armor",
     "description": "雑誌を腕と胴に巻きつけた。噛みつきのダメージが2減る。",
     "stackLimit": 1,
+    "value": 30,
     "durability": 3,
     "armor": {
       "biteReduce": 2
@@ -89,6 +100,7 @@
     "category": "accessory",
     "description": "夜の不利がなくなり、装備中は感覚+1。",
     "stackLimit": 1,
+    "value": 40,
     "accessory": {
       "negatesNight": true
     },
@@ -102,6 +114,7 @@
     "category": "decoy",
     "description": "投げると、敵1体の次の行動を1ラウンド引きつける。騒音の発生源が移る。",
     "stackLimit": 3,
+    "value": 15,
     "decoy": {
       "rounds": 1
     }
@@ -112,6 +125,7 @@
     "category": "decoy",
     "description": "鳴り続ける目覚まし時計。敵1体を2ラウンド引きつける。",
     "stackLimit": 2,
+    "value": 25,
     "decoy": {
       "rounds": 2
     }
@@ -122,6 +136,7 @@
     "category": "medical",
     "description": "体力+4。出血と脚の傷を止める。",
     "stackLimit": 3,
+    "value": 30,
     "use": {
       "hp": 4,
       "cures": [
@@ -136,6 +151,7 @@
     "category": "medical",
     "description": "体力+2、精神力+1。打撲の痛みが引く。",
     "stackLimit": 3,
+    "value": 25,
     "use": {
       "hp": 2,
       "mind": 1,
@@ -150,6 +166,7 @@
     "category": "food",
     "description": "6時間ごとに1本飲む。飲むと精神力+1。",
     "stackLimit": 3,
+    "value": 15,
     "use": {
       "mind": 1
     }
@@ -160,6 +177,7 @@
     "category": "food",
     "description": "12時間ごとに1つ食べる。食べると体力+2、精神力+1。",
     "stackLimit": 3,
+    "value": 20,
     "use": {
       "hp": 2,
       "mind": 1
@@ -183,14 +201,16 @@
     "id": "w_wrench",
     "name": "レンチ",
     "category": "weapon",
-    "description": "大ぶりのモンキーレンチ。ダメージ4、命中+1。",
+    "description": "大ぶりのモンキーレンチ。手になじむ重さで、すばやく振れる。",
     "stackLimit": 1,
+    "value": 40,
     "durability": 21,
     "weapon": {
-      "damage": 4,
+      "weight": "light",
+      "damage": 3,
       "accuracy": 1,
       "pushBonus": 0,
-      "noise": 1
+      "noise": 0
     }
   },
   {
@@ -198,7 +218,8 @@
     "name": "工具箱",
     "category": "tool",
     "description": "使いこまれた工具一式。持っていると、車の修理の判定+2。",
-    "stackLimit": 1
+    "stackLimit": 1,
+    "value": 60
   },
   {
     "id": "m_medkit",
@@ -206,6 +227,7 @@
     "category": "medical",
     "description": "体力+6。出血・裂傷・やけどを治す。",
     "stackLimit": 2,
+    "value": 60,
     "use": {
       "hp": 6,
       "cures": [
@@ -221,6 +243,7 @@
     "category": "medical",
     "description": "体力+2。打撲・捻挫・やけど・裂傷を治す。",
     "stackLimit": 3,
+    "value": 40,
     "use": {
       "hp": 2,
       "cures": [
@@ -279,6 +302,7 @@
     "category": "tool",
     "description": "病院の奥にあった試験中の薬。感染の進行を6時間止める。感染していないと効かない。",
     "stackLimit": 3,
+    "value": 90,
     "use": {
       "suppress": 360
     }
@@ -287,8 +311,9 @@
     "id": "x_penlight",
     "name": "小百合のペンライト",
     "category": "accessory",
-    "description": "胸ポケットに差していたペンライト。夜の不利がなくなる。",
+    "description": "白衣の胸ポケットに差していたペンライト。薬の名前を読むのに使っていた。夜の不利がなくなる。",
     "stackLimit": 1,
+    "noTrade": true,
     "accessory": {
       "negatesNight": true
     }
@@ -299,22 +324,288 @@
     "category": "accessory",
     "description": "書き込みだらけの手描きの地図。敏捷+1（装備中）。",
     "stackLimit": 1,
+    "noTrade": true,
     "statBonus": {
       "AGI": 1
+    }
+  },
+  {
+    "id": "x_lighter",
+    "name": "大塚のライター",
+    "category": "accessory",
+    "description": "代紋の彫られた、重いオイルライター。筋力+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "STR": 1
+    }
+  },
+  {
+    "id": "x_calipers",
+    "name": "誠のノギス",
+    "category": "accessory",
+    "description": "目盛りがすり減るまで使いこんだノギス。知力+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "INT": 1
+    }
+  },
+  {
+    "id": "x_charm",
+    "name": "ミオのお守り",
+    "category": "accessory",
+    "description": "学校の近くの神社のお守り。合格祈願と書いてある。意志+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "WIL": 1
+    }
+  },
+  {
+    "id": "x_whistle",
+    "name": "加藤の警笛",
+    "category": "accessory",
+    "description": "ひもの擦り切れた、警察官の笛。魅力+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "CHA": 1
+    }
+  },
+  {
+    "id": "x_notebook",
+    "name": "律の手帳",
+    "category": "accessory",
+    "description": "エコーズの言葉が、細かい字でびっしり書かれている。感覚+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "PER": 1
     }
   },
   {
     "id": "w_kitchen_knife",
     "name": "千鶴の包丁",
     "category": "weapon",
-    "description": "よく研がれた柳刃包丁。静かで、よく切れる。",
+    "description": "よく研がれた柳刃包丁。軽くて静か。すばやく何度も切りつけられる。",
     "stackLimit": 1,
+    "noTrade": true,
     "durability": 18,
     "weapon": {
-      "damage": 4,
+      "weight": "light",
+      "damage": 3,
       "accuracy": 1,
       "pushBonus": 0,
       "noise": 0
+    }
+  },
+  {
+    "id": "k_tunnel_key",
+    "name": "地下通路の鍵",
+    "category": "key",
+    "description": "「駅ビル連絡通路」の札がついた真鍮の鍵。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_chime_key",
+    "name": "放送室の合鍵",
+    "category": "key",
+    "description": "体育館の先生から預かった鍵。「チャイムは私が鳴らす」と言っていた。",
+    "stackLimit": 1
+  },
+  {
+    "id": "w_big_wrench",
+    "name": "特注の大型レンチ",
+    "category": "weapon",
+    "description": "整備士の野口が、自分の手に合わせて作らせたレンチ。重いが、振り下ろすまでの間が短い。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "durability": 30,
+    "weapon": {
+      "weight": "heavy",
+      "damage": 6,
+      "accuracy": 0,
+      "pushBonus": 1,
+      "noise": 2,
+      "strongApCut": 2
+    }
+  },
+  {
+    "id": "k_photo",
+    "name": "家族写真",
+    "category": "key",
+    "description": "タイヤ店の前で撮った、父親と少年の写真。裏に「健一・悠太」と書いてある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "w_crowbar",
+    "name": "バール",
+    "category": "weapon",
+    "description": "釘抜きのついた短いバール。こじ開けにも使え、相手を押し返しやすい。",
+    "stackLimit": 1,
+    "value": 40,
+    "durability": 18,
+    "weapon": {
+      "weight": "normal",
+      "damage": 4,
+      "accuracy": 0,
+      "pushBonus": 2,
+      "noise": 1
+    }
+  },
+  {
+    "id": "w_machete",
+    "name": "鉈",
+    "category": "weapon",
+    "description": "薪割り用の鉈。軽くて静かでよく切れるが、刃こぼれしやすい。",
+    "stackLimit": 1,
+    "value": 40,
+    "durability": 9,
+    "weapon": {
+      "weight": "light",
+      "damage": 4,
+      "accuracy": 0,
+      "pushBonus": 0,
+      "noise": 0
+    }
+  },
+  {
+    "id": "w_fire_axe",
+    "name": "消防斧",
+    "category": "weapon",
+    "description": "赤い柄の消防斧。とても重く、当たりにくいが、一撃が深い。",
+    "stackLimit": 1,
+    "value": 55,
+    "durability": 15,
+    "weapon": {
+      "weight": "heavy",
+      "damage": 8,
+      "accuracy": -1,
+      "pushBonus": 0,
+      "noise": 2
+    }
+  },
+  {
+    "id": "w_golf_club",
+    "name": "ゴルフクラブ",
+    "category": "weapon",
+    "description": "7番アイアン。振り慣れた重さで、狙ったところに当てやすい。",
+    "stackLimit": 1,
+    "value": 30,
+    "durability": 12,
+    "weapon": {
+      "weight": "normal",
+      "damage": 4,
+      "accuracy": 1,
+      "pushBonus": 0,
+      "noise": 1
+    }
+  },
+  {
+    "id": "a_leather",
+    "name": "革ジャン",
+    "category": "armor",
+    "description": "厚手の革の上着。噛みつきのダメージが1減る。長持ちする。",
+    "stackLimit": 1,
+    "value": 35,
+    "durability": 6,
+    "armor": {
+      "biteReduce": 1
+    }
+  },
+  {
+    "id": "a_kendo",
+    "name": "剣道の防具",
+    "category": "armor",
+    "description": "剣道部の胴と小手。噛みつきのダメージが2減るが、動きにくい（装備中は敏捷−1）。",
+    "stackLimit": 1,
+    "value": 40,
+    "durability": 5,
+    "armor": {
+      "biteReduce": 2
+    },
+    "statBonus": {
+      "AGI": -1
+    }
+  },
+  {
+    "id": "a_glove",
+    "name": "防咬手袋",
+    "category": "armor",
+    "description": "ゴムと布を重ねた厚い手袋。噛みつきのダメージが1減り、掴まれたとき振りほどきやすい（+2）。",
+    "stackLimit": 1,
+    "value": 35,
+    "durability": 4,
+    "armor": {
+      "biteReduce": 1,
+      "shakeBonus": 2
+    }
+  },
+  {
+    "id": "t_molotov",
+    "name": "火炎瓶",
+    "category": "throw",
+    "description": "戦闘で「投げる」と、敵全員に4ダメージ。騒音+5。屋内では使えない。",
+    "stackLimit": 3,
+    "value": 30,
+    "throw": {
+      "damage": 4,
+      "noise": 5
+    }
+  },
+  {
+    "id": "c_drink",
+    "name": "栄養ドリンク",
+    "category": "food",
+    "description": "茶色い小瓶。飲むと精神力+2。",
+    "stackLimit": 3,
+    "value": 20,
+    "use": {
+      "mind": 2
+    }
+  },
+  {
+    "id": "c_hot_meal",
+    "name": "温かい食事",
+    "category": "food",
+    "description": "燃料で温めた、湯気の立つ食事。食べると精神力+5。",
+    "stackLimit": 2,
+    "value": 35,
+    "use": {
+      "mind": 5
+    }
+  },
+  {
+    "id": "t_repair_kit",
+    "name": "補修キット",
+    "category": "tool",
+    "description": "テープと金具の束。装備している武器の耐久を全回復する。",
+    "stackLimit": 2,
+    "value": 30,
+    "use": {
+      "repairWeapon": true
+    }
+  },
+  {
+    "id": "t_lantern",
+    "name": "手製のランタン",
+    "category": "tool",
+    "description": "空き瓶に燃料と布の芯。灯すと6時間、夜の不利がなくなる。",
+    "stackLimit": 2,
+    "value": 30,
+    "use": {
+      "light": 360
+    }
+  },
+  {
+    "id": "b_chimes",
+    "name": "空き缶の鳴子",
+    "category": "base",
+    "description": "拠点のまわりに張る、空き缶をつないだ糸。拠点が襲われたとき、必ず先制できる。持ち物の枠を使わない。",
+    "stackLimit": 1,
+    "base": {
+      "firstStrike": true
     }
   }
 ]

@@ -1,0 +1,604 @@
+[
+  {
+    "id": "ev_ind_canteen",
+    "title": "社員食堂",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "factory",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "工業団地の社員食堂。食券機の前に、トレーが積まれたままだ。\n厨房の奥で、何かが冷蔵庫の扉を開け閉めしている。\n「……おなか……すいた……」",
+        "choices": [
+          {
+            "id": "pantry",
+            "label": "厨房の裏の食品庫へ回る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "冷蔵庫の音にまぎれて、食品庫から缶詰を持ち出した。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "トレーの山を崩した。\n厨房の奥から、膨れ上がった男がのそりと出てきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN12"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "watch",
+            "label": "入口から様子をうかがう",
+            "kind": "auto",
+            "success": {
+              "text": "巨体は、空っぽの冷蔵庫を何度ものぞいては、首をかしげている。\n食べ物を探しているのだ。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN12"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "食券機の「本日の定食」の札が、雨風に揺れていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_ind_forklift",
+    "title": "倉庫のフォークリフト",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "industrial",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "倉庫の前に、荷を積んだままのフォークリフトが止まっている。\nパレットの上の段ボールには「工具・金物」の文字。\nキーは、差しっぱなしだった。",
+        "choices": [
+          {
+            "id": "lower",
+            "label": "フォークリフトを動かして荷を下ろす",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "レバーを探りながら、荷をゆっくり下ろした。\n段ボールの中は、釘と金具でいっぱいだった。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "nails",
+                  "qty": 2
+                },
+                {
+                  "type": "material",
+                  "materialId": "metal",
+                  "qty": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "レバーを間違えた。パレットが傾き、荷が崩れ落ちた。\n轟音が、工業地帯に響き渡った。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 4
+                },
+                {
+                  "type": "material",
+                  "materialId": "metal",
+                  "qty": 1
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "climb",
+            "label": "パレットによじ登って、手の届く箱だけ取る",
+            "kind": "auto",
+            "success": {
+              "text": "上の段の箱を一つ、なんとか引きずり下ろした。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "industrial"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "フォークリフトの警告灯が、雨の中で回り続けていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_ind_fire",
+    "title": "消えない火",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "industrial",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "塗装工場の一角が、まだくすぶっている。\n防火服の男が、ホースもないのに、燃え跡に向かって何かを叫んでいた。\n「逃げ遅れは……いませんか……」",
+        "choices": [
+          {
+            "id": "watch",
+            "label": "物陰から見守る",
+            "kind": "auto",
+            "success": {
+              "text": "男は、焼け跡の扉を一つずつ叩き破っていく。\n声をかけられるのを、待っているようにも見えた。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN08"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "supply",
+            "label": "男が背を向けたすきに、消防車の積み荷を探る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "消防車の救急箱を抱えて、物陰に戻った。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "m_bandage",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "消防車の扉がきしんだ。\n男が、斧を引きずってこちらへ走ってきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN08"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "遠回りする",
+            "kind": "auto",
+            "success": {
+              "text": "焦げた匂いが、しばらく服に残った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_ind_locker",
+    "title": "更衣室のロッカー",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "factory",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "工場の更衣室。名札のついたロッカーが並んでいる。\nいくつかは開いたまま、作業着がかかっていた。\n一番奥のロッカーから、ラジオの音が小さく漏れている。",
+        "choices": [
+          {
+            "id": "open",
+            "label": "開いているロッカーを探す",
+            "kind": "auto",
+            "success": {
+              "text": "作業着のポケットから、使えそうな物を集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "tape",
+                  "qty": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "radio",
+            "label": "奥のロッカーを開ける",
+            "kind": "auto",
+            "success": {
+              "text": "中には、電池式のラジオと、家族の写真が貼ってあった。\nラジオから、県の防災放送が繰り返し流れている。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 1
+                },
+                {
+                  "type": "despair",
+                  "value": -2
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "ロッカーの名札を、一つずつ読んでから出た。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_ind_guard",
+    "title": "守衛所",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "industrial",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "工業団地の入口の守衛所。窓口の中で、制服の男が帳面に何かを書きつけている。\n「……関係者以外……立入禁止……」\n守衛所の棚に、懐中電灯と予備の電池が並んでいた。",
+        "choices": [
+          {
+            "id": "badge",
+            "label": "落ちていた入構証を見せる",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "入構証を窓口にかざすと、守衛は帽子のつばに手をやった。\n棚の電池を一つ、持っていっても何も言わなかった。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 2
+                },
+                {
+                  "type": "decode",
+                  "enemyId": "EN06"
+                }
+              ]
+            },
+            "failure": {
+              "text": "守衛が、入構証の写真とこちらの顔を見比べた。\n「……通せません」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "around",
+            "label": "フェンスの破れ目から回りこむ",
+            "kind": "auto",
+            "success": {
+              "text": "守衛は、持ち場から一歩も出てこなかった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "引き返す",
+            "kind": "auto",
+            "success": {
+              "text": "守衛所の明かりが、背中で灯り続けていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_ind_chemical",
+    "title": "薬品倉庫",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "industrial",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "「危険物」の札がかかった倉庫。扉は開いている。\n中から、つんとする匂いが漂ってくる。\n棚の手前に、消毒用アルコールの缶が見えた。",
+        "choices": [
+          {
+            "id": "grab",
+            "label": "息を止めて、手前の棚から取る",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "息を止めたまま、缶を二つ抱えて外へ出た。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "匂いにむせた。目と喉が焼けるように痛い。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -2
+                },
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 1
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "cloth",
+            "label": "外の資材置き場を探す",
+            "kind": "auto",
+            "success": {
+              "text": "防護用の布と、テープを見つけた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 2
+                },
+                {
+                  "type": "material",
+                  "materialId": "tape",
+                  "qty": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "近づかない",
+            "kind": "auto",
+            "success": {
+              "text": "風向きが変わる前に、その場を離れた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_ind_glove",
+    "title": "ゴム工場の作業台",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 8,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "factory",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "ゴム製品の工場。作業台の上に、作りかけの厚い手袋が並んでいる。\n壁には手書きの紙。「噛まれる前に、手を守れ」\n誰かが、ここで身を守る道具を作ろうとしていた。",
+        "choices": [
+          {
+            "id": "study",
+            "label": "作りかけの手袋を調べる",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "ゴムを布で挟み、テープで縫い目を固めてある。\nこれなら、自分でも作れそうだ。作り方を覚えた。",
+              "effects": [
+                {
+                  "type": "learnRecipe",
+                  "recipeId": "r_glove"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            },
+            "failure": {
+              "text": "どこから手をつけたのか、分からなかった。\nゴムの切れ端だけを持って帰ることにした。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "rubber",
+                  "qty": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "rubber",
+            "label": "ゴムの切れ端を集める",
+            "kind": "auto",
+            "success": {
+              "text": "台の下から、使えそうなゴムを拾い集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "rubber",
+                  "qty": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "立ち去る",
+            "kind": "auto",
+            "success": {
+              "text": "壁の紙が、風にめくれて鳴った。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

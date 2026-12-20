@@ -686,5 +686,92 @@
         ]
       }
     }
+  },
+  {
+    "id": "ev_res_chimes",
+    "title": "鳴子の家",
+    "area": "residential",
+    "kind": "random",
+    "weight": 8,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "生け垣のまわりに、空き缶をつないだ糸が張りめぐらされている。\n縁側から、白髪の老人がこちらを見ていた。\n「止まりな。……人間かい。なら、いい」\n「缶が鳴れば、寝ていても起きられる。昔、畑で使ってたやり方さ」",
+        "choices": [
+          {
+            "id": "ask",
+            "label": "張り方を教わる",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "老人は糸の結び方と、缶の吊るし方を見せてくれた。\n「玄関じゃなく、来そうな方に張るんだよ」\n作り方を覚えた。",
+              "effects": [
+                {
+                  "type": "learnRecipe",
+                  "recipeId": "r_chimes"
+                },
+                {
+                  "type": "time",
+                  "minutes": 30
+                }
+              ]
+            },
+            "failure": {
+              "text": "「よそ者に教えることはないね」\n老人は障子を閉めた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "thanks",
+            "label": "礼を言って立ち去る",
+            "kind": "auto",
+            "success": {
+              "text": "「気をつけな。夜は、音を立てずに来るのもいる」",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 5
+                }
+              ]
+            }
+          },
+          {
+            "id": "look",
+            "label": "缶の張り方を眺めて帰る",
+            "kind": "auto",
+            "success": {
+              "text": "しばらく眺めてから、その場を離れた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
   }
 ]

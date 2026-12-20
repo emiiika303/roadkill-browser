@@ -237,7 +237,7 @@
       {
         "id": "nanami_a",
         "name": "処置の手順",
-        "description": "治療品の回復量が1.5倍。噛まれて感染が決まりそうなとき、1回だけ知力の判定で防げる。消毒セットを作れる。\n初期品：医療キット、簡易包帯2",
+        "description": "治療品の回復量が1.5倍。噛まれて感染が決まりそうなとき、1回だけ知力の判定で防げる。消毒セットと抑制薬を作れる。\n初期品：医療キット、簡易包帯2",
         "effects": [
           {
             "type": "healBonus",
@@ -246,7 +246,8 @@
           {
             "type": "recipes",
             "ids": [
-              "r_disinfect"
+              "r_disinfect",
+              "r_suppressant"
             ]
           },
           {
@@ -268,7 +269,7 @@
       {
         "id": "nanami_b",
         "name": "夜勤明け",
-        "description": "夜の探索の不利がない。疲労は12時間ごとにたまる。消毒セットを作れる。\n初期品：簡易包帯2、懐中電灯",
+        "description": "夜の探索の不利がない。疲労は12時間ごとにたまる。消毒セットと抑制薬を作れる。\n初期品：簡易包帯2、懐中電灯",
         "effects": [
           {
             "type": "noNightPenalty"
@@ -280,7 +281,8 @@
           {
             "type": "recipes",
             "ids": [
-              "r_disinfect"
+              "r_disinfect",
+              "r_suppressant"
             ]
           }
         ],

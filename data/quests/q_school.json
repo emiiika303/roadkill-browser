@@ -1,0 +1,743 @@
+{
+  "quest": {
+    "id": "q_school",
+    "title": "屋上からのSOS",
+    "partId": "plug",
+    "area": "school",
+    "summary": "灰見第二中学校の屋上で、夜ごと光が点滅している。生存者がいる。用務員の軽トラックに、点火系の部品が残っているはずだ。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "c1",
+        "area": "school",
+        "eventId": "ev_q_sch_1",
+        "label": "校門から校庭へ"
+      },
+      {
+        "id": "c2",
+        "area": "school",
+        "eventId": "ev_q_sch_2",
+        "label": "校舎の3階を抜ける"
+      },
+      {
+        "id": "c3",
+        "area": "school",
+        "eventId": "ev_q_sch_3",
+        "label": "放送室の先、屋上へ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_school_sub",
+      "title": "体育館の先生",
+      "summary": "体育館に、生徒の帰りを待ち続けている先生がいる。説得できれば、力を貸してくれるかもしれない。",
+      "rewardText": "先生が放送室のチャイムを鳴らし、生徒たちを教室へ戻してくれる。放送委員の残響も最初から分かる。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_chime_key",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "school",
+          "eventId": "ev_q_sch_s1",
+          "label": "体育館の先生を説得する"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "屋上の少女",
+        "route": "B",
+        "xp": 30,
+        "text": "屋上にいたのは、ジャージ姿の女の子だった。懐中電灯を両手で握りしめている。\n「用務員さんの軽トラ……鍵、預かってたの」\nミオと名乗った女の子から鍵を受け取り、校庭の隅の軽トラックから、点火系の部品を外した。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "下校の時刻",
+        "route": "A",
+        "xp": 50,
+        "text": "屋上の女の子は、先生の姿を見るなり泣き出した。\n先生は名簿を開き、最後の名前の横に、震える手で丸をつけた。\n「……これで、全員です」\nミオと名乗った女の子から軽トラックの鍵を受け取り、点火系の部品を外した。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "点滅する光",
+        "route": "C",
+        "xp": 20,
+        "text": "下校の列にまぎれて、校庭に出た。\n用務員の軽トラックの窓を割り、点火系の部品を外す。\n振り返ると、屋上の光は、まだ点滅していた。短く三回、長く三回、短く三回。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "mind",
+            "value": -2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_sch_1",
+      "title": "屋上からのSOS",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "school",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "灰見第二中学校の校門。屋上で、懐中電灯の光が点滅している。\n短く三回、長く三回、短く三回。\n校庭の向こうの体育館から、かすかに人の話し声がした。",
+          "choices": [
+            {
+              "id": "gym",
+              "label": "体育館の話し声を確かめる",
+              "kind": "auto",
+              "success": {
+                "text": "体育館の扉の隙間から、ジャージの男が見えた。生きている。\n名簿を開いたまま、扉の外を見張っていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "sch_gym",
+                    "value": true
+                  }
+                ],
+                "next": "gym"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "sch_gym",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "yard",
+              "label": "校庭を突っ切って昇降口へ",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "倒れた朝礼台の陰を伝って、昇降口に駆けこんだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "白線の粉に足を取られた。\n校舎の陰から、制服の生徒たちが走ってくる。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05"
+                    ],
+                    "start": "normal",
+                    "onWin": "inside"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "校門の陰から離れた。屋上の光が、背中で点滅し続けていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "gym": {
+          "text": "「……生徒が全員戻るまで、ここを離れるわけにはいかない」\n先生は、こちらを見ずにそう言った。\n屋上の光のことは、まだ知らないようだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "裏門から校舎へ回りこむ",
+              "kind": "auto",
+              "success": {
+                "text": "フェンス沿いに裏門へ回った。用務員室の前に、軽トラックが止まっている。\n通用口から、校舎に入った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻って出直す",
+              "kind": "auto",
+              "success": {
+                "text": "校門の陰まで戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "inside": {
+          "text": "最後の生徒が、昇降口の床に倒れた。\n下駄箱の上履きは、どれもきちんとそろえてあった。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "校舎の中へ",
+              "kind": "auto",
+              "success": {
+                "text": "階段を上った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん校門の外へ出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_2",
+      "title": "3階の廊下",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "corridor",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "3階の廊下。教室の中で、生徒たちが席についたまま揺れている。\n天井のスピーカーから、ざらついた声が流れた。\n「……下校の……時刻に……なりました……」\n屋上への階段は、廊下の突き当たり、放送室の先だ。",
+          "choices": [
+            {
+              "id": "sneak",
+              "label": "上履きを脱いで、廊下を抜ける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "靴下のまま、教室の引き戸の前を一つずつ通り過ぎた。\n誰も、こちらを見なかった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c3"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "床板が鳴った。\n教室の椅子が、一斉に引かれる音がした。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05"
+                    ],
+                    "start": "ambush",
+                    "onWin": "through"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "run",
+              "label": "一気に走り抜ける",
+              "kind": "auto",
+              "success": {
+                "text": "廊下を全力で走る。引き戸が開き、生徒が飛び出してきた。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  },
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05"
+                    ],
+                    "start": "normal",
+                    "onWin": "through"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "階段を下りて、校舎を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "through": {
+          "text": "放送室の扉の前まで来た。\n小窓の向こうで、赤いランプが灯っている。放送中だ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "放送室の前へ",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん校舎を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_3",
+      "title": "放送室",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "corridor",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "放送室の小窓。マイクの前に、腕章をつけた女子生徒が座っている。\nその奥の階段の上で、屋上の扉を誰かが内側から叩いていた。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "放送室に入る",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "扉から離れ、階段を下りた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "放送委員が、マイクから顔を上げた。\n「校内に……残っている生徒は……すみやかに……」\n廊下の教室で、椅子が一斉に鳴った。",
+          "choices": [
+            {
+              "id": "chime",
+              "label": "先生の合図を待つ",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_chime_key"
+                },
+                "label": "［要：放送室の合鍵］"
+              },
+              "success": {
+                "text": "スピーカーから、チャイムが鳴り響いた。\n廊下の椅子の音がやみ、生徒たちが席に戻っていく。\n放送委員が、マイクの前でぴたりと止まった。——今だ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "first",
+                    "onWin": "won_a",
+                    "stunRounds": 2,
+                    "predecoded": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "放送卓のスイッチを切りに行く",
+              "kind": "auto",
+              "success": {
+                "text": "放送委員が、マイクのコードをつかんで立ち上がった。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "line",
+              "label": "下校の列にまぎれる",
+              "kind": "check",
+              "check": {
+                "stat": "CHA",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "廊下に出てきた生徒たちの列に並び、うつむいて階段を下りた。\n誰も、こちらを見なかった。下校の時刻だからだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "列の前の生徒が、ゆっくりと振り返った。\n放送委員の声が、割れるほど大きくなった。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "放送委員が、放送卓に突っ伏した。\nスピーカーが、ぷつりと黙る。\n屋上の扉を叩く音だけが、階段に響いていた。",
+          "choices": [
+            {
+              "id": "roof",
+              "label": "屋上の扉を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "内鍵を外し、扉を押し開けた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "armband",
+              "label": "腕章をまっすぐに直してから",
+              "kind": "auto",
+              "success": {
+                "text": "腕章の安全ピンを留め直した。それから、屋上へ上った。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "放送委員はマイクのスイッチを切り、小さく頭を下げた。\n「……さようなら」\n階段の上で、屋上の扉の内鍵が外れる音がした。",
+          "choices": [
+            {
+              "id": "roof",
+              "label": "屋上へ上る",
+              "kind": "auto",
+              "success": {
+                "text": "階段の下から、先生の足音が追いかけてきた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bow",
+              "label": "「さようなら」と返す",
+              "kind": "auto",
+              "success": {
+                "text": "放送委員は、もう一度だけ頭を下げた。\n屋上へ続く階段を、先生と二人で上った。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_s1",
+      "title": "体育館の先生",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "gym",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "体育館。毛布と段ボールが並ぶ床の真ん中で、ジャージの先生が名簿を広げている。\n「あと一人……あと一人、戻ってこない」\n扉の外を、生徒たちが走り回る音がする。",
+          "choices": [
+            {
+              "id": "persuade",
+              "label": "「屋上に生存者がいます」と伝える",
+              "kind": "check",
+              "check": {
+                "stat": "CHA",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "屋上の光のことを話すと、先生の手が止まった。\n「……三回、長く三回。モールス信号だ。教えたのは、私だ」",
+                "effects": [],
+                "next": "found"
+              },
+              "failure": {
+                "text": "先生は首を振った。「全員そろうまで、ここを離れない」\n名簿をめくる指は、震えていた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            },
+            {
+              "id": "guard",
+              "label": "扉の外の生徒たちを追い払う",
+              "kind": "auto",
+              "success": {
+                "text": "扉を開けて、外に出た。\n走り回っていた生徒たちが、いっせいにこちらを向いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05",
+                      "EN05"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "chime",
+              "label": "チャイムの鳴らし方を相談する",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN05"
+                },
+                "label": "［要：生徒の解読］"
+              },
+              "success": {
+                "text": "「チャイムが鳴れば、あの子たちは教室へ戻ります」\n先生は、うなずいた。「……知っています。毎日、見てきましたから」",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "扉の前が静かになった。\n先生は名簿の名前を一つずつ指でたどり、倒れた生徒の顔を確かめた。\n「……この子じゃない。まだ、一人足りない」",
+          "choices": [
+            {
+              "id": "roof",
+              "label": "「屋上で、誰かが光で合図しています」",
+              "kind": "auto",
+              "success": {
+                "text": "先生の手が止まった。\n「……短く三回、長く三回。モールス信号だ。教えたのは、私だ」",
+                "effects": [],
+                "next": "found"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は黙って離れる",
+              "kind": "auto",
+              "success": {
+                "text": "体育館を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "先生は名簿を閉じ、鍵束から一本を外した。\n「放送室の合鍵です。チャイムは、私が鳴らす。体育館の非常放送から、校舎のスピーカーにつなげられるはずだ」",
+          "choices": [
+            {
+              "id": "take",
+              "label": "合鍵を受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "先生は、配線の工具を抱えて体育館の放送卓へ向かった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "promise",
+              "label": "「その子を、連れて帰ります」",
+              "kind": "auto",
+              "success": {
+                "text": "先生は、深く頭を下げた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

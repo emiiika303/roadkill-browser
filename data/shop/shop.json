@@ -1,0 +1,278 @@
+{
+  "id": "yagi",
+  "shopName": "八木質店",
+  "location": "shopping",
+  "keeper": {
+    "name": "八木",
+    "fullName": "八木 ふさえ",
+    "kana": "やぎ ふさえ",
+    "profile": "67歳。駅前通りの質屋「八木質店」の店主。夫を亡くしてからひとりで店を守ってきた。シャッターを半分下ろしたまま、帳場に座り続けている。"
+  },
+  "visitMinutes": 10,
+  "stockSize": 4,
+  "buyRate": 0.7,
+  "texts": {
+    "enter": "半分下りたシャッターをくぐると、裸電球の下に帳場があった。\n老婆が老眼鏡の上からこちらを見る。\n「……生きてる人かい。なら、お客さんだね」\n「お金はいらないよ。もう紙切れだ。物を持っておいで。帳面につけておくから」",
+    "again": "八木さんは帳面をめくった。「ああ、あんたかい。貸しはちゃんとつけてあるよ」",
+    "leave": "「気をつけてお行き。……また来るんだよ。帳面は、つけっぱなしにしておくから」",
+    "sell": "八木さんは{item}を手に取り、裏返して確かめた。「……{value}だね」\n帳面に、細い字で書き足した。",
+    "sellWanted": "「ああ、これこれ。ちょうど欲しかったんだよ」\n八木さんは{item}を、満額の{value}で帳面につけた。",
+    "buy": "「{item}だね。持っておいき」\n八木さんは帳面の数字を、ていねいに消した。"
+  },
+  "wanted": [
+    {
+      "id": "medical",
+      "label": "薬",
+      "line": "「いま欲しいのは薬だね。……うちの人の分も、要るからね」",
+      "categories": [
+        "medical"
+      ],
+      "items": [
+        "m_suppressant"
+      ],
+      "materials": [
+        "medicine"
+      ]
+    },
+    {
+      "id": "food",
+      "label": "食べ物",
+      "line": "「食べ物と水が足りないんだよ。近所の子が、ときどき来るから」",
+      "categories": [
+        "food"
+      ],
+      "items": [],
+      "materials": []
+    },
+    {
+      "id": "metal",
+      "label": "電池と金物",
+      "line": "「電池か金物はないかい。ラジオと、戸締まりに要るんだよ」",
+      "categories": [],
+      "items": [],
+      "materials": [
+        "battery",
+        "metal",
+        "nails",
+        "rubber"
+      ]
+    },
+    {
+      "id": "weapon",
+      "label": "武器",
+      "line": "「棒でも刃物でもいい、身を守るものが欲しいね。……あたしじゃ振れないけど、売れるから」",
+      "categories": [
+        "weapon"
+      ],
+      "items": [],
+      "materials": []
+    },
+    {
+      "id": "cloth",
+      "label": "布と木",
+      "line": "「布と板が欲しいね。窓をふさぐのに、いくらあっても足りないよ」",
+      "categories": [],
+      "items": [],
+      "materials": [
+        "cloth",
+        "tape",
+        "wood"
+      ]
+    }
+  ],
+  "stock": [
+    {
+      "kind": "item",
+      "id": "m_bandage",
+      "weight": 4
+    },
+    {
+      "kind": "item",
+      "id": "m_painkiller",
+      "weight": 4
+    },
+    {
+      "kind": "item",
+      "id": "m_disinfect",
+      "weight": 2
+    },
+    {
+      "kind": "item",
+      "id": "m_medkit",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "m_suppressant",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "c_water",
+      "weight": 3
+    },
+    {
+      "kind": "item",
+      "id": "c_food",
+      "weight": 3
+    },
+    {
+      "kind": "item",
+      "id": "d_can",
+      "weight": 2
+    },
+    {
+      "kind": "item",
+      "id": "d_alarm",
+      "weight": 2
+    },
+    {
+      "kind": "item",
+      "id": "a_magazine",
+      "weight": 2
+    },
+    {
+      "kind": "item",
+      "id": "x_flashlight",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "t_toolbox",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "w_nail_bat",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "w_wrench",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "w_iron_pipe",
+      "weight": 1
+    },
+    {
+      "kind": "material",
+      "id": "battery",
+      "weight": 2
+    },
+    {
+      "kind": "material",
+      "id": "medicine",
+      "weight": 2
+    },
+    {
+      "kind": "material",
+      "id": "metal",
+      "weight": 2
+    },
+    {
+      "kind": "material",
+      "id": "tape",
+      "weight": 2
+    },
+    {
+      "kind": "item",
+      "id": "w_crowbar",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "w_golf_club",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "a_leather",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "c_drink",
+      "weight": 3
+    },
+    {
+      "kind": "item",
+      "id": "t_repair_kit",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "t_lantern",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "t_molotov",
+      "weight": 1
+    },
+    {
+      "kind": "material",
+      "id": "fuel",
+      "weight": 2
+    },
+    {
+      "kind": "material",
+      "id": "bottle",
+      "weight": 1
+    },
+    {
+      "kind": "material",
+      "id": "rubber",
+      "weight": 1
+    }
+  ],
+  "priceMods": [
+    {
+      "worldChange": "WC01",
+      "mult": 1.5,
+      "items": [
+        "x_flashlight"
+      ],
+      "materials": [
+        "battery"
+      ],
+      "note": "停電：明かりが貴重になる"
+    },
+    {
+      "worldChange": "WC02",
+      "mult": 2,
+      "items": [
+        "c_water"
+      ],
+      "materials": [],
+      "note": "断水：水が貴重になる"
+    },
+    {
+      "worldChange": "WC07",
+      "mult": 1.5,
+      "items": [
+        "m_bandage",
+        "m_disinfect"
+      ],
+      "materials": [],
+      "note": "大規模火災：やけどの手当てが要る"
+    },
+    {
+      "worldChange": "WC08",
+      "mult": 1.5,
+      "all": true,
+      "shopSellOnly": true,
+      "note": "警察機能の崩壊：物騒になって、店の品物が値上がり"
+    },
+    {
+      "worldChange": "WC11",
+      "mult": 2,
+      "items": [],
+      "materials": [
+        "fuel"
+      ],
+      "note": "燃料の枯渇：燃料が2倍"
+    }
+  ]
+}

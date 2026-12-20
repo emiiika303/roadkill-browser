@@ -1,0 +1,688 @@
+{
+  "quest": {
+    "id": "q_river",
+    "title": "川沿いの農機具小屋",
+    "partId": "fuel",
+    "area": "river",
+    "summary": "灰見川の向こう岸の農家に、トラクター用の燃料が残っているらしい。ただし、そこへ行くには堤防を渡らなければならない。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "v1",
+        "area": "river",
+        "eventId": "ev_q_riv_1",
+        "label": "堤防の道へ"
+      },
+      {
+        "id": "v2",
+        "area": "river",
+        "eventId": "ev_q_riv_2",
+        "label": "沈下橋を渡る"
+      },
+      {
+        "id": "v3",
+        "area": "river",
+        "eventId": "ev_q_riv_3",
+        "label": "堤防を越えて農機具小屋へ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_river_sub",
+      "title": "水門の番",
+      "summary": "堤防の脇の家に、長年水門の番をしてきた老婆が残っている。水門のことを頼みたいらしい。",
+      "rewardText": "水門を閉めると水位が下がり、堤防の群れが用水路で二つに分かれる。半分だけと戦える。特殊な結末（Aルート）になる。",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "river",
+          "eventId": "ev_q_riv_s1",
+          "label": "水門を閉める"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "農機具小屋の燃料",
+        "route": "B",
+        "xp": 30,
+        "text": "農機具小屋の中に、軽油のドラム缶が並んでいた。\nポリタンクに移し、肩に担ぐ。\nトラクターの座席に、麦わら帽子が置いたままになっていた。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "水門の番人",
+        "route": "A",
+        "xp": 50,
+        "text": "堤防の向こうで、老婆が手を振っていた。\n「小屋の燃料、持っていきなさい。うちの人のトラクターは、もう動かないから」\n水の引いた用水路を渡り、ポリタンクを満たして戻った。老婆は、半鐘の下でずっと見送っていた。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "流れていった群れ",
+        "route": "C",
+        "xp": 20,
+        "text": "燃料缶を一つだけ担いで、増水した用水路を渡りきった。\n振り返ると、堤防の群れが、老婆の家のほうへ流れていくのが見えた。\n半鐘は、鳴らなかった。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "mind",
+            "value": -2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_riv_1",
+      "title": "川沿いの農機具小屋",
+      "area": "river",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "river",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "灰見川の堤防の道。雨で水かさが増え、川は濁った音を立てている。\n向こう岸の農地に、トタン屋根の農機具小屋が見えた。\n堤防の脇の家で、誰かが窓からこちらを見ている。",
+          "choices": [
+            {
+              "id": "house",
+              "label": "窓の人影に近づく",
+              "kind": "auto",
+              "success": {
+                "text": "窓を開けたのは、腰の曲がった老婆だった。\n「あんた、向こう岸へ行くのかい。……水門を、閉めてくれんかね」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "riv_house",
+                    "value": true
+                  }
+                ],
+                "next": "house"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "riv_house",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "path",
+              "label": "堤防の道を、小走りに進む",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "ぬかるんだ道を、転ばずに走り抜けた。沈下橋が見えてきた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "ぬかるみに足を取られた。\n斜面の下で、竿を置いた釣り人が立ち上がった。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN16"
+                    ],
+                    "start": "normal",
+                    "onWin": "passed"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "堤防の道から離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "house": {
+          "text": "「水門を閉めれば、用水路の水が引く。堤防の連中も、二つに分かれるはずだよ」\n老婆は、水門のほうを指さした。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "先に沈下橋へ向かう",
+              "kind": "auto",
+              "success": {
+                "text": "堤防の道を進んだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v2"
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん堤防を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "passed": {
+          "text": "釣り人が、ぬかるみに倒れた。\n川の音が、少し大きくなった気がした。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "沈下橋へ",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん堤防を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_riv_2",
+      "title": "沈下橋",
+      "area": "river",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "river",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "手すりのない沈下橋。濁った水が、橋の上を薄く流れている。\n向こう岸の堤防の上に、人影がずらりと並んで、北のほうを向いていた。",
+          "choices": [
+            {
+              "id": "cross",
+              "label": "流れを読んで、一歩ずつ渡る",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "水の薄いところを選んで、向こう岸に渡りきった。\n堤防の人影は、まだこちらに気づいていない。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v3"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "足をすべらせ、膝まで水に浸かった。\n冷たさで、体がこわばる。",
+                "effects": [
+                  {
+                    "type": "hp",
+                    "value": -2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v3"
+                  }
+                ],
+                "next": "@quest",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "wade",
+              "label": "急いで駆け抜ける",
+              "kind": "auto",
+              "success": {
+                "text": "水しぶきを上げて、橋を駆け抜けた。\n堤防の人影のいくつかが、こちらを向いた。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "橋の手前で引き返した。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_riv_3",
+      "title": "堤防の群れ",
+      "area": "river",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "farm",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "向こう岸の堤防。農機具小屋は、堤防を下りたすぐ先だ。\nその堤防の上を、人が埋め尽くしていた。北橋のほうを向いて、雨に打たれたまま立っている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "堤防を越える",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "橋のたもとまで引き返した。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "最後尾の一人が、ゆっくりと振り返った。\n「渡らせて……渡らせて……」\nそのつぶやきが、堤防の端から端まで伝わっていく。",
+          "choices": [
+            {
+              "id": "split",
+              "label": "水の引いた用水路を渡り、半分だけを相手にする",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "flag",
+                  "key": "riv_sluice",
+                  "value": true
+                },
+                "label": "［要：水門を閉める］"
+              },
+              "success": {
+                "text": "用水路の底を走り抜けると、群れが二つに割れた。\nこちら側に残ったのは、半分ほどだ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_LEVEE_HALF"
+                    ],
+                    "start": "first",
+                    "onWin": "won_a"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "堤防を強行突破する",
+              "kind": "auto",
+              "success": {
+                "text": "群れが、一斉にこちらへなだれこんできた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_LEVEE"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "swim",
+              "label": "増水した用水路を、燃料小屋まで渡る",
+              "kind": "check",
+              "check": {
+                "stat": "STR",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "胸まで水に浸かりながら、用水路を渡りきった。\n群れは、堤防の上から動かなかった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "流れに足をすくわれた。\n岸にしがみつくと、堤防の上から、いくつもの手が伸びてきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_LEVEE"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "最後の一人が、堤防の斜面を転がり落ちた。\n北橋のほうを向いて立つ人は、もういない。",
+          "choices": [
+            {
+              "id": "shed",
+              "label": "農機具小屋へ",
+              "kind": "auto",
+              "success": {
+                "text": "小屋の戸を開けると、軽油の匂いがした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bell",
+              "label": "火の見櫓の半鐘を見上げてから",
+              "kind": "auto",
+              "success": {
+                "text": "この人たちは、橋が開くのを待っていたのだろうか。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "残った群れが、用水路の泥の中に崩れ落ちた。\n向こう側の半分は、まだ北を向いて立っている。",
+          "choices": [
+            {
+              "id": "shed",
+              "label": "農機具小屋へ",
+              "kind": "auto",
+              "success": {
+                "text": "小屋の戸を開けると、軽油の匂いがした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bell",
+              "label": "老婆の家のほうへ手を振ってから",
+              "kind": "auto",
+              "success": {
+                "text": "堤防の向こうで、小さな手が振り返した。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_riv_s1",
+      "title": "水門",
+      "area": "river",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "river",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "堤防の脇の水門。錆びたハンドルの前に、防火服の男が立っている。\n「逃げ遅れは……いませんか……」\n老婆は、家の窓から心配そうに見ていた。",
+          "choices": [
+            {
+              "id": "wheel",
+              "label": "消防士の背後から、ハンドルを回す",
+              "kind": "check",
+              "check": {
+                "stat": "STR",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "錆びたハンドルが、きしみながら回った。\n水門が下りていく。消防士は、音のしたほうを探してうろうろしている。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "ハンドルが固くて回らない。\nきしむ音に、消防士が振り向いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN08"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "消防士を水門から引き離す",
+              "kind": "auto",
+              "success": {
+                "text": "消防士が、斧を引きずってこちらへ走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN08"
+                    ],
+                    "start": "normal",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "call",
+              "label": "反対側で「ここにいる！」と叫ぶ",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN08"
+                },
+                "label": "［要：消防士の解読］"
+              },
+              "success": {
+                "text": "堤防の反対側に回って叫ぶと、消防士は声のほうへ駆けていった。\nその間に、ハンドルを回しきった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "水門が閉まった。用水路の水が、みるみる引いていく。\n老婆が窓から手を合わせた。\n「これで、向こうの連中も分かれる。……気をつけてお行き」",
+          "choices": [
+            {
+              "id": "done",
+              "label": "老婆に手を振る",
+              "kind": "auto",
+              "success": {
+                "text": "老婆は、半鐘のある火の見櫓を指さした。\n「いざとなったら、あれを鳴らすんだよ」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "riv_sluice",
+                    "value": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "thanks",
+              "label": "「燃料、少し分けてもらえますか」",
+              "kind": "auto",
+              "success": {
+                "text": "老婆は笑った。「小屋のものは、好きに使いなさい」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "riv_sluice",
+                    "value": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

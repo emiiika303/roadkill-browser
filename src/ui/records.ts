@@ -34,7 +34,7 @@ export function mountRecords(root: HTMLElement, opts: { meta: MetaState; onBack:
   if (!tabsEl || !bodyEl || !actionsEl) throw new Error('記録画面の要素がありません');
 
   const codex = (): string => {
-    const echoes = c.enemies.filter((e) => !c.companions.some((cp) => cp.callerEnemyId === e.id));
+    const echoes = c.enemies.flatMap((e) => (e.echo && !c.companions.some((cp) => cp.callerEnemyId === e.id) ? [{ ...e, echo: e.echo }] : []));
     const rows = echoes.map((e) => {
       const decoded = m.decoded.includes(e.id);
       const seen = m.seen.includes(e.id) || decoded;
@@ -46,7 +46,7 @@ export function mountRecords(root: HTMLElement, opts: { meta: MetaState; onBack:
     const friends = c.companions.map((cp) => {
       if (!m.friends.includes(cp.id)) return m.companions.includes(cp.id) ? `<div class="info-card"><div class="info-name">${esc(cp.fullName)}</div><div class="dim">（まだ記録はない）</div></div>` : '';
       const en = c.enemies.find((e) => e.id === cp.callerEnemyId);
-      return `<div class="info-card"><div class="info-name">呼ぶ者（${esc(cp.name)}）</div><div class="dim">${esc(en?.echo.lifeRecord ?? '')}</div></div>`;
+      return `<div class="info-card"><div class="info-name">呼ぶ者（${esc(cp.name)}）</div><div class="dim">${esc(en?.echo?.lifeRecord ?? '')}</div></div>`;
     });
     const seenN = echoes.filter((e) => m.seen.includes(e.id) || m.decoded.includes(e.id)).length;
     const decN = echoes.filter((e) => m.decoded.includes(e.id)).length;

@@ -27,6 +27,7 @@ import {
   trustAll,
 } from './companions';
 import { Rng } from './rng';
+import { INDOOR_SCENES } from './scenes';
 import {
   addAreaNoise,
   addCondition,
@@ -55,7 +56,9 @@ import {
   removeItem,
   rollCheck,
   rollLoot,
+  learnRecipe,
 } from './rules';
+import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
 import { CONTENT_VERSION } from './version';
 import type {
   BaseActionId,
@@ -158,6 +161,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     stats: { explores: 0, battles: 0, kills: 0, fled: 0, crafted: 0 },
     revision: 0,
     companions: [],
+    shop: emptyShop(),
     fragments: [],
     carry: {
       fragments: (carry?.fragments ?? []).filter((id) => c.fragments.some((f) => f.id === id)),
@@ -259,9 +263,13 @@ function rollNextWorldChange(ctx: Ctx): string | null {
   return ctx.rng.weighted(pool.map((w) => ({ value: w.id, weight: 1 }))) ?? null;
 }
 
+/** 店の中でもできる操作（それ以外の操作をすると、店を出たことになる） */
+const SHOP_OK: Command['type'][] = ['shop', 'shopSell', 'shopBuy', 'equip', 'unequip', 'useItem', 'dropItem', 'dropMaterial', 'ackNotice', 'levelUp'];
+
 function dispatch(ctx: Ctx, cmd: Command): void {
   const { s } = ctx;
   if (s.phase === 'result') throw new Error('ランは終了している');
+  if (s.shop.inside && !SHOP_OK.includes(cmd.type)) s.shop.inside = false;
   switch (cmd.type) {
     case 'begin':
       expectPhase(s, ['prologue']);
@@ -344,6 +352,21 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       s.lastResult = null;
       setResult(ctx, talk(ctx, cmd.companionId));
       return;
+    case 'shop':
+      expectPhase(s, ['area']);
+      s.lastResult = null;
+      setResult(ctx, cmd.action === 'enter' ? enterShop(ctx) : leaveShop(ctx));
+      return;
+    case 'shopSell':
+      expectPhase(s, ['area']);
+      s.lastResult = null;
+      setResult(ctx, sell(ctx, cmd.kind === 'item' ? { kind: 'item', index: cmd.index } : { kind: 'material', id: cmd.id }));
+      return;
+    case 'shopBuy':
+      expectPhase(s, ['area']);
+      s.lastResult = null;
+      setResult(ctx, buy(ctx, cmd.slot));
+      return;
   }
 }
 
@@ -387,8 +410,11 @@ function startEncounter(ctx: Ctx, careful: boolean): void {
   // 去った仲間が「呼ぶ者」として現れることがある（GDD 12.4）
   const id = rollCaller(ctx) ?? rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
   if (!id) return;
+  // 集団で現れやすい種類は、もう1体いっしょに来ることがある（GDD 8.4）
+  const group = byId(c.enemies, id).groupChance ?? 0;
+  const enemies = group > 0 && rng.next() < group ? [id, id] : [id];
   // 先制・不意打ちは開始時に抽選する（慎重な探索なら先制しやすい）
-  startCombat(ctx, { enemies: [id], start: 'random', careful });
+  startCombat(ctx, { enemies, start: 'random', careful });
   s.phase = 'combat';
 }
 
@@ -495,7 +521,7 @@ function explore(ctx: Ctx, careful: boolean): void {
   if (careful) encounterWeight = Math.floor(encounterWeight / 2);
   type Pick = { kind: 'event'; ev: EventDef } | { kind: 'encounter' } | { kind: 'scavenge' };
   const table: { value: Pick; weight: number }[] = [
-    ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: ev.fragment && sense ? ev.weight * 2 : ev.weight })),
+    ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: eventWeight(s, c, ev, sense) })),
     { value: { kind: 'encounter' }, weight: encounterWeight },
     { value: { kind: 'scavenge' }, weight: candidates.length > 0 ? 6 : 14 },
   ];
@@ -523,6 +549,13 @@ function explore(ctx: Ctx, careful: boolean): void {
     setResult(ctx, '崩れた棚や物置を探り、使えそうな物を拾った。');
   } else setResult(ctx, 'めぼしい物は、何も見つからなかった。');
   returnToLocation(s, c);
+}
+
+/** ランダムイベントの出やすさ：断片の勘で断片は2倍、boost の条件を満たせば factor 倍 */
+export function eventWeight(s: RunState, c: Content, ev: EventDef, sense: boolean): number {
+  let w = ev.fragment && sense ? ev.weight * 2 : ev.weight;
+  if (ev.boost && evalCondition(s, c, ev.boost.condition)) w *= ev.boost.factor;
+  return w;
 }
 
 // ---------------------------------------------------------------- イベント
@@ -556,6 +589,8 @@ export function choiceCheckMod(s: RunState, c: Content, ch: ChoiceDef): number {
   let mod = checkMod(s, c, ch.check.stat);
   const ev = s.event ? byId(c.events, s.event.eventId) : null;
   if (ev?.companion && ch.check.stat === 'CHA' && hasTrait(s, c, 'trustBonus')) mod += RECRUIT_CHA_BONUS;
+  // 加藤の「顔が利く」：人間が相手のイベント
+  if (ev?.human) mod += activeSkill(s, c, 'humanEventBonus')?.skill.value ?? 0;
   return mod;
 }
 
@@ -584,10 +619,18 @@ function choose(ctx: Ctx, choiceId: string): void {
   let outcome: OutcomeDef = ch.success;
   let prefix = '';
   if (ch.kind === 'check' && ch.check) {
-    const r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+    let r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
     const statName: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
+    // 律の「調べもの」：1依頼に1回、失敗したらもう一度だけ振り直す
+    let helper = '';
+    const sage = r.result === 'failure' ? activeSkill(s, c, 'reroll') : null;
+    if (sage && !sage.st.usedThisQuest) {
+      sage.st.usedThisQuest = true;
+      helper = `［${sage.def.name}の助言で、もう一度］\n`;
+      r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+    }
     const label = r.result === 'success' ? '成功' : r.result === 'partial' ? 'かろうじて成功' : '失敗';
-    prefix = `［${statName[ch.check.stat]}の判定：${label}］\n`;
+    prefix = `${helper}［${statName[ch.check.stat]}の判定：${label}］\n`;
     if (r.result === 'failure' && ch.failure) outcome = ch.failure;
     if (r.result === 'partial') {
       // 代償付き成功：成功の結果に、小さな消耗が加わる
@@ -730,6 +773,9 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
     case 'decode':
       decode(ctx, eff.enemyId);
       return;
+    case 'learnRecipe':
+      learnRecipe(ctx, eff.recipeId);
+      return;
     case 'flag':
       s.flags[eff.key] = eff.value;
       return;
@@ -755,6 +801,8 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       startCombat(ctx, {
         enemies,
         start: eff.start,
+        // 屋内の場面では火炎瓶を投げられない
+        ...(ev && INDOOR_SCENES.has(ev.sceneId) ? { indoor: true } : {}),
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
         onWin: eff.onWin ?? null,
       });
@@ -985,7 +1033,7 @@ export function repairMinutes(s: RunState, c: Content): number {
 
 /** 修理の判定に足す値：知力＋工具 */
 export function repairMod(s: RunState, c: Content): number {
-  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0) + traitSum(s, c, 'repairBonus');
+  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0) + traitSum(s, c, 'repairBonus') + (activeSkill(s, c, 'repairBonus')?.skill.value ?? 0);
 }
 export const TOOLBOX_BONUS = 2;
 
@@ -1101,13 +1149,15 @@ function maybeRaid(ctx: Ctx): void {
   s.base.raided = true;
   for (const st of presentCompanions(s)) changeFear(ctx, st, 10, false);
   const strong = s.base.barricade >= 2;
+  // 空き缶の鳴子などを仕掛けてあれば、いつも先制できる
+  const alarm = (s.base.installed ?? []).some((id) => byId(c.items, id).base?.firstStrike);
   // バリケード1段階につき敵が1体減る（最低1体）。2段階なら先制もできる
   const n = Math.max(1, r.enemies - s.base.barricade);
   const enemies: string[] = [];
   for (let i = 0; i < n; i++) enemies.push(rng.weighted(r.pool.map((p) => ({ value: p.enemyId, weight: p.weight }))) ?? 'EN01');
   const prev = s.lastResult?.text ?? '';
   setResult(ctx, `${prev}\n\n${strong ? r.text.barricaded : r.text.start}`);
-  startCombat(ctx, { enemies, start: strong ? 'first' : 'random', raid: true });
+  startCombat(ctx, { enemies, start: strong || alarm ? 'first' : 'random', raid: true, indoor: true });
   s.phase = 'combat';
   s.log.push('拠点が襲われた');
 }
@@ -1122,14 +1172,29 @@ export function upgradeSlots(s: RunState, c: Content): number {
   return vehicleDef(s, c).upgradeSlots + (hasTrait(s, c, 'upgradeSlots')?.value ?? 0);
 }
 
+/** 工作に使う素材。誠が同行していれば、いちばん多く使う素材が1つ少なくてすむ（2つ以上使うときだけ） */
+export function craftCost(s: RunState, c: Content, recipeId: string): { materialId: string; qty: number }[] {
+  const r = byId(c.recipes, recipeId);
+  const list = r.materials.map((m) => ({ materialId: m.materialId, qty: m.qty }));
+  if (companionBuffs(s, c, 'craftSave').length === 0) return list;
+  const top = list.reduce<{ materialId: string; qty: number } | null>((best, m) => (!best || m.qty > best.qty ? m : best), null);
+  if (top && top.qty >= 2) top.qty -= 1;
+  return list;
+}
+
 export function canCraft(s: RunState, c: Content, recipeId: string): { ok: boolean; reason?: string } {
   const r = byId(c.recipes, recipeId);
   if (!s.knownRecipes.includes(r.id)) return { ok: false, reason: '作り方を知らない' };
-  for (const m of r.materials) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
+  for (const m of craftCost(s, c, recipeId)) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
+  for (const x of r.items ?? []) if (countItem(s, x.itemId) < x.qty) return { ok: false, reason: `${byId(c.items, x.itemId).name}が足りない` };
   const item = byId(c.items, r.resultItemId);
   if (item.category === 'vehicle') {
     if (s.vehicle.upgrades.includes(item.id)) return { ok: false, reason: 'もう取り付けた' };
     if (s.vehicle.upgrades.length >= upgradeSlots(s, c)) return { ok: false, reason: 'これ以上は取り付けられない' };
+    return { ok: true };
+  }
+  if (item.category === 'base') {
+    if ((s.base.installed ?? []).includes(item.id)) return { ok: false, reason: 'もう仕掛けた' };
     return { ok: true };
   }
   if (!canAddItem(s, c, r.resultItemId)) return { ok: false, reason: '持ち物がいっぱい' };
@@ -1142,7 +1207,8 @@ function craft(ctx: Ctx, recipeId: string): void {
   if (!check.ok) throw new Error(check.reason);
   const r = byId(c.recipes, recipeId);
   s.lastResult = null;
-  for (const m of r.materials) addMaterial(ctx, m.materialId, -m.qty);
+  for (const m of craftCost(s, c, recipeId)) addMaterial(ctx, m.materialId, -m.qty);
+  for (const x of r.items ?? []) removeItem(ctx, x.itemId, x.qty);
   const minutes = craftMinutes(s, c, recipeId);
   addTime(ctx, minutes);
   // 制作の時間30分ごとに絶望値+1（端数は持ち越す）
@@ -1154,6 +1220,9 @@ function craft(ctx: Ctx, recipeId: string): void {
   if (item.category === 'vehicle') {
     s.vehicle.upgrades.push(item.id);
     ctx.changes.push(`車両強化「${item.name}」を取り付けた`);
+  } else if (item.category === 'base') {
+    s.base.installed = [...(s.base.installed ?? []), item.id];
+    ctx.changes.push(`拠点に「${item.name}」を仕掛けた`);
   } else addItem(ctx, r.resultItemId, 1);
   s.stats.crafted++;
   if (checkDefeat(ctx)) return;
@@ -1202,6 +1271,12 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
   // useItem
   if (!def.use) throw new Error('使えない');
   if (def.use.suppress && s.player.infection === null) throw new Error('感染していないので、使う必要はない');
+  if (def.use.repairWeapon) {
+    const w = s.equipment.weapon;
+    const max = w ? byId(c.items, w.itemId).durability : undefined;
+    if (!w || max === undefined) throw new Error('直す武器を装備していない');
+    if ((w.durability ?? max) >= max) throw new Error('武器は傷んでいない');
+  }
   useItemEffect(ctx, entry.itemId);
   removeItem(ctx, entry.itemId, 1);
   addTime(ctx, 5);

@@ -3,8 +3,9 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
-import { companionDef, presentCompanions } from '../core/companions';
+import { ACTION_DEFS, actionAp, apMax, canReserve, enemyLines, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
+import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
+import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
 import {
   areaRisk,
@@ -16,6 +17,7 @@ import {
   canCraft,
   canRepair,
   choiceAvailable,
+  craftCost,
   craftMinutes,
   currentMainStage,
   currentSubStage,
@@ -52,6 +54,7 @@ import {
   nextLevelXp,
   periodOf,
   STAT_CAP,
+  countItem,
 } from '../core/rules';
 import {
   type BaseActionId,
@@ -59,6 +62,7 @@ import {
   type CombatActionId,
   type Command,
   type EnemyState,
+  type ItemDef,
   type LocationDef,
   type ResultView,
   type RunState,
@@ -88,6 +92,11 @@ function changeTone(text: string): string {
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch);
 
+/** アイテムの説明。武器には重さとAPを添える（P4） */
+function itemDesc(def: ItemDef): string {
+  return def.weapon ? `${def.description}［${weaponWeightText(def.weapon)}］` : def.description;
+}
+
 type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'storage' | 'quest' | 'escape';
 
 interface Cmd {
@@ -110,6 +119,9 @@ const ACTION_KIND: Record<CombatActionId, string> = {
   observe: '解読',
   answer: '残響',
   flee: '逃走',
+  ask: '仲間',
+  talk: '説得',
+  throw: '全体',
 };
 
 export function mountGame(
@@ -384,6 +396,7 @@ export function mountGame(
     const s = state;
     const loc = byId(c.locations, s.locationId).name.replace(/（.*）/, '');
     if (s.event) return `${loc} / ${byId(c.events, s.event.eventId).title}`;
+    if (s.shop.inside && s.phase === 'area') return `${loc} / ${c.shop.shopName}`;
     return byId(c.locations, s.locationId).name;
   };
 
@@ -597,7 +610,65 @@ export function mountGame(
     openPanel('quest');
   });
 
+  // 物々交換の店（P4）：渡した物の価値が帳面の「貸し」になり、その分だけ品物をもらえる
+  const renderShop = (): void => {
+    const s = state;
+    const shop = c.shop;
+    showResultOr(shop.shopName, shop.texts.again, s.lastResult);
+    const wanted = shopWanted(s, c);
+    const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
+    const box = document.createElement('div');
+    box.className = 'panel card';
+    box.innerHTML = `<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
+      <ul><li>帳面の貸し：<b>${s.shop.credit}</b></li>
+      <li>引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</li>
+      ${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <div class="dim small">装備している物を渡すときは、先に「装備」で外す。品物は依頼を1つ終えるたびに入れ替わる。</div>`;
+    infoEl.appendChild(box);
+    const cmds: Cmd[] = [];
+    const stock = shopStock(s, c);
+    if (stock.length === 0) cmds.push({ label: '（品物はもうない）', disabled: true, run: () => undefined });
+    for (const g of stock) {
+      const ck = buyCheck(s, c, g.slot);
+      const price = shopPrice(s, c, g.ref);
+      const desc = g.ref.kind === 'item' ? itemDesc(byId(c.items, g.ref.id)) : '素材';
+      cmds.push({
+        label: `もらう：${goodsName(c, g.ref)}（${price}）`,
+        sub: ck.ok ? desc : `${ck.reason ?? ''}・${desc}`,
+        disabled: !ck.ok,
+        run: () => act({ type: 'shopBuy', slot: g.slot }),
+      });
+    }
+    s.inventory.forEach((e, i) => {
+      const ref = { kind: 'item' as const, id: e.itemId };
+      if (!tradeable(c, ref)) return;
+      const v = takeInValue(s, c, ref, e);
+      const def = byId(c.items, e.itemId);
+      cmds.push({
+        label: `渡す：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`,
+        sub: `帳面 +${v}${isWanted(c, wanted, ref) ? '（欲しがっている）' : ''}`,
+        run: () => act({ type: 'shopSell', kind: 'item', index: i }),
+      });
+    });
+    for (const m of c.materials) {
+      const n = s.materials[m.id] ?? 0;
+      if (n <= 0) continue;
+      const ref = { kind: 'material' as const, id: m.id };
+      cmds.push({
+        label: `渡す：［素材］${m.name} ×${n}`,
+        sub: `帳面 +${takeInValue(s, c, ref)}${isWanted(c, wanted, ref) ? '（欲しがっている）' : ''}`,
+        run: () => act({ type: 'shopSell', kind: 'material', id: m.id }),
+      });
+    }
+    cmds.push({ label: '店を出る', primary: true, run: () => act({ type: 'shop', action: 'leave' }) });
+    renderCmds(cmds, 'list');
+  };
+
   const renderArea = (): void => {
+    if (state.shop.inside) {
+      renderShop();
+      return;
+    }
     const loc = byId(c.locations, state.locationId);
     showResultOr(loc.name, loc.description, state.lastResult);
     const home = travelCost(state, c, 'base');
@@ -606,6 +677,9 @@ export function mountGame(
     renderCmds(
       [
         ...hereStages.map((st) => questCmd(st, `${st.sub ? '［サブ］' : ''}依頼を進める：${st.stage.label}`)),
+        ...(canEnterShop(state, c)
+          ? [{ label: `${c.shop.shopName}に寄る`, sub: `${c.shop.visitMinutes}分・物々交換（貸し ${state.shop.credit}）`, run: () => act({ type: 'shop', action: 'enter' }) }]
+          : []),
         { label: '探索する', sub: '20分・絶望+1', run: () => act({ type: 'explore', careful: false }) },
         { label: '慎重に探索する', sub: '40分・絶望+1・先手を取りやすい', run: () => act({ type: 'explore', careful: true }) },
         { label: '移動する', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
@@ -667,7 +741,10 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 戦闘（ENCOUNTER）
   const echoStatus = (e: EnemyState): string => {
-    const ans = byId(c.enemies, e.enemyId).echo.answer;
+    const def = byId(c.enemies, e.enemyId);
+    if (def.human) return talkReady(c, e) ? `人間（話しかける：魅力 ${def.human.talkDifficulty}以上）` : '人間（まだ聞く耳を持たない）';
+    const ans = def.echo?.answer;
+    if (!ans) return '';
     const known = individualKnown(state, c, e);
     const shown = e.answer.slice(0, known).map((i) => ans.options[i]).join('→');
     if (known >= e.answer.length) return `応え方が分かっている（${shown}）`;
@@ -694,7 +771,7 @@ export function mountGame(
     list.className = 'enemies';
     for (const e of living) {
       const def = byId(c.enemies, e.enemyId);
-      const intent = INTENT_LABEL[e.intent];
+      const intent = intentLabel(c, e);
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `enemy card${e.uid === target ? ' selected' : ''}`;
@@ -702,10 +779,10 @@ export function mountGame(
       b.innerHTML = `
         <span class="en-name">${living.length > 1 && e.uid === target ? '▶ ' : ''}${esc(def.name)}</span>
         <span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span>
-        <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}</span>
-        <span class="en-line">「${esc(echoText(state, c, def.echo.lines[0] ?? '……'))}」</span>
+        <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}${def.screamNoise ? (e.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</span>
+        <span class="en-line">「${esc(def.human ? (enemyLines(def)[0] ?? '……') : echoText(state, c, enemyLines(def)[0] ?? '……'))}」</span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
-        <span class="en-echo">残響：${esc(echoStatus(e))}</span>`;
+        <span class="en-echo">${def.human ? '' : '残響：'}${esc(echoStatus(e))}</span>`;
       b.addEventListener('click', () => {
         target = e.uid;
         sfx.move();
@@ -734,7 +811,12 @@ export function mountGame(
       const row = document.createElement('div');
       row.className = 'q-row';
       const en = a.target !== undefined ? cs.enemies.find((x) => x.uid === a.target) : undefined;
-      const name = a.action === 'answer' ? `応える（${a.sequence?.length ?? 0}手）` : ACTION_DEFS[a.action].label;
+      const name =
+        a.action === 'answer'
+          ? `応える（${a.sequence?.length ?? 0}手）`
+          : a.action === 'ask' && a.companionId
+            ? `${companionDef(c, a.companionId).name}に頼む`
+            : ACTION_DEFS[a.action].label;
       row.innerHTML = `<span>${i + 1}. ${esc(name)}${en && living.length > 1 ? ` → ${esc(byId(c.enemies, en.enemyId).name)}` : ''}</span>`;
       const x = document.createElement('button');
       x.type = 'button';
@@ -755,13 +837,46 @@ export function mountGame(
       renderAnswer();
       return;
     }
-    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'observe', 'answer', 'decoy', 'heal', 'shake', 'flee'];
+    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'talk', 'observe', 'answer', 'ask', 'decoy', 'throw', 'heal', 'shake', 'flee'];
+    const alive = cs.enemies.filter((x) => !x.dead).map((x) => byId(c.enemies, x.enemyId));
+    const anyHuman = alive.some((d) => !!d.human);
+    const anyEcho = alive.some((d) => !!d.echo);
     const cmds: Cmd[] = [];
     for (const id of order) {
       const def = ACTION_DEFS[id];
       const a: CombatAction = def.needsTarget && target !== null ? { action: id, target } : { action: id };
       const check = canReserve(state, c, queue, a);
       if (id === 'shake' && !cs.restrained) continue;
+      // 人間には「話しかける」、エコーズには「観察・応える」だけを出す
+      if (id === 'talk' && !anyHuman) continue;
+      if ((id === 'observe' || id === 'answer') && !anyEcho) continue;
+      // 火炎瓶は持っているときだけ出す（屋内では理由つきで押せない）
+      if (id === 'throw' && !state.inventory.some((x) => byId(c.items, x.itemId).category === 'throw')) continue;
+      if (id === 'ask') {
+        // 仲間に頼む（P4）：同行している仲間ごとにボタンを出す。成功率と噛まれる確率は前もって見せる
+        for (const st of state.companions.filter((x) => x.status === 'with')) {
+          const cdef = companionDef(c, st.id);
+          const req = cdef.request;
+          if (!req) continue;
+          // 威嚇は人間がいるときだけ、聞き取るはエコーズがいるときだけ出す
+          if (req.effect.type === 'intimidate' && !anyHuman) continue;
+          if (req.effect.type === 'listen' && !anyEcho) continue;
+          const needsEnemy = req.effect.type !== 'heal';
+          const ask: CombatAction = needsEnemy && target !== null ? { action: 'ask', target, companionId: st.id } : { action: 'ask', companionId: st.id };
+          const ck = canReserve(state, c, queue, ask);
+          const odds = req.biteChance > 0 ? `成功${askPercent(st)}%・噛まれる${Math.round(req.biteChance * 100)}%` : `成功${askPercent(st)}%`;
+          cmds.push({
+            label: `${cdef.name}に頼む（${req.short}）`,
+            sub: `${actionAp(state, c, 'ask')} AP / ${ck.ok ? odds : (ck.reason ?? '')}`,
+            disabled: !ck.ok,
+            run: () => {
+              queue.push(ask);
+              render();
+            },
+          });
+        }
+        continue;
+      }
       if (id === 'flee' && cs.bossFight) continue;
       cmds.push({
         label: def.label,
@@ -810,7 +925,12 @@ export function mountGame(
       return;
     }
     const def = byId(c.enemies, en.enemyId);
-    const ans = def.echo.answer;
+    if (!def.echo) {
+      answering = null;
+      return;
+    }
+    const echo = def.echo;
+    const ans = echo.answer;
     const known = individualKnown(state, c, en);
     const seq = answering;
     const steps = en.answer.map((_, i) => {
@@ -819,7 +939,7 @@ export function mountGame(
     });
     const box = document.createElement('div');
     box.className = 'answer-box card';
-    box.innerHTML = `<div>${esc(def.name)}に応える（正解：${def.echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
+    box.innerHTML = `<div>${esc(def.name)}に応える（正解：${echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
     (box.querySelector('.answer-steps') as HTMLElement).textContent = steps.join('　');
     infoEl.appendChild(box);
     const full = seq.length >= en.answer.length;
@@ -1091,7 +1211,8 @@ export function mountGame(
           : '';
         return `<div class="info-card"><div class="info-name">${esc(def.fullName)}<span class="dim">（${esc(def.role)}）・${STATUS[x.status]}</span></div>
           <div class="dim small">${esc(def.profile)}</div>${bars}
-          ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>` : ''}</div>`;
+          ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>
+          ${def.request ? `<div>戦闘で頼む：${esc(def.request.label)}（4AP・成功${askPercent(x)}%${def.request.biteChance > 0 ? `・噛まれるおそれ${Math.round(def.request.biteChance * 100)}%` : ''}${x.fear >= ASK_REFUSE_FEAR ? '・いまは怖がって動けない' : ''}）</div>` : '<div class="dim">戦闘では頼めない（守る相手）</div>'}` : ''}</div>`;
       })
       .join('');
   };
@@ -1109,7 +1230,8 @@ export function mountGame(
     infoEl.innerHTML = '';
     const eq = (['weapon', 'armor', 'accessory'] as const).map((slot) => {
       const e = s.equipment[slot];
-      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${e ? esc(byId(c.items, e.itemId).name) + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし'}</li>`;
+      const w = e ? byId(c.items, e.itemId).weapon : undefined;
+      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${e ? esc(byId(c.items, e.itemId).name) + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし'}${w ? `<br>［${esc(weaponWeightText(w))}］` : ''}</li>`;
     });
     const box = document.createElement('div');
     box.className = 'panel card';
@@ -1122,11 +1244,11 @@ export function mountGame(
     const cmds: Cmd[] = [];
     (['weapon', 'armor', 'accessory'] as const).forEach((slot) => {
       const e = s.equipment[slot];
-      if (e) cmds.push({ label: `［装備中］${byId(c.items, e.itemId).name}`, sub: byId(c.items, e.itemId).description, run: () => pick('eq', slot) });
+      if (e) cmds.push({ label: `［装備中］${byId(c.items, e.itemId).name}`, sub: itemDesc(byId(c.items, e.itemId)), run: () => pick('eq', slot) });
     });
     s.inventory.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      cmds.push({ label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, sub: def.description, run: () => pick('inv', i) });
+      cmds.push({ label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
     });
     for (const m of c.materials) {
       const n = s.materials[m.id] ?? 0;
@@ -1150,7 +1272,7 @@ export function mountGame(
       const e = list[idx];
       if (!e) return back.run();
       const def = byId(c.items, e.itemId);
-      title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}：${def.description}`;
+      title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}：${itemDesc(def)}`;
       if (picked.kind === 'store') cmds.push({ label: '持ち物に出す', disabled: s.inventory.length >= 8, run: () => act({ type: 'withdraw', index: idx }) });
       else {
         if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
@@ -1163,7 +1285,7 @@ export function mountGame(
       const slot = picked.key as 'weapon' | 'armor' | 'accessory';
       const e = s.equipment[slot];
       if (!e) return back.run();
-      title = `${byId(c.items, e.itemId).name}：${byId(c.items, e.itemId).description}`;
+      title = `${byId(c.items, e.itemId).name}：${itemDesc(byId(c.items, e.itemId))}`;
       cmds.push({ label: '外す', sub: note, disabled: !manage || s.inventory.length >= 8, run: () => act({ type: 'unequip', slot }) });
     } else {
       const id = picked.key as string;
@@ -1192,11 +1314,11 @@ export function mountGame(
     const cmds: Cmd[] = [];
     s.base.storage.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      cmds.push({ label: `［物置］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => pick('store', i) });
+      cmds.push({ label: `［物置］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('store', i) });
     });
     s.inventory.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => pick('inv', i) });
+      cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
     });
     cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
     renderCmds(cmds, 'list');
@@ -1210,12 +1332,17 @@ export function mountGame(
     box.className = 'panel card';
     const ups = s.vehicle.upgrades.map((id) => byId(c.items, id).name);
     box.innerHTML = `<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>
-      <h3>${esc(vehicleDef(s, c).name)}の改造（${ups.length}/${upgradeSlots(s, c)}）</h3><p>${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出の最後の危機で役に立つ）</span>'}</p>`;
+      <h3>${esc(vehicleDef(s, c).name)}の改造（${ups.length}/${upgradeSlots(s, c)}）</h3><p>${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出の最後の危機で役に立つ）</span>'}</p>${
+        (s.base.installed ?? []).length ? `<h3>拠点のしかけ</h3><p>${esc((s.base.installed ?? []).map((id) => byId(c.items, id).name).join('・'))}</p>` : ''
+      }`;
     infoEl.appendChild(box);
     const cmds: Cmd[] = s.knownRecipes.map((rid) => {
       const r = byId(c.recipes, rid);
       const ok = canCraft(s, c, rid);
-      const need = r.materials.map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`).join('・');
+      const need = [
+        ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
+        ...(r.items ?? []).map((x) => `${byId(c.items, x.itemId).name}${x.qty}（${countItem(s, x.itemId)}）`),
+      ].join('・');
       return {
         label: `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
         sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,
@@ -1229,7 +1356,7 @@ export function mountGame(
 
   const renderRecord = (): void => {
     const s = state;
-    const decoded = s.decoded.map((id) => byId(c.enemies, id));
+    const decoded = s.decoded.map((id) => byId(c.enemies, id)).flatMap((e) => (e.echo ? [{ name: e.name, echo: e.echo }] : []));
     typeText('記録', s.log.slice(-12).join('\n') || '記録はまだない。', []);
     infoEl.innerHTML = '';
     const box = document.createElement('div');
@@ -1297,11 +1424,11 @@ export function mountGame(
     const activeLabel = activeIdx >= 0 ? (buttonsBefore[activeIdx]?.querySelector('.cmd-label')?.textContent ?? null) : null;
     // 同じ画面にいる間は、コマンド欄の高さを縮めない。
     // 縮むとページの下端が上がって、画面が勝手に上へ動いてしまうため。
-    const key = `${state.phase}|${panel ?? ''}`;
+    const key = `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}`;
     keptHeight = key === keptKey ? Math.max(keptHeight, cmdWin.offsetHeight) : 0;
     cmdWin.style.minHeight = keptHeight > 0 ? `${keptHeight}px` : '';
     renderInner();
-    const keyAfter = `${state.phase}|${panel ?? ''}`;
+    const keyAfter = `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}`;
     if (keyAfter !== key) {
       keptHeight = 0;
       cmdWin.style.minHeight = '';

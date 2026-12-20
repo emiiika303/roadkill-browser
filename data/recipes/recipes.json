@@ -169,5 +169,152 @@
     "basic": false,
     "resultItemId": "m_disinfect",
     "description": "打撲・捻挫・やけど・裂傷を治す。"
+  },
+  {
+    "id": "r_molotov",
+    "name": "火炎瓶",
+    "category": "投擲",
+    "materials": [
+      {
+        "materialId": "bottle",
+        "qty": 1
+      },
+      {
+        "materialId": "fuel",
+        "qty": 1
+      },
+      {
+        "materialId": "cloth",
+        "qty": 1
+      }
+    ],
+    "minutes": 20,
+    "basic": false,
+    "resultItemId": "t_molotov",
+    "description": "戦闘で投げると敵全員に4ダメージ。騒音+5。屋内では使えない。"
+  },
+  {
+    "id": "r_glove",
+    "name": "防咬手袋",
+    "category": "防具",
+    "materials": [
+      {
+        "materialId": "rubber",
+        "qty": 1
+      },
+      {
+        "materialId": "cloth",
+        "qty": 1
+      },
+      {
+        "materialId": "tape",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": false,
+    "resultItemId": "a_glove",
+    "description": "噛みつきのダメージ−1。振りほどく+2。耐久4。"
+  },
+  {
+    "id": "r_suppressant",
+    "name": "抑制薬",
+    "category": "医療",
+    "materials": [
+      {
+        "materialId": "medicine",
+        "qty": 3
+      }
+    ],
+    "minutes": 60,
+    "basic": false,
+    "resultItemId": "m_suppressant",
+    "description": "感染の進行を6時間止める。"
+  },
+  {
+    "id": "r_hot_meal",
+    "name": "温かい食事",
+    "category": "回復",
+    "materials": [
+      {
+        "materialId": "fuel",
+        "qty": 1
+      }
+    ],
+    "items": [
+      {
+        "itemId": "c_food",
+        "qty": 1
+      },
+      {
+        "itemId": "c_water",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": false,
+    "resultItemId": "c_hot_meal",
+    "description": "精神力+5。"
+  },
+  {
+    "id": "r_lantern",
+    "name": "手製のランタン",
+    "category": "探索",
+    "materials": [
+      {
+        "materialId": "bottle",
+        "qty": 1
+      },
+      {
+        "materialId": "fuel",
+        "qty": 1
+      },
+      {
+        "materialId": "cloth",
+        "qty": 1
+      }
+    ],
+    "minutes": 20,
+    "basic": false,
+    "resultItemId": "t_lantern",
+    "description": "灯すと6時間、夜の不利がなくなる。"
+  },
+  {
+    "id": "r_chimes",
+    "name": "空き缶の鳴子",
+    "category": "拠点",
+    "materials": [
+      {
+        "materialId": "metal",
+        "qty": 2
+      },
+      {
+        "materialId": "cloth",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": false,
+    "resultItemId": "b_chimes",
+    "description": "拠点が襲われたとき、必ず先制できる。枠を使わない。"
+  },
+  {
+    "id": "r_repair_kit",
+    "name": "補修キット",
+    "category": "修理",
+    "materials": [
+      {
+        "materialId": "tape",
+        "qty": 1
+      },
+      {
+        "materialId": "metal",
+        "qty": 1
+      }
+    ],
+    "minutes": 20,
+    "basic": false,
+    "resultItemId": "t_repair_kit",
+    "description": "装備している武器の耐久を全回復する。"
   }
 ]

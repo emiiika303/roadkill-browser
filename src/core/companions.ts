@@ -4,7 +4,7 @@
  * どちらも Ctx（処理中の状態のコピー＋乱数）を書き換える純粋な処理。DOMには触れない。
  */
 import { byId } from './content';
-import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, rollCheck, traitsOf, traitSum } from './rules';
+import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, learnRecipe, rollCheck, traitsOf, traitSum } from './rules';
 import type { CompanionBuff, CompanionDef, CompanionSkill, CompanionState, Content, RunState, TalkLine } from './types';
 
 /** 「仲間と話す」：1依頼に1回、信頼+5・恐怖−5 */
@@ -18,6 +18,12 @@ export const FEAR_CALM = 50;
 export const BITTEN_LEAVE_MINUTES = 180;
 /** 去った仲間が「呼ぶ者」として現れる確率（遭遇ごと） */
 export const CALLER_CHANCE = 0.25;
+/** 戦闘で「〇〇に頼む」（P4）：頼むたびに恐怖+5、成功で信頼+3。成功率は信頼+30%（最大90%）。恐怖70以上だと頼めない */
+export const ASK_FEAR = 5;
+export const ASK_TRUST = 3;
+export const ASK_BASE_PERCENT = 30;
+export const ASK_MAX_PERCENT = 90;
+export const ASK_REFUSE_FEAR = 70;
 /** 記者［聞き込み］：仲間に誘う判定への補正 */
 export const RECRUIT_CHA_BONUS = 2;
 
@@ -125,14 +131,20 @@ export function recruit(ctx: Ctx, id: string): void {
   });
   ctx.changes.push(`仲間：${def.fullName}が加わった`);
   s.log.push(`${def.name}が仲間になった`);
+  if (def.teachRecipe) learnRecipe(ctx, def.teachRecipe);
 }
 
-/** 同行している仲間のだれか1人が噛まれる。数時間後に去る */
-export function biteCompanion(ctx: Ctx): void {
+/** 頼んだときの成功率（%）：信頼+30、最大90 */
+export function askPercent(st: CompanionState): number {
+  return Math.min(ASK_MAX_PERCENT, st.trust + ASK_BASE_PERCENT);
+}
+
+/** 同行している仲間（id があればその仲間、なければだれか1人）が噛まれる。数時間後に去る */
+export function biteCompanion(ctx: Ctx, id?: string): void {
   const { s, c, rng } = ctx;
-  const list = s.companions.filter((x) => x.status === 'with');
+  const list = s.companions.filter((x) => x.status === 'with' && (id === undefined || x.id === id));
   if (list.length === 0) return;
-  const st = list[rng.int(0, list.length - 1)];
+  const st = id === undefined ? list[rng.int(0, list.length - 1)] : list[0];
   if (!st) return;
   st.status = 'bitten';
   st.bittenAt = s.clock;
@@ -166,6 +178,7 @@ export function onQuestComplete(ctx: Ctx, route: 'A' | 'B' | 'C' | undefined): v
       changeFear(ctx, st, 5);
     }
     st.talked = false;
+    st.usedThisQuest = false;
   }
 }
 

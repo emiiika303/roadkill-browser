@@ -1,0 +1,658 @@
+{
+  "quest": {
+    "id": "q_father",
+    "title": "帰らない父親",
+    "partId": "tire",
+    "area": "residential",
+    "summary": "住宅街の物置に隠れていた少年が、父親を探してほしいと頼んできた。父親は、通りの角のタイヤ店の店主だという。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "d1",
+        "area": "residential",
+        "eventId": "ev_q_fat_1",
+        "label": "物置の少年の話を聞く"
+      },
+      {
+        "id": "d2",
+        "area": "residential",
+        "eventId": "ev_q_fat_2",
+        "label": "タイヤ店への通りを進む"
+      },
+      {
+        "id": "d3",
+        "area": "residential",
+        "eventId": "ev_q_fat_3",
+        "label": "タイヤ店の前へ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_father_sub",
+      "title": "家族写真",
+      "summary": "少年の家に、父親と撮った写真があるという。家は、エコーズのいる通りの向こうだ。",
+      "rewardText": "父親の残響（名前→写真→「無事です」）が最初から分かる。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_photo",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "residential",
+          "eventId": "ev_q_fat_s1",
+          "label": "少年の家で写真を探す"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "店のタイヤ",
+        "route": "B",
+        "xp": 30,
+        "text": "タイヤ店の棚から、ワゴンに合うタイヤを一本選んだ。\n物置に戻って、少年に父親のことを伝えた。\n少年は何も言わず、うなずいた。それから、店の鍵を差し出した。「……父さんの店の、全部」",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "名前を呼ぶ声",
+        "route": "A",
+        "xp": 50,
+        "text": "最後に名前で呼ばれた父親は、写真を胸に抱いたまま、穏やかな顔で座りこんでいた。\n少年を連れてくると、少年は父親の作業着の袖を、長いあいだ握っていた。\n「父さん、ぼく、大丈夫だから」\n店のタイヤを一本、少年と二人で転がして運んだ。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "呼び続ける声",
+        "route": "C",
+        "xp": 20,
+        "text": "店の裏口から、タイヤを一本転がし出した。\n通りの向こうで、父親がまだ息子の名前を呼んでいる。\n物置の少年には、何も言えなかった。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "mind",
+            "value": -2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_fat_1",
+      "title": "帰らない父親",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "livingroom",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "住宅街の物置。毛布にくるまった少年が、こちらを見上げた。\n「……父さん、タイヤ屋なんだ。ぼくを迎えに行くって出ていって、帰ってこない」\n少年は、通りの角を指さした。",
+          "choices": [
+            {
+              "id": "photo",
+              "label": "「お父さんの写真はある？」と聞く",
+              "kind": "auto",
+              "success": {
+                "text": "少年は首を振った。「家にある。……でも、家の前に、あいつらがいる」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "fat_photo",
+                    "value": true
+                  }
+                ],
+                "next": "photo"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "fat_photo",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "go",
+              "label": "「探してくる」と約束する",
+              "kind": "auto",
+              "success": {
+                "text": "少年は、毛布の端をぎゅっと握った。\n「父さんの名前、健一っていうんだ」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "物置の戸を、そっと閉めた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "photo": {
+          "text": "「父さんと、店の前で撮った写真。居間のテレビの上にある」\n少年の家は、通りの反対側だ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "先にタイヤ店へ向かう",
+              "kind": "auto",
+              "success": {
+                "text": "物置を出て、通りを進んだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん物置を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fat_2",
+      "title": "タイヤ店への通り",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "residential",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "タイヤ店へ続く通り。家々の玄関の前で、帰宅者たちが鍵を探すしぐさを繰り返している。\n通りの向こうから、男の声が聞こえた。「悠太……悠太……」",
+          "choices": [
+            {
+              "id": "yards",
+              "label": "庭づたいに、玄関の前を避けて進む",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "塀を乗り越え、庭から庭へ移った。\n声が、だんだん近づいてくる。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d3"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "植木鉢を蹴り倒した。\n玄関の前の帰宅者が、こちらへ振り向いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "ambush",
+                    "onWin": "through"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "street",
+              "label": "通りを真っすぐ進む",
+              "kind": "auto",
+              "success": {
+                "text": "帰宅者が一人、こちらへ走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "normal",
+                    "onWin": "through"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "通りの手前で引き返した。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "through": {
+          "text": "帰宅者が、玄関の前に倒れた。\n「悠太……」の声は、通りの角から聞こえる。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "通りの角へ",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん引き返した。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fat_3",
+      "title": "タイヤ店",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "garage",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "通りの角のタイヤ店。作業着の男が、閉まったシャッターを叩いている。\n「悠太……悠太……父さんだ……開けてくれ……」\n店の奥に、タイヤが積まれているのが見えた。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "男に近づく",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "角を曲がって、通りを戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "男が、シャッターを叩く手を止めた。\nこちらを振り向いた顔は、泣いているようにも見えた。\n「……悠太を……知らないか……」",
+          "choices": [
+            {
+              "id": "photo",
+              "label": "写真を見せて、名前で呼ぶ",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_photo"
+                },
+                "label": "［要：家族写真］"
+              },
+              "success": {
+                "text": "「健一さん」と呼び、写真を差し出した。\n男の動きが、ぴたりと止まった。——今だ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FATHER"
+                    ],
+                    "start": "first",
+                    "onWin": "won_a",
+                    "stunRounds": 2,
+                    "predecoded": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "シャッターの前から引き離す",
+              "kind": "auto",
+              "success": {
+                "text": "男が、タイヤレバーを振り上げた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FATHER"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "back",
+              "label": "声が遠ざかるすきに、店の裏口へ回る",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "男が通りの反対側へ呼びに行くのを待って、裏口から店に入った。\nタイヤを一本、転がし出す。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "裏口の戸がきしんだ。\n「……悠太？」男が、こちらへ走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FATHER"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "男が、シャッターにもたれて座りこんだ。\n胸ポケットから、色あせた写真の端がのぞいていた。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "店のタイヤを選ぶ",
+              "kind": "auto",
+              "success": {
+                "text": "シャッターを上げて、店に入った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "close",
+              "label": "男の目を閉じさせてから",
+              "kind": "auto",
+              "success": {
+                "text": "まぶたをそっと下ろした。\nそれから、店に入った。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "男は写真を受け取り、胸に抱いて座りこんだ。\n「……悠太……無事か……」\nもう、名前を呼ぶ声はしなかった。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "少年を呼びに行く",
+              "kind": "auto",
+              "success": {
+                "text": "物置まで、走って戻った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "tell",
+              "label": "「悠太くんは、無事です」ともう一度言う",
+              "kind": "auto",
+              "success": {
+                "text": "男は、小さくうなずいた気がした。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fat_s1",
+      "title": "少年の家",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "livingroom",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "少年の家の居間。テレビの上の写真立ては、床に落ちていた。\n台所のほうで、エプロンの女がコンロの前に立っている。\n「……おかえり……ごはん……できてるよ……」",
+          "choices": [
+            {
+              "id": "crawl",
+              "label": "床を這って、写真立てを拾う",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "ソファの陰を這って、写真立てを拾い上げた。\n女は、コンロのほうを向いたままだった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "ガラスの破片を踏んだ。\n女が、ゆっくりと振り返った。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "女を台所から引き離す",
+              "kind": "auto",
+              "success": {
+                "text": "女が、菜箸を握ったまま走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "normal",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "home",
+              "label": "「ただいま」と言う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN01"
+                },
+                "label": "［要：帰宅者の解読］"
+              },
+              "success": {
+                "text": "「ただいま」と言うと、女は「おかえり」と微笑んで、台所へ戻っていった。\nその間に、写真立てを拾った。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "写真の中で、作業着の男と少年が、タイヤ店の前で笑っている。\n裏に、鉛筆で「健一・悠太」。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "写真を持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "写真を、上着の内ポケットにしまった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "look",
+              "label": "台所の女のことを考える",
+              "kind": "auto",
+              "success": {
+                "text": "少年の母親のことは、聞かないでおこうと思った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

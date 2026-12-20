@@ -164,18 +164,36 @@
     {
       "id": "industrial",
       "name": "工業地帯",
-      "kind": "locked",
+      "kind": "area",
       "risk": 3,
       "edges": [
         "police",
         "station",
         "exit",
-        "highway"
+        "highway",
+        "river"
       ],
-      "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
-      "encounterPool": [],
-      "lootPool": "none",
+      "sceneId": "industrial",
+      "description": "灰見川の下流に、倉庫と町工場が並んでいる。止まったベルトコンベアの上に、雨水がたまっていた。",
+      "encounterPool": [
+        {
+          "enemyId": "EN06",
+          "weight": 3
+        },
+        {
+          "enemyId": "EN08",
+          "weight": 3
+        },
+        {
+          "enemyId": "EN12",
+          "weight": 2
+        },
+        {
+          "enemyId": "EN02",
+          "weight": 1
+        }
+      ],
+      "lootPool": "industrial",
       "map": {
         "x": 3,
         "y": 1,
@@ -185,16 +203,25 @@
     {
       "id": "school",
       "name": "学校地区",
-      "kind": "locked",
+      "kind": "area",
       "risk": 3,
       "edges": [
         "base",
         "shelter"
       ],
-      "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
-      "encounterPool": [],
-      "lootPool": "none",
+      "sceneId": "school",
+      "description": "灰見第二中学校と、その体育館。校庭の真ん中に、倒れた朝礼台が転がっている。",
+      "encounterPool": [
+        {
+          "enemyId": "EN05",
+          "weight": 6
+        },
+        {
+          "enemyId": "EN11",
+          "weight": 1
+        }
+      ],
+      "lootPool": "school",
       "map": {
         "x": 0,
         "y": 2,
@@ -204,17 +231,35 @@
     {
       "id": "station",
       "name": "駅前",
-      "kind": "locked",
-      "risk": 4,
+      "kind": "area",
+      "risk": 3,
       "edges": [
         "shopping",
         "industrial",
-        "highway"
+        "highway",
+        "river"
       ],
-      "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
-      "encounterPool": [],
-      "lootPool": "none",
+      "sceneId": "station",
+      "description": "灰見駅の駅前ロータリー。止まったままのバスとタクシーの向こうで、駅ビルの窓が一つだけ灯っている。",
+      "encounterPool": [
+        {
+          "enemyId": "EN02",
+          "weight": 5
+        },
+        {
+          "enemyId": "EN06",
+          "weight": 3
+        },
+        {
+          "enemyId": "EN11",
+          "weight": 1
+        },
+        {
+          "enemyId": "EN13",
+          "weight": 1
+        }
+      ],
+      "lootPool": "station",
       "map": {
         "x": 2,
         "y": 2,
@@ -240,12 +285,46 @@
       }
     },
     {
+      "id": "river",
+      "name": "河川・郊外",
+      "kind": "area",
+      "risk": 3,
+      "edges": [
+        "station",
+        "industrial",
+        "exit"
+      ],
+      "sceneId": "river",
+      "description": "灰見川の堤防と、その向こうに広がる農地。北橋の明かりは、雨にかすんで見えない。",
+      "encounterPool": [
+        {
+          "enemyId": "EN16",
+          "weight": 5
+        },
+        {
+          "enemyId": "EN08",
+          "weight": 2
+        },
+        {
+          "enemyId": "EN01",
+          "weight": 1
+        }
+      ],
+      "lootPool": "river",
+      "map": {
+        "x": 2,
+        "y": 3,
+        "icon": "川"
+      }
+    },
+    {
       "id": "exit",
       "name": "脱出地点",
       "kind": "locked",
       "risk": 5,
       "edges": [
-        "industrial"
+        "industrial",
+        "river"
       ],
       "sceneId": "residential",
       "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
@@ -309,6 +388,30 @@
           "id": "w_iron_pipe",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_golf_club",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_machete",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -357,6 +460,24 @@
           "id": "c_food",
           "qty": 1,
           "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_golf_club",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -393,6 +514,18 @@
           "id": "m_painkiller",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -423,6 +556,18 @@
           "id": "tape",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -459,6 +604,18 @@
           "id": "cloth",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 2,
+          "qty": 1
         }
       ]
     },
@@ -507,6 +664,12 @@
           "id": "m_suppressant",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -555,6 +718,24 @@
           "id": "t_toolbox",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 3,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -591,6 +772,24 @@
           "id": "t_toolbox",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -627,6 +826,276 @@
           "id": "m_suppressant",
           "qty": 1,
           "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "station",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "x_flashlight",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_fire_axe",
+          "weight": 1,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "wood",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "m_bandage",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_kendo",
+          "weight": 1,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "industrial",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "nails",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "w_wrench",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_iron_pipe",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 3,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_fire_axe",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "weight": 1,
+          "qty": 1
+        }
+      ]
+    },
+    {
+      "id": "river",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "wood",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "nails",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_machete",
+          "weight": 1,
+          "qty": 1
         }
       ]
     }

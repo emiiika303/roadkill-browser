@@ -1,0 +1,214 @@
+import { describe, expect, it } from 'vitest';
+import { canReserve, startCombat } from '../../src/core/combat';
+import { CONTENT } from '../../src/core/content';
+import { applyEffect, canCraft, newRun, startEvent, step } from '../../src/core/engine';
+import { Rng } from '../../src/core/rng';
+import { addItem, countItem, type Ctx, isNight, nightPenalty, rollLoot } from '../../src/core/rules';
+import { INDOOR_SCENES } from '../../src/core/scenes';
+import { shopPrice } from '../../src/core/shop';
+import type { RunState } from '../../src/core/types';
+
+const c = CONTENT;
+
+function ctxOf(s: RunState): Ctx {
+  return { s, c, rng: Rng.fromState(s.rng), changes: [] };
+}
+
+function inHub(seed = 1, char = 'miho', set = 'miho_a'): RunState {
+  let s = newRun(c, char, set, seed);
+  s = step(s, { type: 'begin' }, c);
+  s = step(s, { type: 'ackNotice' }, c);
+  return s;
+}
+
+function give(s: RunState, itemId: string, qty = 1): void {
+  addItem(ctxOf(s), itemId, qty);
+}
+
+function fight(s: RunState, enemies: string[], indoor = false): RunState {
+  s.player.hp = 999;
+  s.player.hpMax = 999;
+  const ctx = ctxOf(s);
+  startCombat(ctx, { enemies, start: 'first', ...(indoor ? { indoor: true } : {}) });
+  s.rng = ctx.rng.toState();
+  s.phase = 'combat';
+  return s;
+}
+
+/** 夜まで時計を進める */
+function atNight(s: RunState): RunState {
+  while (!isNight(s.clock)) s.clock += 60;
+  return s;
+}
+
+describe('アイテム50個（P4後半⑤）', () => {
+  it('アイテムは50個以上、素材は10種、レシピは16種', () => {
+    expect(c.items.length).toBeGreaterThanOrEqual(50);
+    expect(c.materials).toHaveLength(10);
+    expect(c.recipes).toHaveLength(16);
+    for (const id of ['fuel', 'bottle', 'rubber']) expect(c.materials.some((m) => m.id === id)).toBe(true);
+  });
+
+  it('火炎瓶を投げると、敵全員に4ダメージ。騒音が上がり、1つ減る', () => {
+    const s = fight(inHub(), ['EN01', 'EN01']);
+    give(s, 't_molotov', 2);
+    const before = s.combat!.enemies.map((e) => e.hp);
+    const next = step(s, { type: 'combatExecute', actions: [{ action: 'throw' }] }, c);
+    const after = next.combat!.enemies.map((e) => (e.dead ? 0 : e.hp));
+    after.forEach((hp, i) => expect(hp).toBeLessThanOrEqual(Math.max(0, before[i]! - 4)));
+    // 騒音は+5（雨などの災厄では少し小さくなる）
+    const cal = c.calamities.find((x) => x.id === s.calamityId)!;
+    expect(next.combat!.noise).toBeGreaterThanOrEqual(5 - cal.noiseReduce);
+    expect(countItem(next, 't_molotov')).toBe(1);
+  });
+
+  it('火炎瓶は屋内では投げられない。持っていなければ投げられない', () => {
+    const inside = fight(inHub(), ['EN01'], true);
+    give(inside, 't_molotov');
+    expect(canReserve(inside, c, [], { action: 'throw' })).toEqual({ ok: false, reason: '屋内では投げられない' });
+    const none = fight(inHub(), ['EN01']);
+    expect(canReserve(none, c, [], { action: 'throw' }).ok).toBe(false);
+    const one = fight(inHub(), ['EN01']);
+    give(one, 't_molotov');
+    expect(canReserve(one, c, [], { action: 'throw' }).ok).toBe(true);
+    // 1本しかなければ、同じラウンドに2回は投げられない
+    expect(canReserve(one, c, [{ action: 'throw' }], { action: 'throw' }).ok).toBe(false);
+  });
+
+  it('屋内の場面のイベントで始まる戦闘と、拠点の襲撃は屋内になる', () => {
+    const indoorEv = c.events.find((e) => INDOOR_SCENES.has(e.sceneId))!;
+    const outdoorEv = c.events.find((e) => !INDOOR_SCENES.has(e.sceneId))!;
+    for (const [ev, want] of [[indoorEv, true], [outdoorEv, undefined]] as const) {
+      const s = inHub();
+      const ctx = ctxOf(s);
+      startEvent(ctx, ev);
+      applyEffect(ctx, { type: 'combat', enemies: ['EN01'], start: 'first' });
+      expect(s.combat?.indoor).toBe(want);
+    }
+  });
+
+  it('空き缶の鳴子：作ると拠点に仕掛ける（枠を使わない）。襲撃ではいつも先制できる', () => {
+    let s = inHub();
+    s.knownRecipes.push('r_chimes');
+    s.materials['metal'] = 4;
+    s.materials['cloth'] = 2;
+    const items = s.inventory.length;
+    s = step(s, { type: 'craft', recipeId: 'r_chimes' }, c);
+    expect(s.base.installed).toEqual(['b_chimes']);
+    expect(s.inventory.length).toBe(items);
+    expect(canCraft(s, c, 'r_chimes')).toEqual({ ok: false, reason: 'もう仕掛けた' });
+    let raided: RunState | null = null;
+    for (let seed = 1; seed <= 60 && !raided; seed++) {
+      let r = inHub(seed);
+      r.base.installed = ['b_chimes'];
+      r.despair = 80;
+      r = step(r, { type: 'rest' }, c);
+      if (r.phase === 'combat') raided = r;
+    }
+    expect(raided?.combat?.raid).toBe(true);
+    expect(raided?.combat?.opening).toBe('first');
+    expect(raided?.combat?.indoor).toBe(true);
+  });
+
+  it('温かい食事：燃料と、食料・水を1つずつ使う。食べると精神力+5', () => {
+    let s = inHub();
+    s.knownRecipes.push('r_hot_meal');
+    s.materials['fuel'] = 1;
+    const food = countItem(s, 'c_food');
+    const water = countItem(s, 'c_water');
+    expect(food).toBeGreaterThan(0);
+    s = step(s, { type: 'craft', recipeId: 'r_hot_meal' }, c);
+    expect(countItem(s, 'c_food')).toBe(food - 1);
+    expect(countItem(s, 'c_water')).toBe(water - 1);
+    expect(countItem(s, 'c_hot_meal')).toBe(1);
+    s.player.mind = 5;
+    const idx = s.inventory.findIndex((e) => e.itemId === 'c_hot_meal');
+    s = step(s, { type: 'useItem', index: idx }, c);
+    expect(s.player.mind).toBe(10);
+  });
+
+  it('手製のランタン：灯すと6時間、夜の不利がない', () => {
+    let s = atNight(inHub());
+    expect(nightPenalty(s, c)).toBeGreaterThan(0);
+    give(s, 't_lantern');
+    s = step(s, { type: 'useItem', index: s.inventory.findIndex((e) => e.itemId === 't_lantern') }, c);
+    expect(nightPenalty(s, c)).toBe(0);
+    s.clock += 360;
+    s = atNight(s);
+    if ((s.player.lightUntil ?? 0) <= s.clock) expect(nightPenalty(s, c)).toBeGreaterThan(0);
+  });
+
+  it('補修キット：装備している武器の耐久を全回復する。武器が傷んでいなければ使えない', () => {
+    let s = inHub();
+    s.equipment.weapon = { itemId: 'w_nail_bat', qty: 1, durability: 2 };
+    give(s, 't_repair_kit');
+    const idx = () => s.inventory.findIndex((e) => e.itemId === 't_repair_kit');
+    s = step(s, { type: 'useItem', index: idx() }, c);
+    expect(s.equipment.weapon!.durability).toBe(byDurability('w_nail_bat'));
+    give(s, 't_repair_kit');
+    expect(() => step(s, { type: 'useItem', index: idx() }, c)).toThrow('武器は傷んでいない');
+    s.equipment.weapon = null;
+    expect(() => step(s, { type: 'useItem', index: idx() }, c)).toThrow('直す武器を装備していない');
+  });
+
+  it('防咬手袋：掴まれたとき、振りほどきやすい', () => {
+    const tries = (glove: boolean): number => {
+      let ok = 0;
+      for (let seed = 1; seed <= 200; seed++) {
+        const s = fight(inHub(seed), ['EN01']);
+        s.equipment.armor = glove ? { itemId: 'a_glove', qty: 1, durability: 4 } : null;
+        s.combat!.restrained = true;
+        const next = step(s, { type: 'combatExecute', actions: [{ action: 'shake' }] }, c);
+        if (next.combat?.restrained === false || next.combat?.over) ok++;
+      }
+      return ok;
+    };
+    expect(tries(true)).toBeGreaterThan(tries(false));
+  });
+
+  it('作り方は、イベントの効果と仲間の加入で覚える（同じものは1回だけ）', () => {
+    const s = inHub();
+    const ctx = ctxOf(s);
+    applyEffect(ctx, { type: 'learnRecipe', recipeId: 'r_molotov' });
+    applyEffect(ctx, { type: 'learnRecipe', recipeId: 'r_molotov' });
+    expect(s.knownRecipes.filter((r) => r === 'r_molotov')).toHaveLength(1);
+    expect(ctx.changes.filter((x) => x.includes('作り方を覚えた'))).toHaveLength(1);
+    const teach: Record<string, string> = { chizuru: 'r_hot_meal', makoto: 'r_repair_kit', sayuri: 'r_suppressant' };
+    for (const [id, recipe] of Object.entries(teach)) {
+      const t = inHub();
+      expect(t.knownRecipes).not.toContain(recipe);
+      applyEffect(ctxOf(t), { type: 'recruit', companionId: id });
+      expect(t.knownRecipes).toContain(recipe);
+    }
+    expect(inHub(1, 'nanami', 'nanami_a').knownRecipes).toContain('r_suppressant');
+    for (const r of ['r_molotov', 'r_glove', 'r_lantern', 'r_chimes']) {
+      expect(c.events.some((e) => Object.values(e.nodes).some((n) => n.choices.some((ch) => [ch.success, ch.failure].some((o) => o?.effects?.some((x) => x.type === 'learnRecipe' && x.recipeId === r)))))).toBe(true);
+    }
+  });
+
+  it('燃料の枯渇：燃料が見つかる量が半分、八木質店の燃料は2倍', () => {
+    const count = (wc: boolean): number => {
+      const s = inHub();
+      if (wc) s.worldChanges.push('WC11');
+      const ctx = ctxOf(s);
+      let n = 0;
+      for (let i = 0; i < 400; i++) {
+        s.materials['fuel'] = 0;
+        rollLoot(ctx, 'highway');
+        n += s.materials['fuel'] ?? 0;
+      }
+      return n;
+    };
+    const normal = count(false);
+    const scarce = count(true);
+    expect(scarce).toBeLessThan(normal * 0.75);
+    const s = inHub();
+    const base = shopPrice(s, c, { kind: 'material', id: 'fuel' });
+    s.worldChanges.push('WC11');
+    expect(shopPrice(s, c, { kind: 'material', id: 'fuel' })).toBe(base * 2);
+  });
+});
+
+function byDurability(id: string): number | undefined {
+  return c.items.find((i) => i.id === id)?.durability;
+}

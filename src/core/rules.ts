@@ -4,7 +4,7 @@
  */
 import { byId } from './content';
 import type { Rng } from './rng';
-import type { Condition, ConditionDef, Content, EnemyState, InvEntry, RunState, Stat, TraitEffect } from './types';
+import type { CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, RunState, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -24,6 +24,42 @@ const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 /** 仲間が同行しているか（噛まれて、まだ去っていない仲間を含む） */
 export function hasCompanion(s: RunState): boolean {
   return s.companions.some((x) => x.status === 'with' || x.status === 'bitten');
+}
+
+/** 同行している仲間のバフ（仲間の状態と組で）。判定や精神力など、rules の中で使う分 */
+function withBuffs(s: RunState, c: Content): { trust: number; buff: CompanionBuff }[] {
+  return s.companions.filter((x) => x.status === 'with' || x.status === 'bitten').map((x) => ({ trust: x.trust, buff: byId(c.companions, x.id).buff }));
+}
+
+/** 同行している仲間の、精神力の減少を減らす量（ミオは信頼が高いと増える） */
+export function companionMindGuard(s: RunState, c: Content): number {
+  let n = 0;
+  for (const { trust, buff: b } of withBuffs(s, c)) {
+    if (b.type !== 'mindLossReduce') continue;
+    n += b.braveTrust !== undefined && b.braveValue !== undefined && trust >= b.braveTrust ? b.braveValue : b.value;
+  }
+  return n;
+}
+
+/** 同行している仲間の、能力の判定への上乗せ */
+export function companionCheckBonus(s: RunState, c: Content, stat: Stat): number {
+  let n = 0;
+  for (const { buff: b } of withBuffs(s, c)) if (b.type === 'checkBonus' && b.stat === stat) n += b.value;
+  return n;
+}
+
+/** 同行している仲間の、解読（観察）への上乗せ */
+export function companionDecodeBonus(s: RunState, c: Content): number {
+  let n = 0;
+  for (const { buff: b } of withBuffs(s, c)) if (b.type === 'decodeBonus') n += b.value;
+  return n;
+}
+
+/** 同行している仲間の、戦闘のAPの上乗せ */
+export function companionApBonus(s: RunState, c: Content): number {
+  let n = 0;
+  for (const { buff: b } of withBuffs(s, c)) if (b.type === 'apBonus') n += b.value;
+  return n;
 }
 
 // ---------------------------------------------------------------- 感染度の段階（GDD 6.3）
@@ -120,6 +156,8 @@ export function clockText(clock: number): string {
 export function nightPenalty(s: RunState, c: Content): number {
   if (!isNight(s.clock)) return 0;
   if (hasTrait(s, c, 'noNightPenalty')) return 0;
+  // 手製のランタンを灯しているあいだは不利がない
+  if ((s.player.lightUntil ?? 0) > s.clock) return 0;
   const acc = s.equipment.accessory;
   if (acc && byId(c.items, acc.itemId).accessory?.negatesNight) return 0;
   return s.worldChanges.some((id) => byId(c.worldChanges, id).effects.blackout) ? 2 : 1;
@@ -223,7 +261,9 @@ export function changeMind(ctx: Ctx, delta: number): void {
   let d = delta;
   if (d < 0) {
     const reduce = hasTrait(s, c, 'mindLossReduce');
-    if (reduce && (!reduce.needsCompanion || hasCompanion(s))) d = Math.min(0, d + reduce.value);
+    let guard = companionMindGuard(s, c);
+    if (reduce && (!reduce.needsCompanion || hasCompanion(s))) guard += reduce.value;
+    if (guard > 0) d = Math.min(0, d + guard);
   }
   const prev = s.player.mind;
   s.player.mind = Math.max(0, Math.min(s.player.mindMax, s.player.mind + d));
@@ -375,13 +415,23 @@ export function addMaterial(ctx: Ctx, materialId: string, qty: number): void {
   if (added < qty) ctx.changes.push(`${def.name}は素材袋に入りきらなかった`);
 }
 
+/** 作り方を覚える（イベント・仲間の加入）。もう知っていれば何もしない */
+export function learnRecipe(ctx: Ctx, recipeId: string): void {
+  const { s, c } = ctx;
+  if (s.knownRecipes.includes(recipeId)) return;
+  s.knownRecipes.push(recipeId);
+  ctx.changes.push(`作り方を覚えた：${byId(c.recipes, recipeId).name}`);
+}
+
 export function rollLoot(ctx: Ctx, poolId: string): void {
   const { s, c, rng } = ctx;
   const pool = byId(c.lootPools, poolId);
   const waterHalf = s.worldChanges.some((id) => byId(c.worldChanges, id).effects.lootWaterHalf);
+  // 崩壊で見つかりにくくなった物（燃料の枯渇など）は、出る重みが半分
+  const scarce = new Set(s.worldChanges.flatMap((id) => byId(c.worldChanges, id).effects.lootScarce ?? []));
   const entries = pool.entries.map((e) => ({
     value: e,
-    weight: waterHalf && e.id === 'c_water' ? e.weight / 2 : e.weight,
+    weight: (waterHalf && e.id === 'c_water') || scarce.has(e.id) ? e.weight / 2 : e.weight,
   }));
   for (let i = 0; i < pool.rolls; i++) {
     const e = rng.weighted(entries);
@@ -414,6 +464,7 @@ export function checkMod(s: RunState, c: Content, stat: Stat): number {
   if (s.player.mind <= 5) mod -= 1; // 動揺
   mod += infectionCheckMod(s);
   for (const b of traitsOf(s, c, 'checkBonus')) if (b.stat === stat) mod += b.value;
+  mod += companionCheckBonus(s, c, stat);
   return mod;
 }
 
@@ -477,6 +528,7 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
 export function decode(ctx: Ctx, enemyId: string): void {
   const { s, c } = ctx;
   const def = byId(c.enemies, enemyId);
+  if (!def.echo) return;
   s.echoKnown[enemyId] = def.echo.answer.fixed.length;
   if (s.decoded.includes(enemyId)) return;
   s.decoded.push(enemyId);
@@ -485,14 +537,15 @@ export function decode(ctx: Ctx, enemyId: string): void {
 
 /** この1体について分かっている手数（種類として知っている決まった手を含む） */
 export function individualKnown(s: RunState, c: Content, e: EnemyState): number {
-  const fixed = byId(c.enemies, e.enemyId).echo.answer.fixed.length;
+  const fixed = byId(c.enemies, e.enemyId).echo?.answer.fixed.length ?? 0;
   return Math.max(e.known, Math.min(s.echoKnown[e.enemyId] ?? 0, fixed));
 }
 
 /** 観察の成功：この1体の応え方を1手明かす。明かした手（options の番号）を返す。全部分かっていれば null */
 export function revealStep(ctx: Ctx, e: EnemyState): number | null {
   const { s, c } = ctx;
-  const ans = byId(c.enemies, e.enemyId).echo.answer;
+  const ans = byId(c.enemies, e.enemyId).echo?.answer;
+  if (!ans) return null;
   const k = individualKnown(s, c, e);
   if (k >= ans.length) return null;
   e.known = k + 1;

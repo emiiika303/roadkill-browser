@@ -2,13 +2,14 @@
  * 自動周回シミュレーション（GDD 20.2）。本体と同じエンジンを使う。
  * 「今できる操作」を列挙し、方針に従って選び続ける。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, talkReady, weaponDamage } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { Rng } from '../core/rng';
-import { checkMod, individualKnown, maxHp } from '../core/rules';
+import { buyCheck, canEnterShop, shopPrice, shopStock, tradeable } from '../core/shop';
+import { checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
 import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
@@ -37,7 +38,17 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   const decodeGood = (uid: number): boolean => {
     const e = cs.enemies.find((x) => x.uid === uid);
     if (!e) return false;
-    const need = byId(c.enemies, e.enemyId).echo.decodeDifficulty - checkMod(s, c, 'PER');
+    const echo = byId(c.enemies, e.enemyId).echo;
+    if (!echo) return false;
+    const need = echo.decodeDifficulty - checkMod(s, c, 'PER');
+    return Array.from({ length: 9 }, (_, i) => i + 2).filter((r) => r >= need).length / 10 >= 0.4;
+  };
+  // 人間には、説得が通りそうなら話しかける（成功率40%以上）
+  const talkGood = (uid: number): boolean => {
+    const e = cs.enemies.find((x) => x.uid === uid);
+    const h = e ? byId(c.enemies, e.enemyId).human : undefined;
+    if (!e || !h || !talkReady(c, e)) return false;
+    const need = h.talkDifficulty - checkMod(s, c, 'CHA');
     return Array.from({ length: 9 }, (_, i) => i + 2).filter((r) => r >= need).length / 10 >= 0.4;
   };
   // 突き飛ばしは成功しやすいときだけ（筋力＋長柄の補正が7以上＝成功率50%以上）
@@ -52,11 +63,29 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   }
   // 雑魚が増えてきたら、ボス戦でなければ逃げる
   if (!cs.bossFight && living.length >= 3 && tryAdd('flee')) return queue;
+  // 仲間に頼む（P4）：手当ては体力が減ったとき、攻撃・大声は噛みつき・掴みの予兆が出ている相手に。恐怖が高すぎる仲間には頼まない
+  for (const st of s.companions.filter((x) => x.status === 'with' && x.fear < 55)) {
+    const req = byId(c.companions, st.id).request;
+    if (!req) continue;
+    const eff = req.effect;
+    const want = eff.type === 'heal' ? s.player.hp <= 12 : !!target && (target.intent === 'bite' || target.intent === 'grab');
+    if (!want) continue;
+    const a: CombatAction = eff.type === 'heal' || !target ? { action: 'ask', companionId: st.id } : { action: 'ask', target: target.uid, companionId: st.id };
+    if (canReserve(s, c, queue, a).ok) queue.push(a);
+  }
+  // 重い武器：ふつうの攻撃では倒しきれず、強攻撃なら倒せる相手には、狙ってから強攻撃（P4）
+  if (w?.weight === 'heavy' && target && !cs.restrained && target.hp > weaponDamage(s, c, false) && target.hp <= weaponDamage(s, c, true)) {
+    tryAdd('aim');
+    if (tryAdd('strong')) return queue;
+  }
   for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + actionAp(s, c, a.action), 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && tryAdd('heal')) continue;
+    // 火炎瓶は、敵が2体以上いるときに投げる（屋内では投げられない）
+    if (cs.enemies.filter((e) => !e.dead).length >= 2 && tryAdd('throw')) continue;
+    if (target && talkGood(target.uid) && tryAdd('talk')) continue;
     // 感覚が高ければ、まず観察して応え方を探る（読めそうなら優先する）
     if (target && !known(target.uid) && (decodeGood(target.uid) || rng.next() < 0.3) && tryAdd('observe')) continue;
     if (tryAdd('attack')) continue;
@@ -97,7 +126,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', questId: st.questId, stageId: st.stage.id });
       if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
-      for (const r of s.knownRecipes) if (canCraft(s, c, r).ok) out.push({ type: 'craft', recipeId: r });
+      for (const r of s.knownRecipes) if (canCraft(s, c, r).ok && simCraftOk(s, c, r)) out.push({ type: 'craft', recipeId: r });
       if (canRepair(s, c).ok) out.push({ type: 'repair' });
       const routes = escapeRoutes(s, c).filter((r) => r.open);
       if (s.vehicle.repaired) for (const r of routes) out.push({ type: 'escape', routeId: r.route.id });
@@ -105,6 +134,8 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         // 備える：武器がなければ装備・制作、傷んでいれば休む
         const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).category === 'weapon' || (byId(c.items, e.itemId).category === 'armor' && !s.equipment.armor));
         if (idx >= 0 && (!s.equipment.weapon || byId(c.items, s.inventory[idx]!.itemId).category === 'armor')) return [{ type: 'equip', index: idx }];
+        const tool = toolCommand(s, c);
+        if (tool) return [tool];
         const crafts = out.filter((x) => x.type === 'craft');
         if (crafts.length && s.despair < 60) return [crafts[0]!];
         // 崩壊末期の襲撃に備えて、バリケードを補強しておく
@@ -138,9 +169,16 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         const sup = suppressCommand(s);
         if (sup) return [sup];
       }
+      if (s.shop.inside) {
+        if (policy !== 'random') return [shopPlan(s, c) ?? { type: 'shop', action: 'leave' }];
+        return shopCommands(s, c);
+      }
       const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
+      if (canEnterShop(s, c)) out.push({ type: 'shop', action: 'enter' });
       if (policy !== 'random') {
+        // 店：余った物があるか、欲しい物を買えそうなら寄る（P4）
+        if (canEnterShop(s, c) && shopWorthVisit(s, c)) return [{ type: 'shop', action: 'enter' }];
         if (s.player.hp < 12 || s.stats.explores >= exploreBudget(s)) return [{ type: 'travel', to: 'base' }];
         return [{ type: 'explore', careful: true }];
       }
@@ -149,6 +187,75 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     case 'result':
       return [];
   }
+}
+
+// ---------------------------------------------------------------- 物々交換の店（P4）
+
+/** 渡してよい余り物：同じ素材の4つ目から。武器・防具は、装備のほかに予備を1つ残して、それより多い分 */
+function surplus(s: RunState, c: Content): Command | null {
+  for (const m of c.materials) if ((s.materials[m.id] ?? 0) > 3) return { type: 'shopSell', kind: 'material', id: m.id };
+  for (const cat of ['weapon', 'armor'] as const) {
+    const spares = s.inventory.map((e, i) => ({ e, i })).filter(({ e }) => byId(c.items, e.itemId).category === cat && tradeable(c, { kind: 'item', id: e.itemId }));
+    const worst = spares.sort((a, b) => (a.e.durability ?? 0) - (b.e.durability ?? 0))[0];
+    if (spares.length >= 2 && worst) return { type: 'shopSell', kind: 'item', index: worst.i };
+  }
+  return null;
+}
+
+/** 欲しい品物：抑制薬、治療品（2つ未満なら）、食べ物（2つ未満なら） */
+function wantSlot(s: RunState, c: Content): number | null {
+  const count = (cat: string): number => s.inventory.filter((e) => byId(c.items, e.itemId).category === cat).reduce((n, e) => n + e.qty, 0);
+  for (const g of shopStock(s, c)) {
+    if (g.ref.kind !== 'item') continue;
+    const def = byId(c.items, g.ref.id);
+    const want = g.ref.id === 'm_suppressant' || (def.category === 'medical' && count('medical') < 2) || (def.category === 'food' && count('food') < 2);
+    if (want && buyCheck(s, c, g.slot).ok) return g.slot;
+  }
+  return null;
+}
+
+function shopWorthVisit(s: RunState, c: Content): boolean {
+  if (surplus(s, c)) return true;
+  const affordable = shopStock(s, c).some((g) => shopPrice(s, c, g.ref) <= s.shop.credit);
+  return affordable && wantSlot({ ...s, shop: { ...s.shop, inside: true } }, c) !== null;
+}
+
+function shopPlan(s: RunState, c: Content): Command | null {
+  const sellCmd = surplus(s, c);
+  if (sellCmd) return sellCmd;
+  const slot = wantSlot(s, c);
+  return slot !== null ? { type: 'shopBuy', slot } : null;
+}
+
+/** 乱暴な方針：店の中でできることを全部並べる */
+function shopCommands(s: RunState, c: Content): Command[] {
+  const out: Command[] = [{ type: 'shop', action: 'leave' }];
+  s.inventory.forEach((e, i) => {
+    if (tradeable(c, { kind: 'item', id: e.itemId })) out.push({ type: 'shopSell', kind: 'item', index: i });
+  });
+  for (const m of c.materials) if ((s.materials[m.id] ?? 0) > 0) out.push({ type: 'shopSell', kind: 'material', id: m.id });
+  for (const g of shopStock(s, c)) if (buyCheck(s, c, g.slot).ok) out.push({ type: 'shopBuy', slot: g.slot });
+  return out;
+}
+
+/** 新しいレシピ（P4後半⑤）の作りすぎを防ぐ：食料・水を食べつくさない、道具は少しだけ持つ */
+function simCraftOk(s: RunState, c: Content, recipeId: string): boolean {
+  const r = byId(c.recipes, recipeId);
+  if (r.items?.length) return r.items.every((x) => countItem(s, x.itemId) >= x.qty + 1);
+  const cat = byId(c.items, r.resultItemId).category;
+  if (cat === 'throw' || cat === 'tool') return countItem(s, r.resultItemId) < 2;
+  return true;
+}
+
+/** 補修キットは武器が傷んだら、ランタンは夜に明かりがなければ使う */
+function toolCommand(s: RunState, c: Content): Command | null {
+  const w = s.equipment.weapon;
+  const max = w ? byId(c.items, w.itemId).durability : undefined;
+  const repair = s.inventory.findIndex((e) => byId(c.items, e.itemId).use?.repairWeapon);
+  if (repair >= 0 && w && max !== undefined && (w.durability ?? max) <= max / 3) return { type: 'useItem', index: repair };
+  const lamp = s.inventory.findIndex((e) => byId(c.items, e.itemId).use?.light);
+  if (lamp >= 0 && isNight(s.clock) && (s.player.lightUntil ?? 0) <= s.clock) return { type: 'useItem', index: lamp };
+  return null;
 }
 
 /** 感染していて、抑制薬が効いていなければ使う */

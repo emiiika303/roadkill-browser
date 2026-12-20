@@ -54,6 +54,7 @@ export function validate(root) {
   const companions = get('companions/companions.json') ?? [];
   const fragments = get('fragments/fragments.json') ?? [];
   const levelTraits = get('traits/level_traits.json') ?? [];
+  const shop = get('shop/shop.json');
   const questFiles = Object.keys(files).filter((k) => k.startsWith('quests/')).map((k) => files[k]);
   const questEventsOf = new Map(questFiles.map((q) => [q.quest?.id, q.events ?? []]));
   const events = [
@@ -94,6 +95,26 @@ export function validate(root) {
   register(fragments, 'fragment');
   register(levelTraits, 'levelTrait');
 
+  // 武器の重さ（P4）：攻撃のAPが決まるので、付け忘れ・書き間違いを止める
+  const WEIGHTS = ['light', 'normal', 'heavy'];
+  for (const it of items) {
+    if (it.category === 'weapon' && !it.weapon) errors.push(`item ${it.id}: 武器なのに weapon がない`);
+    if (it.weapon && !WEIGHTS.includes(it.weapon.weight)) errors.push(`item ${it.id}: 武器の重さ（weight）は ${WEIGHTS.join('/')} のどれか`);
+    if (it.weapon?.strongApCut !== undefined && !(Number.isInteger(it.weapon.strongApCut) && it.weapon.strongApCut >= 1 && it.weapon.strongApCut <= 2)) errors.push(`item ${it.id}: 強攻撃のAPの減り（strongApCut）は1〜2`);
+  }
+
+  // アイテムの種類と、種類ごとの数値（P4後半⑤）
+  const CATEGORIES = ['weapon', 'armor', 'accessory', 'decoy', 'throw', 'medical', 'food', 'key', 'tool', 'vehicle', 'base'];
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  for (const it of items) {
+    if (!CATEGORIES.includes(it.category)) errors.push(`item ${it.id}: 知らない種類 "${it.category}"`);
+    if (it.category === 'throw' && !(it.throw && int(it.throw.damage, 1, 10) && int(it.throw.noise, 0, 10))) errors.push(`item ${it.id}: 投げる物には throw（damage 1〜10、noise 0〜10）が要る`);
+    if (it.category !== 'throw' && it.throw) errors.push(`item ${it.id}: throw は投げる物（throw）にだけつける`);
+    if (it.category === 'base' && !it.base) errors.push(`item ${it.id}: 拠点のしかけには base が要る`);
+    if (it.armor?.shakeBonus !== undefined && !int(it.armor.shakeBonus, 1, 3)) errors.push(`item ${it.id}: 振りほどく補正（shakeBonus）は1〜3`);
+    if (it.use?.light !== undefined && !(int(it.use.light, 60, 720) && it.use.light % 60 === 0)) errors.push(`item ${it.id}: 明かりの時間（light）は60〜720分、60分単位`);
+  }
+
   const has = (kind, id) => ids.has(`${kind}:${id}`);
   const ref = (kind, id, where) => {
     if (!has(kind, id)) errors.push(`${where}: ${kind} "${id}" が見つかりません`);
@@ -121,7 +142,7 @@ export function validate(root) {
   if (!characters.some((ch) => ch.available && !ch.unlock)) errors.push('character: 最初から選べるキャラがいない');
   // レベルアップの特性（P3手直し）：共通は3つ以上、キャラ専用は各キャラ1つ以上。効果は知っている種類だけ
   const TRAIT_TYPES = ['apBonus', 'showNoiseNumber', 'dangerSense', 'predecoded', 'extraEvents', 'mindLossReduce', 'craftTimeHalf', 'healBonus', 'noNightPenalty', 'repairHalf', 'fatigueInterval', 'recipes', 'upgradeSlots', 'biteCare', 'fearHalf', 'fragmentSense', 'trustBonus', 'fleeBonus', 'maxUp', 'noiseReduce', 'lootExtra', 'findExtra', 'decodeBonus', 'accuracyBonus', 'pushBonus', 'restBonus', 'restCure', 'talkBonus', 'moveMinutes', 'firstStrike', 'cookSave', 'repairBonus', 'apCost', 'infectionSlow', 'newsPrecise', 'checkBonus'];
-  const ACTIONS = ['attack', 'strong', 'push', 'guard', 'decoy', 'aim', 'heal', 'shake', 'observe', 'answer', 'flee'];
+  const ACTIONS = ['attack', 'strong', 'push', 'guard', 'decoy', 'aim', 'heal', 'shake', 'observe', 'answer', 'flee', 'talk'];
   for (const set of characters.flatMap((ch) => ch.traitSets ?? [])) for (const e of set.effects ?? []) if (!TRAIT_TYPES.includes(e.type)) errors.push(`traitSet ${set.id}: 知らない特性の効果 "${e.type}"`);
   if (levelTraits.filter((x) => !x.characterId).length < 3) errors.push('levelTrait: 共通の特性は3つ以上');
   for (const ch of characters) if (!levelTraits.some((x) => x.characterId === ch.id)) errors.push(`levelTrait: ${ch.id} の専用の特性がない`);
@@ -145,15 +166,38 @@ export function validate(root) {
   }
   for (const r of recipes) {
     for (const m of r.materials) ref('material', m.materialId, `recipe ${r.id}`);
+    for (const x of r.items ?? []) {
+      ref('item', x.itemId, `recipe ${r.id}`);
+      if (!int(x.qty, 1, 3)) errors.push(`recipe ${r.id}: 材料の持ち物の数（qty）は1〜3`);
+    }
     ref('item', r.resultItemId, `recipe ${r.id}`);
   }
   for (const e of enemies) {
+    if (e.groupChance !== undefined && !(e.groupChance > 0 && e.groupChance <= 1)) errors.push(`enemy ${e.id}: いっしょに現れる確率（groupChance）は0より大きく1以下`);
+    if (e.groupChance !== undefined && e.isBoss) errors.push(`enemy ${e.id}: ボスに groupChance は使わない`);
+    if (e.screamNoise !== undefined && !(Number.isInteger(e.screamNoise) && e.screamNoise >= 1 && e.screamNoise <= 3)) errors.push(`enemy ${e.id}: 叫びの騒音（screamNoise）は1〜3の整数`);
     if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
-    if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
     if (!Number.isInteger(e.xp) || e.xp < 0) errors.push(`enemy ${e.id}: 経験値（xp）がない`);
-    if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(e.echo?.decodeDifficulty)) errors.push(`enemy ${e.id}: 解読の目標値は7〜17（10面サイコロ）`);
     if (e.isBoss && e.canFlee) errors.push(`enemy ${e.id}: クエストの主からは逃走できない設定にする`);
+    // 人間の敵（P4後半③）：残響はなく、説得の設定を持つ
+    if (e.lineage === 'human') {
+      const h = e.human;
+      if (!h) errors.push(`enemy ${e.id}: 人間の敵には human（説得の設定）が必要`);
+      else {
+        if (!h.lines?.length) errors.push(`enemy ${e.id}: 人間の台詞（human.lines）がありません`);
+        if (![7, 8, 9, 10, 11, 12, 13, 14, 15].includes(h.talkDifficulty)) errors.push(`enemy ${e.id}: 説得の目標値は7〜15`);
+        if (!h.talkText || !h.talkFailText || !h.fleeText) errors.push(`enemy ${e.id}: 説得の成功・失敗と逃げる文が必要`);
+        if (!(h.fleeBelow >= 0 && h.fleeBelow < 1)) errors.push(`enemy ${e.id}: 逃げ出す体力の割合（fleeBelow）は0以上1未満`);
+        if (h.armor !== undefined && !(Number.isInteger(h.armor) && h.armor >= 1 && h.armor <= 2)) errors.push(`enemy ${e.id}: 守り（armor）は1〜2`);
+      }
+      if (e.echo) errors.push(`enemy ${e.id}: 人間の敵に残響（echo）は持たせない`);
+      if (e.groupChance !== undefined || e.screamNoise !== undefined) errors.push(`enemy ${e.id}: 人間の敵に groupChance・screamNoise は使わない`);
+      continue;
+    }
+    if (e.human) errors.push(`enemy ${e.id}: human は人間の敵（lineage human）だけ`);
+    if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
+    if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(e.echo?.decodeDifficulty)) errors.push(`enemy ${e.id}: 解読の目標値は7〜17（10面サイコロ）`);
     const ans = e.echo?.answer;
     if (!ans) errors.push(`enemy ${e.id}: 応え方（echo.answer）がありません`);
     else {
@@ -200,7 +244,7 @@ export function validate(root) {
   // クエストの段階は、そのクエストの中で一意（setStage はイベントの属するクエストの段階を指す）
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
-  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear'];
+  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe'];
   const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected'];
   const usedFragments = new Set();
   const checkEffectRefs = (e, ew) => {
@@ -209,6 +253,7 @@ export function validate(root) {
       usedFragments.add(e.id);
     }
     if (e.type === 'recruit') ref('companion', e.companionId, ew);
+    if (e.type === 'learnRecipe') ref('recipe', e.recipeId, ew);
     if (e.type === 'infect' && !(e.chance > 0 && e.chance <= 1)) errors.push(`${ew}: 感染の確率（chance）は0より大きく1以下`);
     if ((e.type === 'trust' || e.type === 'fear') && Math.abs(e.value) > 20) errors.push(`${ew}: 信頼・恐怖の変化は±20まで`);
   };
@@ -217,6 +262,11 @@ export function validate(root) {
     const where = `event ${ev.id}`;
     if (!ev.nodes?.[ev.entryNode]) errors.push(`${where}: 入口の場面 "${ev.entryNode}" がありません`);
     for (const c of ev.conditions ?? []) checkCondition(c, where);
+    if (ev.boost !== undefined) {
+      checkCondition(ev.boost.condition, `${where}/boost`);
+      if (!(ev.boost.factor > 1 && ev.boost.factor <= 3)) errors.push(`${where}: 出やすさの倍率（boost.factor）は1より大きく3以下`);
+      if (ev.kind !== 'random') errors.push(`${where}: boost はランダムイベントだけ`);
+    }
     if (!['random', 'quest', 'escape'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape`);
     if (ev.kind === 'quest' && !stageOwner.has(ev.id)) errors.push(`${where}: クエストのイベントがクエストのファイルにありません`);
     if (ev.kind === 'escape' && !(escape.events ?? []).includes(ev)) errors.push(`${where}: 脱出のイベントは escape/escape.json に置く`);
@@ -277,7 +327,10 @@ export function validate(root) {
             if (e.type === 'material') ref('material', e.materialId, ew);
             if (e.type === 'loot') ref('lootPool', e.pool, ew);
             if (e.type === 'addCondition' || e.type === 'removeCondition') ref('condition', e.conditionId, ew);
-            if (e.type === 'decode') ref('enemy', e.enemyId, ew);
+            if (e.type === 'decode') {
+              ref('enemy', e.enemyId, ew);
+              if (enemies.find((x) => x.id === e.enemyId)?.lineage === 'human') errors.push(`${ew}: 人間の敵は解読できない`);
+            }
             if (e.type === 'combat') {
               for (const id of e.enemies) ref('enemy', id, ew);
               if (!['first', 'normal', 'ambush', 'random'].includes(e.start)) errors.push(`${ew}: 戦闘の始まり方（start）は first・normal・ambush・random`);
@@ -379,16 +432,82 @@ export function validate(root) {
     if (it?.category === 'vehicle' && r.basic) errors.push(`recipe ${r.id}: 車両強化は基本レシピにしない`);
   }
 
+  // 崩壊で見つかりにくくなる物（lootScarce）は、素材かアイテム
+  for (const w of world.worldChanges) {
+    for (const id of w.effects?.lootScarce ?? []) if (!has('material', id) && !has('item', id)) errors.push(`worldChange ${w.id}: lootScarce "${id}" が見つかりません`);
+  }
+
+  // ---------------------------------------------------------------- 物々交換の店（P4）
+  // 交換できる物には、すべて価値が要る（付け忘れを止める）
+  for (const it of items) {
+    const tradeable = !it.noTrade && it.category !== 'key' && it.category !== 'vehicle' && it.category !== 'base';
+    if (tradeable && !(Number.isInteger(it.value) && it.value >= 5 && it.value <= 100)) errors.push(`item ${it.id}: 交換の価値（value、5〜100の整数）がない`);
+    if (!tradeable && it.value !== undefined) errors.push(`item ${it.id}: 交換できない物に価値がついている`);
+  }
+  for (const m of materials) if (!(Number.isInteger(m.value) && m.value >= 5 && m.value <= 100)) errors.push(`material ${m.id}: 交換の価値（value、5〜100の整数）がない`);
+  if (!shop) errors.push('shop/shop.json がない');
+  else {
+    const w = 'shop';
+    ref('location', shop.location, w);
+    if (!(shop.buyRate > 0 && shop.buyRate < 1)) errors.push(`${w}: 引き取りの割合（buyRate）は0より大きく1より小さく`);
+    if (!(shop.stockSize >= 1 && shop.stockSize <= shop.stock.length)) errors.push(`${w}: 品ぞろえの数（stockSize）が候補より多い`);
+    if (!(shop.visitMinutes >= 0)) errors.push(`${w}: visitMinutes`);
+    for (const k of ['enter', 'again', 'leave', 'sell', 'sellWanted', 'buy']) if (!shop.texts?.[k]) errors.push(`${w}: texts.${k} がない`);
+    const goods = (g, where) => {
+      ref(g.kind === 'item' ? 'item' : 'material', g.id, where);
+      const it = g.kind === 'item' ? items.find((x) => x.id === g.id) : null;
+      if (it && it.value === undefined) errors.push(`${where}: 価値のない物 "${g.id}" は品物にできない`);
+    };
+    for (const g of shop.stock) {
+      goods(g, `${w}/stock`);
+      if (!(g.weight > 0)) errors.push(`${w}/stock ${g.id}: weight`);
+    }
+    if (!(shop.wanted?.length >= 1)) errors.push(`${w}: 欲しがる種類（wanted）がない`);
+    for (const x of shop.wanted ?? []) {
+      for (const id of x.items) ref('item', id, `${w}/wanted ${x.id}`);
+      for (const id of x.materials) ref('material', id, `${w}/wanted ${x.id}`);
+      if (!x.line || !x.label) errors.push(`${w}/wanted ${x.id}: 台詞・名前がない`);
+    }
+    for (const pm of shop.priceMods ?? []) {
+      ref('worldChange', pm.worldChange, `${w}/priceMods`);
+      if (!(pm.mult > 1 && pm.mult <= 3)) errors.push(`${w}/priceMods ${pm.worldChange}: 倍率は1より大きく3以下`);
+      for (const id of pm.items ?? []) ref('item', id, `${w}/priceMods`);
+      for (const id of pm.materials ?? []) ref('material', id, `${w}/priceMods`);
+    }
+  }
+
   // ---------------------------------------------------------------- 仲間・真相の断片・結末
   for (const cp of companions) {
+    if (cp.teachRecipe !== undefined) ref('recipe', cp.teachRecipe, `companion ${cp.id}`);
     const w = `companion ${cp.id}`;
     ref('enemy', cp.callerEnemyId, w);
     ref('item', cp.keepsakeItemId, w);
-    if (!['healBonus', 'moveDespairHalf', 'foodDouble'].includes(cp.buff?.type)) errors.push(`${w}: 知らないバフ "${cp.buff?.type}"`);
-    if (!['biteCare', 'backstreet', 'soupKitchen'].includes(cp.skill?.type)) errors.push(`${w}: 知らない専用コマンド "${cp.skill?.type}"`);
+    const bf = cp.buff ?? {};
+    if (!['healBonus', 'moveDespairHalf', 'foodDouble', 'apBonus', 'craftSave', 'mindLossReduce', 'checkBonus', 'decodeBonus'].includes(bf.type)) errors.push(`${w}: 知らないバフ "${bf.type}"`);
+    if (bf.type === 'apBonus' && !(bf.value >= 1 && bf.value <= 2)) errors.push(`${w}: APのバフは1〜2`);
+    if (bf.type === 'mindLossReduce' && !(bf.value >= 1 && bf.value <= 2 && (bf.braveValue ?? 1) <= 3)) errors.push(`${w}: 精神力のバフは1〜2（勇気の場面のあとは3まで）`);
+    if (bf.type === 'checkBonus' && !(STATS.includes(bf.stat) && bf.value >= 1 && bf.value <= 2)) errors.push(`${w}: 判定のバフは能力の名前と1〜2`);
+    if (bf.type === 'decodeBonus' && !(bf.value >= 1 && bf.value <= 2)) errors.push(`${w}: 解読のバフは1〜2`);
+    if (!['biteCare', 'backstreet', 'soupKitchen', 'noAmbush', 'repairBonus', 'humanEventBonus', 'reroll', 'none'].includes(cp.skill?.type)) errors.push(`${w}: 知らない専用コマンド "${cp.skill?.type}"`);
+    if (['repairBonus', 'humanEventBonus'].includes(cp.skill?.type) && !(cp.skill.value >= 1 && cp.skill.value <= 3)) errors.push(`${w}: 専用の力の上乗せは1〜3`);
     for (const k of ['startTrust', 'startFear', 'skillTrust']) if (!(cp[k] >= 0 && cp[k] <= 100)) errors.push(`${w}: ${k} は0〜100`);
     for (const k of ['warning', 'farewell', 'bittenFarewell', 'escapeLine']) if (!cp[k]) errors.push(`${w}: ${k} の台詞がない`);
     if (!(cp.short?.length >= 1)) errors.push(`${w}: 短い一言（short）がない`);
+    // 戦闘で頼めること（P4）
+    const rq = cp.request;
+    if (!rq) {
+      if (cp.skill?.type !== 'none') errors.push(`${w}: 戦闘で頼めること（request）がない（頼めないのは、専用の力のない「守る相手」だけ）`);
+    } else {
+      const ef = rq.effect ?? {};
+      if (ef.type === 'attack' && !(ef.damage >= 1 && ef.damage <= 6)) errors.push(`${w}: 頼む攻撃のダメージは1〜6`);
+      else if (ef.type === 'shout' && !(ef.stunRounds >= 1 && ef.stunRounds <= 2 && ef.noise >= 0)) errors.push(`${w}: 大声は1〜2ターン、騒音0以上`);
+      else if (ef.type === 'heal' && !(ef.hp >= 1 && ef.hp <= 8)) errors.push(`${w}: 頼む手当ての回復は1〜8`);
+      else if (ef.type === 'attack' && ef.noise !== undefined && !(ef.noise >= 0 && ef.noise <= 3)) errors.push(`${w}: 頼む攻撃の騒音は0〜3`);
+      else if (!['attack', 'shout', 'heal', 'intimidate', 'listen'].includes(ef.type)) errors.push(`${w}: 知らない頼みごと "${ef.type}"`);
+      if (!(rq.biteChance >= 0 && rq.biteChance <= 0.3)) errors.push(`${w}: 頼んだときに噛まれる確率は0〜0.3`);
+      for (const k of ['label', 'short', 'successText', 'failText']) if (!rq[k]) errors.push(`${w}: request.${k} がない`);
+      if (rq.short && rq.short.length > 3) errors.push(`${w}: request.short は3文字まで（ボタンで切れないように）`);
+    }
     if (!(cp.talk?.length >= 5)) errors.push(`${w}: 会話は5行以上`);
     const lineIds = new Set();
     for (const l of cp.talk ?? []) {
