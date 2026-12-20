@@ -92,7 +92,8 @@
         "value": true
       },
       "factor": 2
-    }
+    },
+    "human": true
   },
   {
     "id": "ev_hu_trap",
@@ -196,7 +197,8 @@
         "value": true
       },
       "factor": 2
-    }
+    },
+    "human": true
   },
   {
     "id": "ev_hu_trade",
@@ -283,7 +285,8 @@
         "value": true
       },
       "factor": 2
-    }
+    },
+    "human": true
   },
   {
     "id": "ev_hu_looters",
@@ -378,7 +381,8 @@
         "value": true
       },
       "factor": 2
-    }
+    },
+    "human": true
   },
   {
     "id": "ev_hu_scared",
@@ -482,7 +486,8 @@
         "value": true
       },
       "factor": 2
-    }
+    },
+    "human": true
   },
   {
     "id": "ev_hu_vigil",
@@ -579,7 +584,8 @@
         "value": true
       },
       "factor": 2
-    }
+    },
+    "human": true
   },
   {
     "id": "ev_hu_grudge",
@@ -673,6 +679,7 @@
           }
         ]
       }
-    }
+    },
+    "human": true
   }
 ]

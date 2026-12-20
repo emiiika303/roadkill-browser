@@ -411,6 +411,8 @@ export interface EventDef {
   fragment?: string;
   /** 仲間の加入イベント：その仲間にこのランでもう会っていれば出ない */
   companion?: string;
+  /** 人間が相手のイベント（加藤の「顔が利く」が効く） */
+  human?: boolean;
   /** 条件を満たすと、出やすさが factor 倍になる（人間のイベントと崩壊など） */
   boost?: { condition: Condition; factor: number };
 }
@@ -568,12 +570,26 @@ export interface EndingDef {
 export type CompanionBuff =
   | { type: 'healBonus'; percent: number }
   | { type: 'moveDespairHalf' }
-  | { type: 'foodDouble' };
+  | { type: 'foodDouble' }
+  /** 戦闘のAPが増える（合計の上限は AP_CAP） */
+  | { type: 'apBonus'; value: number }
+  /** 拠点の工作で、いちばん多く使う素材が1つ少なくてすむ（2つ以上使うときだけ） */
+  | { type: 'craftSave' }
+  /** 精神力が減るとき、減る量が少なくなる。信頼が braveTrust 以上なら braveValue（ミオの勇気の場面） */
+  | { type: 'mindLossReduce'; value: number; braveTrust?: number; braveValue?: number }
+  /** 能力の判定に足す */
+  | { type: 'checkBonus'; stat: Stat; value: number }
+  /** 解読（観察）の判定に足す */
+  | { type: 'decodeBonus'; value: number };
 
 /** 戦闘で「〇〇に頼む」ときの中身（P4、GDD 12.1） */
 export type CompanionRequestEffect =
-  /** 敵1体にダメージ */
-  | { type: 'attack'; damage: number }
+  /** 敵1体にダメージ（noise：成功・失敗とも出る騒音） */
+  | { type: 'attack'; damage: number; noise?: number }
+  /** 人間の敵1体を退かせる（エコーズ・主には使えない） */
+  | { type: 'intimidate' }
+  /** エコーズ1体の応え方を1手明かす（人間には使えない） */
+  | { type: 'listen' }
   /** 敵1体を止める（騒音は成功・失敗とも） */
   | { type: 'shout'; stunRounds: number; noise: number }
   /** 自分の体力を回復する */
@@ -598,7 +614,17 @@ export type CompanionSkill =
   /** 裏道：移動時間が短くなる */
   | { type: 'backstreet'; minutes: number }
   /** 炊き出し：休むときに精神力がさらに回復する */
-  | { type: 'soupKitchen'; mind: number };
+  | { type: 'soupKitchen'; mind: number }
+  /** 修羅場慣れ：不意打ちを受けない */
+  | { type: 'noAmbush' }
+  /** 目利き：車の修理の判定に足す */
+  | { type: 'repairBonus'; value: number }
+  /** 顔が利く：人間のイベントの判定に足す */
+  | { type: 'humanEventBonus'; value: number }
+  /** 調べもの：1依頼に1回、イベントの判定に失敗したら振り直す */
+  | { type: 'reroll' }
+  /** 専用の力を持たない（守る相手） */
+  | { type: 'none' };
 
 export interface TalkLine {
   id: string;
@@ -622,8 +648,8 @@ export interface CompanionDef {
   skill: CompanionSkill;
   skillText: string;
   skillTrust: number;
-  /** 戦闘で頼めること */
-  request: CompanionRequest;
+  /** 戦闘で頼めること（ない仲間もいる：守る相手） */
+  request?: CompanionRequest;
   startTrust: number;
   startFear: number;
   /** 感染して去ったあとに現れる「呼ぶ者」 */
@@ -856,6 +882,8 @@ export interface CompanionState {
   bittenAt: number | null;
   /** 専用コマンドを使った回数（咬傷の処置は1回まで、源さんは移動の回数） */
   uses: number;
+  /** この依頼のあいだに専用の力を使ったか（律の調べもの） */
+  usedThisQuest?: boolean;
   /** 呼ぶ者として、もう現れない（倒した） */
   callerDone: boolean;
 }

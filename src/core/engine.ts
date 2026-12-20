@@ -587,6 +587,8 @@ export function choiceCheckMod(s: RunState, c: Content, ch: ChoiceDef): number {
   let mod = checkMod(s, c, ch.check.stat);
   const ev = s.event ? byId(c.events, s.event.eventId) : null;
   if (ev?.companion && ch.check.stat === 'CHA' && hasTrait(s, c, 'trustBonus')) mod += RECRUIT_CHA_BONUS;
+  // 加藤の「顔が利く」：人間が相手のイベント
+  if (ev?.human) mod += activeSkill(s, c, 'humanEventBonus')?.skill.value ?? 0;
   return mod;
 }
 
@@ -615,10 +617,18 @@ function choose(ctx: Ctx, choiceId: string): void {
   let outcome: OutcomeDef = ch.success;
   let prefix = '';
   if (ch.kind === 'check' && ch.check) {
-    const r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+    let r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
     const statName: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
+    // 律の「調べもの」：1依頼に1回、失敗したらもう一度だけ振り直す
+    let helper = '';
+    const sage = r.result === 'failure' ? activeSkill(s, c, 'reroll') : null;
+    if (sage && !sage.st.usedThisQuest) {
+      sage.st.usedThisQuest = true;
+      helper = `［${sage.def.name}の助言で、もう一度］\n`;
+      r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+    }
     const label = r.result === 'success' ? '成功' : r.result === 'partial' ? 'かろうじて成功' : '失敗';
-    prefix = `［${statName[ch.check.stat]}の判定：${label}］\n`;
+    prefix = `${helper}［${statName[ch.check.stat]}の判定：${label}］\n`;
     if (r.result === 'failure' && ch.failure) outcome = ch.failure;
     if (r.result === 'partial') {
       // 代償付き成功：成功の結果に、小さな消耗が加わる
@@ -1016,7 +1026,7 @@ export function repairMinutes(s: RunState, c: Content): number {
 
 /** 修理の判定に足す値：知力＋工具 */
 export function repairMod(s: RunState, c: Content): number {
-  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0) + traitSum(s, c, 'repairBonus');
+  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0) + traitSum(s, c, 'repairBonus') + (activeSkill(s, c, 'repairBonus')?.skill.value ?? 0);
 }
 export const TOOLBOX_BONUS = 2;
 
@@ -1153,10 +1163,20 @@ export function upgradeSlots(s: RunState, c: Content): number {
   return vehicleDef(s, c).upgradeSlots + (hasTrait(s, c, 'upgradeSlots')?.value ?? 0);
 }
 
+/** 工作に使う素材。誠が同行していれば、いちばん多く使う素材が1つ少なくてすむ（2つ以上使うときだけ） */
+export function craftCost(s: RunState, c: Content, recipeId: string): { materialId: string; qty: number }[] {
+  const r = byId(c.recipes, recipeId);
+  const list = r.materials.map((m) => ({ materialId: m.materialId, qty: m.qty }));
+  if (companionBuffs(s, c, 'craftSave').length === 0) return list;
+  const top = list.reduce<{ materialId: string; qty: number } | null>((best, m) => (!best || m.qty > best.qty ? m : best), null);
+  if (top && top.qty >= 2) top.qty -= 1;
+  return list;
+}
+
 export function canCraft(s: RunState, c: Content, recipeId: string): { ok: boolean; reason?: string } {
   const r = byId(c.recipes, recipeId);
   if (!s.knownRecipes.includes(r.id)) return { ok: false, reason: '作り方を知らない' };
-  for (const m of r.materials) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
+  for (const m of craftCost(s, c, recipeId)) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
   const item = byId(c.items, r.resultItemId);
   if (item.category === 'vehicle') {
     if (s.vehicle.upgrades.includes(item.id)) return { ok: false, reason: 'もう取り付けた' };
@@ -1173,7 +1193,7 @@ function craft(ctx: Ctx, recipeId: string): void {
   if (!check.ok) throw new Error(check.reason);
   const r = byId(c.recipes, recipeId);
   s.lastResult = null;
-  for (const m of r.materials) addMaterial(ctx, m.materialId, -m.qty);
+  for (const m of craftCost(s, c, recipeId)) addMaterial(ctx, m.materialId, -m.qty);
   const minutes = craftMinutes(s, c, recipeId);
   addTime(ctx, minutes);
   // 制作の時間30分ごとに絶望値+1（端数は持ち越す）

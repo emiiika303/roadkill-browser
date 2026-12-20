@@ -114,7 +114,7 @@ describe('仲間に頼む（P4）', () => {
       const items = JSON.stringify(s.inventory);
       const t = step(s, { type: 'combatExecute', actions: [{ action: 'ask', companionId: 'sayuri' }] }, c);
       expect(JSON.stringify(t.inventory)).toBe(items);
-      if (t.combat!.roundLog.some((l) => l.includes('傷を押さえた'))) {
+      if (t.combat!.roundLog.some((l) => l.includes('消毒して押さえた'))) {
         expect(t.combat!.roundLog).toContain('（体力+4）');
         return;
       }

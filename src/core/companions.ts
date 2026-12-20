@@ -177,6 +177,7 @@ export function onQuestComplete(ctx: Ctx, route: 'A' | 'B' | 'C' | undefined): v
       changeFear(ctx, st, 5);
     }
     st.talked = false;
+    st.usedThisQuest = false;
   }
 }
 

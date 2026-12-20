@@ -459,20 +459,28 @@ export function validate(root) {
     const w = `companion ${cp.id}`;
     ref('enemy', cp.callerEnemyId, w);
     ref('item', cp.keepsakeItemId, w);
-    if (!['healBonus', 'moveDespairHalf', 'foodDouble'].includes(cp.buff?.type)) errors.push(`${w}: 知らないバフ "${cp.buff?.type}"`);
-    if (!['biteCare', 'backstreet', 'soupKitchen'].includes(cp.skill?.type)) errors.push(`${w}: 知らない専用コマンド "${cp.skill?.type}"`);
+    const bf = cp.buff ?? {};
+    if (!['healBonus', 'moveDespairHalf', 'foodDouble', 'apBonus', 'craftSave', 'mindLossReduce', 'checkBonus', 'decodeBonus'].includes(bf.type)) errors.push(`${w}: 知らないバフ "${bf.type}"`);
+    if (bf.type === 'apBonus' && !(bf.value >= 1 && bf.value <= 2)) errors.push(`${w}: APのバフは1〜2`);
+    if (bf.type === 'mindLossReduce' && !(bf.value >= 1 && bf.value <= 2 && (bf.braveValue ?? 1) <= 3)) errors.push(`${w}: 精神力のバフは1〜2（勇気の場面のあとは3まで）`);
+    if (bf.type === 'checkBonus' && !(STATS.includes(bf.stat) && bf.value >= 1 && bf.value <= 2)) errors.push(`${w}: 判定のバフは能力の名前と1〜2`);
+    if (bf.type === 'decodeBonus' && !(bf.value >= 1 && bf.value <= 2)) errors.push(`${w}: 解読のバフは1〜2`);
+    if (!['biteCare', 'backstreet', 'soupKitchen', 'noAmbush', 'repairBonus', 'humanEventBonus', 'reroll', 'none'].includes(cp.skill?.type)) errors.push(`${w}: 知らない専用コマンド "${cp.skill?.type}"`);
+    if (['repairBonus', 'humanEventBonus'].includes(cp.skill?.type) && !(cp.skill.value >= 1 && cp.skill.value <= 3)) errors.push(`${w}: 専用の力の上乗せは1〜3`);
     for (const k of ['startTrust', 'startFear', 'skillTrust']) if (!(cp[k] >= 0 && cp[k] <= 100)) errors.push(`${w}: ${k} は0〜100`);
     for (const k of ['warning', 'farewell', 'bittenFarewell', 'escapeLine']) if (!cp[k]) errors.push(`${w}: ${k} の台詞がない`);
     if (!(cp.short?.length >= 1)) errors.push(`${w}: 短い一言（short）がない`);
     // 戦闘で頼めること（P4）
     const rq = cp.request;
-    if (!rq) errors.push(`${w}: 戦闘で頼めること（request）がない`);
-    else {
+    if (!rq) {
+      if (cp.skill?.type !== 'none') errors.push(`${w}: 戦闘で頼めること（request）がない（頼めないのは、専用の力のない「守る相手」だけ）`);
+    } else {
       const ef = rq.effect ?? {};
       if (ef.type === 'attack' && !(ef.damage >= 1 && ef.damage <= 6)) errors.push(`${w}: 頼む攻撃のダメージは1〜6`);
       else if (ef.type === 'shout' && !(ef.stunRounds >= 1 && ef.stunRounds <= 2 && ef.noise >= 0)) errors.push(`${w}: 大声は1〜2ターン、騒音0以上`);
       else if (ef.type === 'heal' && !(ef.hp >= 1 && ef.hp <= 8)) errors.push(`${w}: 頼む手当ての回復は1〜8`);
-      else if (!['attack', 'shout', 'heal'].includes(ef.type)) errors.push(`${w}: 知らない頼みごと "${ef.type}"`);
+      else if (ef.type === 'attack' && ef.noise !== undefined && !(ef.noise >= 0 && ef.noise <= 3)) errors.push(`${w}: 頼む攻撃の騒音は0〜3`);
+      else if (!['attack', 'shout', 'heal', 'intimidate', 'listen'].includes(ef.type)) errors.push(`${w}: 知らない頼みごと "${ef.type}"`);
       if (!(rq.biteChance >= 0 && rq.biteChance <= 0.3)) errors.push(`${w}: 頼んだときに噛まれる確率は0〜0.3`);
       for (const k of ['label', 'short', 'successText', 'failText']) if (!rq[k]) errors.push(`${w}: request.${k} がない`);
       if (rq.short && rq.short.length > 3) errors.push(`${w}: request.short は3文字まで（ボタンで切れないように）`);

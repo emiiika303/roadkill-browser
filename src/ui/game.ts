@@ -17,6 +17,7 @@ import {
   canCraft,
   canRepair,
   choiceAvailable,
+  craftCost,
   craftMinutes,
   currentMainStage,
   currentSubStage,
@@ -851,12 +852,17 @@ export function mountGame(
         // 仲間に頼む（P4）：同行している仲間ごとにボタンを出す。成功率と噛まれる確率は前もって見せる
         for (const st of state.companions.filter((x) => x.status === 'with')) {
           const cdef = companionDef(c, st.id);
-          const needsEnemy = cdef.request.effect.type !== 'heal';
+          const req = cdef.request;
+          if (!req) continue;
+          // 威嚇は人間がいるときだけ、聞き取るはエコーズがいるときだけ出す
+          if (req.effect.type === 'intimidate' && !anyHuman) continue;
+          if (req.effect.type === 'listen' && !anyEcho) continue;
+          const needsEnemy = req.effect.type !== 'heal';
           const ask: CombatAction = needsEnemy && target !== null ? { action: 'ask', target, companionId: st.id } : { action: 'ask', companionId: st.id };
           const ck = canReserve(state, c, queue, ask);
-          const odds = `成功${askPercent(st)}%・噛まれる${Math.round(cdef.request.biteChance * 100)}%`;
+          const odds = req.biteChance > 0 ? `成功${askPercent(st)}%・噛まれる${Math.round(req.biteChance * 100)}%` : `成功${askPercent(st)}%`;
           cmds.push({
-            label: `${cdef.name}に頼む（${cdef.request.short}）`,
+            label: `${cdef.name}に頼む（${req.short}）`,
             sub: `${actionAp(state, c, 'ask')} AP / ${ck.ok ? odds : (ck.reason ?? '')}`,
             disabled: !ck.ok,
             run: () => {
@@ -1202,7 +1208,7 @@ export function mountGame(
         return `<div class="info-card"><div class="info-name">${esc(def.fullName)}<span class="dim">（${esc(def.role)}）・${STATUS[x.status]}</span></div>
           <div class="dim small">${esc(def.profile)}</div>${bars}
           ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>
-          <div>戦闘で頼む：${esc(def.request.label)}（4AP・成功${askPercent(x)}%・噛まれるおそれ${Math.round(def.request.biteChance * 100)}%${x.fear >= ASK_REFUSE_FEAR ? '・いまは怖がって動けない' : ''}）</div>` : ''}</div>`;
+          ${def.request ? `<div>戦闘で頼む：${esc(def.request.label)}（4AP・成功${askPercent(x)}%${def.request.biteChance > 0 ? `・噛まれるおそれ${Math.round(def.request.biteChance * 100)}%` : ''}${x.fear >= ASK_REFUSE_FEAR ? '・いまは怖がって動けない' : ''}）</div>` : '<div class="dim">戦闘では頼めない（守る相手）</div>'}` : ''}</div>`;
       })
       .join('');
   };
@@ -1327,7 +1333,7 @@ export function mountGame(
     const cmds: Cmd[] = s.knownRecipes.map((rid) => {
       const r = byId(c.recipes, rid);
       const ok = canCraft(s, c, rid);
-      const need = r.materials.map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`).join('・');
+      const need = craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`).join('・');
       return {
         label: `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
         sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,

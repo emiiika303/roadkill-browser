@@ -12,6 +12,7 @@ import {
   biteCompanion,
   changeFear,
   changeTrust,
+  activeSkill,
   companionDef,
   foodMultiplier,
   healBonusPercent,
@@ -32,6 +33,8 @@ import {
   changeHp,
   changeMind,
   checkDefeat,
+  companionApBonus,
+  companionDecodeBonus,
   checkMod,
   effectiveStat,
   gainXp,
@@ -148,8 +151,11 @@ export function talkReady(c: Content, e: EnemyState): boolean {
 
 // ---------------------------------------------------------------- 準備
 
+/** 戦闘のAPの上限（特性と仲間を合わせても、ここまで。GDD 12.2） */
+export const AP_CAP = 12;
+
 export function apMax(s: RunState, c: Content): number {
-  let ap = BASE_AP + (hasTrait(s, c, 'apBonus')?.value ?? 0);
+  let ap = Math.min(AP_CAP, BASE_AP + (hasTrait(s, c, 'apBonus')?.value ?? 0) + companionApBonus(s, c));
   if (s.combat?.offBalance) ap -= 2;
   return ap;
 }
@@ -225,8 +231,8 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
         { value: 'ambush', weight: Math.max(0, (careful ? 10 : 20) + (ambushUp ? 10 : 0) - late) },
       ]) ?? 'normal';
   } else opening = start;
-  // ［配信者の勘］：不意打ちを防ぐ
-  if (opening === 'ambush' && hasTrait(s, c, 'dangerSense')) opening = 'normal';
+  // ［配信者の勘］・大塚の「修羅場慣れ」：不意打ちを防ぐ
+  if (opening === 'ambush' && (hasTrait(s, c, 'dangerSense') || activeSkill(s, c, 'noAmbush'))) opening = 'normal';
   return opening;
 }
 
@@ -364,9 +370,17 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       if (!st || st.status !== 'with') return { ok: false, reason: '同行していない' };
       if ((cs.asked ?? []).includes(st.id) || queue.some((a) => a.action === 'ask' && a.companionId === st.id))
         return { ok: false, reason: 'この戦闘ではもう頼んだ' };
+      const req = companionDef(c, st.id).request;
+      if (!req) return { ok: false, reason: '頼めない' };
       if (st.fear >= ASK_REFUSE_FEAR) return { ok: false, reason: '怖がって動けない' };
-      const needsEnemy = companionDef(c, st.id).request.effect.type !== 'heal';
+      const needsEnemy = req.effect.type !== 'heal';
       if (needsEnemy && !target) return { ok: false, reason: '相手がいない' };
+      if (target && req.effect.type === 'intimidate') {
+        const d = byId(c.enemies, target.enemyId);
+        if (!d.human) return { ok: false, reason: 'エコーズには効かない' };
+        if (d.isBoss) return { ok: false, reason: '主には効かない' };
+      }
+      if (target && req.effect.type === 'listen' && !byId(c.enemies, target.enemyId).echo) return { ok: false, reason: '人間には残響がない' };
       return { ok: true };
     }
     case 'flee':
@@ -568,7 +582,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       if (!target) return;
       const enemy = byId(c.enemies, target.enemyId);
       if (!enemy.echo) return;
-      const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c) + infectionDecodeMod(s) + traitSum(s, c, 'decodeBonus');
+      const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c) + infectionDecodeMod(s) + traitSum(s, c, 'decodeBonus') + companionDecodeBonus(s, c);
       if (d10(ctx, mod, enemy.echo.decodeDifficulty)) {
         const wasDecoded = s.decoded.includes(enemy.id);
         const opt = revealStep(ctx, target);
@@ -638,6 +652,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       }
       const cdef = companionDef(c, st.id);
       const req = cdef.request;
+      if (!req) return;
       const eff = req.effect;
       if (eff.type !== 'heal' && !target) {
         log.push(`（${cdef.name}に頼む：相手がいない）`);
@@ -647,6 +662,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const name = target ? enemyName(ctx, target) : '';
       const ok = rng.int(1, 100) <= askPercent(st);
       if (eff.type === 'shout') addNoise(ctx, cs, eff.noise);
+      if (eff.type === 'attack') addNoise(ctx, cs, eff.noise ?? 0);
       log.push((ok ? req.successText : req.failText).replaceAll('{enemy}', name));
       if (ok) {
         if (eff.type === 'attack' && target) {
@@ -661,6 +677,13 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
           const before = s.player.hp;
           changeHp(ctx, eff.hp);
           log.push(`（体力+${s.player.hp - before}）`);
+        } else if (eff.type === 'intimidate' && target) {
+          humanLeaves(ctx, target, `（${name}は逃げていった）`, log);
+        } else if (eff.type === 'listen' && target) {
+          const echo = byId(c.enemies, target.enemyId).echo;
+          const opt = revealStep(ctx, target);
+          if (echo && opt !== null) log.push(echo.answer.hints[opt] ?? '');
+          else log.push('（もう分かっている）');
         }
         changeTrust(ctx, st, ASK_TRUST);
       }

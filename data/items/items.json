@@ -311,7 +311,7 @@
     "id": "x_penlight",
     "name": "小百合のペンライト",
     "category": "accessory",
-    "description": "胸ポケットに差していたペンライト。夜の不利がなくなる。",
+    "description": "白衣の胸ポケットに差していたペンライト。薬の名前を読むのに使っていた。夜の不利がなくなる。",
     "stackLimit": 1,
     "noTrade": true,
     "accessory": {
@@ -327,6 +327,61 @@
     "noTrade": true,
     "statBonus": {
       "AGI": 1
+    }
+  },
+  {
+    "id": "x_lighter",
+    "name": "大塚のライター",
+    "category": "accessory",
+    "description": "代紋の彫られた、重いオイルライター。筋力+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "STR": 1
+    }
+  },
+  {
+    "id": "x_calipers",
+    "name": "誠のノギス",
+    "category": "accessory",
+    "description": "目盛りがすり減るまで使いこんだノギス。知力+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "INT": 1
+    }
+  },
+  {
+    "id": "x_charm",
+    "name": "ミオのお守り",
+    "category": "accessory",
+    "description": "学校の近くの神社のお守り。合格祈願と書いてある。意志+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "WIL": 1
+    }
+  },
+  {
+    "id": "x_whistle",
+    "name": "加藤の警笛",
+    "category": "accessory",
+    "description": "ひもの擦り切れた、警察官の笛。魅力+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "CHA": 1
+    }
+  },
+  {
+    "id": "x_notebook",
+    "name": "律の手帳",
+    "category": "accessory",
+    "description": "エコーズの言葉が、細かい字でびっしり書かれている。感覚+1（装備中）。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "statBonus": {
+      "PER": 1
     }
   },
   {
