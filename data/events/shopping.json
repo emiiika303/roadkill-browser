@@ -514,5 +514,92 @@
         ]
       }
     }
+  },
+  {
+    "id": "ev_shop_lantern",
+    "title": "アウトドア用品店",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 8,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "シャッターの壊れたアウトドア用品店。棚はほとんど空だ。\nレジの横に、空き瓶で作った手製のランタンがひとつ、まだ灯っている。\n誰かが、ついさっきまでここにいた。",
+        "choices": [
+          {
+            "id": "look",
+            "label": "ランタンの作りを見る",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "瓶に燃料を入れ、ねじった布を芯にしてある。ふたの穴で炎の大きさを決めている。\n作り方を覚えた。",
+              "effects": [
+                {
+                  "type": "learnRecipe",
+                  "recipeId": "r_lantern"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "見ているうちに、炎がふっと消えた。\n暗がりで、何かが棚にぶつかる音がした。急いで店を出た。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                },
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "search",
+            "label": "棚の奥を探す",
+            "kind": "auto",
+            "success": {
+              "text": "空箱の奥に、使えそうな物が残っていた。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "store_big"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "そっと出る",
+            "kind": "auto",
+            "success": {
+              "text": "ランタンの明かりを背に、店を出た。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
   }
 ]

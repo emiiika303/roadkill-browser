@@ -437,5 +437,175 @@
     "category": "key",
     "description": "タイヤ店の前で撮った、父親と少年の写真。裏に「健一・悠太」と書いてある。",
     "stackLimit": 1
+  },
+  {
+    "id": "w_crowbar",
+    "name": "バール",
+    "category": "weapon",
+    "description": "釘抜きのついた短いバール。こじ開けにも使え、相手を押し返しやすい。",
+    "stackLimit": 1,
+    "value": 40,
+    "durability": 18,
+    "weapon": {
+      "weight": "normal",
+      "damage": 4,
+      "accuracy": 0,
+      "pushBonus": 2,
+      "noise": 1
+    }
+  },
+  {
+    "id": "w_machete",
+    "name": "鉈",
+    "category": "weapon",
+    "description": "薪割り用の鉈。軽くて静かでよく切れるが、刃こぼれしやすい。",
+    "stackLimit": 1,
+    "value": 40,
+    "durability": 9,
+    "weapon": {
+      "weight": "light",
+      "damage": 4,
+      "accuracy": 0,
+      "pushBonus": 0,
+      "noise": 0
+    }
+  },
+  {
+    "id": "w_fire_axe",
+    "name": "消防斧",
+    "category": "weapon",
+    "description": "赤い柄の消防斧。とても重く、当たりにくいが、一撃が深い。",
+    "stackLimit": 1,
+    "value": 55,
+    "durability": 15,
+    "weapon": {
+      "weight": "heavy",
+      "damage": 8,
+      "accuracy": -1,
+      "pushBonus": 0,
+      "noise": 2
+    }
+  },
+  {
+    "id": "w_golf_club",
+    "name": "ゴルフクラブ",
+    "category": "weapon",
+    "description": "7番アイアン。振り慣れた重さで、狙ったところに当てやすい。",
+    "stackLimit": 1,
+    "value": 30,
+    "durability": 12,
+    "weapon": {
+      "weight": "normal",
+      "damage": 4,
+      "accuracy": 1,
+      "pushBonus": 0,
+      "noise": 1
+    }
+  },
+  {
+    "id": "a_leather",
+    "name": "革ジャン",
+    "category": "armor",
+    "description": "厚手の革の上着。噛みつきのダメージが1減る。長持ちする。",
+    "stackLimit": 1,
+    "value": 35,
+    "durability": 6,
+    "armor": {
+      "biteReduce": 1
+    }
+  },
+  {
+    "id": "a_kendo",
+    "name": "剣道の防具",
+    "category": "armor",
+    "description": "剣道部の胴と小手。噛みつきのダメージが2減るが、動きにくい（装備中は敏捷−1）。",
+    "stackLimit": 1,
+    "value": 40,
+    "durability": 5,
+    "armor": {
+      "biteReduce": 2
+    },
+    "statBonus": {
+      "AGI": -1
+    }
+  },
+  {
+    "id": "a_glove",
+    "name": "防咬手袋",
+    "category": "armor",
+    "description": "ゴムと布を重ねた厚い手袋。噛みつきのダメージが1減り、掴まれたとき振りほどきやすい（+2）。",
+    "stackLimit": 1,
+    "value": 35,
+    "durability": 4,
+    "armor": {
+      "biteReduce": 1,
+      "shakeBonus": 2
+    }
+  },
+  {
+    "id": "t_molotov",
+    "name": "火炎瓶",
+    "category": "throw",
+    "description": "戦闘で「投げる」と、敵全員に4ダメージ。騒音+5。屋内では使えない。",
+    "stackLimit": 3,
+    "value": 30,
+    "throw": {
+      "damage": 4,
+      "noise": 5
+    }
+  },
+  {
+    "id": "c_drink",
+    "name": "栄養ドリンク",
+    "category": "food",
+    "description": "茶色い小瓶。飲むと精神力+2。",
+    "stackLimit": 3,
+    "value": 20,
+    "use": {
+      "mind": 2
+    }
+  },
+  {
+    "id": "c_hot_meal",
+    "name": "温かい食事",
+    "category": "food",
+    "description": "燃料で温めた、湯気の立つ食事。食べると精神力+5。",
+    "stackLimit": 2,
+    "value": 35,
+    "use": {
+      "mind": 5
+    }
+  },
+  {
+    "id": "t_repair_kit",
+    "name": "補修キット",
+    "category": "tool",
+    "description": "テープと金具の束。装備している武器の耐久を全回復する。",
+    "stackLimit": 2,
+    "value": 30,
+    "use": {
+      "repairWeapon": true
+    }
+  },
+  {
+    "id": "t_lantern",
+    "name": "手製のランタン",
+    "category": "tool",
+    "description": "空き瓶に燃料と布の芯。灯すと6時間、夜の不利がなくなる。",
+    "stackLimit": 2,
+    "value": 30,
+    "use": {
+      "light": 360
+    }
+  },
+  {
+    "id": "b_chimes",
+    "name": "空き缶の鳴子",
+    "category": "base",
+    "description": "拠点のまわりに張る、空き缶をつないだ糸。拠点が襲われたとき、必ず先制できる。持ち物の枠を使わない。",
+    "stackLimit": 1,
+    "base": {
+      "firstStrike": true
+    }
   }
 ]

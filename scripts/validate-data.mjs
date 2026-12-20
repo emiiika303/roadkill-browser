@@ -103,6 +103,18 @@ export function validate(root) {
     if (it.weapon?.strongApCut !== undefined && !(Number.isInteger(it.weapon.strongApCut) && it.weapon.strongApCut >= 1 && it.weapon.strongApCut <= 2)) errors.push(`item ${it.id}: 強攻撃のAPの減り（strongApCut）は1〜2`);
   }
 
+  // アイテムの種類と、種類ごとの数値（P4後半⑤）
+  const CATEGORIES = ['weapon', 'armor', 'accessory', 'decoy', 'throw', 'medical', 'food', 'key', 'tool', 'vehicle', 'base'];
+  const int = (v, lo, hi) => Number.isInteger(v) && v >= lo && v <= hi;
+  for (const it of items) {
+    if (!CATEGORIES.includes(it.category)) errors.push(`item ${it.id}: 知らない種類 "${it.category}"`);
+    if (it.category === 'throw' && !(it.throw && int(it.throw.damage, 1, 10) && int(it.throw.noise, 0, 10))) errors.push(`item ${it.id}: 投げる物には throw（damage 1〜10、noise 0〜10）が要る`);
+    if (it.category !== 'throw' && it.throw) errors.push(`item ${it.id}: throw は投げる物（throw）にだけつける`);
+    if (it.category === 'base' && !it.base) errors.push(`item ${it.id}: 拠点のしかけには base が要る`);
+    if (it.armor?.shakeBonus !== undefined && !int(it.armor.shakeBonus, 1, 3)) errors.push(`item ${it.id}: 振りほどく補正（shakeBonus）は1〜3`);
+    if (it.use?.light !== undefined && !(int(it.use.light, 60, 720) && it.use.light % 60 === 0)) errors.push(`item ${it.id}: 明かりの時間（light）は60〜720分、60分単位`);
+  }
+
   const has = (kind, id) => ids.has(`${kind}:${id}`);
   const ref = (kind, id, where) => {
     if (!has(kind, id)) errors.push(`${where}: ${kind} "${id}" が見つかりません`);
@@ -154,6 +166,10 @@ export function validate(root) {
   }
   for (const r of recipes) {
     for (const m of r.materials) ref('material', m.materialId, `recipe ${r.id}`);
+    for (const x of r.items ?? []) {
+      ref('item', x.itemId, `recipe ${r.id}`);
+      if (!int(x.qty, 1, 3)) errors.push(`recipe ${r.id}: 材料の持ち物の数（qty）は1〜3`);
+    }
     ref('item', r.resultItemId, `recipe ${r.id}`);
   }
   for (const e of enemies) {
@@ -228,7 +244,7 @@ export function validate(root) {
   // クエストの段階は、そのクエストの中で一意（setStage はイベントの属するクエストの段階を指す）
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
-  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear'];
+  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe'];
   const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected'];
   const usedFragments = new Set();
   const checkEffectRefs = (e, ew) => {
@@ -237,6 +253,7 @@ export function validate(root) {
       usedFragments.add(e.id);
     }
     if (e.type === 'recruit') ref('companion', e.companionId, ew);
+    if (e.type === 'learnRecipe') ref('recipe', e.recipeId, ew);
     if (e.type === 'infect' && !(e.chance > 0 && e.chance <= 1)) errors.push(`${ew}: 感染の確率（chance）は0より大きく1以下`);
     if ((e.type === 'trust' || e.type === 'fear') && Math.abs(e.value) > 20) errors.push(`${ew}: 信頼・恐怖の変化は±20まで`);
   };
@@ -415,10 +432,15 @@ export function validate(root) {
     if (it?.category === 'vehicle' && r.basic) errors.push(`recipe ${r.id}: 車両強化は基本レシピにしない`);
   }
 
+  // 崩壊で見つかりにくくなる物（lootScarce）は、素材かアイテム
+  for (const w of world.worldChanges) {
+    for (const id of w.effects?.lootScarce ?? []) if (!has('material', id) && !has('item', id)) errors.push(`worldChange ${w.id}: lootScarce "${id}" が見つかりません`);
+  }
+
   // ---------------------------------------------------------------- 物々交換の店（P4）
   // 交換できる物には、すべて価値が要る（付け忘れを止める）
   for (const it of items) {
-    const tradeable = !it.noTrade && it.category !== 'key' && it.category !== 'vehicle';
+    const tradeable = !it.noTrade && it.category !== 'key' && it.category !== 'vehicle' && it.category !== 'base';
     if (tradeable && !(Number.isInteger(it.value) && it.value >= 5 && it.value <= 100)) errors.push(`item ${it.id}: 交換の価値（value、5〜100の整数）がない`);
     if (!tradeable && it.value !== undefined) errors.push(`item ${it.id}: 交換できない物に価値がついている`);
   }
@@ -456,6 +478,7 @@ export function validate(root) {
 
   // ---------------------------------------------------------------- 仲間・真相の断片・結末
   for (const cp of companions) {
+    if (cp.teachRecipe !== undefined) ref('recipe', cp.teachRecipe, `companion ${cp.id}`);
     const w = `companion ${cp.id}`;
     ref('enemy', cp.callerEnemyId, w);
     ref('item', cp.keepsakeItemId, w);

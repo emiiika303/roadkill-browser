@@ -2,6 +2,7 @@
  * 場面のドット絵（256×144、本作オリジナル）。すべてコードで描く。
  * 差分：時間帯（空の色）、停電（窓の明かり）、雨。
  */
+import { INDOOR_SCENES } from '../../core/scenes';
 import { Rng } from '../../core/rng';
 import { PAL } from '../palette';
 
@@ -1137,7 +1138,7 @@ const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
 export const SCENE_IDS = Object.keys(SCENES);
 
 /** 屋内の場面には雨を降らせない */
-const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping', 'safehouse', 'ward', 'powerroom', 'depot', 'concourse', 'corridor', 'gym', 'factory']);
+const INDOOR = INDOOR_SCENES;
 
 export function drawScene(ctx: CanvasRenderingContext2D, sceneId: string, o: SceneOpts): void {
   const p = new Painter(ctx);

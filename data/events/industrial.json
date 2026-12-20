@@ -511,5 +511,94 @@
         ]
       }
     }
+  },
+  {
+    "id": "ev_ind_glove",
+    "title": "ゴム工場の作業台",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 8,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "factory",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "ゴム製品の工場。作業台の上に、作りかけの厚い手袋が並んでいる。\n壁には手書きの紙。「噛まれる前に、手を守れ」\n誰かが、ここで身を守る道具を作ろうとしていた。",
+        "choices": [
+          {
+            "id": "study",
+            "label": "作りかけの手袋を調べる",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "ゴムを布で挟み、テープで縫い目を固めてある。\nこれなら、自分でも作れそうだ。作り方を覚えた。",
+              "effects": [
+                {
+                  "type": "learnRecipe",
+                  "recipeId": "r_glove"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            },
+            "failure": {
+              "text": "どこから手をつけたのか、分からなかった。\nゴムの切れ端だけを持って帰ることにした。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "rubber",
+                  "qty": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "rubber",
+            "label": "ゴムの切れ端を集める",
+            "kind": "auto",
+            "success": {
+              "text": "台の下から、使えそうなゴムを拾い集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "rubber",
+                  "qty": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "立ち去る",
+            "kind": "auto",
+            "success": {
+              "text": "壁の紙が、風にめくれて鳴った。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
   }
 ]

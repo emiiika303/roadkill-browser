@@ -22,10 +22,10 @@ function inShop(seed = 5): RunState {
 }
 
 describe('物々交換の店（P4）', () => {
-  it('交換できる物には、すべて価値がある。大事な物・車・遺品は交換できない', () => {
+  it('交換できる物には、すべて価値がある。大事な物・車・拠点のしかけ・遺品は交換できない', () => {
     for (const it of c.items) {
       const ok = tradeable(c, { kind: 'item', id: it.id });
-      if (it.category === 'key' || it.category === 'vehicle' || it.noTrade) expect(ok).toBe(false);
+      if (it.category === 'key' || it.category === 'vehicle' || it.category === 'base' || it.noTrade) expect(ok).toBe(false);
       else {
         expect(ok).toBe(true);
         expect(it.value).toBeGreaterThan(0);

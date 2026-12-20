@@ -54,6 +54,7 @@ import {
   nextLevelXp,
   periodOf,
   STAT_CAP,
+  countItem,
 } from '../core/rules';
 import {
   type BaseActionId,
@@ -120,6 +121,7 @@ const ACTION_KIND: Record<CombatActionId, string> = {
   flee: '逃走',
   ask: '仲間',
   talk: '説得',
+  throw: '全体',
 };
 
 export function mountGame(
@@ -835,7 +837,7 @@ export function mountGame(
       renderAnswer();
       return;
     }
-    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'talk', 'observe', 'answer', 'ask', 'decoy', 'heal', 'shake', 'flee'];
+    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'talk', 'observe', 'answer', 'ask', 'decoy', 'throw', 'heal', 'shake', 'flee'];
     const alive = cs.enemies.filter((x) => !x.dead).map((x) => byId(c.enemies, x.enemyId));
     const anyHuman = alive.some((d) => !!d.human);
     const anyEcho = alive.some((d) => !!d.echo);
@@ -848,6 +850,8 @@ export function mountGame(
       // 人間には「話しかける」、エコーズには「観察・応える」だけを出す
       if (id === 'talk' && !anyHuman) continue;
       if ((id === 'observe' || id === 'answer') && !anyEcho) continue;
+      // 火炎瓶は持っているときだけ出す（屋内では理由つきで押せない）
+      if (id === 'throw' && !state.inventory.some((x) => byId(c.items, x.itemId).category === 'throw')) continue;
       if (id === 'ask') {
         // 仲間に頼む（P4）：同行している仲間ごとにボタンを出す。成功率と噛まれる確率は前もって見せる
         for (const st of state.companions.filter((x) => x.status === 'with')) {
@@ -1328,12 +1332,17 @@ export function mountGame(
     box.className = 'panel card';
     const ups = s.vehicle.upgrades.map((id) => byId(c.items, id).name);
     box.innerHTML = `<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>
-      <h3>${esc(vehicleDef(s, c).name)}の改造（${ups.length}/${upgradeSlots(s, c)}）</h3><p>${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出の最後の危機で役に立つ）</span>'}</p>`;
+      <h3>${esc(vehicleDef(s, c).name)}の改造（${ups.length}/${upgradeSlots(s, c)}）</h3><p>${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出の最後の危機で役に立つ）</span>'}</p>${
+        (s.base.installed ?? []).length ? `<h3>拠点のしかけ</h3><p>${esc((s.base.installed ?? []).map((id) => byId(c.items, id).name).join('・'))}</p>` : ''
+      }`;
     infoEl.appendChild(box);
     const cmds: Cmd[] = s.knownRecipes.map((rid) => {
       const r = byId(c.recipes, rid);
       const ok = canCraft(s, c, rid);
-      const need = craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`).join('・');
+      const need = [
+        ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
+        ...(r.items ?? []).map((x) => `${byId(c.items, x.itemId).name}${x.qty}（${countItem(s, x.itemId)}）`),
+      ].join('・');
       return {
         label: `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
         sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,

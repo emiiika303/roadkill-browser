@@ -53,7 +53,8 @@
       "materials": [
         "battery",
         "metal",
-        "nails"
+        "nails",
+        "rubber"
       ]
     },
     {
@@ -174,6 +175,56 @@
       "kind": "material",
       "id": "tape",
       "weight": 2
+    },
+    {
+      "kind": "item",
+      "id": "w_crowbar",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "w_golf_club",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "a_leather",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "c_drink",
+      "weight": 3
+    },
+    {
+      "kind": "item",
+      "id": "t_repair_kit",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "t_lantern",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "t_molotov",
+      "weight": 1
+    },
+    {
+      "kind": "material",
+      "id": "fuel",
+      "weight": 2
+    },
+    {
+      "kind": "material",
+      "id": "bottle",
+      "weight": 1
+    },
+    {
+      "kind": "material",
+      "id": "rubber",
+      "weight": 1
     }
   ],
   "priceMods": [
@@ -213,6 +264,15 @@
       "all": true,
       "shopSellOnly": true,
       "note": "警察機能の崩壊：物騒になって、店の品物が値上がり"
+    },
+    {
+      "worldChange": "WC11",
+      "mult": 2,
+      "items": [],
+      "materials": [
+        "fuel"
+      ],
+      "note": "燃料の枯渇：燃料が2倍"
     }
   ]
 }

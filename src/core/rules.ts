@@ -156,6 +156,8 @@ export function clockText(clock: number): string {
 export function nightPenalty(s: RunState, c: Content): number {
   if (!isNight(s.clock)) return 0;
   if (hasTrait(s, c, 'noNightPenalty')) return 0;
+  // 手製のランタンを灯しているあいだは不利がない
+  if ((s.player.lightUntil ?? 0) > s.clock) return 0;
   const acc = s.equipment.accessory;
   if (acc && byId(c.items, acc.itemId).accessory?.negatesNight) return 0;
   return s.worldChanges.some((id) => byId(c.worldChanges, id).effects.blackout) ? 2 : 1;
@@ -413,13 +415,23 @@ export function addMaterial(ctx: Ctx, materialId: string, qty: number): void {
   if (added < qty) ctx.changes.push(`${def.name}は素材袋に入りきらなかった`);
 }
 
+/** 作り方を覚える（イベント・仲間の加入）。もう知っていれば何もしない */
+export function learnRecipe(ctx: Ctx, recipeId: string): void {
+  const { s, c } = ctx;
+  if (s.knownRecipes.includes(recipeId)) return;
+  s.knownRecipes.push(recipeId);
+  ctx.changes.push(`作り方を覚えた：${byId(c.recipes, recipeId).name}`);
+}
+
 export function rollLoot(ctx: Ctx, poolId: string): void {
   const { s, c, rng } = ctx;
   const pool = byId(c.lootPools, poolId);
   const waterHalf = s.worldChanges.some((id) => byId(c.worldChanges, id).effects.lootWaterHalf);
+  // 崩壊で見つかりにくくなった物（燃料の枯渇など）は、出る重みが半分
+  const scarce = new Set(s.worldChanges.flatMap((id) => byId(c.worldChanges, id).effects.lootScarce ?? []));
   const entries = pool.entries.map((e) => ({
     value: e,
-    weight: waterHalf && e.id === 'c_water' ? e.weight / 2 : e.weight,
+    weight: (waterHalf && e.id === 'c_water') || scarce.has(e.id) ? e.weight / 2 : e.weight,
   }));
   for (let i = 0; i < pool.rolls; i++) {
     const e = rng.weighted(entries);

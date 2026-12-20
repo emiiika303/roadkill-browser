@@ -78,6 +78,7 @@ export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; ne
   observe: { label: '観察する', ap: 2, needsTarget: true, help: '応え方が1手分かる（感覚）' },
   answer: { label: '残響に応える', ap: 2, needsTarget: true, help: '応え方を順に選ぶ。正解で停止、失敗で激昂' },
   talk: { label: '話しかける', ap: 3, needsTarget: true, help: '人間を説得して退かせる（魅力）' },
+  throw: { label: '火炎瓶を投げる', ap: 3, needsTarget: false, help: '敵全員にダメージ。騒音が大きい。屋内では使えない' },
   flee: { label: '逃げる', ap: 7, needsTarget: false, help: '敏捷で判定。敵が止まっていると有利' },
   ask: { label: '仲間に頼む', ap: 4, needsTarget: false, help: '同行している仲間に手を借りる。1人につき1戦闘1回。頼むたびに恐怖が上がり、噛まれるおそれもある' },
 };
@@ -238,10 +239,11 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
 
 export function startCombat(
   ctx: Ctx,
-  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean },
+  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean; indoor?: boolean },
 ): void {
   const cs: CombatState = {
     round: 1,
+    ...(opts.indoor ? { indoor: true } : {}),
     enemies: [],
     noise: 0,
     reinforcements: 0,
@@ -332,6 +334,12 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
     case 'decoy': {
       const decoys = s.inventory.filter((e) => byId(c.items, e.itemId).category === 'decoy').reduce((n, e) => n + e.qty, 0);
       if (decoys <= queued('decoy')) return { ok: false, reason: '囮がない' };
+      return { ok: true };
+    }
+    case 'throw': {
+      if (cs.indoor) return { ok: false, reason: '屋内では投げられない' };
+      const n = s.inventory.filter((e) => byId(c.items, e.itemId).category === 'throw').reduce((k, e) => k + e.qty, 0);
+      if (n <= queued('throw')) return { ok: false, reason: '投げる物がない' };
       return { ok: true };
     }
     case 'heal': {
@@ -548,6 +556,26 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       log.push(`${item.name}を投げた。${enemyName(ctx, target)}は音のほうへ向かった。（騒音−2）`);
       return;
     }
+    case 'throw': {
+      const entry = s.inventory.find((e) => byId(c.items, e.itemId).category === 'throw');
+      if (!entry || cs.indoor) {
+        log.push('（投げる物がない）');
+        return;
+      }
+      const item = byId(c.items, entry.itemId);
+      const t = item.throw ?? { damage: 0, noise: 0 };
+      removeItem(ctx, entry.itemId, 1);
+      log.push(`${item.name}を投げた。炎が広がった。`);
+      for (const e of alive(cs)) {
+        e.hp -= t.damage;
+        log.push(`（${enemyName(ctx, e)}に${t.damage}ダメージ）`);
+        if (e.hp <= 0) killEnemy(ctx, e, log);
+      }
+      const before = cs.noise;
+      addNoise(ctx, cs, t.noise);
+      log.push(`（騒音+${cs.noise - before}）`);
+      return;
+    }
     case 'heal': {
       const entry = s.inventory.find((e) => byId(c.items, e.itemId).category === 'medical');
       if (!entry) {
@@ -563,8 +591,9 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
     case 'shake': {
       if (!cs.restrained) return;
       addNoise(ctx, cs, 1);
-      // 力ずくでも、身をよじってでも抜け出せる（筋力か敏捷の高いほう）
-      if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')), HIT_TARGET)) {
+      // 力ずくでも、身をよじってでも抜け出せる（筋力か敏捷の高いほう）。防咬手袋なら有利
+      const glove = s.equipment.armor ? (byId(c.items, s.equipment.armor.itemId).armor?.shakeBonus ?? 0) : 0;
+      if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + glove, HIT_TARGET)) {
         cs.restrained = false;
         log.push('腕を振りほどいた。');
       } else log.push('振りほどけない。');
@@ -731,6 +760,18 @@ export function useItemEffect(ctx: Ctx, itemId: string): void {
     ctx.changes.push(`感染の進行が止まった（${use.suppress / 60}時間）`);
   }
   for (const id of use.cures ?? []) if (hasCondition(s, id)) removeCondition(ctx, id);
+  if (use.light) {
+    s.player.lightUntil = Math.max(s.player.lightUntil ?? 0, s.clock) + use.light;
+    ctx.changes.push(`明かりを灯した（${use.light / 60}時間、夜の不利がない）`);
+  }
+  const w = s.equipment.weapon;
+  if (use.repairWeapon && w) {
+    const max = byId(c.items, w.itemId).durability;
+    if (max !== undefined) {
+      w.durability = max;
+      ctx.changes.push(`${byId(c.items, w.itemId).name}を直した（耐久${max}）`);
+    }
+  }
 }
 
 function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {

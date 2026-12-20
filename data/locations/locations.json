@@ -388,6 +388,30 @@
           "id": "w_iron_pipe",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_golf_club",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_machete",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -436,6 +460,24 @@
           "id": "c_food",
           "qty": 1,
           "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_golf_club",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -472,6 +514,18 @@
           "id": "m_painkiller",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -502,6 +556,18 @@
           "id": "tape",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -538,6 +604,18 @@
           "id": "cloth",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 2,
+          "qty": 1
         }
       ]
     },
@@ -586,6 +664,12 @@
           "id": "m_suppressant",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -634,6 +718,24 @@
           "id": "t_toolbox",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 3,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -670,6 +772,24 @@
           "id": "t_toolbox",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -754,6 +874,30 @@
           "id": "x_flashlight",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_fire_axe",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -802,6 +946,18 @@
           "id": "m_bandage",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_kendo",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -850,6 +1006,36 @@
           "id": "c_water",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "weight": 3,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_fire_axe",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "weight": 1,
+          "qty": 1
         }
       ]
     },
@@ -892,6 +1078,24 @@
           "id": "c_water",
           "qty": 1,
           "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "weight": 2,
+          "qty": 1
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "weight": 1,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "w_machete",
+          "weight": 1,
+          "qty": 1
         }
       ]
     }

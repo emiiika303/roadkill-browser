@@ -124,7 +124,7 @@ export interface CharacterDef {
 /** 武器の重さ（GDD 7.3、P4）：攻撃のAPが変わる。軽い3・ふつう4・重い5、強攻撃は+2 */
 export type WeaponWeight = 'light' | 'normal' | 'heavy';
 
-export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle';
+export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'throw' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle' | 'base';
 
 export interface ItemDef {
   id: string;
@@ -142,11 +142,16 @@ export interface ItemDef {
   weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number; strongApCut?: number };
   /** 装備しているあいだの能力値の上乗せ（上限10を超えてよい） */
   statBonus?: Partial<Record<Stat, number>>;
-  armor?: { biteReduce: number };
+  /** shakeBonus：「拘束を解く」の判定に足す（防咬手袋） */
+  armor?: { biteReduce: number; shakeBonus?: number };
   accessory?: { negatesNight?: boolean };
   decoy?: { rounds: number };
-  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬） */
-  use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number };
+  /** 戦闘で投げる（火炎瓶）：敵全員にダメージ。屋内では使えない */
+  throw?: { damage: number; noise: number };
+  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
+  use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
+  /** 拠点の設備（持ち物の枠を使わない）。firstStrike：拠点が襲われたとき必ず先制 */
+  base?: { firstStrike?: boolean };
 }
 
 export interface MaterialDef {
@@ -219,6 +224,8 @@ export interface RecipeDef {
   name: string;
   category: string;
   materials: { materialId: string; qty: number }[];
+  /** 材料に使う持ち物（温かい食事の食料・水など） */
+  items?: { itemId: string; qty: number }[];
   minutes: number;
   basic: boolean;
   /** 作るとアイテムになる。車両強化は vehicleUpgrade（所持品を使わない） */
@@ -343,6 +350,8 @@ export type Effect =
   | { type: 'fragment'; id: string }
   /** 仲間が加わる（同行の空きがあるとき） */
   | { type: 'recruit'; companionId: string }
+  /** 設計メモ：作り方を覚える */
+  | { type: 'learnRecipe'; recipeId: string }
   /** 同行している仲間のだれか1人が噛まれる（数時間後に去る） */
   | { type: 'companionBitten' }
   /** 感染判定（噛まれたとき。選択肢に「噛まれるおそれ」を必ず書く） */
@@ -508,6 +517,8 @@ export interface WorldChangeDef {
     noNews?: boolean;
     /** 通れなくなる道（地点の組） */
     blockEdges?: [string, string][];
+    /** 見つかりにくくなる素材・アイテム（探索で出る重みが半分） */
+    lootScarce?: string[];
   };
 }
 
@@ -656,6 +667,8 @@ export interface CompanionDef {
   callerEnemyId: string;
   /** 呼ぶ者を倒すと手に入る遺品 */
   keepsakeItemId: string;
+  /** 加わったときに教えてくれる作り方 */
+  teachRecipe?: string;
   talk: TalkLine[];
   /** 同じ依頼のあいだに、もう一度話したときの短い一言 */
   short: string[];
@@ -796,10 +809,13 @@ export type CombatActionId =
   | 'answer'
   | 'flee'
   | 'ask'
-  | 'talk';
+  | 'talk'
+  | 'throw';
 
 export interface CombatState {
   round: number;
+  /** 屋内の戦闘（火炎瓶を投げられない） */
+  indoor?: boolean;
   enemies: EnemyState[];
   noise: number;
   reinforcements: number;
@@ -861,6 +877,8 @@ export interface PlayerState {
   infectionBank: number;
   /** 抑制薬で進行が止まっている時刻（この時刻まで止まる） */
   suppressedUntil: number;
+  /** 手製のランタン：この時刻まで夜の不利がない */
+  lightUntil?: number;
   /** 七海［処置の手順］の判定を使ったか（1ランに1回） */
   biteCareUsed: boolean;
 }
@@ -915,7 +933,7 @@ export interface RunState {
   echoKnown: Record<string, number>;
   /** セーフハウス：今のクエストで使った設備、バリケードの段階、物置 */
   /** raided：このクエストのあいだに、もう襲撃を受けたか */
-  base: { used: string[]; barricade: number; storage: InvEntry[]; raided: boolean };
+  base: { used: string[]; barricade: number; storage: InvEntry[]; raided: boolean; installed?: string[] };
   parts: string[];
   /** このランで選ばれたクエスト（部品1種につき1本、計5本） */
   quests: QuestState[];

@@ -9,7 +9,7 @@ import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, c
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { Rng } from '../core/rng';
 import { buyCheck, canEnterShop, shopPrice, shopStock, tradeable } from '../core/shop';
-import { checkMod, individualKnown, maxHp } from '../core/rules';
+import { checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
 import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
@@ -83,6 +83,8 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && tryAdd('heal')) continue;
+    // 火炎瓶は、敵が2体以上いるときに投げる（屋内では投げられない）
+    if (cs.enemies.filter((e) => !e.dead).length >= 2 && tryAdd('throw')) continue;
     if (target && talkGood(target.uid) && tryAdd('talk')) continue;
     // 感覚が高ければ、まず観察して応え方を探る（読めそうなら優先する）
     if (target && !known(target.uid) && (decodeGood(target.uid) || rng.next() < 0.3) && tryAdd('observe')) continue;
@@ -124,7 +126,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', questId: st.questId, stageId: st.stage.id });
       if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
-      for (const r of s.knownRecipes) if (canCraft(s, c, r).ok) out.push({ type: 'craft', recipeId: r });
+      for (const r of s.knownRecipes) if (canCraft(s, c, r).ok && simCraftOk(s, c, r)) out.push({ type: 'craft', recipeId: r });
       if (canRepair(s, c).ok) out.push({ type: 'repair' });
       const routes = escapeRoutes(s, c).filter((r) => r.open);
       if (s.vehicle.repaired) for (const r of routes) out.push({ type: 'escape', routeId: r.route.id });
@@ -132,6 +134,8 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         // 備える：武器がなければ装備・制作、傷んでいれば休む
         const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).category === 'weapon' || (byId(c.items, e.itemId).category === 'armor' && !s.equipment.armor));
         if (idx >= 0 && (!s.equipment.weapon || byId(c.items, s.inventory[idx]!.itemId).category === 'armor')) return [{ type: 'equip', index: idx }];
+        const tool = toolCommand(s, c);
+        if (tool) return [tool];
         const crafts = out.filter((x) => x.type === 'craft');
         if (crafts.length && s.despair < 60) return [crafts[0]!];
         // 崩壊末期の襲撃に備えて、バリケードを補強しておく
@@ -232,6 +236,26 @@ function shopCommands(s: RunState, c: Content): Command[] {
   for (const m of c.materials) if ((s.materials[m.id] ?? 0) > 0) out.push({ type: 'shopSell', kind: 'material', id: m.id });
   for (const g of shopStock(s, c)) if (buyCheck(s, c, g.slot).ok) out.push({ type: 'shopBuy', slot: g.slot });
   return out;
+}
+
+/** 新しいレシピ（P4後半⑤）の作りすぎを防ぐ：食料・水を食べつくさない、道具は少しだけ持つ */
+function simCraftOk(s: RunState, c: Content, recipeId: string): boolean {
+  const r = byId(c.recipes, recipeId);
+  if (r.items?.length) return r.items.every((x) => countItem(s, x.itemId) >= x.qty + 1);
+  const cat = byId(c.items, r.resultItemId).category;
+  if (cat === 'throw' || cat === 'tool') return countItem(s, r.resultItemId) < 2;
+  return true;
+}
+
+/** 補修キットは武器が傷んだら、ランタンは夜に明かりがなければ使う */
+function toolCommand(s: RunState, c: Content): Command | null {
+  const w = s.equipment.weapon;
+  const max = w ? byId(c.items, w.itemId).durability : undefined;
+  const repair = s.inventory.findIndex((e) => byId(c.items, e.itemId).use?.repairWeapon);
+  if (repair >= 0 && w && max !== undefined && (w.durability ?? max) <= max / 3) return { type: 'useItem', index: repair };
+  const lamp = s.inventory.findIndex((e) => byId(c.items, e.itemId).use?.light);
+  if (lamp >= 0 && isNight(s.clock) && (s.player.lightUntil ?? 0) <= s.clock) return { type: 'useItem', index: lamp };
+  return null;
 }
 
 /** 感染していて、抑制薬が効いていなければ使う */

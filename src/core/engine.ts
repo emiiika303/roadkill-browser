@@ -27,6 +27,7 @@ import {
   trustAll,
 } from './companions';
 import { Rng } from './rng';
+import { INDOOR_SCENES } from './scenes';
 import {
   addAreaNoise,
   addCondition,
@@ -55,6 +56,7 @@ import {
   removeItem,
   rollCheck,
   rollLoot,
+  learnRecipe,
 } from './rules';
 import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
 import { CONTENT_VERSION } from './version';
@@ -771,6 +773,9 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
     case 'decode':
       decode(ctx, eff.enemyId);
       return;
+    case 'learnRecipe':
+      learnRecipe(ctx, eff.recipeId);
+      return;
     case 'flag':
       s.flags[eff.key] = eff.value;
       return;
@@ -796,6 +801,8 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       startCombat(ctx, {
         enemies,
         start: eff.start,
+        // 屋内の場面では火炎瓶を投げられない
+        ...(ev && INDOOR_SCENES.has(ev.sceneId) ? { indoor: true } : {}),
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
         onWin: eff.onWin ?? null,
       });
@@ -1142,13 +1149,15 @@ function maybeRaid(ctx: Ctx): void {
   s.base.raided = true;
   for (const st of presentCompanions(s)) changeFear(ctx, st, 10, false);
   const strong = s.base.barricade >= 2;
+  // 空き缶の鳴子などを仕掛けてあれば、いつも先制できる
+  const alarm = (s.base.installed ?? []).some((id) => byId(c.items, id).base?.firstStrike);
   // バリケード1段階につき敵が1体減る（最低1体）。2段階なら先制もできる
   const n = Math.max(1, r.enemies - s.base.barricade);
   const enemies: string[] = [];
   for (let i = 0; i < n; i++) enemies.push(rng.weighted(r.pool.map((p) => ({ value: p.enemyId, weight: p.weight }))) ?? 'EN01');
   const prev = s.lastResult?.text ?? '';
   setResult(ctx, `${prev}\n\n${strong ? r.text.barricaded : r.text.start}`);
-  startCombat(ctx, { enemies, start: strong ? 'first' : 'random', raid: true });
+  startCombat(ctx, { enemies, start: strong || alarm ? 'first' : 'random', raid: true, indoor: true });
   s.phase = 'combat';
   s.log.push('拠点が襲われた');
 }
@@ -1177,10 +1186,15 @@ export function canCraft(s: RunState, c: Content, recipeId: string): { ok: boole
   const r = byId(c.recipes, recipeId);
   if (!s.knownRecipes.includes(r.id)) return { ok: false, reason: '作り方を知らない' };
   for (const m of craftCost(s, c, recipeId)) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
+  for (const x of r.items ?? []) if (countItem(s, x.itemId) < x.qty) return { ok: false, reason: `${byId(c.items, x.itemId).name}が足りない` };
   const item = byId(c.items, r.resultItemId);
   if (item.category === 'vehicle') {
     if (s.vehicle.upgrades.includes(item.id)) return { ok: false, reason: 'もう取り付けた' };
     if (s.vehicle.upgrades.length >= upgradeSlots(s, c)) return { ok: false, reason: 'これ以上は取り付けられない' };
+    return { ok: true };
+  }
+  if (item.category === 'base') {
+    if ((s.base.installed ?? []).includes(item.id)) return { ok: false, reason: 'もう仕掛けた' };
     return { ok: true };
   }
   if (!canAddItem(s, c, r.resultItemId)) return { ok: false, reason: '持ち物がいっぱい' };
@@ -1194,6 +1208,7 @@ function craft(ctx: Ctx, recipeId: string): void {
   const r = byId(c.recipes, recipeId);
   s.lastResult = null;
   for (const m of craftCost(s, c, recipeId)) addMaterial(ctx, m.materialId, -m.qty);
+  for (const x of r.items ?? []) removeItem(ctx, x.itemId, x.qty);
   const minutes = craftMinutes(s, c, recipeId);
   addTime(ctx, minutes);
   // 制作の時間30分ごとに絶望値+1（端数は持ち越す）
@@ -1205,6 +1220,9 @@ function craft(ctx: Ctx, recipeId: string): void {
   if (item.category === 'vehicle') {
     s.vehicle.upgrades.push(item.id);
     ctx.changes.push(`車両強化「${item.name}」を取り付けた`);
+  } else if (item.category === 'base') {
+    s.base.installed = [...(s.base.installed ?? []), item.id];
+    ctx.changes.push(`拠点に「${item.name}」を仕掛けた`);
   } else addItem(ctx, r.resultItemId, 1);
   s.stats.crafted++;
   if (checkDefeat(ctx)) return;
@@ -1253,6 +1271,12 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
   // useItem
   if (!def.use) throw new Error('使えない');
   if (def.use.suppress && s.player.infection === null) throw new Error('感染していないので、使う必要はない');
+  if (def.use.repairWeapon) {
+    const w = s.equipment.weapon;
+    const max = w ? byId(c.items, w.itemId).durability : undefined;
+    if (!w || max === undefined) throw new Error('直す武器を装備していない');
+    if ((w.durability ?? max) >= max) throw new Error('武器は傷んでいない');
+  }
   useItemEffect(ctx, entry.itemId);
   removeItem(ctx, entry.itemId, 1);
   addTime(ctx, 5);

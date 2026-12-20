@@ -400,5 +400,93 @@
         ]
       }
     }
+  },
+  {
+    "id": "ev_hw_molotov",
+    "title": "焼けた検問",
+    "area": "highway",
+    "kind": "random",
+    "weight": 8,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "道をふさいでいたパトカーが、黒く焼け焦げている。\nまわりには割れた瓶のかけらと、焦げた布きれ。\n誰かがここで、火を使って群れを止めたのだ。\nボンネットの上に、雨に濡れたメモが貼りついている。",
+        "choices": [
+          {
+            "id": "read",
+            "label": "メモを読み解く",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "にじんだ字を、指でなぞって読んだ。\n「瓶に燃料を半分。布を固く詰めて、外に向けて投げろ。中では絶対に使うな」\n作り方を覚えた。",
+              "effects": [
+                {
+                  "type": "learnRecipe",
+                  "recipeId": "r_molotov"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "字は雨でにじんで、ほとんど読めなかった。\n読めたのは「中では絶対に」という一行だけだった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "bottles",
+            "label": "割れていない瓶を拾う",
+            "kind": "auto",
+            "success": {
+              "text": "焦げた草むらから、無事な瓶を拾い集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "bottle",
+                  "qty": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "焦げたにおいが、しばらく鼻から離れなかった。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
   }
 ]

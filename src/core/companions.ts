@@ -4,7 +4,7 @@
  * どちらも Ctx（処理中の状態のコピー＋乱数）を書き換える純粋な処理。DOMには触れない。
  */
 import { byId } from './content';
-import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, rollCheck, traitsOf, traitSum } from './rules';
+import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, learnRecipe, rollCheck, traitsOf, traitSum } from './rules';
 import type { CompanionBuff, CompanionDef, CompanionSkill, CompanionState, Content, RunState, TalkLine } from './types';
 
 /** 「仲間と話す」：1依頼に1回、信頼+5・恐怖−5 */
@@ -131,6 +131,7 @@ export function recruit(ctx: Ctx, id: string): void {
   });
   ctx.changes.push(`仲間：${def.fullName}が加わった`);
   s.log.push(`${def.name}が仲間になった`);
+  if (def.teachRecipe) learnRecipe(ctx, def.teachRecipe);
 }
 
 /** 頼んだときの成功率（%）：信頼+30、最大90 */

@@ -61,7 +61,7 @@ export function goodsName(c: Content, ref: ShopGoodsRef): string {
 export function tradeable(c: Content, ref: ShopGoodsRef): boolean {
   if (ref.kind === 'material') return true;
   const def = byId(c.items, ref.id);
-  return def.value !== undefined && !def.noTrade && def.category !== 'key' && def.category !== 'vehicle';
+  return def.value !== undefined && !def.noTrade && def.category !== 'key' && def.category !== 'vehicle' && def.category !== 'base';
 }
 
 function baseValue(c: Content, ref: ShopGoodsRef): number {
