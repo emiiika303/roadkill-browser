@@ -3,6 +3,7 @@ import { CONTENT } from '../core/content';
 import { isUnlocked, type MetaState, unlockProgress } from '../core/meta';
 import { STATS, type Stat } from '../core/types';
 import { artReady, faceUrl } from './art/images';
+import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { sfx } from './sfx';
 
@@ -15,6 +16,7 @@ export function mountSelect(
 ): void {
   const chars = CONTENT.characters.filter((ch) => ch.available);
   playMusic('title');
+  setRain('off');
   let ci = 0;
   let si = 0;
 

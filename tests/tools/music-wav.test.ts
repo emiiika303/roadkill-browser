@@ -1,9 +1,10 @@
 /**
- * BGMを試聴用のWAVに書き出す（npm run music:wav）。out/music/ に置く。
+ * BGMと環境音（雨・ラジオ）を試聴用のWAVに書き出す（npm run music:wav）。out/music/ に置く。
  * くり返す曲は、1周のあとに頭の8秒をつなげて（継ぎ目を聴けるように）小さくしながら終える。
  */
 import { it } from 'vitest';
 import { SONGS } from '../../src/ui/audio/songs';
+import { renderRadio, renderRain } from '../../src/ui/audio/noise';
 import { encodeWav, renderSong } from '../../src/ui/audio/synth';
 
 const SR = 44100;
@@ -38,4 +39,12 @@ it.runIf(import.meta.env['MUSIC_WAV'] === '1')('BGMをWAVに書き出す', async
     writeFileSync(`${OUT}/${name}`, encodeWav(out, SR));
     console.log(`${name}  ${(one.length / SR).toFixed(1)}秒${song.loop ? '（くり返し）' : ''}`);
   }
+  // 雨音は2周（継ぎ目を聴けるように）、ラジオは1回
+  const rain = renderRain(SR);
+  const twice = new Float32Array(rain.length * 2);
+  twice.set(rain);
+  twice.set(rain, rain.length);
+  writeFileSync(`${OUT}/10_rain_雨音.wav`, encodeWav(twice, SR));
+  writeFileSync(`${OUT}/11_radio_ラジオ.wav`, encodeWav(renderRadio(SR), SR));
+  console.log('10_rain_雨音.wav / 11_radio_ラジオ.wav');
 });

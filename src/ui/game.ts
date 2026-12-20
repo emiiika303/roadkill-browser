@@ -73,7 +73,9 @@ import { inkify } from './art/ink';
 import { artReady, enemySprite, faceUrl } from './art/images';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
-import { chooseSong } from './audio/choose';
+import { playRadio, setRain } from './audio/ambience';
+import { chooseRain, chooseSong } from './audio/choose';
+import { soundCues } from './audio/cues';
 import { playMusic } from './audio/music';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
@@ -358,13 +360,15 @@ export function mountGame(
     persist();
     for (const id of onProgress(state)) if (!unlockedNow.includes(id)) unlockedNow.push(id);
     if (state.player.hp < before.player.hp) {
-      sfx.hit();
       playFx('shake');
     } else if (state.event?.result?.fx && state.event.result !== before.event?.result) {
       const fx = state.event.result.fx;
       playFx(fx === 'sfx' ? 'flash' : fx);
     }
-    if (state.parts.length > before.parts.length) sfx.good();
+    for (const cue of soundCues(before, state, cmd, c)) {
+      if (cue === 'radio') playRadio();
+      else sfx[cue]();
+    }
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
@@ -1703,6 +1707,7 @@ export function mountGame(
     renderTabs();
     drawFrame();
     playMusic(chooseSong(state, c));
+    setRain(chooseRain(state, state.phase === 'prologue' ? 'residential' : sceneId()));
   };
 
   const focusFirst = (): void => {

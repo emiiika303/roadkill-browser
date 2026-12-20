@@ -18,6 +18,17 @@ const pending = new Set<SongId>();
 let worker: Worker | null | undefined;
 let wanted: SongId | null = null;
 let playing: { id: SongId; src: AudioBufferSourceNode; gain: GainNode } | null = null;
+/** ラジオなどのあいだ、曲だけを小さくする */
+let duck: { ctx: AudioContext; gain: GainNode } | null = null;
+
+function duckNode(ac: AudioContext, out: AudioNode): GainNode {
+  if (!duck || duck.ctx !== ac) {
+    const gain = ac.createGain();
+    gain.connect(out);
+    duck = { ctx: ac, gain };
+  }
+  return duck.gain;
+}
 
 function received(id: SongId, data: Float32Array<ArrayBuffer>): void {
   cache.set(id, data);
@@ -91,7 +102,7 @@ function apply(): void {
   const t = ac.currentTime;
   gain.gain.setValueAtTime(0, t);
   gain.gain.linearRampToValueAtTime(1, t + FADE_IN);
-  src.connect(gain).connect(out);
+  src.connect(gain).connect(duckNode(ac, out));
   src.start(t);
   // 1回だけの曲（ゲームオーバー）は、鳴り終わっても playing に残し、同じ場面のあいだは鳴らし直さない
   playing = { id: wanted, src, gain };
@@ -103,4 +114,17 @@ export function playMusic(id: SongId | null): void {
   wanted = id;
   whenUnlocked(apply);
   apply();
+}
+
+/** seconds 秒のあいだ、曲を小さくする */
+export function duckMusic(seconds: number): void {
+  const o = musicOutput();
+  if (!o) return;
+  const g = duckNode(o.ctx, o.out).gain;
+  const t = o.ctx.currentTime;
+  g.cancelScheduledValues(t);
+  g.setValueAtTime(g.value, t);
+  g.linearRampToValueAtTime(0.3, t + 0.2);
+  g.setValueAtTime(0.3, t + Math.max(0.2, seconds - 0.4));
+  g.linearRampToValueAtTime(1, t + seconds + 0.4);
 }

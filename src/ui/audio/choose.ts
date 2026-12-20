@@ -3,7 +3,9 @@
  * null は無音（夜の探索。GDD 4.3「無音も演出に使う」）。
  */
 import { isNight } from '../../core/rules';
+import { INDOOR_SCENES } from '../../core/scenes';
 import type { Content, RunState } from '../../core/types';
+import type { RainLevel } from './ambience';
 import type { SongId } from './songs';
 
 export function chooseSong(s: RunState, c: Content): SongId | null {
@@ -16,4 +18,13 @@ export function chooseSong(s: RunState, c: Content): SongId | null {
   const atBase = c.locations.find((l) => l.id === s.locationId)?.kind === 'base';
   if (atBase) return night ? 'baseNight' : 'base';
   return night ? null : 'explore';
+}
+
+/** 雨の降る災厄（いまは「長雨」だけ） */
+const RAIN_CALAMITIES: ReadonlySet<string> = new Set(['CA01']);
+
+/** 雨音の大きさ。外では曲の下にしき、屋内の場面では小さく。ランが終わったら止める */
+export function chooseRain(s: RunState, sceneId: string): RainLevel {
+  if (s.outcome || !RAIN_CALAMITIES.has(s.calamityId)) return 'off';
+  return INDOOR_SCENES.has(sceneId) ? 'indoor' : 'outdoor';
 }

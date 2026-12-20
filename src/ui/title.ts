@@ -1,6 +1,7 @@
 import type { RunState } from '../core/types';
 import { GAME_VERSION, PHASE } from '../core/version';
 import { LEVEL_MAX } from './audio/output';
+import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { FX_LABEL, saveSettings, settings } from './settings';
 import { sfx } from './sfx';
@@ -337,6 +338,7 @@ export function mountTitle(
   render();
   focusItem(cursor);
   playMusic('title');
+  setRain('off');
   if (opts.loaded.fromBackup) showMessage('保存データが壊れていたため、1つ前の保存から戻しました。');
   else if (opts.loaded.problem) showMessage(`保存データを読めませんでした。\n${opts.loaded.problem}`);
 }

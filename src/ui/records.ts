@@ -4,6 +4,7 @@
  */
 import { CONTENT } from '../core/content';
 import { type MetaState, unlockProgress } from '../core/meta';
+import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { sfx } from './sfx';
 
@@ -22,6 +23,7 @@ export function mountRecords(root: HTMLElement, opts: { meta: MetaState; onBack:
   const c = CONTENT;
   const m = opts.meta;
   playMusic('title');
+  setRain('off');
   let tab: Tab = 'codex';
   root.innerHTML = `
     <main class="screen select-screen records-screen">
