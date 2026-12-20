@@ -282,7 +282,7 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       explore(ctx, cmd.careful);
       return;
     case 'questDepart':
-      expectPhase(s, ['hub']);
+      expectPhase(s, ['hub', 'area']);
       questDepart(ctx, cmd.questId, cmd.stageId);
       return;
     case 'repair':
@@ -851,11 +851,16 @@ export function availableQuestStages(s: RunState, c: Content): QuestStageRef[] {
   return out;
 }
 
-/** 拠点から依頼の場所へ向かい、その場面を始める */
+/** 拠点や地図から依頼の場所へ向かい、その場面を始める。すでにその場所にいれば、移動せずに始める */
 function questDepart(ctx: Ctx, questId: string, stageId: string): void {
   const { s, c } = ctx;
   const found = availableQuestStages(s, c).find((x) => x.questId === questId && x.stage.id === stageId);
   if (!found) throw new Error(`進められる依頼がない：${questId}/${stageId}`);
+  if (found.stage.area === s.locationId) {
+    s.lastResult = null;
+    beginQuestScene(ctx, questId, found.stage);
+    return;
+  }
   if (moveTo(ctx, found.stage.area)) {
     s.pendingQuestStage = { questId, stageId };
     return;
