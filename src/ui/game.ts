@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL, weaponWeightText } from '../core/combat';
 import { companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
 import {
@@ -59,6 +59,7 @@ import {
   type CombatActionId,
   type Command,
   type EnemyState,
+  type ItemDef,
   type LocationDef,
   type ResultView,
   type RunState,
@@ -87,6 +88,11 @@ function changeTone(text: string): string {
 }
 
 const esc = (t: string): string => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch);
+
+/** アイテムの説明。武器には重さとAPを添える（P4） */
+function itemDesc(def: ItemDef): string {
+  return def.weapon ? `${def.description}［${weaponWeightText(def.weapon)}］` : def.description;
+}
 
 type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'storage' | 'quest' | 'escape';
 
@@ -1109,7 +1115,8 @@ export function mountGame(
     infoEl.innerHTML = '';
     const eq = (['weapon', 'armor', 'accessory'] as const).map((slot) => {
       const e = s.equipment[slot];
-      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${e ? esc(byId(c.items, e.itemId).name) + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし'}</li>`;
+      const w = e ? byId(c.items, e.itemId).weapon : undefined;
+      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${e ? esc(byId(c.items, e.itemId).name) + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし'}${w ? `<br>［${esc(weaponWeightText(w))}］` : ''}</li>`;
     });
     const box = document.createElement('div');
     box.className = 'panel card';
@@ -1122,11 +1129,11 @@ export function mountGame(
     const cmds: Cmd[] = [];
     (['weapon', 'armor', 'accessory'] as const).forEach((slot) => {
       const e = s.equipment[slot];
-      if (e) cmds.push({ label: `［装備中］${byId(c.items, e.itemId).name}`, sub: byId(c.items, e.itemId).description, run: () => pick('eq', slot) });
+      if (e) cmds.push({ label: `［装備中］${byId(c.items, e.itemId).name}`, sub: itemDesc(byId(c.items, e.itemId)), run: () => pick('eq', slot) });
     });
     s.inventory.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      cmds.push({ label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, sub: def.description, run: () => pick('inv', i) });
+      cmds.push({ label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
     });
     for (const m of c.materials) {
       const n = s.materials[m.id] ?? 0;
@@ -1150,7 +1157,7 @@ export function mountGame(
       const e = list[idx];
       if (!e) return back.run();
       const def = byId(c.items, e.itemId);
-      title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}：${def.description}`;
+      title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}：${itemDesc(def)}`;
       if (picked.kind === 'store') cmds.push({ label: '持ち物に出す', disabled: s.inventory.length >= 8, run: () => act({ type: 'withdraw', index: idx }) });
       else {
         if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
@@ -1163,7 +1170,7 @@ export function mountGame(
       const slot = picked.key as 'weapon' | 'armor' | 'accessory';
       const e = s.equipment[slot];
       if (!e) return back.run();
-      title = `${byId(c.items, e.itemId).name}：${byId(c.items, e.itemId).description}`;
+      title = `${byId(c.items, e.itemId).name}：${itemDesc(byId(c.items, e.itemId))}`;
       cmds.push({ label: '外す', sub: note, disabled: !manage || s.inventory.length >= 8, run: () => act({ type: 'unequip', slot }) });
     } else {
       const id = picked.key as string;
@@ -1192,11 +1199,11 @@ export function mountGame(
     const cmds: Cmd[] = [];
     s.base.storage.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      cmds.push({ label: `［物置］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => pick('store', i) });
+      cmds.push({ label: `［物置］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('store', i) });
     });
     s.inventory.forEach((e, i) => {
       const def = byId(c.items, e.itemId);
-      cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => pick('inv', i) });
+      cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
     });
     cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
     renderCmds(cmds, 'list');

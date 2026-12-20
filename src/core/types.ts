@@ -121,6 +121,9 @@ export interface CharacterDef {
 
 // ---------------------------------------------------------------- アイテム・素材・レシピ
 
+/** 武器の重さ（GDD 7.3、P4）：攻撃のAPが変わる。軽い3・ふつう4・重い5、強攻撃は+2 */
+export type WeaponWeight = 'light' | 'normal' | 'heavy';
+
 export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle';
 
 export interface ItemDef {
@@ -131,7 +134,7 @@ export interface ItemDef {
   stackLimit: number;
   /** 武器・防具の耐久 */
   durability?: number;
-  weapon?: { damage: number; accuracy: number; pushBonus: number; noise: number };
+  weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number };
   /** 装備しているあいだの能力値の上乗せ（上限10を超えてよい） */
   statBonus?: Partial<Record<Stat, number>>;
   armor?: { biteReduce: number };

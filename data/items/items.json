@@ -7,6 +7,7 @@
     "stackLimit": 1,
     "durability": 21,
     "weapon": {
+      "weight": "normal",
       "damage": 4,
       "accuracy": 0,
       "pushBonus": 1,
@@ -20,28 +21,30 @@
     "id": "w_shovel",
     "name": "スコップ",
     "category": "weapon",
-    "description": "園芸用より一回り大きい。柄が長く、突き飛ばしやすい。",
+    "description": "園芸用より一回り大きい。重くて振りは遅いが、柄が長く、突き飛ばしやすい。",
     "stackLimit": 1,
     "durability": 15,
     "weapon": {
-      "damage": 4,
+      "weight": "heavy",
+      "damage": 6,
       "accuracy": 0,
       "pushBonus": 2,
-      "noise": 1
+      "noise": 2
     }
   },
   {
     "id": "w_iron_pipe",
     "name": "鉄パイプ",
     "category": "weapon",
-    "description": "錆びた水道管。重いが、よく効く。",
+    "description": "錆びた水道管。重くて振りは遅いが、よく効く。",
     "stackLimit": 1,
     "durability": 15,
     "weapon": {
-      "damage": 4,
+      "weight": "heavy",
+      "damage": 7,
       "accuracy": -1,
       "pushBonus": 0,
-      "noise": 1
+      "noise": 2
     }
   },
   {
@@ -52,6 +55,7 @@
     "stackLimit": 1,
     "durability": 12,
     "weapon": {
+      "weight": "normal",
       "damage": 5,
       "accuracy": 0,
       "pushBonus": 0,
@@ -66,6 +70,7 @@
     "stackLimit": 1,
     "durability": 12,
     "weapon": {
+      "weight": "normal",
       "damage": 4,
       "accuracy": 0,
       "pushBonus": 3,
@@ -183,14 +188,15 @@
     "id": "w_wrench",
     "name": "レンチ",
     "category": "weapon",
-    "description": "大ぶりのモンキーレンチ。ダメージ4、命中+1。",
+    "description": "大ぶりのモンキーレンチ。手になじむ重さで、すばやく振れる。",
     "stackLimit": 1,
     "durability": 21,
     "weapon": {
-      "damage": 4,
+      "weight": "light",
+      "damage": 3,
       "accuracy": 1,
       "pushBonus": 0,
-      "noise": 1
+      "noise": 0
     }
   },
   {
@@ -307,11 +313,12 @@
     "id": "w_kitchen_knife",
     "name": "千鶴の包丁",
     "category": "weapon",
-    "description": "よく研がれた柳刃包丁。静かで、よく切れる。",
+    "description": "よく研がれた柳刃包丁。軽くて静か。すばやく何度も切りつけられる。",
     "stackLimit": 1,
     "durability": 18,
     "weapon": {
-      "damage": 4,
+      "weight": "light",
+      "damage": 3,
       "accuracy": 1,
       "pushBonus": 0,
       "noise": 0

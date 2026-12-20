@@ -2,7 +2,7 @@
  * 自動周回シミュレーション（GDD 20.2）。本体と同じエンジンを使う。
  * 「今できる操作」を列挙し、方針に従って選び続ける。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, weaponDamage } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
@@ -52,6 +52,11 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   }
   // 雑魚が増えてきたら、ボス戦でなければ逃げる
   if (!cs.bossFight && living.length >= 3 && tryAdd('flee')) return queue;
+  // 重い武器：ふつうの攻撃では倒しきれず、強攻撃なら倒せる相手には、狙ってから強攻撃（P4）
+  if (w?.weight === 'heavy' && target && !cs.restrained && target.hp > weaponDamage(s, c, false) && target.hp <= weaponDamage(s, c, true)) {
+    tryAdd('aim');
+    if (tryAdd('strong')) return queue;
+  }
   for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + actionAp(s, c, a.action), 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;

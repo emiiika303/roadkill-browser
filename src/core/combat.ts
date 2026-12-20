@@ -46,11 +46,12 @@ import type {
   IntentKind,
   ItemDef,
   RunState,
+  WeaponWeight,
 } from './types';
 
 export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; needsTarget: boolean; help: string }> = {
-  attack: { label: '攻撃', ap: 4, needsTarget: true, help: '武器で攻撃する。騒音は武器しだい' },
-  strong: { label: '強攻撃', ap: 6, needsTarget: true, help: 'ダメージ1.8倍。外すと体勢を崩す（次のAP−2）' },
+  attack: { label: '攻撃', ap: 4, needsTarget: true, help: '武器で攻撃する。APと騒音は武器しだい（軽い3・ふつう4・重い5）' },
+  strong: { label: '強攻撃', ap: 6, needsTarget: true, help: 'ダメージ1.8倍。APは攻撃+2。外すと体勢を崩す（次のAP−2）。構える・突き飛ばすとは組めない' },
   push: { label: '突き飛ばす', ap: 6, needsTarget: true, help: '成功すると敵の次の攻撃が空振りする。ダメージ2' },
   guard: { label: '構える', ap: 6, needsTarget: false, help: 'このターンに受けるダメージを半分にする（掴まれにくくもなる）' },
   decoy: { label: '囮を投げる', ap: 2, needsTarget: true, help: '敵の次の行動を囮に向け、騒音を移す' },
@@ -62,7 +63,20 @@ export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; ne
   flee: { label: '逃げる', ap: 7, needsTarget: false, help: '敏捷で判定。敵が止まっていると有利' },
 };
 
-const UNARMED: NonNullable<ItemDef['weapon']> = { damage: 2, accuracy: 0, pushBonus: 0, noise: 1 };
+const UNARMED: NonNullable<ItemDef['weapon']> = { weight: 'normal', damage: 2, accuracy: 0, pushBonus: 0, noise: 1 };
+
+/** 武器の重さごとの攻撃のAP（GDD 7.3、P4）。強攻撃はこれに+2 */
+export const WEIGHT_AP: Record<WeaponWeight, number> = { light: 3, normal: 4, heavy: 5 };
+export const WEIGHT_LABEL: Record<WeaponWeight, string> = { light: '軽い', normal: 'ふつう', heavy: '重い' };
+const STRONG_EXTRA_AP = 2;
+/** 強攻撃と同じターンに組めない守りの行動（C39：APの数ではなく決まりで止める） */
+const GUARD_ACTIONS: CombatActionId[] = ['guard', 'push'];
+
+/** 武器の重さとAPの説明（例「重い・攻撃5AP／強攻撃7AP」）。UIの表示用 */
+export function weaponWeightText(w: NonNullable<ItemDef['weapon']>): string {
+  const ap = WEIGHT_AP[w.weight];
+  return `${WEIGHT_LABEL[w.weight]}・攻撃${ap}AP／強攻撃${ap + STRONG_EXTRA_AP}AP`;
+}
 /** 命中・振りほどきはふつう、突き飛ばし・掴みへの抵抗・逃走は少し難しい */
 const HIT_TARGET = TARGET.normal;
 const PUSH_TARGET = 13;
@@ -92,9 +106,10 @@ export function apMax(s: RunState, c: Content): number {
   return ap;
 }
 
-/** 行動のAP（［トリアージ］などの特性で減る。最低1） */
+/** 行動のAP。攻撃・強攻撃は武器の重さで変わる（P4）。［トリアージ］などの特性で減る。最低1 */
 export function actionAp(s: RunState, c: Content, id: CombatActionId): number {
   let ap = ACTION_DEFS[id].ap;
+  if (id === 'attack' || id === 'strong') ap = WEIGHT_AP[weaponOf(s, c).weight] + (id === 'strong' ? STRONG_EXTRA_AP : 0);
   for (const x of traitsOf(s, c, 'apCost')) if (x.action === id) ap -= x.value;
   return Math.max(1, ap);
 }
@@ -105,7 +120,7 @@ export function traitAccuracy(s: RunState, c: Content): number {
   return traitsOf(s, c, 'accuracyBonus').reduce((n, x) => n + (!x.weaponIds || (w && x.weaponIds.includes(w)) ? x.value : 0), 0);
 }
 
-function weaponOf(s: RunState, c: Content): NonNullable<ItemDef['weapon']> {
+export function weaponOf(s: RunState, c: Content): NonNullable<ItemDef['weapon']> {
   const w = s.equipment.weapon;
   return w ? (byId(c.items, w.itemId).weapon ?? UNARMED) : UNARMED;
 }
@@ -245,6 +260,12 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       if (!target) return { ok: false };
       if (next.action === 'strong' && s.player.conditions.some((x) => byId(c.conditions, x.id).noStrongAttack))
         return { ok: false, reason: '肋骨が痛んでできない' };
+      if (next.action === 'strong' && queue.some((a) => GUARD_ACTIONS.includes(a.action))) return { ok: false, reason: '守りと強攻撃は組めない' };
+      return { ok: true };
+    }
+    case 'guard':
+    case 'push': {
+      if (queued('strong') > 0) return { ok: false, reason: '守りと強攻撃は組めない' };
       return { ok: true };
     }
     case 'decoy': {

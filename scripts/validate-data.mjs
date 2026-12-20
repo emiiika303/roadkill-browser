@@ -94,6 +94,13 @@ export function validate(root) {
   register(fragments, 'fragment');
   register(levelTraits, 'levelTrait');
 
+  // 武器の重さ（P4）：攻撃のAPが決まるので、付け忘れ・書き間違いを止める
+  const WEIGHTS = ['light', 'normal', 'heavy'];
+  for (const it of items) {
+    if (it.category === 'weapon' && !it.weapon) errors.push(`item ${it.id}: 武器なのに weapon がない`);
+    if (it.weapon && !WEIGHTS.includes(it.weapon.weight)) errors.push(`item ${it.id}: 武器の重さ（weight）は ${WEIGHTS.join('/')} のどれか`);
+  }
+
   const has = (kind, id) => ids.has(`${kind}:${id}`);
   const ref = (kind, id, where) => {
     if (!has(kind, id)) errors.push(`${where}: ${kind} "${id}" が見つかりません`);
