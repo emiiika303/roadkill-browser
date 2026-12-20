@@ -358,5 +358,29 @@
     "category": "key",
     "description": "体育館の先生から預かった鍵。「チャイムは私が鳴らす」と言っていた。",
     "stackLimit": 1
+  },
+  {
+    "id": "w_big_wrench",
+    "name": "特注の大型レンチ",
+    "category": "weapon",
+    "description": "整備士の野口が、自分の手に合わせて作らせたレンチ。重いが、振り下ろすまでの間が短い。",
+    "stackLimit": 1,
+    "noTrade": true,
+    "durability": 30,
+    "weapon": {
+      "weight": "heavy",
+      "damage": 6,
+      "accuracy": 0,
+      "pushBonus": 1,
+      "noise": 2,
+      "strongApCut": 2
+    }
+  },
+  {
+    "id": "k_photo",
+    "name": "家族写真",
+    "category": "key",
+    "description": "タイヤ店の前で撮った、父親と少年の写真。裏に「健一・悠太」と書いてある。",
+    "stackLimit": 1
   }
 ]

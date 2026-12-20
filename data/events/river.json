@@ -1,0 +1,506 @@
+[
+  {
+    "id": "ev_riv_fisher",
+    "title": "堤防の釣り人",
+    "area": "river",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "river",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "堤防の斜面に、長靴の老人が座って竿を垂れている。\n濁った川面を見つめたまま、ぴくりとも動かない。\n横に置いたクーラーボックスのふたが、少し開いていた。",
+        "choices": [
+          {
+            "id": "watch",
+            "label": "少し離れて、様子を見る",
+            "kind": "auto",
+            "success": {
+              "text": "老人は、ときどき魚籠をのぞいては、首を横に振る。\n「……まだ……釣れない……」",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN16"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "box",
+            "label": "クーラーボックスに近づく",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "中には、手つかずの弁当と水筒が入っていた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 1
+                },
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "足もとの石が転がった。\n老人が竿を置いて、立ち上がった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN16"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "竿の先が、雨に打たれて小さく揺れていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_riv_greenhouse",
+    "title": "ビニールハウス",
+    "area": "river",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "farm",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "農地の奥のビニールハウス。破れたビニールが、風にはためいている。\n中には、トマトの苗が実をつけたまま残っていた。",
+        "choices": [
+          {
+            "id": "pick",
+            "label": "実を摘む",
+            "kind": "auto",
+            "success": {
+              "text": "赤く熟れた実を、袋いっぱいに摘んだ。\n口に入れると、少しだけ気持ちが落ち着いた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 1
+                },
+                {
+                  "type": "mind",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "tools",
+            "label": "ハウスの道具棚を探す",
+            "kind": "auto",
+            "success": {
+              "text": "支柱と針金、ビニールひもを集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "wood",
+                  "qty": 2
+                },
+                {
+                  "type": "material",
+                  "materialId": "tape",
+                  "qty": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "ビニールの音が、誰かの足音のように聞こえた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_riv_bridge",
+    "title": "北橋の検問",
+    "area": "river",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "river",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "堤防の上から、北橋が見える。\n橋のたもとに、バリケードと自衛隊のトラックが止まっていた。人の気配はない。\n拡声器から、録音された声が繰り返し流れている。「この先は封鎖されています」",
+        "choices": [
+          {
+            "id": "listen",
+            "label": "放送を最後まで聞く",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "録音の最後に、かすかな声が入っていた。\n「……北の避難所は、まだ受け入れている」",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": -3
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            },
+            "failure": {
+              "text": "録音は、同じ言葉を繰り返すだけだった。\n雨の中に立ち尽くしているうちに、体が冷えた。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -1
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "truck",
+            "label": "トラックの荷台を探す",
+            "kind": "auto",
+            "success": {
+              "text": "荷台に、毛布と救急箱が残っていた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 2
+                },
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "見なかったことにする",
+            "kind": "auto",
+            "success": {
+              "text": "拡声器の声が、背中を追ってきた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_riv_shrine",
+    "title": "堤防の祠",
+    "area": "river",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "river",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "堤防の脇に、小さな祠がある。\n供えられた花は新しく、湯呑みに水が満たされていた。\n誰かが、まだここに通っている。",
+        "choices": [
+          {
+            "id": "pray",
+            "label": "手を合わせる",
+            "kind": "auto",
+            "success": {
+              "text": "目を閉じて、手を合わせた。\n雨の音だけが聞こえた。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": -2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "take",
+            "label": "供え物の水をもらう",
+            "kind": "auto",
+            "success": {
+              "text": "湯呑みの水を、水筒に移した。\n少しだけ、後ろめたかった。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 1
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "祠の鈴が、風で小さく鳴った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_riv_flood",
+    "title": "増水",
+    "area": "river",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "river",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "雨で、川の水位が上がってきた。\n堤防の下の道が、みるみる水に浸かっていく。\n流れてきた丸太や板切れが、岸に引っかかっている。",
+        "choices": [
+          {
+            "id": "wood",
+            "label": "岸の板切れを引き上げる",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "濡れた板切れを、何枚か引き上げた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "wood",
+                  "qty": 3
+                }
+              ]
+            },
+            "failure": {
+              "text": "足をすべらせ、腰まで水に浸かった。\n必死で岸にしがみついた。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -2
+                },
+                {
+                  "type": "addCondition",
+                  "conditionId": "sprain"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "high",
+            "label": "堤防の上へ避難する",
+            "kind": "auto",
+            "success": {
+              "text": "堤防の上で、水が引くのを待った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 40
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "急いで離れる",
+            "kind": "auto",
+            "success": {
+              "text": "背中で、水の音が大きくなっていった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_riv_scarecrow",
+    "title": "かかしの畑",
+    "area": "river",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "farm",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "畑の真ん中に、作業着を着たかかしが立っている。\n……近づくと、かかしではなかった。\n首に手ぬぐいを巻いた男が、雨に打たれたまま、じっと畑を見ている。",
+        "choices": [
+          {
+            "id": "back",
+            "label": "そっと後ずさる",
+            "kind": "auto",
+            "success": {
+              "text": "男は、こちらを見なかった。畑から、目を離さなかった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "shed",
+            "label": "男の背後の物置を探る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "物置から、軍手と針金、肥料袋を持ち出した。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "nails",
+                  "qty": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "物置の戸がきしんだ。\n男が、首だけをこちらへ向けた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "畑から離れる",
+            "kind": "auto",
+            "success": {
+              "text": "男の影は、雨の中でいつまでも動かなかった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

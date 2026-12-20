@@ -958,6 +958,151 @@ function gym(p: Painter, o: SceneOpts): void {
   p.rect(150, 92, 40, 6, PAL.greenLight);
 }
 
+/** 工業地帯：倉庫の並び、煙突、クレーン、止まったフォークリフト */
+function industrial(p: Painter, o: SceneOpts): void {
+  sky(p, o, 70);
+  // 遠くの煙突とクレーン
+  p.rect(196, 8, 8, 62, PAL.wallDark);
+  for (let y = 12; y < 66; y += 10) p.rect(196, y, 8, 2, PAL.wall);
+  p.rect(30, 14, 3, 56, PAL.wallDark);
+  p.rect(30, 14, 60, 3, PAL.wallDark);
+  p.line(33, 22, 60, 17, PAL.wallDark);
+  p.rect(84, 17, 1, 18, PAL.grey);
+  // 倉庫（波板の壁）
+  for (let i = 0; i < 3; i++) {
+    const x = 4 + i * 86;
+    p.rect(x, 34, 78, 46, i === 1 ? '#3a3f3b' : PAL.wall);
+    for (let xx = x; xx < x + 78; xx += 3) p.rect(xx, 36, 1, 44, PAL.shutterLine);
+    for (let k = 0; k < 10; k++) p.rect(x + k * 4, 34 - Math.min(k, 9 - k), 78 - k * 8 > 0 ? 4 : 0, 1, PAL.roofLight);
+    p.rect(x, 30, 78, 4, PAL.roof);
+    // シャッター
+    p.rect(x + 20, 52, 38, 28, PAL.shutter);
+    for (let y = 54; y < 80; y += 3) p.rect(x + 20, y, 38, 1, PAL.shutterLine);
+    if (i === 2) p.rect(x + 20, 74, 38, 6, PAL.black);
+    // 小窓
+    p.rect(x + 6, 42, 8, 5, lit(o, i * 4) ? PAL.windowDim : PAL.night);
+    p.rect(x + 64, 42, 8, 5, PAL.night);
+  }
+  // 構内の道
+  p.rect(0, 80, W, 64, PAL.road);
+  for (let x = 0; x < W; x += 18) p.rect(x, 110, 10, 2, PAL.signText);
+  // フォークリフト
+  p.rect(150, 112, 30, 16, PAL.sign);
+  p.rect(156, 100, 16, 12, PAL.glass);
+  p.rect(180, 96, 2, 32, PAL.grey);
+  p.rect(182, 124, 12, 2, PAL.grey);
+  p.rect(152, 126, 8, 6, PAL.tire);
+  p.rect(170, 126, 8, 6, PAL.tire);
+  // ドラム缶と水たまり
+  for (let i = 0; i < 3; i++) {
+    p.rect(30 + i * 12, 112, 10, 16, i === 1 ? PAL.sign : PAL.wallLight);
+    p.rect(30 + i * 12, 116, 10, 1, PAL.black);
+  }
+  p.dither(70, 132, 60, 6, PAL.glass);
+}
+
+/** 整備工場の中：リフト、作業台、壁の工程表 */
+function factory(p: Painter, o: SceneOpts): void {
+  p.rect(0, 0, W, H, '#262a28');
+  // 天井の梁と照明
+  for (let x = 0; x < W; x += 32) p.line(x, 0, x + 16, 16, PAL.wallDark);
+  p.rect(0, 16, W, 2, PAL.wallDark);
+  for (let i = 0; i < 4; i++) p.rect(24 + i * 64, 20, 16, 2, o.blackout ? PAL.wallDark : PAL.lamp);
+  // 奥の壁
+  p.rect(0, 24, W, 62, PAL.wall);
+  // 工程表のホワイトボード
+  p.rect(14, 32, 70, 34, PAL.paper);
+  for (let r = 0; r < 5; r++) p.rect(18, 36 + r * 6, 62, 1, PAL.grey);
+  for (let r = 0; r < 5; r++) p.rect(20 + ((r * 13) % 40), 38 + r * 6, 14, 2, r === 4 ? PAL.black : PAL.wallLight);
+  // 工具の壁掛け
+  p.rect(178, 30, 66, 40, PAL.woodDark);
+  for (let i = 0; i < 8; i++) p.rect(182 + i * 8, 34, 2, 10 + (i % 3) * 6, PAL.grey);
+  // 床
+  p.rect(0, 86, W, 58, '#30332f');
+  for (let y = 90; y < H; y += 9) p.rect(0, y, W, 1, '#2a2d2a');
+  p.dither(100, 118, 40, 10, PAL.black);
+  // リフトに上がった車
+  p.rect(96, 60, 4, 50, PAL.signText);
+  p.rect(160, 60, 4, 50, PAL.signText);
+  p.rect(92, 72, 76, 4, PAL.grey);
+  p.rect(100, 54, 60, 18, PAL.carShade);
+  p.rect(108, 46, 40, 10, PAL.car);
+  p.rect(112, 48, 14, 6, PAL.glass);
+  p.rect(130, 48, 14, 6, PAL.glass);
+  p.rect(104, 66, 10, 8, PAL.tire);
+  p.rect(146, 66, 10, 8, PAL.tire);
+  // 作業台とタイヤの山
+  p.rect(190, 96, 54, 6, PAL.wood);
+  p.rect(192, 102, 4, 24, PAL.woodDark);
+  p.rect(238, 102, 4, 24, PAL.woodDark);
+  for (let i = 0; i < 4; i++) p.rect(20, 120 - i * 8, 28, 8, i % 2 ? PAL.tire : '#1a1c1c');
+}
+
+/** 河川：堤防の道、濁った川、雨にかすむ北橋 */
+function river(p: Painter, o: SceneOpts): void {
+  sky(p, o, 52);
+  // 遠くの山と北橋
+  p.rect(0, 40, W, 12, PAL.mtnFar);
+  p.rect(150, 44, 106, 3, PAL.wallDark);
+  for (let i = 0; i < 5; i++) p.rect(160 + i * 20, 47, 3, 12, PAL.wallDark);
+  p.dither(140, 36, 116, 16, PAL.fog);
+  // 川
+  p.rect(0, 52, W, 24, '#2a3330');
+  for (let i = 0; i < 14; i++) p.rect((i * 37 + o.frame) % W, 56 + (i % 4) * 5, 12, 1, PAL.grey);
+  // 堤防の斜面と道
+  p.rect(0, 76, W, 20, PAL.green);
+  p.dither(0, 76, W, 20, PAL.greenLight);
+  p.rect(0, 96, W, 10, PAL.road);
+  p.rect(0, 96, W, 1, PAL.roadLine);
+  // 手前の農地
+  p.rect(0, 106, W, 38, '#2e2a24');
+  for (let y = 110; y < H; y += 6) p.rect(0, y, W, 2, '#38332b');
+  // 火の見櫓（左）
+  p.rect(22, 30, 2, 70, PAL.woodDark);
+  p.rect(38, 30, 2, 70, PAL.woodDark);
+  p.line(22, 40, 40, 70, PAL.woodDark);
+  p.line(40, 40, 22, 70, PAL.woodDark);
+  p.rect(18, 24, 26, 6, PAL.roof);
+  p.rect(28, 30, 6, 6, PAL.signText);
+  // 水門（右手前）
+  p.rect(200, 80, 40, 22, PAL.wallLight);
+  p.rect(206, 70, 4, 12, PAL.grey);
+  p.rect(230, 70, 4, 12, PAL.grey);
+  p.rect(204, 68, 32, 3, PAL.grey);
+  p.rect(216, 64, 8, 4, PAL.grey);
+}
+
+/** 農機具小屋：トタンの小屋、トラクター、燃料のドラム缶 */
+function farm(p: Painter, o: SceneOpts): void {
+  sky(p, o, 64);
+  p.rect(0, 50, W, 14, PAL.mtnNear);
+  // 農地
+  p.rect(0, 64, W, 80, '#2e2a24');
+  for (let y = 68; y < H; y += 7) p.rect(0, y, W, 2, '#38332b');
+  // 小屋
+  p.rect(60, 30, 120, 70, PAL.wall);
+  for (let x = 60; x < 180; x += 4) p.rect(x, 32, 1, 68, PAL.shutterLine);
+  for (let i = 0; i < 14; i++) p.rect(54 + i * 2, 30 - i, 132 - i * 4, 1, i === 0 ? PAL.roofLight : PAL.roof);
+  p.rect(80, 54, 50, 46, PAL.black);
+  p.rect(130, 54, 30, 46, PAL.shutter);
+  for (let y = 56; y < 100; y += 3) p.rect(130, y, 30, 1, PAL.shutterLine);
+  // 中のトラクター
+  p.rect(86, 78, 30, 12, PAL.green);
+  p.rect(92, 68, 14, 10, PAL.glass);
+  p.rect(84, 86, 12, 12, PAL.tire);
+  p.rect(110, 90, 8, 8, PAL.tire);
+  // ドラム缶
+  for (let i = 0; i < 3; i++) {
+    p.rect(188 + i * 14, 84, 12, 18, i === 0 ? PAL.wallLight : PAL.sign);
+    p.rect(188 + i * 14, 90, 12, 1, PAL.black);
+  }
+  // 小屋の窓の明かり（誰かいる）
+  p.rect(66, 44, 8, 6, lit(o, 0) ? PAL.window : PAL.night);
+  // あぜ道
+  p.line(0, 140, 80, 100, PAL.road);
+  p.line(1, 140, 81, 100, PAL.road);
+}
+
 const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
   safehouse,
   base,
@@ -982,13 +1127,17 @@ const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
   school,
   corridor,
   gym,
+  industrial,
+  factory,
+  river,
+  farm,
 };
 
 /** 描ける場面のid（データの sceneId がすべてここにあるか、テストで確かめる） */
 export const SCENE_IDS = Object.keys(SCENES);
 
 /** 屋内の場面には雨を降らせない */
-const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping', 'safehouse', 'ward', 'powerroom', 'depot', 'concourse', 'corridor', 'gym']);
+const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping', 'safehouse', 'ward', 'powerroom', 'depot', 'concourse', 'corridor', 'gym', 'factory']);
 
 export function drawScene(ctx: CanvasRenderingContext2D, sceneId: string, o: SceneOpts): void {
   const p = new Painter(ctx);

@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { executeRound, startCombat, useItemEffect } from '../../src/core/combat';
 import { BITTEN_LEAVE_MINUTES, FEAR_WARN, nextTalkLine, presentCompanions } from '../../src/core/companions';
-import { CONTENT } from '../../src/core/content';
 import { applyEffect, escapeEndings, knownFragments, newRun, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { carryOf, emptyMeta, isUnlocked, mergeRun, parseMeta } from '../../src/core/meta';
 import { Rng } from '../../src/core/rng';
 import { addTime, checkMod, type Ctx } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import type { RunState } from '../../src/core/types';
+import { BASE_CONTENT } from './fixtures';
 
-const c = CONTENT;
+const c = BASE_CONTENT;
 
 function ctxOf(s: RunState): Ctx {
   return { s, c, rng: Rng.fromState(s.rng), changes: [] };

@@ -100,6 +100,7 @@ export function validate(root) {
   for (const it of items) {
     if (it.category === 'weapon' && !it.weapon) errors.push(`item ${it.id}: 武器なのに weapon がない`);
     if (it.weapon && !WEIGHTS.includes(it.weapon.weight)) errors.push(`item ${it.id}: 武器の重さ（weight）は ${WEIGHTS.join('/')} のどれか`);
+    if (it.weapon?.strongApCut !== undefined && !(Number.isInteger(it.weapon.strongApCut) && it.weapon.strongApCut >= 1 && it.weapon.strongApCut <= 2)) errors.push(`item ${it.id}: 強攻撃のAPの減り（strongApCut）は1〜2`);
   }
 
   const has = (kind, id) => ids.has(`${kind}:${id}`);

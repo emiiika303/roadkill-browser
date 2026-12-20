@@ -1,0 +1,733 @@
+{
+  "quest": {
+    "id": "q_factory",
+    "title": "修理工の約束",
+    "partId": "belt",
+    "area": "industrial",
+    "summary": "工業地帯の野口自動車整備。整備士の野口は「ワゴンのベルトは取り置いておく」と約束していた。シャッターの奥で、まだ何かが働いている。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "f1",
+        "area": "industrial",
+        "eventId": "ev_q_fac_1",
+        "label": "野口自動車整備へ"
+      },
+      {
+        "id": "f2",
+        "area": "industrial",
+        "eventId": "ev_q_fac_2",
+        "label": "整備場を抜ける"
+      },
+      {
+        "id": "f3",
+        "area": "industrial",
+        "eventId": "ev_q_fac_3",
+        "label": "奥の部品倉庫へ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_factory_sub",
+      "title": "野口の家族",
+      "summary": "整備士の野口の家族が、工業団地の社宅に残っているらしい。",
+      "rewardText": "特注の大型レンチ（重い武器。強攻撃のAPが2少ない）がもらえる。工場長に見せれば、特殊な結末（Aルート）になる。",
+      "rewardItemId": "w_big_wrench",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "industrial",
+          "eventId": "ev_q_fac_s1",
+          "label": "社宅を訪ねる"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "取り置きのベルト",
+        "route": "B",
+        "xp": 30,
+        "text": "部品倉庫の棚に、油紙で包んだベルトが置かれていた。\n札に、几帳面な字で「ワゴン用・取り置き　野口」。\n約束は、守られていた。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "最後の納品",
+        "route": "A",
+        "xp": 50,
+        "text": "工場長は、野口のレンチを見つめたまま動かなくなった。\n工程表の一番下に、野口の字で「ワゴン　ベルト交換　取り置き済」。\n「……仕上がってるぞ」誰に言うでもなく、工場長がつぶやいた気がした。\n取り置きのベルトを抱えて、工場を出た。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "納期の夜",
+        "route": "C",
+        "xp": 20,
+        "text": "棚の奥から、包みを一つ抜き取って走った。\n背後で、工場長の怒鳴り声が響く。「納期……納期……」\n機械の音は、工場を出てもまだ聞こえていた。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "mind",
+            "value": -2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_fac_1",
+      "title": "修理工の約束",
+      "area": "industrial",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "industrial",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "工業地帯の奥、野口自動車整備。シャッターは半分開いたままだ。\n停電しているはずなのに、中からコンプレッサーのうなりが聞こえる。\n門の脇に、社宅の案内板が立っていた。",
+          "choices": [
+            {
+              "id": "board",
+              "label": "社宅の案内板を見る",
+              "kind": "auto",
+              "success": {
+                "text": "案内板の名簿に「野口」の名前があった。3号棟。\n郵便受けに、新聞がたまっていない。誰か住んでいるのかもしれない。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "fac_board",
+                    "value": true
+                  }
+                ],
+                "next": "board"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "fac_board",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "shutter",
+              "label": "シャッターの隙間から入る",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "身をかがめて、シャッターの下をくぐった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "シャッターの縁に背中をぶつけた。\n金属音に、構内の奥で何かが振り向いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN08"
+                    ],
+                    "start": "normal",
+                    "onWin": "inside"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "工場の門から離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "board": {
+          "text": "社宅は、工場の裏手にある。\nまずは工場の中を確かめてもいい。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "通用口から工場に入る",
+              "kind": "auto",
+              "success": {
+                "text": "通用口の鍵は、壊されていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f2"
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん工場を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "inside": {
+          "text": "消防士が、コンクリートの床に倒れた。\nシャッターの奥で、機械の音は続いている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "工場の中へ",
+              "kind": "auto",
+              "success": {
+                "text": "シャッターをくぐった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん工場を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fac_2",
+      "title": "整備場",
+      "area": "industrial",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "factory",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "整備場。リフトに上がったままの車の下で、コンプレッサーが回り続けている。\n壁の工程表には、赤い字で「本日納車」の文字が並ぶ。\n奥の部品倉庫の扉の前に、作業着の大男がしゃがみこんでいた。",
+          "choices": [
+            {
+              "id": "board",
+              "label": "工程表を読む",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "工程表の一番下に、野口の字があった。「ワゴン　ベルト交換　取り置き済」。\n倉庫の、どの棚かまで書いてある。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f3"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "読みふけっているうちに、背後で足音がした。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN12"
+                    ],
+                    "start": "ambush",
+                    "onWin": "through"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "go",
+              "label": "リフトの陰を通って倉庫へ",
+              "kind": "auto",
+              "success": {
+                "text": "リフトの陰を伝って、倉庫の扉に近づいた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "整備場を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "through": {
+          "text": "巨体が、オイルの染みた床に崩れ落ちた。\n倉庫の扉の前の大男は、まだこちらに気づいていない。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "倉庫の扉へ",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん整備場を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fac_3",
+      "title": "部品倉庫",
+      "area": "industrial",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "factory",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "部品倉庫の扉の前。作業着がはち切れそうな大男が、ジャッキを片手に立ち上がった。\n胸の刺繍に「工場長」。\n「納期……納期……」",
+          "choices": [
+            {
+              "id": "go",
+              "label": "倉庫に踏みこむ",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "扉から離れ、整備場を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "工場長が、工程表のほうを振り返った。\n「今日中に……上げろ……客を……待たせるな……」",
+          "choices": [
+            {
+              "id": "wrench",
+              "label": "野口のレンチを見せる",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "w_big_wrench"
+                },
+                "label": "［要：特注の大型レンチ］"
+              },
+              "success": {
+                "text": "レンチを掲げると、工場長の手が止まった。\n柄に刻まれた「野口」の字を、じっと見ている。——今だ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FOREMAN"
+                    ],
+                    "start": "first",
+                    "onWin": "won_a",
+                    "stunRounds": 2,
+                    "predecoded": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "棚のベルトに手を伸ばす",
+              "kind": "auto",
+              "success": {
+                "text": "工場長が、ジャッキを振り上げた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FOREMAN"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sneak",
+              "label": "工場長が工程表を見ているすきに、棚から抜き取る",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "工程表の並びから、棚の番号を割り出した。\n工場長が背を向けた一瞬で、包みを一つ抜き取った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "棚の番号を読み違えた。\n工場長が振り向いた。「……それは……客の部品だ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FOREMAN"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "工場長が、作業台にもたれるように座りこんだ。\nコンプレッサーの音が、ようやく止まった。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "取り置きのベルトを探す",
+              "kind": "auto",
+              "success": {
+                "text": "棚の札を、一つずつ確かめた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "board",
+              "label": "工程表の「本日納車」を消してから",
+              "kind": "auto",
+              "success": {
+                "text": "赤い字を、袖で一つずつ消した。\nそれから、棚の札を確かめた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won_a": {
+          "text": "工場長は、ジャッキを床に置いた。\n作業着の袖で額をぬぐい、工程表の前に立ったまま、動かなくなった。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "棚の取り置きを受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "棚の前で、工場長に頭を下げた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "thanks",
+              "label": "「仕上がってます。ありがとうございました」",
+              "kind": "auto",
+              "success": {
+                "text": "工場長の肩が、少しだけ下がった気がした。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fac_s1",
+      "title": "社宅の3号棟",
+      "area": "industrial",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "industrial",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "工業団地の社宅、3号棟。「野口」の表札の部屋から、ラジオの音がする。\nドアチェーン越しに、女の人の目がのぞいた。\n「……主人なら、工場から戻りません」",
+          "choices": [
+            {
+              "id": "talk",
+              "label": "「野口さんに、ベルトを頼んでいた者です」",
+              "kind": "check",
+              "check": {
+                "stat": "CHA",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "チェーンが外れた。\n「……あの人、最後まで、お客さんの車のことばかり」",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "ドアが閉まった。鍵のかかる音がした。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            },
+            {
+              "id": "stairs",
+              "label": "階段の踊り場のエコーを追い払う",
+              "kind": "auto",
+              "success": {
+                "text": "踊り場から、膨れ上がった男がのそりと現れた。\n部屋の前から、引き離さなければ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN12"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "社宅を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "踊り場が静かになった。\nドアチェーンが外れ、野口の妻が顔を出した。\n「……ありがとう。あの人の、お客さん？」",
+          "choices": [
+            {
+              "id": "yes",
+              "label": "「ワゴンのベルトを頼んでいました」",
+              "kind": "auto",
+              "success": {
+                "text": "野口の妻は、少しだけ笑った。",
+                "effects": [],
+                "next": "found"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "黙って離れる",
+              "kind": "auto",
+              "success": {
+                "text": "黙って頭を下げ、社宅を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "野口の妻は、布に包んだ大きなレンチを差し出した。\n「主人が、自分の手に合わせて作らせたものです。工場長が、これを見たら……分かると思う」",
+          "choices": [
+            {
+              "id": "take",
+              "label": "レンチを受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "ずしりと重い。柄に「野口」と刻んであった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "promise",
+              "label": "「ベルトは、必ず受け取ります」",
+              "kind": "auto",
+              "success": {
+                "text": "野口の妻は、深く頭を下げた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

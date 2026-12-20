@@ -138,7 +138,8 @@ export interface ItemDef {
   noTrade?: boolean;
   /** 武器・防具の耐久 */
   durability?: number;
-  weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number };
+  /** strongApCut：強攻撃のAPがこの分だけ少ない（特注の大型レンチなど） */
+  weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number; strongApCut?: number };
   /** 装備しているあいだの能力値の上乗せ（上限10を超えてよい） */
   statBonus?: Partial<Record<Stat, number>>;
   armor?: { biteReduce: number };

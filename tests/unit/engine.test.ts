@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
-import { CONTENT } from '../../src/core/content';
 import {
   applyEffect,
   availableQuestStages,
@@ -18,8 +17,9 @@ import {
 import { Rng } from '../../src/core/rng';
 import { addCondition, chanceAtLeast, changeDespair, type Ctx, effectiveStat, gainXp, individualKnown, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
+import { BASE_CONTENT } from './fixtures';
 
-const c = CONTENT;
+const c = BASE_CONTENT;
 
 function ctxOf(s: RunState): Ctx {
   return { s, c, rng: Rng.fromState(s.rng), changes: [] };

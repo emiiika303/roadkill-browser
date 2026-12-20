@@ -90,7 +90,7 @@ const GUARD_ACTIONS: CombatActionId[] = ['guard', 'push'];
 /** 武器の重さとAPの説明（例「重い・攻撃5AP／強攻撃7AP」）。UIの表示用 */
 export function weaponWeightText(w: NonNullable<ItemDef['weapon']>): string {
   const ap = WEIGHT_AP[w.weight];
-  return `${WEIGHT_LABEL[w.weight]}・攻撃${ap}AP／強攻撃${ap + STRONG_EXTRA_AP}AP`;
+  return `${WEIGHT_LABEL[w.weight]}・攻撃${ap}AP／強攻撃${ap + STRONG_EXTRA_AP - (w.strongApCut ?? 0)}AP`;
 }
 /** 命中・振りほどきはふつう、突き飛ばし・掴みへの抵抗・逃走は少し難しい */
 const HIT_TARGET = TARGET.normal;
@@ -124,7 +124,10 @@ export function apMax(s: RunState, c: Content): number {
 /** 行動のAP。攻撃・強攻撃は武器の重さで変わる（P4）。［トリアージ］などの特性で減る。最低1 */
 export function actionAp(s: RunState, c: Content, id: CombatActionId): number {
   let ap = ACTION_DEFS[id].ap;
-  if (id === 'attack' || id === 'strong') ap = WEIGHT_AP[weaponOf(s, c).weight] + (id === 'strong' ? STRONG_EXTRA_AP : 0);
+  if (id === 'attack' || id === 'strong') {
+    const w = weaponOf(s, c);
+    ap = WEIGHT_AP[w.weight] + (id === 'strong' ? STRONG_EXTRA_AP - (w.strongApCut ?? 0) : 0);
+  }
   for (const x of traitsOf(s, c, 'apCost')) if (x.action === id) ap -= x.value;
   return Math.max(1, ap);
 }
