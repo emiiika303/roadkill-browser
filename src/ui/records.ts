@@ -4,6 +4,8 @@
  */
 import { CONTENT } from '../core/content';
 import { type MetaState, unlockProgress } from '../core/meta';
+import { setRain } from './audio/ambience';
+import { playMusic } from './audio/music';
 import { sfx } from './sfx';
 
 type Tab = 'codex' | 'truth' | 'endings' | 'unlock';
@@ -20,6 +22,8 @@ const br = (t: string): string => esc(t).replaceAll('\n', '<br>');
 export function mountRecords(root: HTMLElement, opts: { meta: MetaState; onBack: () => void }, signal: AbortSignal): void {
   const c = CONTENT;
   const m = opts.meta;
+  playMusic('title');
+  setRain('off');
   let tab: Tab = 'codex';
   root.innerHTML = `
     <main class="screen select-screen records-screen">

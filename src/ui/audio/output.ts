@@ -1,0 +1,93 @@
+/**
+ * 音の出口（ブラウザの Web Audio）。BGMと効果音は別々の音量を通って、スピーカーへ出る。
+ * ブラウザの決まりに合わせ、最初の操作（タップ・キー）のあとに音を出し始める（GDD 4.3）。
+ */
+
+/** 音量の段階（0〜5）。0は消音 */
+export const LEVEL_MAX = 5;
+const LEVEL_GAIN = [0, 0.12, 0.25, 0.45, 0.7, 1] as const;
+/** BGMは効果音より控えめにする */
+const MUSIC_SCALE = 0.55;
+/** 効果音は段階3で、これまでの音量と同じになる */
+const SFX_SCALE = 2.2;
+
+let ctx: AudioContext | null = null;
+let musicBus: GainNode | null = null;
+let sfxBus: GainNode | null = null;
+let levels = { bgm: 3, sfx: 3 };
+let unlocked = false;
+const onUnlock: (() => void)[] = [];
+
+export function clampLevel(v: unknown, fallback: number): number {
+  return typeof v === 'number' && Number.isFinite(v) ? Math.max(0, Math.min(LEVEL_MAX, Math.round(v))) : fallback;
+}
+
+function gainOf(level: number, scale: number): number {
+  return (LEVEL_GAIN[clampLevel(level, 0)] ?? 0) * scale;
+}
+
+function ensure(): AudioContext | null {
+  if (!unlocked) return null;
+  if (!ctx) {
+    try {
+      ctx = new AudioContext();
+    } catch {
+      return null;
+    }
+    musicBus = ctx.createGain();
+    sfxBus = ctx.createGain();
+    musicBus.gain.value = gainOf(levels.bgm, MUSIC_SCALE);
+    sfxBus.gain.value = gainOf(levels.sfx, SFX_SCALE);
+    musicBus.connect(ctx.destination);
+    sfxBus.connect(ctx.destination);
+  }
+  if (ctx.state === 'suspended' && document.visibilityState === 'visible') void ctx.resume();
+  return ctx;
+}
+
+export function setLevels(bgm: number, sfx: number): void {
+  levels = { bgm: clampLevel(bgm, 3), sfx: clampLevel(sfx, 3) };
+  if (ctx && musicBus && sfxBus) {
+    musicBus.gain.setTargetAtTime(gainOf(levels.bgm, MUSIC_SCALE), ctx.currentTime, 0.05);
+    sfxBus.gain.setTargetAtTime(gainOf(levels.sfx, SFX_SCALE), ctx.currentTime, 0.02);
+  }
+}
+
+export function musicLevel(): number {
+  return levels.bgm;
+}
+
+/** 効果音の出口（効果音が0なら null） */
+export function sfxOutput(): { ctx: AudioContext; out: AudioNode } | null {
+  if (levels.sfx === 0) return null;
+  const ac = ensure();
+  return ac && sfxBus ? { ctx: ac, out: sfxBus } : null;
+}
+
+/** BGMの出口（まだ操作がなければ null） */
+export function musicOutput(): { ctx: AudioContext; out: AudioNode } | null {
+  const ac = ensure();
+  return ac && musicBus ? { ctx: ac, out: musicBus } : null;
+}
+
+/** 最初の操作で音を出せるようにする。fn は、そのときに1回だけ呼ぶ */
+export function whenUnlocked(fn: () => void): void {
+  if (unlocked) fn();
+  else onUnlock.push(fn);
+}
+
+/** 起動時に1回呼ぶ：最初の操作を待つ。画面が隠れたら音を止める */
+export function installAudio(): void {
+  const unlock = (): void => {
+    if (unlocked) return;
+    unlocked = true;
+    ensure();
+    for (const fn of onUnlock.splice(0)) fn();
+  };
+  for (const type of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(type, unlock, { capture: true });
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.visibilityState === 'hidden') void ctx.suspend();
+    else void ctx.resume();
+  });
+}

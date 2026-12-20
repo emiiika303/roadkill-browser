@@ -3,6 +3,8 @@ import { CONTENT } from '../core/content';
 import { isUnlocked, type MetaState, unlockProgress } from '../core/meta';
 import { STATS, type Stat } from '../core/types';
 import { artReady, faceUrl } from './art/images';
+import { setRain } from './audio/ambience';
+import { playMusic } from './audio/music';
 import { sfx } from './sfx';
 
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
@@ -13,6 +15,8 @@ export function mountSelect(
   signal: AbortSignal,
 ): void {
   const chars = CONTENT.characters.filter((ch) => ch.available);
+  playMusic('title');
+  setRain('off');
   let ci = 0;
   let si = 0;
 

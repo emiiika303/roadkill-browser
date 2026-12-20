@@ -1,5 +1,8 @@
 import type { RunState } from '../core/types';
 import { GAME_VERSION, PHASE } from '../core/version';
+import { LEVEL_MAX } from './audio/output';
+import { setRain } from './audio/ambience';
+import { playMusic } from './audio/music';
 import { FX_LABEL, saveSettings, settings } from './settings';
 import { sfx } from './sfx';
 import { exportRun, type LoadResult, pickImportFile, saveRun } from './store';
@@ -10,6 +13,13 @@ interface MenuItem {
   label: string;
   enabled: () => boolean;
   run: () => void;
+  /** 左右キーで値を変えられる項目（音量） */
+  adjust?: (delta: number) => void;
+}
+
+/** 音量の表示：■■■□□。0は「なし」 */
+function levelText(level: number): string {
+  return level === 0 ? 'なし' : '■'.repeat(level) + '□'.repeat(LEVEL_MAX - level);
 }
 
 /** タイトル画面。背景はCanvas、文字とメニューはDOM（可読性とキーボード操作のため）。 */
@@ -149,15 +159,18 @@ export function mountTitle(
       },
     },
     {
-      id: 'sound',
+      id: 'bgm',
       label: '',
       enabled: () => true,
-      run: () => {
-        settings.muted = !settings.muted;
-        saveSettings();
-        render();
-        if (!settings.muted) sfx.decide();
-      },
+      run: () => setVolume('bgm', settings.bgm >= LEVEL_MAX ? -LEVEL_MAX : 1),
+      adjust: (d) => setVolume('bgm', d),
+    },
+    {
+      id: 'sfx',
+      label: '',
+      enabled: () => true,
+      run: () => setVolume('sfx', settings.sfx >= LEVEL_MAX ? -LEVEL_MAX : 1),
+      adjust: (d) => setVolume('sfx', d),
     },
     {
       id: 'fx',
@@ -181,11 +194,23 @@ export function mountTitle(
     },
   ];
 
+  /** 音量を変える（端で止まる）。効果音は、変えた大きさで1回鳴らして聞かせる */
+  function setVolume(kind: 'bgm' | 'sfx', delta: number): void {
+    const next = Math.max(0, Math.min(LEVEL_MAX, settings[kind] + delta));
+    if (next === settings[kind]) return;
+    settings[kind] = next;
+    saveSettings();
+    render();
+    focusItem(cursor);
+    if (kind === 'sfx') sfx.decide();
+  }
+
   let cursor = saved ? 0 : 1;
   const buttons: HTMLButtonElement[] = [];
 
   const labelOf = (item: MenuItem): string => {
-    if (item.id === 'sound') return `おと：${settings.muted ? 'オフ' : 'オン'}`;
+    if (item.id === 'bgm') return `BGM：${levelText(settings.bgm)}`;
+    if (item.id === 'sfx') return `効果音：${levelText(settings.sfx)}`;
     if (item.id === 'fx') return `演出：${FX_LABEL[settings.fx]}`;
     if (item.id === 'text') return `文字送り：${settings.fastText ? '一瞬' : 'ふつう'}`;
     return item.label;
@@ -202,6 +227,9 @@ export function mountTitle(
       btn.setAttribute('role', 'menuitem');
       btn.className = 'menu-item';
       btn.textContent = labelOf(item);
+      if (item.id === 'bgm' || item.id === 'sfx') {
+        btn.setAttribute('aria-label', `${item.id === 'bgm' ? 'BGM' : '効果音'}の音量 ${settings[item.id]}／${LEVEL_MAX}（左右キーで変える）`);
+      }
       btn.disabled = !item.enabled();
       btn.setAttribute('aria-current', index === cursor ? 'true' : 'false');
       btn.addEventListener('mouseenter', () => {
@@ -237,7 +265,7 @@ export function mountTitle(
       sfx.cancel();
       return;
     }
-    if (item.id !== 'sound') sfx.decide();
+    if (!item.adjust) sfx.decide();
     item.run();
   };
 
@@ -278,6 +306,19 @@ export function mountTitle(
         e.preventDefault();
         move(1);
         break;
+      case 'ArrowLeft':
+      case 'ArrowRight':
+      case 'a':
+      case 'A':
+      case 'd':
+      case 'D': {
+        const item = items[cursor];
+        if (item?.adjust) {
+          e.preventDefault();
+          item.adjust(e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A' ? -1 : 1);
+        }
+        break;
+      }
       case 'z':
       case 'Z':
         e.preventDefault();
@@ -296,6 +337,8 @@ export function mountTitle(
 
   render();
   focusItem(cursor);
+  playMusic('title');
+  setRain('off');
   if (opts.loaded.fromBackup) showMessage('保存データが壊れていたため、1つ前の保存から戻しました。');
   else if (opts.loaded.problem) showMessage(`保存データを読めませんでした。\n${opts.loaded.problem}`);
 }
