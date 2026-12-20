@@ -20,7 +20,8 @@ export type TraitEffect =
   | { type: 'dangerSense' }
   | { type: 'predecoded'; enemyId: string }
   | { type: 'extraEvents'; tag: string }
-  | { type: 'mindLossReduce'; value: number }
+  /** 精神力の減少を減らす。needsCompanion：仲間が同行しているときだけ（美穂［母の強さ］） */
+  | { type: 'mindLossReduce'; value: number; needsCompanion?: boolean }
   | { type: 'craftTimeHalf' }
   | { type: 'healBonus'; percent: number }
   | { type: 'noNightPenalty' }
@@ -31,7 +32,15 @@ export type TraitEffect =
   /** 特別なレシピを最初から知っている（拓也の車両系、七海の医療系） */
   | { type: 'recipes'; ids: string[] }
   /** 車両強化を取り付けられる数が増える（拓也［機械いじり］） */
-  | { type: 'upgradeSlots'; value: number };
+  | { type: 'upgradeSlots'; value: number }
+  /** 咬傷直後の処置：感染の確定を一度だけ、知力の判定で防げる（七海［処置の手順］） */
+  | { type: 'biteCare' }
+  /** 仲間の恐怖度の上昇が半分（美穂［母の強さ］） */
+  | { type: 'fearHalf' }
+  /** 真相の断片のイベントが出やすい（記者［取材メモ］） */
+  | { type: 'fragmentSense' }
+  /** 「仲間と話す」で信頼が多く上がる。仲間に誘う判定に補正（記者［聞き込み］） */
+  | { type: 'trustBonus'; value: number };
 
 export interface StartingItem {
   itemId: string;
@@ -55,8 +64,10 @@ export interface CharacterDef {
   profile: string;
   stats: Record<Stat, number>;
   traitSets: [TraitSetDef, TraitSetDef];
-  /** P1で選べるか */
+  /** 選択画面に出すか */
   available: boolean;
+  /** 解放キャラ：周回の記録で条件を満たすと選べる（GDD 14.1）。なければ最初から選べる */
+  unlock?: { type: 'fragments'; count: number; text: string };
 }
 
 // ---------------------------------------------------------------- アイテム・素材・レシピ
@@ -77,8 +88,8 @@ export interface ItemDef {
   armor?: { biteReduce: number };
   accessory?: { negatesNight?: boolean };
   decoy?: { rounds: number };
-  /** 使ったときの効果（治療・食事） */
-  use?: { hp?: number; mind?: number; cures?: string[] };
+  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬） */
+  use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number };
 }
 
 export interface MaterialDef {
@@ -184,7 +195,18 @@ export type Effect =
   | { type: 'quest'; action: 'complete'; ending: QuestEndingId }
   | { type: 'loseMaterials'; fraction: number }
   /** 最後の危機を越えて、街を出る（勝利） */
-  | { type: 'escape' };
+  | { type: 'escape' }
+  /** 真相の断片を見つける（GDD 14.2） */
+  | { type: 'fragment'; id: string }
+  /** 仲間が加わる（同行の空きがあるとき） */
+  | { type: 'recruit'; companionId: string }
+  /** 同行している仲間のだれか1人が噛まれる（数時間後に去る） */
+  | { type: 'companionBitten' }
+  /** 感染判定（噛まれたとき。選択肢に「噛まれるおそれ」を必ず書く） */
+  | { type: 'infect'; chance: number }
+  /** 同行している仲間全員の信頼・恐怖を変える */
+  | { type: 'trust'; value: number }
+  | { type: 'fear'; value: number };
 
 export type Condition =
   | { type: 'despairRange'; min: number; max: number }
@@ -195,7 +217,13 @@ export type Condition =
   | { type: 'night'; value: boolean }
   | { type: 'worldChange'; id: string; value: boolean }
   | { type: 'calamity'; id: string }
-  | { type: 'hasVehicleUpgrade'; id: string };
+  | { type: 'hasVehicleUpgrade'; id: string }
+  /** 仲間が同行しているか（id がなければ、だれか1人でも） */
+  | { type: 'companionWith'; id?: string; value: boolean }
+  /** 同行の空きがあるか */
+  | { type: 'seatFree'; value: boolean }
+  /** 感染しているか */
+  | { type: 'infected'; value: boolean };
 
 export type NextRef = string | { byHidden: string; map: Record<string, string> };
 
@@ -236,6 +264,10 @@ export interface EventDef {
   sceneId: string;
   entryNode: string;
   nodes: Record<string, EventNodeDef>;
+  /** 真相の断片のイベント：その断片をもう知っていれば（前のランを含む）出ない */
+  fragment?: string;
+  /** 仲間の加入イベント：その仲間にこのランでもう会っていれば出ない */
+  companion?: string;
 }
 
 // ---------------------------------------------------------------- クエスト
@@ -379,8 +411,76 @@ export interface EndingDef {
   id: string;
   name: string;
   kind: 'clear' | 'defeat';
-  cause?: 'despair' | 'hp' | 'mind';
+  cause?: 'despair' | 'hp' | 'mind' | 'infection';
   text: string;
+  /** 仲間が同行しているときの結びの一文（{name} は仲間の名前） */
+  companionText?: string;
+}
+
+// ---------------------------------------------------------------- 仲間NPC（GDD 12章）
+
+/** 同行しているあいだ、いつも効くバフ */
+export type CompanionBuff =
+  | { type: 'healBonus'; percent: number }
+  | { type: 'moveDespairHalf' }
+  | { type: 'foodDouble' };
+
+/** 専用コマンド（信頼が skillTrust 以上で働く） */
+export type CompanionSkill =
+  /** 咬傷の処置：感染の確定を一度だけ防ぐ */
+  | { type: 'biteCare' }
+  /** 裏道：移動時間が短くなる */
+  | { type: 'backstreet'; minutes: number }
+  /** 炊き出し：休むときに精神力がさらに回復する */
+  | { type: 'soupKitchen'; mind: number };
+
+export interface TalkLine {
+  id: string;
+  text: string;
+  /** 大きいほど先に選ばれる */
+  priority: number;
+  when?: Condition[];
+  minTrust?: number;
+  maxTrust?: number;
+}
+
+export interface CompanionDef {
+  id: string;
+  name: string;
+  fullName: string;
+  kana: string;
+  role: string;
+  profile: string;
+  buff: CompanionBuff;
+  buffText: string;
+  skill: CompanionSkill;
+  skillText: string;
+  skillTrust: number;
+  startTrust: number;
+  startFear: number;
+  /** 感染して去ったあとに現れる「呼ぶ者」 */
+  callerEnemyId: string;
+  /** 呼ぶ者を倒すと手に入る遺品 */
+  keepsakeItemId: string;
+  talk: TalkLine[];
+  /** 同じ依頼のあいだに、もう一度話したときの短い一言 */
+  short: string[];
+  /** 去る前の気配（恐怖が高い） */
+  warning: string;
+  /** 恐怖で去るとき */
+  farewell: string;
+  /** 噛まれて去るとき */
+  bittenFarewell: string;
+  /** 一緒に脱出したとき */
+  escapeLine: string;
+}
+
+export interface FragmentDef {
+  id: string;
+  title: string;
+  text: string;
+  /** 記録画面に出す、見つかる場所のヒント */
+  hint: string;
 }
 
 export interface EscapeText {
@@ -415,11 +515,15 @@ export interface Content {
   vehicles: VehicleDef[];
   escapeRoutes: EscapeRouteDef[];
   raid: RaidDef;
+  companions: CompanionDef[];
+  fragments: FragmentDef[];
   text: {
     prologue: string[];
     broadcasts: { id: string; maxDespair: number; text: string }[];
     safehouse: SafehouseText;
     escape: EscapeText;
+    /** 感染したとき・段階が進んだときの知らせ */
+    infection: { infected: string; fever: string; late: string };
   };
 }
 
@@ -545,6 +649,35 @@ export interface PlayerState {
   xp: number;
   /** まだ選んでいないレベルアップの数 */
   pendingLevelUps: number;
+  /** 感染度（GDD 6.3）。感染していなければ null */
+  infection: number | null;
+  /** 感染が進む時間のたまり（分）。60分ごとに+5 */
+  infectionBank: number;
+  /** 抑制薬で進行が止まっている時刻（この時刻まで止まる） */
+  suppressedUntil: number;
+  /** 七海［処置の手順］の判定を使ったか（1ランに1回） */
+  biteCareUsed: boolean;
+}
+
+export interface CompanionState {
+  id: string;
+  /** with：同行中、bitten：噛まれた（数時間後に去る）、left：恐怖で去った、lost：感染して去った（呼ぶ者になりうる） */
+  status: 'with' | 'bitten' | 'left' | 'lost';
+  trust: number;
+  fear: number;
+  /** 去る前の気配の会話を出したか */
+  warned: boolean;
+  /** この依頼のあいだに、もう話したか */
+  talked: boolean;
+  /** 話した台詞（同じ台詞は繰り返さない） */
+  spoken: string[];
+  shortCount: number;
+  /** 噛まれた時刻 */
+  bittenAt: number | null;
+  /** 専用コマンドを使った回数（咬傷の処置は1回まで、源さんは移動の回数） */
+  uses: number;
+  /** 呼ぶ者として、もう現れない（倒した） */
+  callerDone: boolean;
 }
 
 export interface RunState {
@@ -595,11 +728,20 @@ export interface RunState {
   log: string[];
   /** 拠点やエリアで、直前の行動の結果を表示する */
   lastResult: ResultView | null;
-  outcome: null | { kind: 'clear' | 'defeat'; endingId: string; routeId?: string };
+  /** tags：選ばれた結末以外に達成した結末（GDD 14.3） */
+  outcome: null | { kind: 'clear' | 'defeat'; endingId: string; routeId?: string; tags?: string[] };
   /** 拠点から依頼に出発し、途中で遭遇したときに、戦闘のあとで始める場面 */
   pendingQuestStage: { questId: string; stageId: string } | null;
   stats: { explores: number; battles: number; kills: number; fled: number; crafted: number };
   revision: number;
+  /** 仲間（加わった順） */
+  companions: CompanionState[];
+  /** このランで見つけた真相の断片 */
+  fragments: string[];
+  /** 前のランから引き継いだもの（周回の記録、GDD 14.2）。ランの開始時に決まる */
+  carry: { fragments: string[]; decoded: string[] };
+  /** このランで出会ったエコーズ（図鑑用） */
+  seenEnemies: string[];
 }
 
 export type Command =
@@ -623,6 +765,7 @@ export type Command =
   | { type: 'levelUp'; choice: Stat | 'hp' | 'mind' }
   | { type: 'baseAction'; action: BaseActionId }
   | { type: 'deposit'; index: number }
-  | { type: 'withdraw'; index: number };
+  | { type: 'withdraw'; index: number }
+  | { type: 'talk'; companionId: string };
 
 export type BaseActionId = 'cook' | 'bath' | 'news' | 'barricade';

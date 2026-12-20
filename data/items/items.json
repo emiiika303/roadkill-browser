@@ -272,5 +272,49 @@
     "category": "key",
     "description": "ガソリンスタンドの洗車機を動かす鍵。",
     "stackLimit": 1
+  },
+  {
+    "id": "m_suppressant",
+    "name": "抑制薬",
+    "category": "tool",
+    "description": "病院の奥にあった試験中の薬。感染の進行を6時間止める。感染していないと効かない。",
+    "stackLimit": 3,
+    "use": {
+      "suppress": 360
+    }
+  },
+  {
+    "id": "x_penlight",
+    "name": "小百合のペンライト",
+    "category": "accessory",
+    "description": "胸ポケットに差していたペンライト。夜の不利がなくなる。",
+    "stackLimit": 1,
+    "accessory": {
+      "negatesNight": true
+    }
+  },
+  {
+    "id": "x_postmap",
+    "name": "源さんの配達地図",
+    "category": "accessory",
+    "description": "書き込みだらけの手描きの地図。敏捷+1（装備中）。",
+    "stackLimit": 1,
+    "statBonus": {
+      "AGI": 1
+    }
+  },
+  {
+    "id": "w_kitchen_knife",
+    "name": "千鶴の包丁",
+    "category": "weapon",
+    "description": "よく研がれた柳刃包丁。静かで、よく切れる。",
+    "stackLimit": 1,
+    "durability": 18,
+    "weapon": {
+      "damage": 4,
+      "accuracy": 1,
+      "pushBonus": 0,
+      "noise": 0
+    }
   }
 ]

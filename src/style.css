@@ -1138,6 +1138,19 @@ button.chip {
   color: var(--accent);
   font-weight: 700;
 }
+/* 仲間・図鑑・記録のカード（差し色は使わない） */
+.info-card {
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+}
+.info-name {
+  font-weight: 700;
+}
+.info-card.unknown {
+  border-style: dashed;
+}
 .picked.card {
   padding: 8px 10px;
   margin-top: 6px;

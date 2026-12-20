@@ -4,6 +4,7 @@
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
 import { ACTION_DEFS, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
+import { companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
 import {
   areaRisk,
@@ -19,6 +20,7 @@ import {
   currentMainStage,
   currentSubStage,
   escapeRoutes,
+  knownFragments,
   repairMinutes,
   repairMod,
   REST_MINUTES,
@@ -37,7 +39,9 @@ import {
   conditionCheckMod,
   cureText,
   dayOf,
+  echoText,
   effectiveStat,
+  infectionStage,
   hasTrait,
   hourOf,
   individualKnown,
@@ -72,6 +76,8 @@ const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '�
 /** 変化の一覧の色分け：悪い変化は差し色 */
 function changeTone(text: string): string {
   if (/^(絶望値|気配) \+/.test(text)) return 'bad';
+  if (/感染した|噛まれた|恐怖 \+|信頼 −/.test(text)) return 'bad';
+  if (/^仲間：|真相の断片|信頼 \+|恐怖 −|感染を防いだ|進行が止まった/.test(text)) return 'good';
   if (/^絶望値 −/.test(text)) return 'good';
   if (/−|がない|渇|空腹|失|果たせなく|状態「|疲労|置いていった|入りきらなかった|これ以上/.test(text)) return 'bad';
   if (/\+|治った|達成|解読|手に入れた|見つけた|おさまった/.test(text)) return 'good';
@@ -104,8 +110,17 @@ const ACTION_KIND: Record<CombatActionId, string> = {
   flee: '逃走',
 };
 
-export function mountGame(root: HTMLElement, initial: RunState, onExit: () => void, signal: AbortSignal): void {
+export function mountGame(
+  root: HTMLElement,
+  initial: RunState,
+  onExit: () => void,
+  signal: AbortSignal,
+  /** 周回の記録にまとめる。新しく解放されたキャラのidを返す */
+  onProgress: (run: RunState) => string[] = () => [],
+): void {
   let state = initial;
+  /** このランのあいだに解放されたキャラ（結果画面で知らせる） */
+  const unlockedNow: string[] = onProgress(initial);
   let panel: Panel = null;
   let proPage = 0;
   let queue: CombatAction[] = [];
@@ -288,6 +303,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
     }
     toast = '';
     persist();
+    for (const id of onProgress(state)) if (!unlockedNow.includes(id)) unlockedNow.push(id);
     if (state.player.hp < before.player.hp) {
       sfx.hit();
       playFx('shake');
@@ -329,6 +345,13 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       `<span class="chip">部品 ${s.parts.length}/${c.parts.length}${s.vehicle.repaired ? '・車○' : ''}</span>`,
       `<span class="chip">${byId(c.calamities, s.calamityId).name}</span>`,
     ];
+    const comps = presentCompanions(s);
+    if (comps.length) chips.push(`<span class="chip">同行 ${comps.map((x) => esc(companionDef(c, x.id).name) + (x.status === 'bitten' ? '（傷）' : '')).join('・')}</span>`);
+    if (p.infection !== null) {
+      const stopped = p.suppressedUntil > s.clock;
+      const stage = { none: '', latent: '潜伏', fever: '発熱', late: '末期' }[infectionStage(s)];
+      chips.push(`<button type="button" class="chip bad cond" data-cond="infection">感染${p.infection}%・${stage}${stopped ? '（抑制中）' : ''}</button>`);
+    }
     if (p.fatigue > 0) chips.push(`<span class="chip bad">疲労${p.fatigue}</span>`);
     if (p.mind <= 5) chips.push('<span class="chip bad">動揺</span>');
     for (const x of p.conditions) chips.push(`<button type="button" class="chip bad cond" data-cond="${x.id}">${esc(byId(c.conditions, x.id).name)}</button>`);
@@ -506,8 +529,17 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
             run: () => act({ type: 'repair' }),
           },
         ];
+    const talkCmds: Cmd[] = presentCompanions(state).map((x) => {
+      const def = companionDef(c, x.id);
+      return {
+        label: `${def.name}と話す`,
+        sub: x.talked ? '話した（もう一度話すと、短い一言）' : `時間はかからない・信頼が上がる（依頼ごとに1回）`,
+        run: () => act({ type: 'talk', companionId: x.id }),
+      };
+    });
     renderCmds([
       ...(state.parts.length >= c.parts.length ? vehicleCmds : []),
+      ...talkCmds,
       { label: '依頼に向かう', sub: stages.length ? `${stages.length}件・場所へ移動して始める` : '進められる依頼はない', primary: stages.length > 0, disabled: stages.length === 0, run: () => openPanel('quest') },
       { label: '出かける', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
       { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(state)}・体力と精神が回復`, run: () => act({ type: 'rest' }) },
@@ -612,7 +644,7 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
         <span class="en-name">${living.length > 1 && e.uid === target ? '▶ ' : ''}${esc(def.name)}</span>
         <span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span>
         <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}</span>
-        <span class="en-line">「${esc(def.echo.lines[0] ?? '……')}」</span>
+        <span class="en-line">「${esc(echoText(state, c, def.echo.lines[0] ?? '……'))}」</span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
         <span class="en-echo">残響：${esc(echoStatus(e))}</span>`;
       b.addEventListener('click', () => {
@@ -760,7 +792,17 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       const e = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
       return `・${qd.title}：${e ? `${ROUTE_NAME[e.id]}「${e.title}」` : '未完了'}`;
     });
-    typeText(`${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`, ending?.text ?? '', [
+    // 仲間が同行していれば、結びに仲間の一文（脱出の台詞、発症のときは鍵を託す場面）
+    const comps = presentCompanions(state);
+    const names = comps.map((x) => companionDef(c, x.id).name).join('と');
+    let text = ending?.text ?? '';
+    if (comps.length && ending?.companionText) text += `\n\n${ending.companionText.replaceAll('{name}', names)}`;
+    if (comps.length && o?.kind === 'clear') text += `\n\n${comps.map((x) => companionDef(c, x.id).escapeLine).join('\n\n')}`;
+    const tags = (o?.tags ?? []).map((id) => byId(c.endings, id).name);
+    typeText(`${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`, text, [
+      ...unlockedNow.map((id) => `新しく解放：${byId(c.characters, id).name}（キャラ選択で選べる）`),
+      ...(tags.length ? [`ほかに達成：${tags.join('・')}`] : []),
+      `真相の断片 ${knownFragments(state).length}/${c.fragments.length}（このランで${state.fragments.length}つ）`,
       `${clockText(state.clock)}（絶望値 ${state.despair}%）・Lv${state.player.level}・部品 ${state.parts.length}/${c.parts.length}`,
       ...(route ? [`脱出ルート：${route.name}`] : []),
       ...questLines,
@@ -963,9 +1005,41 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       <p>体力 ${p.hp}/${maxHp(s, c)}　精神力 ${p.mind}/${p.mindMax}</p>
       <p class="dim">特性：［${esc(set?.name ?? '')}］${esc((set?.description ?? '').split('\n')[0] ?? '')}</p>
       <table class="stats-v">${statRows}</table>
-      <h3>状態（${p.conditions.length}/4）</h3>${conds || extra.length ? conds + extra.join('') : '<p class="dim">なし</p>'}`;
+      <h3>状態（${p.conditions.length}/4）</h3>${conds || extra.length ? conds + extra.join('') : '<p class="dim">なし</p>'}
+      ${infectionCard()}
+      <h3>仲間（同行 ${presentCompanions(s).length}/${byId(c.vehicles, s.vehicleId).seats}）</h3>${companionCards()}`;
     infoEl.appendChild(box);
     renderCmds([{ label: '閉じる', primary: true, run: () => openPanel(null) }], 'list');
+  };
+
+  const infectionCard = (): string => {
+    const p = state.player;
+    if (p.infection === null) return '';
+    const st = infectionStage(state);
+    const effect = { none: '', latent: '影響なし', fever: '判定−1・残響の解読+1', late: '判定−2・不意打ちを受けにくい・仲間の信頼が1時間ごとに下がる' }[st];
+    const stopped = p.suppressedUntil > state.clock ? `（抑制薬で ${clockText(p.suppressedUntil)} まで止まっている）` : '';
+    return `<div class="cond-card"><div class="cond-name">感染 ${p.infection}%</div><div>影響：${effect}</div>
+      <div class="dim">1時間ごとに+5。100で発症（敗北）。抑制薬で6時間止められる。${stopped}</div></div>`;
+  };
+
+  const companionCards = (): string => {
+    const s = state;
+    if (s.companions.length === 0) return '<p class="dim">まだいない。街のどこかで、生き残った人に出会えるかもしれない。</p>';
+    const STATUS = { with: '同行中', bitten: '噛まれている（数時間で去る）', left: '去った', lost: '感染して去った' } as const;
+    return s.companions
+      .map((x) => {
+        const def = companionDef(c, x.id);
+        const here = x.status === 'with' || x.status === 'bitten';
+        const skillOn = here && x.trust >= def.skillTrust;
+        const bars = here
+          ? `<div class="bar-row"><span>信頼</span><span>${x.trust}</span></div><div class="bar"><i style="width:${x.trust}%"></i></div>
+             <div class="bar-row"><span>恐怖</span><span>${x.fear}${x.warned ? '（去りそう）' : ''}</span></div><div class="bar accent"><i style="width:${x.fear}%"></i></div>`
+          : '';
+        return `<div class="info-card"><div class="info-name">${esc(def.fullName)}<span class="dim">（${esc(def.role)}）・${STATUS[x.status]}</span></div>
+          <div class="dim small">${esc(def.profile)}</div>${bars}
+          ${here ? `<div>バフ：${esc(def.buffText)}</div><div${skillOn ? '' : ' class="dim"'}>${esc(def.skillText)}${skillOn ? '' : `（信頼${def.skillTrust}以上で働く）`}</div>` : ''}</div>`;
+      })
+      .join('');
   };
 
   // ---------------------------------------------------------------- 装備（持ち物・素材）
@@ -1110,6 +1184,13 @@ export function mountGame(root: HTMLElement, initial: RunState, onExit: () => vo
       decoded.length
         ? decoded.map((e) => `<p><b>${esc(e.name)}</b>「${esc(e.echo.lines[0] ?? '')}」<br>${esc(e.echo.revealText)}<br><span class="dim">${esc(e.echo.lifeRecord)}</span></p>`).join('')
         : '<p class="dim">戦闘中の「観察する」や探索で、残響を解読できる。</p>'
+    }<h3>真相の断片（${knownFragments(s).length}/${c.fragments.length}）</h3>${
+      s.fragments.length
+        ? s.fragments
+            .map((id) => byId(c.fragments, id))
+            .map((f) => `<p><b>${esc(f.title)}</b><br>${esc(f.text).replaceAll('\n', '<br>')}</p>`)
+            .join('')
+        : '<p class="dim">このランでは、まだ見つけていない。</p>'
     }<h3>街の崩壊</h3><p>${s.worldChanges.map((id) => esc(byId(c.worldChanges, id).name)).join('・') || 'まだ起きていない'}</p>`;
     infoEl.appendChild(box);
     renderCmds([{ label: '閉じる', primary: true, run: () => openPanel(null) }], 'list');

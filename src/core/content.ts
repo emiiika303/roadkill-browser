@@ -3,6 +3,10 @@
  * JSONの形が正しいことは scripts/validate-data.mjs とテストで確かめる。
  */
 import characters from '../../data/characters/characters.json';
+import companions from '../../data/companions/companions.json';
+import companionEvents from '../../data/events/companions.json';
+import truthEvents from '../../data/events/truth.json';
+import fragments from '../../data/fragments/fragments.json';
 import conditions from '../../data/conditions/conditions.json';
 import endings from '../../data/endings/endings.json';
 import enemies from '../../data/enemies/enemies.json';
@@ -26,12 +30,14 @@ import world from '../../data/world_changes/world_changes.json';
 import type {
   CalamityDef,
   CharacterDef,
+  CompanionDef,
   ConditionDef,
   Content,
   EndingDef,
   EnemyDef,
   EscapeRouteDef,
   EventDef,
+  FragmentDef,
   ItemDef,
   LocationDef,
   LootPoolDef,
@@ -64,6 +70,8 @@ export const CONTENT: Content = {
     ...as<EventDef[]>(hospitalEvents),
     ...as<EventDef[]>(highwayEvents),
     ...as<EventDef[]>(rainEvents),
+    ...as<EventDef[]>(companionEvents),
+    ...as<EventDef[]>(truthEvents),
     ...QUEST_FILES.flatMap((f) => as<EventDef[]>(f.events)),
     ...as<EventDef[]>(escapeData.events),
   ],
@@ -77,6 +85,8 @@ export const CONTENT: Content = {
   vehicles: as<VehicleDef[]>(escapeData.vehicles),
   escapeRoutes: as<EscapeRouteDef[]>(escapeData.routes),
   raid: as<RaidDef>(escapeData.raid),
+  companions: as<CompanionDef[]>(companions),
+  fragments: as<FragmentDef[]>(fragments),
   text: as<Content['text']>(story),
 };
 

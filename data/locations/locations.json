@@ -501,6 +501,12 @@
           "id": "battery",
           "qty": 1,
           "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "m_suppressant",
+          "qty": 1,
+          "weight": 2
         }
       ]
     },
@@ -613,6 +619,12 @@
         {
           "kind": "material",
           "id": "cloth",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "m_suppressant",
           "qty": 1,
           "weight": 2
         }

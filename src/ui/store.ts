@@ -5,6 +5,7 @@
  * - 書き出し（JSONファイル）と読み込みにも対応する。
  */
 import { CONTENT } from '../core/content';
+import { emptyMeta, type MetaState, parseMeta } from '../core/meta';
 import { parseSave, type SaveFile, wrapRun } from '../core/save';
 import type { RunState } from '../core/types';
 
@@ -12,6 +13,8 @@ const DB_NAME = 'roadkill';
 const STORE = 'runs';
 const KEY_CURRENT = 'current';
 const KEY_BACKUP = 'backup';
+/** 周回の記録（図鑑・断片・解放）。ランの保存とは別に置き、ランを消しても残す */
+const KEY_META = 'meta';
 /** P1の簡易セーブ（localStorage）。P2では引き継がないので消す */
 const OLD_P1_KEY = 'roadkill.p1.run.v1';
 
@@ -180,4 +183,29 @@ export function pickImportFile(): Promise<{ run: RunState } | { error: string } 
     });
     input.click();
   });
+}
+
+// ---------------------------------------------------------------- 周回の記録（GDD 14.2）
+
+/** 周回の記録を読む。なければ・壊れていれば空の記録 */
+export async function loadMeta(): Promise<MetaState> {
+  try {
+    const db = await openDb();
+    return parseMeta(await getKey(db, KEY_META), CONTENT);
+  } catch {
+    return emptyMeta();
+  }
+}
+
+/** 周回の記録を保存する（ランの保存と同じ順番待ちに並べる）。失敗したら false */
+export function saveMeta(meta: MetaState): Promise<boolean> {
+  const job = chain.then(async () => {
+    const db = await openDb();
+    const tx = db.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(meta, KEY_META);
+    await done(tx);
+    return true;
+  });
+  chain = job.catch(() => false);
+  return job.catch(() => false);
 }

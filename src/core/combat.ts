@@ -3,9 +3,14 @@
  * 距離の概念はない（GDD v0.7）。全員が全力疾走することは、先制・不意打ちと逃げにくさで表す。
  * 判定は10面サイコロ＋能力値（GDD v0.7 5.1）。
  */
+import { BITE_INFECT_CHANCE, foodMultiplier, healBonusPercent, infectionCheck, onCallerDefeated } from './companions';
 import { byId } from './content';
 import {
   addAreaNoise,
+  addItem,
+  echoText,
+  infectionDecodeMod,
+  infectionStage,
   addMaterial,
   addTime,
   BASE_AP,
@@ -70,7 +75,7 @@ const MAX_RAGE = 4;
 export const OPENING_LABEL = { first: '先制！', normal: '', ambush: '不意打ち！' } as const;
 export const INTENT_LABEL: Record<IntentKind | 'stunned' | 'left', { sign: string; action: string }> = {
   grab: { sign: '腕を伸ばしている', action: '掴み' },
-  bite: { sign: '口を開いている', action: '噛みつき' },
+  bite: { sign: '口を開いている', action: '噛みつき（感染のおそれ）' },
   echo: { sign: '立ち止まっている', action: '残響' },
   knock: { sign: '体を震わせている', action: '叩く（騒音）' },
   stunned: { sign: '動きを止めている', action: '行動しない' },
@@ -99,6 +104,7 @@ function pickIntent(ctx: Ctx, e: EnemyState): EnemyState['intent'] {
 
 export function spawnEnemy(ctx: Ctx, cs: CombatState, enemyId: string, stun = 0): EnemyState {
   const def = byId(ctx.c.enemies, enemyId);
+  if (!ctx.s.seenEnemies.includes(enemyId)) ctx.s.seenEnemies.push(enemyId);
   // 応え方：最初の手は種類ごとに決まり、残りは1体ごとに違う（GDD v0.5 8.2）
   const ans = def.echo.answer;
   const pool = ans.pool.slice();
@@ -128,11 +134,13 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
   let opening: CombatState['opening'];
   if (start === 'random') {
     const ambushUp = byId(c.calamities, s.calamityId).ambushUp;
+    // 感染の末期は、エコーズに同類と見なされて不意打ちを受けにくい（GDD 6.3）
+    const late = infectionStage(s) === 'late' ? 10 : 0;
     opening =
       rng.weighted<CombatState['opening']>([
         { value: 'first', weight: careful ? 45 : 30 },
         { value: 'normal', weight: careful ? 45 : 50 },
-        { value: 'ambush', weight: (careful ? 10 : 20) + (ambushUp ? 10 : 0) },
+        { value: 'ambush', weight: Math.max(0, (careful ? 10 : 20) + (ambushUp ? 10 : 0) - late) },
       ]) ?? 'normal';
   } else opening = start;
   // ［配信者の勘］：不意打ちを防ぐ
@@ -169,7 +177,7 @@ export function startCombat(
     if (def.isBoss) cs.bossFight = true;
     const e = spawnEnemy(ctx, cs, id, opts.stunRounds ?? 0);
     cs.roundLog.push(def.introText);
-    cs.roundLog.push(`「${def.echo.lines[0] ?? '……'}」`);
+    cs.roundLog.push(`「${echoText(ctx.s, ctx.c, def.echo.lines[0] ?? '……')}」`);
     if (e.stun > 0) cs.roundLog.push(`${def.name}は、まだ動かない。`);
   }
   cs.opening = rollOpening(ctx, opts.start, opts.careful);
@@ -419,7 +427,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
     case 'observe': {
       if (!target) return;
       const enemy = byId(c.enemies, target.enemyId);
-      const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c);
+      const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c) + infectionDecodeMod(s);
       if (d10(ctx, mod, enemy.echo.decodeDifficulty)) {
         const wasDecoded = s.decoded.includes(enemy.id);
         const opt = revealStep(ctx, target);
@@ -429,7 +437,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
           for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
           log.push(`正体が分かった——${enemy.echo.revealText}`);
         }
-      } else log.push(`「${enemy.echo.lines[rng.int(0, enemy.echo.lines.length - 1)] ?? '……'}」\n言葉の意味は、まだ読み取れない。`);
+      } else log.push(`「${echoText(s, c, enemy.echo.lines[rng.int(0, enemy.echo.lines.length - 1)] ?? '……')}」\n言葉の意味は、まだ読み取れない。`);
       return;
     }
     case 'answer': {
@@ -507,11 +515,17 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
 /** 治療・食事のアイテム効果（体力・精神力・状態の回復） */
 export function useItemEffect(ctx: Ctx, itemId: string): void {
   const { s, c } = ctx;
-  const use = byId(c.items, itemId).use;
+  const item = byId(c.items, itemId);
+  const use = item.use;
   if (!use) return;
-  const bonus = hasTrait(s, c, 'healBonus');
-  if (use.hp) changeHp(ctx, Math.floor(use.hp * (1 + (bonus ? bonus.percent / 100 : 0))));
-  if (use.mind) changeMind(ctx, use.mind);
+  // 治療品は特性・仲間の上乗せ、食べ物は千鶴がいると2倍
+  const mult = item.category === 'food' ? foodMultiplier(s, c) : 1 + healBonusPercent(s, c) / 100;
+  if (use.hp) changeHp(ctx, Math.floor(use.hp * mult));
+  if (use.mind) changeMind(ctx, item.category === 'food' ? use.mind * mult : use.mind);
+  if (use.suppress && s.player.infection !== null) {
+    s.player.suppressedUntil = Math.max(s.player.suppressedUntil, s.clock) + use.suppress;
+    ctx.changes.push(`感染の進行が止まった（${use.suppress / 60}時間）`);
+  }
   for (const id of use.cures ?? []) if (hasCondition(s, id)) removeCondition(ctx, id);
 }
 
@@ -520,6 +534,7 @@ function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   const def = byId(c.enemies, e.enemyId);
   let dmg = def.power + e.rage + (cs.restrained ? 2 : 0);
   const armor = s.equipment.armor;
+  const armored = !!armor && (byId(c.items, armor.itemId).armor?.biteReduce ?? 0) > 0;
   if (armor) {
     dmg -= byId(c.items, armor.itemId).armor?.biteReduce ?? 0;
     if (armor.durability !== undefined) {
@@ -538,6 +553,8 @@ function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   if (def.damageType !== 'mind') changeHp(ctx, -dmg);
   if (def.damageType !== 'hp') changeMind(ctx, -1);
   log.push(`（体力−${before - s.player.hp}${def.damageType !== 'hp' ? '、精神力−1' : ''}）`);
+  // 噛まれると感染することがある（GDD 6.3）。防具があると半分
+  if (def.damageType !== 'mind' && s.player.hp > 0) infectionCheck(ctx, armored ? BITE_INFECT_CHANCE / 2 : BITE_INFECT_CHANCE, log);
 }
 
 function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {
@@ -550,7 +567,7 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
       log.push(`${def.name}は動かない。`);
       return;
     case 'echo': {
-      log.push(`${def.name}「${def.echo.lines[rng.int(0, def.echo.lines.length - 1)] ?? '……'}」`);
+      log.push(`${def.name}「${echoText(s, c, def.echo.lines[rng.int(0, def.echo.lines.length - 1)] ?? '……')}」`);
       if (def.damageType !== 'hp') {
         const before = s.player.mind;
         changeMind(ctx, -1);
@@ -596,6 +613,8 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
     }
     for (const e of beaten) {
       for (const d of byId(c.enemies, e.enemyId).drop) if (rng.next() < d.chance) addMaterial(ctx, d.materialId, d.qty);
+      // 呼ぶ者（去った仲間）を倒すと、遺品が手に入る
+      onCallerDefeated(ctx, e.enemyId, (id) => addItem(ctx, id, 1));
     }
   } else if (result === 'fled') {
     summary.push('逃げ切った。');

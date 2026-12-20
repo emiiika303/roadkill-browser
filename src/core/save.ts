@@ -36,11 +36,33 @@ const isNum = (v: unknown): v is number => typeof v === 'number' && Number.isFin
 const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) => typeof x === 'string');
 
 /**
- * 読み込んだデータを確かめる。版が違う・形が壊れている・知らないidがある場合は使わない。
- * 古い版からの移行は、まだない（P1の途中データは引き継がない）。
+ * P2（形の版2・データの版2）の途中データを、P3の形に直す。仲間・感染・断片は「まだない」状態で始める。
+ * 直せない形なら、そのまま返す（あとの検証で読み込まない）。
  */
-export function parseSave(data: unknown, c: Content): ParseResult {
-  if (!isObj(data) || data['kind'] !== 'roadkill-run') return { ok: false, reason: 'ROADKILLのセーブデータではありません' };
+function migrate(data: Record<string, unknown>): Record<string, unknown> {
+  if (data['schemaVersion'] !== 2 || data['contentVersion'] !== 2) return data;
+  const run = data['run'];
+  if (!isObj(run) || !isObj(run['player'])) return data;
+  const player = { infection: null, infectionBank: 0, suppressedUntil: 0, biteCareUsed: false, ...run['player'] };
+  const next = {
+    companions: [],
+    fragments: [],
+    carry: { fragments: [], decoded: [] },
+    seenEnemies: [],
+    ...run,
+    player,
+    contentVersion: CONTENT_VERSION,
+  };
+  return { ...data, schemaVersion: SAVE_SCHEMA_VERSION, contentVersion: CONTENT_VERSION, run: next };
+}
+
+/**
+ * 読み込んだデータを確かめる。版が違う・形が壊れている・知らないidがある場合は使わない。
+ * P2の途中データは、P3の形に直してから読む。P1の途中データは引き継がない。
+ */
+export function parseSave(raw: unknown, c: Content): ParseResult {
+  if (!isObj(raw) || raw['kind'] !== 'roadkill-run') return { ok: false, reason: 'ROADKILLのセーブデータではありません' };
+  const data = migrate(raw);
   if (data['schemaVersion'] !== SAVE_SCHEMA_VERSION) return { ok: false, reason: `セーブの形の版が違います（${String(data['schemaVersion'])}）` };
   if (data['contentVersion'] !== CONTENT_VERSION) return { ok: false, reason: 'ゲームの版が違うため読み込めません' };
   if (data['rngVersion'] !== RNG_VERSION) return { ok: false, reason: '乱数の版が違うため読み込めません' };
@@ -85,5 +107,12 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   const cb = r['combat'];
   if (cb !== null && (!isObj(cb) || !Array.isArray(cb['enemies']) || !cb['enemies'].every((e) => isObj(e) && has(c.enemies, e['enemyId'])))) return 'combat';
   if (!isObj(r['base']) || !isObj(r['stats']) || !isObj(r['flags'])) return 'base';
+  if (!(p['infection'] === null || isNum(p['infection'])) || !isNum(p['infectionBank']) || !isNum(p['suppressedUntil'])) return 'infection';
+  const comps = r['companions'];
+  if (!Array.isArray(comps) || !comps.every((x) => isObj(x) && has(c.companions, x['id']) && isNum(x['trust']) && isNum(x['fear']))) return 'companions';
+  if (!isStrArr(r['fragments']) || !r['fragments'].every((id) => has(c.fragments, id))) return 'fragments';
+  const carry = r['carry'];
+  if (!isObj(carry) || !isStrArr(carry['fragments']) || !isStrArr(carry['decoded'])) return 'carry';
+  if (!isStrArr(r['seenEnemies'])) return 'seenEnemies';
   return null;
 }

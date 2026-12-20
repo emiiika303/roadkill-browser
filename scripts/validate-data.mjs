@@ -51,6 +51,8 @@ export function validate(root) {
   const world = get('world_changes/world_changes.json') ?? { worldChanges: [], calamities: [], parts: [] };
   const endings = get('endings/endings.json') ?? [];
   const escape = get('escape/escape.json') ?? { vehicles: [], routes: [], raid: null, events: [] };
+  const companions = get('companions/companions.json') ?? [];
+  const fragments = get('fragments/fragments.json') ?? [];
   const questFiles = Object.keys(files).filter((k) => k.startsWith('quests/')).map((k) => files[k]);
   const questEventsOf = new Map(questFiles.map((q) => [q.quest?.id, q.events ?? []]));
   const events = [
@@ -87,6 +89,8 @@ export function validate(root) {
   register(quests, 'quest');
   register(escape.vehicles ?? [], 'vehicle');
   register(escape.routes ?? [], 'route');
+  register(companions, 'companion');
+  register(fragments, 'fragment');
 
   const has = (kind, id) => ids.has(`${kind}:${id}`);
   const ref = (kind, id, where) => {
@@ -105,6 +109,14 @@ export function validate(root) {
       }
     }
   }
+  // 解放キャラ（GDD 14.1）：条件は記録画面で確かめられ、勝利以外でも満たせる。断片の数は用意した数以下
+  for (const ch of characters) {
+    if (!ch.unlock) continue;
+    if (ch.unlock.type !== 'fragments') errors.push(`character ${ch.id}: 解放条件の種類は fragments`);
+    if (!(ch.unlock.count >= 1 && ch.unlock.count <= fragments.length)) errors.push(`character ${ch.id}: 解放に必要な断片の数は1〜${fragments.length}`);
+    if (!ch.unlock.text) errors.push(`character ${ch.id}: 解放条件の説明（text）がない`);
+  }
+  if (!characters.some((ch) => ch.available && !ch.unlock)) errors.push('character: 最初から選べるキャラがいない');
   for (const r of recipes) {
     for (const m of r.materials) ref('material', m.materialId, `recipe ${r.id}`);
     ref('item', r.resultItemId, `recipe ${r.id}`);
@@ -153,6 +165,7 @@ export function validate(root) {
     if (cond.type === 'decoded') ref('enemy', cond.enemyId, where);
     if (cond.type === 'worldChange') ref('worldChange', cond.id, where);
     if (cond.type === 'calamity') ref('calamity', cond.id, where);
+    if (cond.type === 'companionWith' && cond.id !== undefined) ref('companion', cond.id, where);
     if (cond.type === 'hasVehicleUpgrade') {
       ref('item', cond.id, where);
       if (items.find((i) => i.id === cond.id)?.category !== 'vehicle') errors.push(`${where}: "${cond.id}" は車両強化ではありません`);
@@ -161,8 +174,18 @@ export function validate(root) {
   // クエストの段階は、そのクエストの中で一意（setStage はイベントの属するクエストの段階を指す）
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
-  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade'];
+  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected'];
+  const usedFragments = new Set();
+  const checkEffectRefs = (e, ew) => {
+    if (e.type === 'fragment') {
+      ref('fragment', e.id, ew);
+      usedFragments.add(e.id);
+    }
+    if (e.type === 'recruit') ref('companion', e.companionId, ew);
+    if (e.type === 'infect' && !(e.chance > 0 && e.chance <= 1)) errors.push(`${ew}: 感染の確率（chance）は0より大きく1以下`);
+    if ((e.type === 'trust' || e.type === 'fear') && Math.abs(e.value) > 20) errors.push(`${ew}: 信頼・恐怖の変化は±20まで`);
+  };
 
   for (const ev of events) {
     const where = `event ${ev.id}`;
@@ -171,6 +194,18 @@ export function validate(root) {
     if (!['random', 'quest', 'escape'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape`);
     if (ev.kind === 'quest' && !stageOwner.has(ev.id)) errors.push(`${where}: クエストのイベントがクエストのファイルにありません`);
     if (ev.kind === 'escape' && !(escape.events ?? []).includes(ev)) errors.push(`${where}: 脱出のイベントは escape/escape.json に置く`);
+    if (ev.fragment !== undefined) {
+      ref('fragment', ev.fragment, where);
+      if (ev.kind !== 'random') errors.push(`${where}: 断片のイベント（fragment）はランダムイベントにする`);
+    }
+    if (ev.companion !== undefined) {
+      ref('companion', ev.companion, where);
+      if (ev.kind !== 'random') errors.push(`${where}: 仲間の加入イベント（companion）はランダムイベントにする`);
+    }
+    const evEffects = Object.values(ev.nodes ?? {}).flatMap((n) => n.choices.flatMap((ch) => [...(ch.success?.effects ?? []), ...(ch.failure?.effects ?? [])]));
+    if (ev.fragment !== undefined && !evEffects.some((e) => e.type === 'fragment' && e.id === ev.fragment)) errors.push(`${where}: 断片 ${ev.fragment} を見つける選択肢がない`);
+    if (ev.companion !== undefined && !evEffects.some((e) => e.type === 'recruit' && e.companionId === ev.companion)) errors.push(`${where}: 仲間 ${ev.companion} が加わる選択肢がない`);
+    for (const e of evEffects) if (e.type === 'recruit' && ev.companion !== e.companionId) errors.push(`${where}: 仲間が加わる効果は、その仲間の加入イベント（companion）でだけ使う`);
     let hasEscape = false;
     const allConds = [];
     const reach = new Set([ev.entryNode]);
@@ -211,6 +246,7 @@ export function validate(root) {
               else if (q && !q.endings.some((x) => x.id === e.ending)) errors.push(`${ew}: クエスト ${q.id} に結末 ${e.ending} がありません`);
               if (q) (q.__usedEndings ??= new Set()).add(e.ending);
             }
+            checkEffectRefs(e, ew);
             if (e.type === 'item') ref('item', e.itemId, ew);
             if (e.type === 'material') ref('material', e.materialId, ew);
             if (e.type === 'loot') ref('lootPool', e.pool, ew);
@@ -284,6 +320,12 @@ export function validate(root) {
       if (want && (e.route !== want[0] || e.xp !== want[1])) errors.push(`quest ${q.id}: 結末 ${e.id} は ${want[0]}ルート・経験値${want[1]} にしてください`);
     }
     if (q.sub.rewardItemId) ref('item', q.sub.rewardItemId, `quest ${q.id}`);
+    for (const e of q.endings) {
+      for (const x of e.effects ?? []) {
+        checkEffectRefs(x, `quest ${q.id}/${e.id}`);
+        if (!KNOWN_EFFECTS.includes(x.type)) errors.push(`quest ${q.id}/${e.id}: 知らない効果 "${x.type}"`);
+      }
+    }
   }
   // 部品の抽選の保証（GDD 9.2）：どの部品にも、災厄の型によらないクエストが1本以上
   for (const p of world.parts) {
@@ -310,6 +352,35 @@ export function validate(root) {
     const it = items.find((i) => i.id === r.resultItemId);
     if (it?.category === 'vehicle' && r.basic) errors.push(`recipe ${r.id}: 車両強化は基本レシピにしない`);
   }
+
+  // ---------------------------------------------------------------- 仲間・真相の断片・結末
+  for (const cp of companions) {
+    const w = `companion ${cp.id}`;
+    ref('enemy', cp.callerEnemyId, w);
+    ref('item', cp.keepsakeItemId, w);
+    if (!['healBonus', 'moveDespairHalf', 'foodDouble'].includes(cp.buff?.type)) errors.push(`${w}: 知らないバフ "${cp.buff?.type}"`);
+    if (!['biteCare', 'backstreet', 'soupKitchen'].includes(cp.skill?.type)) errors.push(`${w}: 知らない専用コマンド "${cp.skill?.type}"`);
+    for (const k of ['startTrust', 'startFear', 'skillTrust']) if (!(cp[k] >= 0 && cp[k] <= 100)) errors.push(`${w}: ${k} は0〜100`);
+    for (const k of ['warning', 'farewell', 'bittenFarewell', 'escapeLine']) if (!cp[k]) errors.push(`${w}: ${k} の台詞がない`);
+    if (!(cp.short?.length >= 1)) errors.push(`${w}: 短い一言（short）がない`);
+    if (!(cp.talk?.length >= 5)) errors.push(`${w}: 会話は5行以上`);
+    const lineIds = new Set();
+    for (const l of cp.talk ?? []) {
+      if (lineIds.has(l.id)) errors.push(`${w}: 会話のid "${l.id}" が重複`);
+      lineIds.add(l.id);
+      for (const cond of l.when ?? []) {
+        checkCondition(cond, `${w}/${l.id}`);
+        if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}/${l.id}: 知らない条件 "${cond.type}"`);
+      }
+    }
+    if (!(cp.talk ?? []).some((l) => !l.when && l.minTrust === undefined)) errors.push(`${w}: 条件のない会話が1行以上必要（最初の会話）`);
+    if (!events.some((e) => e.companion === cp.id)) errors.push(`${w}: 加入イベントがない`);
+  }
+  for (const f of fragments) {
+    if (!f.title || !f.text || !f.hint) errors.push(`fragment ${f.id}: 題・本文・ヒントが必要`);
+    if (!usedFragments.has(f.id)) errors.push(`fragment ${f.id}: 見つけられる場所（イベントかクエストの結末）がない`);
+  }
+  for (const id of ['ED01', 'ED02', 'ED03', 'ED04', 'ED05', 'ED06', 'ED07', 'ED08', 'ED08M']) if (!has('ending', id)) errors.push(`ending ${id} がない`);
 
   return { errors, count, idCount: ids.size };
 }

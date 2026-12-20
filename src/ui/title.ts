@@ -15,7 +15,7 @@ interface MenuItem {
 /** タイトル画面。背景はCanvas、文字とメニューはDOM（可読性とキーボード操作のため）。 */
 export function mountTitle(
   root: HTMLElement,
-  opts: { loaded: LoadResult; onNew: () => void; onContinue: (s: RunState) => void },
+  opts: { loaded: LoadResult; onNew: () => void; onContinue: (s: RunState) => void; onRecords: () => void },
   signal: AbortSignal,
 ): void {
   const saved = opts.loaded.run;
@@ -110,6 +110,12 @@ export function mountTitle(
         if (saved && !window.confirm('保存中のランは消えます。はじめからにしますか？')) return;
         opts.onNew();
       },
+    },
+    {
+      id: 'records',
+      label: '記録（図鑑・結末・解放）',
+      enabled: () => true,
+      run: () => opts.onRecords(),
     },
     {
       id: 'export',

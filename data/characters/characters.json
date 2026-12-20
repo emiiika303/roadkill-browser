@@ -110,11 +110,15 @@
       {
         "id": "miho_b",
         "name": "母の強さ",
-        "description": "精神力の減少が1少なくなる。（本来は同行者がいるときの効果。仲間はまだいないため、試作版では常に効く）\n初期品：食料3、布2",
+        "description": "仲間が同行していると、精神力の減少が1少なくなる。仲間の恐怖度の上昇が半分。\n初期品：食料3、布2",
         "effects": [
           {
             "type": "mindLossReduce",
-            "value": 1
+            "value": 1,
+            "needsCompanion": true
+          },
+          {
+            "type": "fearHalf"
           }
         ],
         "startingItems": [
@@ -233,7 +237,7 @@
       {
         "id": "nanami_a",
         "name": "処置の手順",
-        "description": "治療品の回復量が1.5倍。消毒セットを作れる。\n初期品：医療キット、簡易包帯2",
+        "description": "治療品の回復量が1.5倍。噛まれて感染が決まりそうなとき、1回だけ知力の判定で防げる。消毒セットを作れる。\n初期品：医療キット、簡易包帯2",
         "effects": [
           {
             "type": "healBonus",
@@ -244,6 +248,9 @@
             "ids": [
               "r_disinfect"
             ]
+          },
+          {
+            "type": "biteCare"
           }
         ],
         "startingItems": [
@@ -286,6 +293,73 @@
             "itemId": "x_flashlight",
             "qty": 1,
             "equip": true
+          }
+        ],
+        "startingMaterials": []
+      }
+    ]
+  },
+  {
+    "id": "toko",
+    "name": "三枝 透子",
+    "kana": "さえぐさ とうこ",
+    "profile": "41歳。地方紙『灰見日報』の記者。二週間前の「集団異常行動」の小さな記事を書いたのは彼女だ。続報は、デスクに止められた。",
+    "stats": {
+      "STR": 3,
+      "AGI": 5,
+      "INT": 7,
+      "PER": 7,
+      "WIL": 5,
+      "CHA": 7
+    },
+    "available": true,
+    "unlock": {
+      "type": "fragments",
+      "count": 3,
+      "text": "真相の断片を3つ集める（脱出しなくてもよい）"
+    },
+    "traitSets": [
+      {
+        "id": "toko_a",
+        "name": "取材メモ",
+        "description": "真相の断片のイベントが出やすい（2倍）。\n初期品：懐中電灯、鎮痛剤1",
+        "effects": [
+          {
+            "type": "fragmentSense"
+          }
+        ],
+        "startingItems": [
+          {
+            "itemId": "x_flashlight",
+            "qty": 1,
+            "equip": true
+          },
+          {
+            "itemId": "m_painkiller",
+            "qty": 1
+          }
+        ],
+        "startingMaterials": []
+      },
+      {
+        "id": "toko_b",
+        "name": "聞き込み",
+        "description": "「仲間と話す」で信頼がさらに3上がる。仲間に誘う判定+2。\n初期品：鉄パイプ、食料2",
+        "effects": [
+          {
+            "type": "trustBonus",
+            "value": 3
+          }
+        ],
+        "startingItems": [
+          {
+            "itemId": "w_iron_pipe",
+            "qty": 1,
+            "equip": true
+          },
+          {
+            "itemId": "c_food",
+            "qty": 2
           }
         ],
         "startingMaterials": []
