@@ -55,6 +55,31 @@ export function inkify(ctx: CanvasRenderingContext2D, w: number, h: number, opts
   ctx.putImageData(img, 0, 0);
 }
 
+/**
+ * もともと白黒（＋赤）で描かれた絵を、紙・インク・差し色の3色に置き換える（用意された敵の絵）。
+ * 網点にはしない（絵にある模様をそのまま残す）。透明な部分は透明のまま。
+ */
+export function inkLineArt(ctx: CanvasRenderingContext2D, w: number, h: number): void {
+  const img = ctx.getImageData(0, 0, w, h);
+  const d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    if ((d[i + 3] ?? 0) < 128) {
+      d[i + 3] = 0;
+      continue;
+    }
+    const r = d[i] ?? 0;
+    const g = d[i + 1] ?? 0;
+    const b = d[i + 2] ?? 0;
+    const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+    const out = r > 80 && r > g * 1.55 && r > b * 1.55 ? ACC : lum > 0.5 ? PAPER : INKC;
+    d[i] = out[0];
+    d[i + 1] = out[1];
+    d[i + 2] = out[2];
+    d[i + 3] = 255;
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
 /** Scale2x（EPX）：文字マップのドット絵を、ギザギザを残したまま2倍に滑らかにする */
 export function scale2x(map: string[]): string[] {
   const h = map.length;

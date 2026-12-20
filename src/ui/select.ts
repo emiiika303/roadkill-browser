@@ -2,6 +2,7 @@
 import { CONTENT } from '../core/content';
 import { isUnlocked, type MetaState, unlockProgress } from '../core/meta';
 import { STATS, type Stat } from '../core/types';
+import { artReady, faceUrl } from './art/images';
 import { sfx } from './sfx';
 
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
@@ -64,8 +65,9 @@ export function mountSelect(
       return;
     }
 
+    const face = faceUrl(ch.id);
     detailEl.innerHTML = `
-      <h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
+      ${face ? `<img class="face-card" src="${face}" alt="" width="96" height="96">` : ''}<h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
       <p>${ch.profile}</p>
       <table class="stats"><tr>${STATS.map((s) => `<th>${STAT_NAME[s]}</th>`).join('')}</tr>
       <tr>${STATS.map((s) => `<td><b>${ch.stats[s]}</b></td>`).join('')}</tr></table>
@@ -110,4 +112,10 @@ export function mountSelect(
   );
   render();
   actionsEl.querySelector('button')?.focus();
+  // 用意された顔の絵が読めたら、顔だけ差し替える（ボタンとフォーカスはそのまま）
+  void artReady.then(() => {
+    const img = detailEl.querySelector<HTMLImageElement>('img.face-card');
+    const ch = chars[ci];
+    if (!signal.aborted && img && ch) img.src = faceUrl(ch.id);
+  });
 }
