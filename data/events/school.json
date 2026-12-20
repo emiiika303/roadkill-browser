@@ -1,0 +1,505 @@
+[
+  {
+    "id": "ev_sch_nurse",
+    "title": "保健室",
+    "area": "school",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "corridor",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "保健室の扉に「在室」の札がかかっている。\n中には誰もいない。カーテンの閉まったベッドが一つ。\n薬品棚の鍵は、開いたままだった。",
+        "choices": [
+          {
+            "id": "shelf",
+            "label": "薬品棚を探す",
+            "kind": "auto",
+            "success": {
+              "text": "包帯と消毒液を、鞄に詰めた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "m_bandage",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "curtain",
+            "label": "カーテンを開ける",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "ベッドには、毛布がきちんとたたまれていた。\n枕もとに、誰かのお守りが置いてある。少しだけ、気持ちが落ち着いた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "カーテンの向こうで、何かが起き上がった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN05"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "扉を閉める",
+            "kind": "auto",
+            "success": {
+              "text": "「在室」の札を、そっと「不在」に裏返した。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sch_music",
+    "title": "音楽室のピアノ",
+    "area": "school",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "corridor",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "音楽室から、ピアノの音が聞こえる。\n同じ小節を、何度も何度も繰り返している。合唱コンクールの課題曲だ。",
+        "choices": [
+          {
+            "id": "listen",
+            "label": "廊下で、しばらく聴く",
+            "kind": "auto",
+            "success": {
+              "text": "最後まで弾けないまま、また最初に戻る。\n聴いているうちに、弾いている子の癖がわかってきた。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN05"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "search",
+            "label": "隣の準備室を探す",
+            "kind": "auto",
+            "success": {
+              "text": "準備室で、楽器ケースの布とガムテープを見つけた。\nピアノの音は、まだ続いている。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "tape",
+                  "qty": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "階段を下りても、ピアノの音は聞こえていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sch_lunch",
+    "title": "給食室",
+    "area": "school",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "school",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "校舎の裏の給食室。搬入口のシャッターが半分開いている。\n大鍋の並ぶ調理場の奥に、食品庫の扉が見えた。",
+        "choices": [
+          {
+            "id": "store",
+            "label": "食品庫の扉を開ける",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "食品庫には、缶詰と水の箱が残っていた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 2
+                },
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "扉が開いた拍子に、棚の大鍋が床に落ちた。\n金属音が、校舎じゅうに響き渡った。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 4
+                },
+                {
+                  "type": "addCondition",
+                  "conditionId": "arm_bruise"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "kitchen",
+            "label": "調理場を探す",
+            "kind": "auto",
+            "success": {
+              "text": "調理場の引き出しから、使えそうな物を集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "metal",
+                  "qty": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "献立表の「金曜日」の欄に、カレーと書いてあった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sch_roll",
+    "title": "朝の出欠",
+    "area": "school",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "corridor",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "1年2組の教室。生徒たちが、黒板のほうを向いて席についている。\n教卓の上に、開いたままの出席簿があった。\n誰も、こちらを見ない。",
+        "choices": [
+          {
+            "id": "roll",
+            "label": "出席簿を読み上げる",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "一人ずつ名前を呼ぶ。呼ばれた生徒は、小さく手を挙げた。\n最後の名前を呼び終えると、教室は静かになった。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN05"
+                },
+                {
+                  "type": "despair",
+                  "value": -3
+                }
+              ]
+            },
+            "failure": {
+              "text": "声が震えた。名前を一つ、読み飛ばした。\n呼ばれなかった生徒が、ゆっくりと立ち上がった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN05"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "back",
+            "label": "後ろのロッカーを探す",
+            "kind": "auto",
+            "success": {
+              "text": "生徒たちの背中を見ながら、後ろのロッカーをそっと開けた。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "school"
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "扉を閉める",
+            "kind": "auto",
+            "success": {
+              "text": "引き戸を、音がしないように閉めた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sch_gym_shelter",
+    "title": "避難所の跡",
+    "area": "school",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "gym",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "体育館の裏の倉庫。避難所の物資が、段ボールのまま積まれている。\n「灰見市 防災備蓄」の文字。誰かが、半分ほど持ち出した跡がある。",
+        "choices": [
+          {
+            "id": "take",
+            "label": "残りを持てるだけ持つ",
+            "kind": "auto",
+            "success": {
+              "text": "毛布と非常食を、鞄に押しこんだ。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "share",
+            "label": "必要な分だけ取る",
+            "kind": "auto",
+            "success": {
+              "text": "必要な分だけ取り、残りは箱に戻した。\n誰かが、まだここを頼りにするかもしれない。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 1
+                },
+                {
+                  "type": "despair",
+                  "value": -2
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "倉庫の扉を閉めた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sch_swarm",
+    "title": "校庭の群れ",
+    "area": "school",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "school",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "校庭に、全校生徒が整列していた。\n朝礼台は倒れたまま。誰も、話を始めない。\n列の端の何人かが、こちらへ首を回した。",
+        "choices": [
+          {
+            "id": "back",
+            "label": "昇降口に引き返す",
+            "kind": "auto",
+            "success": {
+              "text": "息を殺して、昇降口の陰に戻った。\n列は、こちらを追ってはこなかった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "around",
+            "label": "列の後ろを回りこむ",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "整列した背中の後ろを、腰をかがめて走り抜けた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "列の最後尾が、一斉に振り返った。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN13"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "校門から出る",
+            "kind": "auto",
+            "success": {
+              "text": "校庭の列は、来ない朝礼を待ち続けていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

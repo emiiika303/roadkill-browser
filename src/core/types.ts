@@ -264,6 +264,10 @@ export interface EnemyDef {
   fleeBonus?: number;
   /** 群体：噛みつきの回数の上限。体力が減るほど回数が減る（GDD 8.3） */
   swarm?: number;
+  /** 探索中に出会ったとき、同じ種類がもう1体いっしょに現れる確率（生徒など、GDD 8.4） */
+  groupChance?: number;
+  /** 動けるあいだ、毎ラウンドこの分だけ騒音が増える（叫び手など）。狙って当てると止まる */
+  screamNoise?: number;
   /** 敵の行動の重み */
   contactPool: { intent: IntentKind; weight: number }[];
   echo: {
@@ -713,6 +717,8 @@ export interface EnemyState {
   known: number;
   decoded: boolean;
   dead: boolean;
+  /** 狙った攻撃で喉を打たれ、叫べなくなった */
+  silenced?: boolean;
 }
 
 export interface CombatAction {

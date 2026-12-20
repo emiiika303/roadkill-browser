@@ -721,6 +721,243 @@ function escapeBridge(p: Painter, o: SceneOpts): void {
   p.rect(0, 138, W, 6, PAL.black);
 }
 
+/** 駅前ロータリー：駅ビル（窓が一つだけ灯る）、止まったバスとタクシー */
+function station(p: Painter, o: SceneOpts): void {
+  sky(p, o, 64);
+  // 駅ビル
+  p.rect(60, 12, 136, 64, PAL.wall);
+  p.rect(60, 12, 136, 2, PAL.wallLight);
+  for (let r = 0; r < 4; r++) {
+    for (let i = 0; i < 9; i++) {
+      const wx = 66 + i * 14;
+      const wy = 18 + r * 11;
+      // 籠城している窓（4階の端）だけは、停電でも発電機で灯る
+      const keep = r === 0 && i === 6;
+      p.rect(wx, wy, 9, 6, keep ? (o.frame % 90 < 84 ? PAL.window : PAL.windowDim) : lit(o, r * 9 + i) ? PAL.windowDim : PAL.night);
+    }
+  }
+  // 駅名の看板（文字は描かない）
+  p.rect(96, 62, 64, 8, PAL.sign);
+  p.rect(100, 65, 56, 2, o.blackout ? PAL.wallDark : PAL.signText);
+  // 入口
+  p.rect(108, 70, 40, 6, PAL.black);
+  // 庇とロータリー
+  p.rect(0, 76, W, 68, PAL.road);
+  p.rect(0, 76, W, 2, PAL.roadLine);
+  for (let x = 0; x < W; x += 16) p.rect(x, 108, 8, 1, PAL.roadLine);
+  // 円形の植えこみ
+  p.rect(100, 92, 56, 8, PAL.green);
+  p.rect(108, 88, 40, 4, PAL.greenLight);
+  // 止まった路線バス（左）
+  p.rect(6, 86, 78, 30, PAL.wallLight);
+  p.rect(6, 86, 78, 2, PAL.grey);
+  for (let i = 0; i < 6; i++) p.rect(10 + i * 12, 92, 9, 8, PAL.glass);
+  p.rect(6, 104, 78, 3, PAL.shutterLine);
+  p.rect(14, 114, 10, 6, PAL.tire);
+  p.rect(64, 114, 10, 6, PAL.tire);
+  // タクシー（右）
+  p.rect(184, 108, 50, 14, PAL.carShade);
+  p.rect(192, 100, 32, 9, PAL.car);
+  p.rect(196, 102, 10, 5, PAL.glass);
+  p.rect(209, 102, 11, 5, PAL.glass);
+  p.rect(204, 97, 8, 3, PAL.signText);
+  p.rect(188, 120, 8, 5, PAL.tire);
+  p.rect(222, 120, 8, 5, PAL.tire);
+  // 散らばった鞄
+  p.rect(150, 128, 8, 5, PAL.black);
+  p.rect(92, 134, 6, 4, PAL.woodDark);
+}
+
+/** 駅のコンコースと改札 */
+function concourse(p: Painter, o: SceneOpts): void {
+  p.rect(0, 0, W, H, '#262a28');
+  // 天井と照明
+  p.rect(0, 0, W, 22, '#1c201e');
+  for (let i = 0; i < 6; i++) p.rect(12 + i * 42, 16, 24, 2, o.blackout ? PAL.wallDark : PAL.lamp);
+  // 発車案内の電光板（消えている）
+  p.rect(70, 26, 116, 18, PAL.black);
+  for (let i = 0; i < 3; i++) p.rect(74, 29 + i * 5, 108, 2, o.blackout ? '#1a1d1c' : PAL.windowDim);
+  // 奥の壁とホームへの階段
+  p.rect(0, 44, W, 40, PAL.wall);
+  p.rect(20, 52, 40, 32, PAL.black);
+  for (let i = 0; i < 6; i++) p.rect(20 + i * 2, 54 + i * 5, 40 - i * 4, 1, PAL.shutterLine);
+  p.rect(196, 52, 40, 32, PAL.black);
+  for (let i = 0; i < 6; i++) p.rect(196 + i * 2, 54 + i * 5, 40 - i * 4, 1, PAL.shutterLine);
+  // 床
+  p.rect(0, 84, W, 60, '#2e3330');
+  for (let y = 88; y < H; y += 8) p.rect(0, y, W, 1, '#272b29');
+  // 改札機の列
+  for (let i = 0; i < 6; i++) {
+    const x = 34 + i * 34;
+    p.rect(x, 80, 10, 30, PAL.grey);
+    p.rect(x, 80, 10, 2, PAL.paper);
+    p.rect(x + 2, 86, 6, 3, i === 2 && !o.blackout && o.frame % 40 < 20 ? PAL.window : PAL.wallDark);
+    p.rect(x + 10, 92, 14, 2, PAL.wallLight);
+  }
+  // 駅員の窓口
+  p.rect(222, 64, 34, 46, PAL.wallLight);
+  p.rect(226, 70, 26, 16, PAL.glass);
+  // 落ちた切符
+  p.px(120, 126, PAL.paper);
+  p.px(128, 131, PAL.paper);
+  p.px(84, 122, PAL.paper);
+}
+
+/** 駅のホーム：屋根の柱、線路、終電を待つ人の影 */
+function platform(p: Painter, o: SceneOpts): void {
+  sky(p, o, 40);
+  // 屋根
+  p.rect(0, 0, W, 16, '#1c201e');
+  p.rect(0, 16, W, 2, PAL.grey);
+  for (let i = 0; i < 5; i++) p.rect(20 + i * 56, 18, 3, 74, PAL.wallLight);
+  for (let i = 0; i < 4; i++) p.rect(36 + i * 56, 12, 18, 3, o.blackout ? PAL.wallDark : PAL.lamp);
+  // 向かいのホームと山
+  p.rect(0, 40, W, 12, PAL.mtnFar);
+  p.rect(0, 52, W, 8, PAL.wall);
+  // 線路
+  p.rect(0, 60, W, 26, PAL.ground);
+  p.rect(0, 66, W, 1, PAL.grey);
+  p.rect(0, 78, W, 1, PAL.grey);
+  for (let x = 0; x < W; x += 10) p.rect(x, 64, 4, 18, PAL.woodDark);
+  // こちらのホーム
+  p.rect(0, 86, W, 58, '#353a36');
+  p.rect(0, 86, W, 2, PAL.paper);
+  for (let x = 0; x < W; x += 6) p.rect(x, 92, 3, 2, PAL.signText);
+  // ホームを埋める人影（遠くの群れ）
+  for (let i = 0; i < 26; i++) {
+    const x = 6 + ((i * 37) % 244);
+    const h = 20 + ((i * 13) % 9);
+    const y = 116 + ((i * 7) % 24);
+    p.rect(x, y - h, 6, h, i % 3 ? PAL.black : PAL.night);
+    p.rect(x + 1, y - h - 4, 4, 4, i % 3 ? PAL.black : PAL.night);
+  }
+  // 時刻表の看板
+  p.rect(112, 22, 32, 14, PAL.sign);
+  p.rect(116, 26, 24, 2, PAL.signText);
+  p.rect(116, 30, 18, 2, PAL.signText);
+}
+
+/** 中学校：校舎、屋上で点滅する光、校庭の朝礼台 */
+function school(p: Painter, o: SceneOpts): void {
+  sky(p, o, 70);
+  // 校舎
+  p.rect(30, 22, 196, 52, '#3e4440');
+  p.rect(30, 22, 196, 2, PAL.wallLight);
+  // 屋上のフェンス
+  for (let x = 30; x < 226; x += 3) p.rect(x, 16, 1, 6, PAL.grey);
+  p.rect(30, 16, 196, 1, PAL.grey);
+  // 屋上の点滅（SOS）
+  if (o.frame % 60 < 18 || (o.frame % 60 > 26 && o.frame % 60 < 32)) {
+    p.rect(190, 12, 4, 4, PAL.lamp);
+    p.dither(186, 8, 12, 12, PAL.lampGlow);
+  }
+  // 時計
+  p.rect(122, 26, 12, 12, PAL.paper);
+  p.rect(127, 28, 1, 5, PAL.black);
+  p.rect(127, 32, 4, 1, PAL.black);
+  // 窓（3階建て）
+  for (let r = 0; r < 3; r++) {
+    for (let i = 0; i < 11; i++) {
+      if (i === 5) continue;
+      const wx = 36 + i * 17;
+      const wy = 42 + r * 11 - 2;
+      p.rect(wx, wy, 13, 7, lit(o, r * 11 + i + 2) ? PAL.windowDim : PAL.glass);
+      p.rect(wx + 6, wy, 1, 7, PAL.wallDark);
+    }
+  }
+  // 校庭
+  p.rect(0, 74, W, 70, '#3a3630');
+  p.dither(0, 74, W, 70, '#332f2a');
+  p.rect(0, 74, W, 2, PAL.grey);
+  // 白線のトラック
+  for (let x = 20; x < 236; x += 4) {
+    p.px(x, 104, PAL.paper);
+    p.px(x, 132, PAL.paper);
+  }
+  // 倒れた朝礼台
+  p.rect(98, 112, 40, 6, PAL.grey);
+  p.line(98, 118, 92, 128, PAL.grey);
+  p.line(138, 118, 146, 126, PAL.grey);
+  // サッカーゴール
+  p.rect(6, 86, 2, 24, PAL.paper);
+  p.rect(6, 86, 26, 2, PAL.paper);
+  p.rect(30, 86, 2, 24, PAL.paper);
+  p.dither(8, 88, 22, 22, PAL.grey);
+}
+
+/** 校舎の廊下：教室の引き戸、掲示物、天井のスピーカー */
+function corridor(p: Painter, o: SceneOpts): void {
+  p.rect(0, 0, W, H, '#2c302d');
+  const vx = 150;
+  const vy = 66;
+  for (let y = vy; y < H; y++) {
+    const k = (y - vy) / (H - vy);
+    const half = Math.round(12 + k * 150);
+    p.rect(vx - half, y, half * 2, 1, (y & 4) === 0 ? '#4a4034' : '#433a30');
+  }
+  for (let y = 0; y < vy - 10; y++) {
+    const k = (vy - 10 - y) / (vy - 10);
+    const half = Math.round(12 + k * 150);
+    p.rect(vx - half, y, half * 2, 1, '#242826');
+  }
+  // 右手の窓（外の光）
+  for (let i = 0; i < 4; i++) {
+    const k = (i + 1) / 5;
+    const x = vx + Math.round(16 + k * 110);
+    const top = Math.round(vy - 12 - k * 44);
+    const h = Math.round(14 + k * 40);
+    p.rect(x, top, Math.round(6 + k * 14), h, o.period === '夜' ? PAL.night : PAL.fog);
+  }
+  // 左手の教室の引き戸と掲示物
+  for (let i = 0; i < 4; i++) {
+    const k = (i + 1) / 5;
+    const x = vx - Math.round(24 + k * 120);
+    const top = Math.round(vy - 12 - k * 44);
+    const h = Math.round(22 + k * 64);
+    p.rect(x - Math.round(10 + k * 10), top, Math.round(10 + k * 10), h, PAL.wood);
+    p.rect(x - Math.round(8 + k * 8), top + 3, Math.round(6 + k * 6), Math.round(h / 3), PAL.glass);
+    p.rect(x - Math.round(24 + k * 14), top + 4, Math.round(8 + k * 6), Math.round(6 + k * 6), PAL.paper);
+  }
+  // 天井のスピーカー
+  p.rect(vx - 5, 10, 10, 8, PAL.grey);
+  p.dither(vx - 4, 11, 8, 6, PAL.black);
+  // 床に散らばった上履きと鞄
+  p.rect(60, 128, 8, 3, PAL.paper);
+  p.rect(186, 120, 7, 3, PAL.paper);
+  p.rect(110, 116, 12, 7, PAL.suit);
+}
+
+/** 体育館：床のライン、ステージ、積まれたマット */
+function gym(p: Painter, o: SceneOpts): void {
+  p.rect(0, 0, W, H, '#262a28');
+  // 高窓
+  for (let i = 0; i < 8; i++) p.rect(10 + i * 31, 8, 20, 10, o.period === '夜' ? PAL.night : PAL.fog);
+  // 壁と肋木
+  p.rect(0, 20, W, 50, PAL.wall);
+  for (let x = 8; x < 60; x += 6) p.rect(x, 26, 2, 44, PAL.wood);
+  for (let y = 30; y < 70; y += 6) p.rect(8, y, 52, 1, PAL.wood);
+  // ステージ
+  p.rect(90, 30, 120, 40, '#1c1a18');
+  p.rect(86, 26, 128, 6, PAL.roof);
+  p.rect(88, 30, 10, 40, PAL.roofLight);
+  p.rect(202, 30, 10, 40, PAL.roofLight);
+  p.rect(84, 66, 132, 6, PAL.woodDark);
+  // 床
+  p.rect(0, 72, W, 72, PAL.wood);
+  for (let y = 76; y < H; y += 6) p.rect(0, y, W, 1, PAL.woodDark);
+  for (let x = 20; x < 236; x += 3) p.px(x, 110, PAL.signText);
+  p.line(128, 80, 128, 140, PAL.signText);
+  // 避難の毛布と段ボール
+  for (let i = 0; i < 5; i++) {
+    p.rect(24 + i * 44, 118 + (i % 2) * 8, 26, 8, i % 2 ? PAL.cardigan : PAL.apron);
+  }
+  p.rect(224, 90, 22, 16, PAL.sign);
+  p.rect(224, 90, 22, 2, PAL.signText);
+  // 積まれたマット
+  p.rect(150, 86, 40, 6, PAL.green);
+  p.rect(150, 92, 40, 6, PAL.greenLight);
+}
+
 const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
   safehouse,
   base,
@@ -739,13 +976,19 @@ const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
   gasstation,
   escape_road: escapeRoad,
   escape_bridge: escapeBridge,
+  station,
+  concourse,
+  platform,
+  school,
+  corridor,
+  gym,
 };
 
 /** 描ける場面のid（データの sceneId がすべてここにあるか、テストで確かめる） */
 export const SCENE_IDS = Object.keys(SCENES);
 
 /** 屋内の場面には雨を降らせない */
-const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping', 'safehouse', 'ward', 'powerroom', 'depot']);
+const INDOOR = new Set(['livingroom', 'garage', 'photoshop', 'shopping', 'safehouse', 'ward', 'powerroom', 'depot', 'concourse', 'corridor', 'gym']);
 
 export function drawScene(ctx: CanvasRenderingContext2D, sceneId: string, o: SceneOpts): void {
   const p = new Painter(ctx);

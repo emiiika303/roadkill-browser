@@ -772,7 +772,7 @@ export function mountGame(
       b.innerHTML = `
         <span class="en-name">${living.length > 1 && e.uid === target ? '▶ ' : ''}${esc(def.name)}</span>
         <span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span>
-        <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}</span>
+        <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}${def.screamNoise ? (e.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</span>
         <span class="en-line">「${esc(echoText(state, c, def.echo.lines[0] ?? '……'))}」</span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
         <span class="en-echo">残響：${esc(echoStatus(e))}</span>`;

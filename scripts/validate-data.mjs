@@ -156,6 +156,9 @@ export function validate(root) {
     ref('item', r.resultItemId, `recipe ${r.id}`);
   }
   for (const e of enemies) {
+    if (e.groupChance !== undefined && !(e.groupChance > 0 && e.groupChance <= 1)) errors.push(`enemy ${e.id}: いっしょに現れる確率（groupChance）は0より大きく1以下`);
+    if (e.groupChance !== undefined && e.isBoss) errors.push(`enemy ${e.id}: ボスに groupChance は使わない`);
+    if (e.screamNoise !== undefined && !(Number.isInteger(e.screamNoise) && e.screamNoise >= 1 && e.screamNoise <= 3)) errors.push(`enemy ${e.id}: 叫びの騒音（screamNoise）は1〜3の整数`);
     if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
     if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);

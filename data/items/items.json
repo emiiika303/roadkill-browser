@@ -344,5 +344,19 @@
       "pushBonus": 0,
       "noise": 0
     }
+  },
+  {
+    "id": "k_tunnel_key",
+    "name": "地下通路の鍵",
+    "category": "key",
+    "description": "「駅ビル連絡通路」の札がついた真鍮の鍵。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_chime_key",
+    "name": "放送室の合鍵",
+    "category": "key",
+    "description": "体育館の先生から預かった鍵。「チャイムは私が鳴らす」と言っていた。",
+    "stackLimit": 1
   }
 ]

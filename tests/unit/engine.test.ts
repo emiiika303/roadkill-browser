@@ -364,7 +364,7 @@ describe('クエスト（T02・T06・T17）', () => {
     const q = garage(s);
     q.sub = 'active';
     q.subStageId = 's1';
-    const other = questState(s, 'q_hospital');
+    const other = s.quests.find((x) => x.questId !== 'q_garage')!;
     other.sub = 'active';
     applyEffect(ctxOf(s), { type: 'combat', enemies: ['BOSS_OLDMAN'], start: 'normal' });
     expect(q.sub).toBe('expired');
@@ -412,15 +412,15 @@ describe('クエスト（T02・T06・T17）', () => {
     r.locationId = 'residential';
     r.player.hp = 999;
     r.player.hpMax = 999;
-    const hosp = availableQuestStages(r, c).find((x) => x.questId === 'q_hospital' && !x.sub)!;
-    r = step(r, { type: 'questDepart', questId: 'q_hospital', stageId: hosp.stage.id }, c);
+    const hosp = availableQuestStages(r, c).find((x) => x.stage.area !== 'residential' && !x.sub)!;
+    r = step(r, { type: 'questDepart', questId: hosp.questId, stageId: hosp.stage.id }, c);
     expect(r.locationId).toBe(hosp.stage.area);
     if (r.phase === 'combat') {
       r.combat!.over = 'fled';
       r = step(r, { type: 'continue' }, c);
     }
     expect(r.phase).toBe('event');
-    expect(r.currentQuestId).toBe('q_hospital');
+    expect(r.currentQuestId).toBe(hosp.questId);
   });
 
   it('都市マップ：遠くの地点へは通る区間の分だけ時間がかかり、絶望値は1回の移動で+1。封鎖中の地点へは行けない', () => {
@@ -431,7 +431,7 @@ describe('クエスト（T02・T06・T17）', () => {
     expect(far?.path).toHaveLength(3);
     expect(far?.despair).toBe(1);
     expect(far?.minutes).toBe(60);
-    expect(findPath(c, 'residential', 'station')).toBeNull();
+    expect(findPath(c, 'residential', 'police')).toBeNull();
   });
 
   it('大規模火災で道がふさがると、遠回りになる', () => {

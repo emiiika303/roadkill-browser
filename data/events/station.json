@@ -1,0 +1,521 @@
+[
+  {
+    "id": "ev_sta_taxi",
+    "title": "客待ちのタクシー",
+    "area": "station",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "station",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "タクシー乗り場の先頭に、一台だけ客を待つタクシーが止まっている。\nメーターは「賃走」のまま、運転席には誰もいない。\n後部座席に、紙袋が置かれていた。",
+        "choices": [
+          {
+            "id": "bag",
+            "label": "紙袋を取る",
+            "kind": "auto",
+            "success": {
+              "text": "紙袋の中身は、駅ビルの薬局の袋だった。\n誰かが、家族の分まで買いこんでいたらしい。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 1
+                },
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "trunk",
+            "label": "トランクを開ける",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "トランクには、非常用の工具と予備のバッテリーが積んであった。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "metal",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "トランクのロックが外れた瞬間、防犯ブザーが鳴り響いた。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 3
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "メーターの数字が、雨ににじんで見えた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sta_board",
+    "title": "伝言板",
+    "area": "station",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "concourse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "改札の横の伝言板が、チョークの文字で埋まっている。\n「北橋へ向かう」「母さん、体育館にいます」「7時12分の急行は来ない」\nいちばん下に、震えた字で「ここで待つ」とあった。",
+        "choices": [
+          {
+            "id": "read",
+            "label": "伝言を全部読む",
+            "kind": "auto",
+            "success": {
+              "text": "一つずつ、声に出さずに読んだ。\n「7時12分」と書いた人は、毎朝この駅を使っていたのだろう。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN02"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "write",
+            "label": "自分も伝言を残す",
+            "kind": "auto",
+            "success": {
+              "text": "チョークを拾い、隅に自分の名前と行き先を書いた。\n誰かが読むかもしれない。読まないかもしれない。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": -2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "「ここで待つ」の字が、目の端に残った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sta_locker",
+    "title": "コインロッカー",
+    "area": "station",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "concourse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "コンコースの隅に、コインロッカーが並んでいる。\nいくつかの扉は、こじ開けられて歪んでいた。\n一つだけ、使用中のランプが点いたままの扉がある。",
+        "choices": [
+          {
+            "id": "pry",
+            "label": "使用中の扉をこじ開ける",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "扉が外れた。中には、旅行鞄が一つ。\n着替えと、手つかずの非常食が入っていた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "cloth",
+                  "qty": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "扉はびくともしない。こじる音が、コンコースに響き渡った。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 2
+                },
+                {
+                  "type": "addCondition",
+                  "conditionId": "finger_fracture"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "open",
+            "label": "壊れた扉の中を探す",
+            "kind": "auto",
+            "success": {
+              "text": "誰かが取り残した物を、拾い集めた。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "station"
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "使用中のランプが、背中で灯り続けていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sta_scream",
+    "title": "改札の叫び声",
+    "area": "station",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "concourse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "「たすけて！　たすけて！」\n改札の向こうで、女が叫んでいる。声は、こちらへは来ない。\n叫ぶたびに、ホームのほうでいくつもの足音が動いた。",
+        "choices": [
+          {
+            "id": "hide",
+            "label": "柱の陰で、叫びがやむのを待つ",
+            "kind": "auto",
+            "success": {
+              "text": "柱の陰で、耳をふさいだ。\n叫び声は、いつまでもやまなかった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "watch",
+            "label": "叫び手の様子を観察する",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "叫ぶたびに、女は改札の向こうを見回している。誰かの返事を待っているのだ。",
+              "effects": [
+                {
+                  "type": "decode",
+                  "enemyId": "EN11"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "目が合った。叫び声が、こちらへ向かってくる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN11"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "leave",
+            "label": "反対側の出口へ急ぐ",
+            "kind": "auto",
+            "success": {
+              "text": "叫び声を背に、駅を離れた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sta_parking",
+    "title": "地下駐車場",
+    "area": "station",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "station",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "駅ビルの地下駐車場の入口。中は真っ暗だ。\n奥のほうで、車のハザードランプが一つだけ点滅している。",
+        "choices": [
+          {
+            "id": "search",
+            "label": "ハザードの車まで行く",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "暗闇の中を、点滅を目印に進んだ。\n車のバッテリーはまだ生きていた。ケーブルを外し、端子ごと持ち出す。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            },
+            "failure": {
+              "text": "暗闇の奥で、何かが動いた。\n振り返らずに走って、入口まで戻った。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -2
+                },
+                {
+                  "type": "noise",
+                  "value": 2
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "near",
+            "label": "入口近くの車だけ調べる",
+            "kind": "auto",
+            "success": {
+              "text": "入口の近くの車から、使えそうな物を集めた。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "metal",
+                  "qty": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "通り過ぎる",
+            "kind": "auto",
+            "success": {
+              "text": "点滅の間隔が、少しずつ遅くなっていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_sta_guard",
+    "title": "持ち場の警備員",
+    "area": "station",
+    "kind": "random",
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "station",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "駅ビルの搬入口の前に、警備員が立っている。\nその後ろの台車には、段ボール箱が積まれたままだ。\n警備員は、持ち場から一歩も動かない。",
+        "choices": [
+          {
+            "id": "wait",
+            "label": "巡回の時間を待って、台車に近づく",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "警備員の手帳が、足もとに落ちていた。巡回の時刻が書いてある。\n警備員が背を向けたすきに、段ボール箱を一つ抱えた。",
+              "effects": [
+                {
+                  "type": "loot",
+                  "pool": "station"
+                },
+                {
+                  "type": "decode",
+                  "enemyId": "EN06"
+                }
+              ]
+            },
+            "failure": {
+              "text": "時刻を読み違えた。警備員と、まともに目が合った。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "fight",
+            "label": "警備員を倒して台車を探る",
+            "kind": "auto",
+            "success": {
+              "text": "警備員が、警棒を抜いた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "normal"
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "回り道をする",
+            "kind": "auto",
+            "success": {
+              "text": "警備員は、追ってこなかった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 20
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

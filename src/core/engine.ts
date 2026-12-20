@@ -408,8 +408,11 @@ function startEncounter(ctx: Ctx, careful: boolean): void {
   // 去った仲間が「呼ぶ者」として現れることがある（GDD 12.4）
   const id = rollCaller(ctx) ?? rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
   if (!id) return;
+  // 集団で現れやすい種類は、もう1体いっしょに来ることがある（GDD 8.4）
+  const group = byId(c.enemies, id).groupChance ?? 0;
+  const enemies = group > 0 && rng.next() < group ? [id, id] : [id];
   // 先制・不意打ちは開始時に抽選する（慎重な探索なら先制しやすい）
-  startCombat(ctx, { enemies: [id], start: 'random', careful });
+  startCombat(ctx, { enemies, start: 'random', careful });
   s.phase = 'combat';
 }
 

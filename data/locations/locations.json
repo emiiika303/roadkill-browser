@@ -185,16 +185,25 @@
     {
       "id": "school",
       "name": "学校地区",
-      "kind": "locked",
+      "kind": "area",
       "risk": 3,
       "edges": [
         "base",
         "shelter"
       ],
-      "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
-      "encounterPool": [],
-      "lootPool": "none",
+      "sceneId": "school",
+      "description": "灰見第二中学校と、その体育館。校庭の真ん中に、倒れた朝礼台が転がっている。",
+      "encounterPool": [
+        {
+          "enemyId": "EN05",
+          "weight": 6
+        },
+        {
+          "enemyId": "EN11",
+          "weight": 1
+        }
+      ],
+      "lootPool": "school",
       "map": {
         "x": 0,
         "y": 2,
@@ -204,17 +213,34 @@
     {
       "id": "station",
       "name": "駅前",
-      "kind": "locked",
-      "risk": 4,
+      "kind": "area",
+      "risk": 3,
       "edges": [
         "shopping",
         "industrial",
         "highway"
       ],
-      "sceneId": "residential",
-      "description": "封鎖中。この先はまだ行けない（P4以降で解放）。",
-      "encounterPool": [],
-      "lootPool": "none",
+      "sceneId": "station",
+      "description": "灰見駅の駅前ロータリー。止まったままのバスとタクシーの向こうで、駅ビルの窓が一つだけ灯っている。",
+      "encounterPool": [
+        {
+          "enemyId": "EN02",
+          "weight": 5
+        },
+        {
+          "enemyId": "EN06",
+          "weight": 3
+        },
+        {
+          "enemyId": "EN11",
+          "weight": 1
+        },
+        {
+          "enemyId": "EN13",
+          "weight": 1
+        }
+      ],
+      "lootPool": "station",
       "map": {
         "x": 2,
         "y": 2,
@@ -627,6 +653,102 @@
           "id": "m_suppressant",
           "qty": 1,
           "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "station",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "x_flashlight",
+          "qty": 1,
+          "weight": 1
+        }
+      ]
+    },
+    {
+      "id": "school",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "wood",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 1
+        },
+        {
+          "kind": "item",
+          "id": "c_water",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "c_food",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "m_bandage",
+          "qty": 1,
+          "weight": 1
         }
       ]
     }

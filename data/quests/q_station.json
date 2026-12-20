@@ -1,0 +1,621 @@
+{
+  "quest": {
+    "id": "q_station",
+    "title": "駅前の最後の明かり",
+    "partId": "battery",
+    "area": "station",
+    "summary": "駅ビルの4階に、一つだけ明かりの灯る窓がある。誰かが発電機で籠城しているらしい。発電機があるなら、予備のバッテリーもあるはずだ。",
+    "completionDespair": 6,
+    "stages": [
+      {
+        "id": "t1",
+        "area": "station",
+        "eventId": "ev_q_sta_1",
+        "label": "駅前ロータリーへ"
+      },
+      {
+        "id": "t2",
+        "area": "station",
+        "eventId": "ev_q_sta_2",
+        "label": "改札のコンコースを抜ける"
+      },
+      {
+        "id": "t3",
+        "area": "station",
+        "eventId": "ev_q_sta_3",
+        "label": "ホームを越えて駅ビルへ",
+        "boss": true
+      }
+    ],
+    "sub": {
+      "id": "q_station_sub",
+      "title": "改札の駅員",
+      "summary": "改札の窓口に、駅員がまだ残っている。駅ビルへの地下通路の鍵を持っているらしい。",
+      "rewardText": "地下通路を通り、ホームの群れと戦わずに駅ビルへ入れる。特殊な結末（Aルート）になる。",
+      "rewardItemId": "k_tunnel_key",
+      "stages": [
+        {
+          "id": "s1",
+          "area": "station",
+          "eventId": "ev_q_sta_s1",
+          "label": "改札の窓口へ"
+        }
+      ]
+    },
+    "endings": [
+      {
+        "id": "normal",
+        "title": "最後の明かり",
+        "route": "B",
+        "xp": 30,
+        "text": "駅ビルの4階。机と椅子のバリケードの奥から、迷彩の上着の男が顔を出した。\n「……生きてる人間か。ホームを抜けてきたのか」\n大塚と名乗った男は、発電機の予備のバッテリーを一つ、黙って差し出した。",
+        "effects": []
+      },
+      {
+        "id": "special",
+        "title": "地下通路",
+        "route": "A",
+        "xp": 50,
+        "text": "地下通路の階段を上ると、駅ビルの4階に出た。\nバリケードの奥の男は、こちらを見て目を丸くした。\n「群れを起こさずに来たのか。……あんた、運がいい」\n大塚と名乗った男は、発電機の予備のバッテリーを差し出し、窓の明かりをそっと消した。\n「もう、合図を出す必要もなさそうだ」",
+        "effects": [
+          {
+            "type": "despair",
+            "value": -5
+          },
+          {
+            "type": "mind",
+            "value": 2
+          }
+        ]
+      },
+      {
+        "id": "cost",
+        "title": "消えた明かり",
+        "route": "C",
+        "xp": 20,
+        "text": "連絡口の脇の信号機器室で、非常用のバッテリーを外した。\n駅ビルを振り返ると、4階の窓の明かりが、ふっと消えた。\nあの明かりも、この配線から取っていたのかもしれない。",
+        "effects": [
+          {
+            "type": "despair",
+            "value": 3
+          },
+          {
+            "type": "mind",
+            "value": -2
+          }
+        ]
+      }
+    ]
+  },
+  "events": [
+    {
+      "id": "ev_q_sta_1",
+      "title": "駅前の最後の明かり",
+      "area": "station",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "station",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "灰見駅の駅前ロータリー。駅ビルの4階に、一つだけ明かりの灯る窓がある。\n雨音にまじって、発電機のうなりがかすかに聞こえた。\n正面入口のシャッターの前に、制服の警備員が立っている。",
+          "choices": [
+            {
+              "id": "around",
+              "label": "バスの陰を回って、通用口から入る",
+              "kind": "auto",
+              "success": {
+                "text": "止まった路線バスの陰を伝い、駅ビルの通用口にたどり着いた。\n警備員は、こちらを見もしなかった。持ち場から離れないのだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "t2"
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "slip",
+              "label": "警備員の脇をすり抜ける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "警備員が向き直るより先に、シャッターの隙間へ滑りこんだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "t2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "肩をつかまれた。「……ここは……通せません……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN06"
+                    ],
+                    "start": "normal",
+                    "onWin": "passed"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "ロータリーの植えこみの陰から、来た道を戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "passed": {
+          "text": "警備員は、シャッターの前に座りこんだ。\n駅の中は暗い。改札のほうから、つぶやき声が聞こえる。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "駅の中へ",
+              "kind": "auto",
+              "success": {
+                "text": "シャッターをくぐった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "t2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻る",
+              "kind": "auto",
+              "success": {
+                "text": "いったん駅を離れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sta_2",
+      "title": "改札のコンコース",
+      "area": "station",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "concourse",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "改札の前。発車案内の電光板は消え、床には切符が散らばっている。\n窓口の奥で、制服の駅員が何かを数えていた。「切符を……拝見します……」\nホームへの階段から、無数のつぶやきが降りてくる。",
+          "choices": [
+            {
+              "id": "window",
+              "label": "窓口の駅員に近づく",
+              "kind": "auto",
+              "success": {
+                "text": "窓口の小窓に、鍵束が下がっている。札には「駅ビル連絡通路」。\n駅員は、切符を差し出すまで顔を上げないようだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "sta_window",
+                    "value": true
+                  }
+                ],
+                "next": "window"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "sta_window",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "stairs",
+              "label": "ホームへの階段を上る",
+              "kind": "auto",
+              "success": {
+                "text": "手すりにつかまり、暗い階段を上った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "t3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "改札に背を向けて、駅を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "window": {
+          "text": "駅員は、窓口の内側で同じ動作を繰り返している。\n地下通路を使えば、ホームを通らずに駅ビルへ行けるのかもしれない。",
+          "choices": [
+            {
+              "id": "stairs",
+              "label": "このままホームへ",
+              "kind": "auto",
+              "success": {
+                "text": "階段の上から、発車を待つつぶやきが聞こえる。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "t3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん戻って出直す",
+              "kind": "auto",
+              "success": {
+                "text": "いったん駅を出て、出直すことにした。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sta_3",
+      "title": "終電を待つ人々",
+      "area": "station",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "platform",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "階段を上りきると、ホームは人で埋まっていた。\n誰も座らず、誰も話さず、来ない電車を待っている。\n駅ビルへの連絡口は、ホームの向こう端だ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "ホームを進む",
+              "kind": "auto",
+              "success": {
+                "effects": [],
+                "next": "boss"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "音を立てないように、階段を下りた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "boss": {
+          "text": "最前列の一人が、ゆっくりと振り返った。\n「まもなく……まもなく……」\nそのつぶやきが、ホームの端から端まで伝わっていく。",
+          "choices": [
+            {
+              "id": "tunnel",
+              "label": "階段を戻り、地下通路から駅ビルへ",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "hasItem",
+                  "itemId": "k_tunnel_key"
+                },
+                "label": "［要：地下通路の鍵］"
+              },
+              "success": {
+                "text": "足音を殺して階段を戻り、改札脇の扉を鍵で開けた。\n地下通路は、乾いた空気の匂いがした。頭の上で、群れのつぶやきが遠ざかっていく。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "fight",
+              "label": "群れをかき分けて進む",
+              "kind": "auto",
+              "success": {
+                "text": "群れが、一斉にこちらへ押し寄せてきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_PLATFORM"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "edge",
+              "label": "ホームの端、線路の上を走り抜ける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "ホームから線路に飛び降り、枕木の上を走った。\n頭上を群れの手がかすめる。連絡口の脇の機器室に転がりこんだ。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "枕木に足を取られた。\n見上げると、ホームの縁に、何十もの顔が並んでいた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_PLATFORM"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "won": {
+          "text": "最後の一人が、ホームに崩れ落ちた。\n来ない電車を待つ人は、もういない。\n連絡口の扉の向こうから、発電機の音がする。",
+          "choices": [
+            {
+              "id": "up",
+              "label": "駅ビルの4階へ",
+              "kind": "auto",
+              "success": {
+                "text": "連絡口の階段を、一段ずつ上った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "board",
+              "label": "止まった時刻表を見上げてから",
+              "kind": "auto",
+              "success": {
+                "text": "最終の欄に、23時41分とあった。\nこの人たちは、あと何分を待っていたのだろう。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sta_s1",
+      "title": "改札の窓口",
+      "area": "station",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "concourse",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "窓口の駅員が、小窓の向こうで手を差し出している。\n「切符を……拝見します……」\n鍵束は、その手の届くところに下がっていた。",
+          "choices": [
+            {
+              "id": "ticket",
+              "label": "床の切符を拾って差し出す",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "散らばった切符の中から、日付の新しい一枚を見つけた。\n小窓に差し出すと、駅員の手が止まった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "拾った切符は、行き先がかすれて読めなかった。\n駅員が顔を上げる。改札の向こうから、制服の足音が近づいてきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN06"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "grab",
+              "label": "小窓から鍵束に手を伸ばす",
+              "kind": "auto",
+              "success": {
+                "text": "指先が鍵束に触れた瞬間、改札の向こうから警備員が走ってきた。\n「……関係者以外……立入禁止……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN06"
+                    ],
+                    "start": "normal",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "pass",
+              "label": "定期券をかざすしぐさをする",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN02"
+                },
+                "label": "［要：通勤者の解読］"
+              },
+              "success": {
+                "text": "胸ポケットから取り出すしぐさで、小窓に手をかざした。\n駅員は、毎朝の常連客を見るように、ほんの少し笑った。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "found"
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "駅員は切符に鋏を入れるしぐさをして、鍵束を小窓から差し出した。\n「……お気をつけて……いってらっしゃいませ……」",
+          "choices": [
+            {
+              "id": "take",
+              "label": "鍵を受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "真鍮の鍵を、上着のポケットにしまった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bow",
+              "label": "頭を下げてから受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "頭を下げると、駅員も帽子のつばに手をやった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

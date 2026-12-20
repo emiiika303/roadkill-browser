@@ -16,7 +16,9 @@ import highwayEvents from '../../data/events/highway.json';
 import hospitalEvents from '../../data/events/hospital.json';
 import rainEvents from '../../data/events/rain.json';
 import resEvents from '../../data/events/residential.json';
+import schoolEvents from '../../data/events/school.json';
 import shopEvents from '../../data/events/shopping.json';
+import stationEvents from '../../data/events/station.json';
 import items from '../../data/items/items.json';
 import locations from '../../data/locations/locations.json';
 import materials from '../../data/materials/materials.json';
@@ -25,6 +27,8 @@ import qDelivery from '../../data/quests/q_delivery.json';
 import garage from '../../data/quests/q_garage.json';
 import qGas from '../../data/quests/q_gas.json';
 import qHospital from '../../data/quests/q_hospital.json';
+import qSchool from '../../data/quests/q_school.json';
+import qStation from '../../data/quests/q_station.json';
 import recipes from '../../data/recipes/recipes.json';
 import shopData from '../../data/shop/shop.json';
 import story from '../../data/text/story.json';
@@ -59,7 +63,7 @@ function as<T>(value: unknown): T {
 }
 
 /** クエストのファイル（部品の順に並べる必要はない。抽選は部品ごとに行う） */
-const QUEST_FILES = [garage, qHospital, qDelivery, qBus, qGas];
+const QUEST_FILES = [garage, qHospital, qDelivery, qBus, qGas, qStation, qSchool];
 
 export const CONTENT: Content = {
   characters: as<CharacterDef[]>(characters),
@@ -71,6 +75,8 @@ export const CONTENT: Content = {
   events: [
     ...as<EventDef[]>(resEvents),
     ...as<EventDef[]>(shopEvents),
+    ...as<EventDef[]>(stationEvents),
+    ...as<EventDef[]>(schoolEvents),
     ...as<EventDef[]>(hospitalEvents),
     ...as<EventDef[]>(highwayEvents),
     ...as<EventDef[]>(rainEvents),

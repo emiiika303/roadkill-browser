@@ -218,14 +218,18 @@ export function startCombat(
   };
   ctx.s.combat = cs;
   ctx.s.flags['lastCombatReinforced'] = false;
-  for (const id of opts.enemies) {
+  opts.enemies.forEach((id, i) => {
     const def = byId(ctx.c.enemies, id);
     if (def.isBoss) cs.bossFight = true;
     const e = spawnEnemy(ctx, cs, id, opts.stunRounds ?? 0);
-    cs.roundLog.push(def.introText);
-    cs.roundLog.push(`「${echoText(ctx.s, ctx.c, def.echo.lines[0] ?? '……')}」`);
+    if (opts.enemies.indexOf(id) < i) {
+      cs.roundLog.push(`後ろから、もう1体の${def.name}が走ってくる。`);
+    } else {
+      cs.roundLog.push(def.introText);
+      cs.roundLog.push(`「${echoText(ctx.s, ctx.c, def.echo.lines[0] ?? '……')}」`);
+    }
     if (e.stun > 0) cs.roundLog.push(`${def.name}は、まだ動かない。`);
-  }
+  });
   cs.opening = rollOpening(ctx, opts.start, opts.careful);
   if (cs.opening === 'first') {
     // 先制：最初のターン、敵は動かない
@@ -406,6 +410,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
     case 'strong': {
       if (!target) return;
       const strong = a.action === 'strong';
+      const aimed = cs.aim > 0;
       const mod = playerHitMod(ctx) + weapon.accuracy + traitAccuracy(s, c) + cs.aim - (cs.restrained ? 2 : 0);
       cs.aim = 0;
       addNoise(ctx, cs, weapon.noise + (strong ? 1 : 0));
@@ -414,6 +419,11 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         target.hp -= dmg;
         log.push(`${strong ? '渾身の一撃' : '攻撃'}が${enemyName(ctx, target)}に当たった。（${dmg}ダメージ）`);
         wearWeapon(ctx, log);
+        // 叫ぶ敵は、狙って当てると喉を打たれて叫べなくなる（GDD 8.4 叫び手）
+        if (aimed && !target.silenced && byId(c.enemies, target.enemyId).screamNoise && target.hp > 0) {
+          target.silenced = true;
+          log.push(`喉を打った。${enemyName(ctx, target)}の叫びが止まった。`);
+        }
         if (target.hp <= 0) killEnemy(ctx, target, log);
       } else {
         log.push(`${strong ? '渾身の一撃' : '攻撃'}は外れた。`);
@@ -696,6 +706,15 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
   }
 }
 
+/** 叫ぶ敵：動けるあいだ、毎ラウンド騒音が増える（止められている・喉を打たれたときは叫ばない） */
+function screamAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {
+  const n = byId(ctx.c.enemies, e.enemyId).screamNoise ?? 0;
+  if (n <= 0 || e.dead || e.gone || e.silenced || e.intent === 'stunned' || e.intent === 'left') return;
+  const before = cs.noise;
+  addNoise(ctx, cs, n);
+  log.push(`${enemyName(ctx, e)}の叫び声が響きわたる。（騒音+${cs.noise - before}）`);
+}
+
 function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): void {
   const { s, c, rng } = ctx;
   cs.over = result;
@@ -764,6 +783,7 @@ export function executeRound(ctx: Ctx, actions: CombatAction[]): void {
     for (const e of order) {
       if (e.dead) continue;
       enemyAct(ctx, cs, e, log);
+      screamAct(ctx, cs, e, log);
       if (e.stun > 0) e.stun--;
       if (s.player.hp <= 0 || s.player.mind <= 0) break;
     }
