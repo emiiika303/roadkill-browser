@@ -20,14 +20,13 @@
 ## 早瀬 葵（はやせ あおい）
 
 **決まっていること**
-- 28歳。元陸上自衛官で、今はサバイバル配信者。
+- 28歳。女性。元陸上自衛官で、今はサバイバル配信者。
 - 性格：落ち着いて状況を読むが、人に頼るのが苦手。
 - 能力：筋力・敏捷・感覚・意志が高い（7）、魅力が低い（3）。
 - 特性：「訓練された呼吸」（戦闘のAP+1）／「配信者の勘」（気配が数値で見える、不意打ちを受けない）。
 - 持ち物：頑丈な工具（柄の長いバール）、懐中電灯。
 - 台詞の例：「今は戦わなくていい。別の道を探そう」
 - 今の顔の絵：短い黒髪、無表情。
-- **性別：決まっていない**（名前はどちらでも通る）。
 
 **見た目の案**
 - 短い黒髪（耳が出るくらい）。日焼けした肌、まっすぐな眉、静かで鋭い目。口は結んでいる。
@@ -110,8 +109,7 @@ pixel art portrait, retro 8-bit Japanese adventure game style, bust shot, facing
 
 **人物ごとの部分**
 
-- 葵：`a 28-year-old (woman / man), short black hair, tanned skin, calm sharp eyes, olive military-style jacket over a black t-shirt, small action camera on a chest strap, backpack straps, serious expression`
-  - 性別を決めて、`woman` か `man` のどちらかを残す。
+- 葵：`a 28-year-old Japanese woman, former soldier, survival streamer, short black hair, tanned skin, calm sharp eyes, olive military-style jacket over a black t-shirt, small action camera on a chest strap, backpack straps, serious expression`
 - 美穂：`a 39-year-old Japanese woman, black hair tied in a bun on top of her head with loose strands, kind but tired eyes, beige cardigan, towel around her neck, large tote bag on her shoulder, forcing a small smile`
 - 拓也：`a 34-year-old Japanese man, black square-framed glasses, short messy black hair, stubble, navy mechanic coveralls with oil stains, pen and screwdriver in chest pocket, quiet tight-lipped expression`
 - 七海：`a 26-year-old Japanese woman, nurse, black hair tied back with side-swept bangs, white surgical mask pulled down to her chin, dark circles under her eyes, navy scrubs under a grey hoodie, lanyard with a blank ID card, frightened but steady eyes`
