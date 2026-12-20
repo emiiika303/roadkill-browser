@@ -48,6 +48,8 @@ import {
   despairStage,
   evalCondition,
   hasTrait,
+  traitsOf,
+  traitSum,
   countItem,
   removeCondition,
   removeItem,
@@ -62,6 +64,7 @@ import type {
   Content,
   Effect,
   EventDef,
+  LevelTraitDef,
   EscapeRouteDef,
   NextRef,
   Notice,
@@ -120,6 +123,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
       level: 1,
       xp: 0,
       pendingLevelUps: 0,
+      levelTraits: [],
       infection: null,
       infectionBank: 0,
       suppressedUntil: 0,
@@ -324,7 +328,7 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       return;
     case 'levelUp':
       expectPhase(s, ['hub', 'area']);
-      levelUp(ctx, cmd.choice);
+      levelUp(ctx, cmd.choice, cmd.traitId);
       return;
     case 'baseAction':
       expectPhase(s, ['hub']);
@@ -429,8 +433,10 @@ export function travelCost(s: RunState, c: Content, to: string): { path: string[
   // 源さん：移動の絶望値が半分（2回に1回）、裏道で時間−10分
   const gen = presentCompanions(s).find((x) => companionDef(c, x.id).buff.type === 'moveDespairHalf');
   const despair = gen && companionBuffs(s, c, 'moveDespairHalf').length > 0 ? (gen.uses % 2 === 1 ? 1 : 0) : 1;
+  // 源さんの裏道、［行軍］：1回の移動で時間が減る（1区間20分より短くはならない）
   const back = activeSkill(s, c, 'backstreet');
-  if (back) minutes = Math.max(legs * 20, minutes - back.skill.minutes);
+  const cut = (back ? back.skill.minutes : 0) + traitSum(s, c, 'moveMinutes');
+  if (cut > 0) minutes = Math.max(legs * 20, minutes - cut);
   return { path, minutes, despair };
 }
 
@@ -506,6 +512,14 @@ function explore(ctx: Ctx, careful: boolean): void {
   const loc = byId(c.locations, s.locationId);
   if (rng.next() < 0.6) {
     rollLoot(ctx, loc.lootPool);
+    // ［目ざとさ］［買い出し上手］［目利き］
+    for (const x of traitsOf(s, c, 'lootExtra')) if (rng.next() < x.chance) rollLoot(ctx, loc.lootPool);
+    for (const x of traitsOf(s, c, 'findExtra')) {
+      if (x.area && x.area !== s.locationId) continue;
+      if (rng.next() >= x.chance) continue;
+      if (x.kind === 'item') addItem(ctx, x.id, 1);
+      else addMaterial(ctx, x.id, 1);
+    }
     setResult(ctx, '崩れた棚や物置を探り、使えそうな物を拾った。');
   } else setResult(ctx, 'めぼしい物は、何も見つからなかった。');
   returnToLocation(s, c);
@@ -971,7 +985,7 @@ export function repairMinutes(s: RunState, c: Content): number {
 
 /** 修理の判定に足す値：知力＋工具 */
 export function repairMod(s: RunState, c: Content): number {
-  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0);
+  return checkMod(s, c, 'INT') + (countItem(s, 't_toolbox') > 0 ? TOOLBOX_BONUS : 0) + traitSum(s, c, 'repairBonus');
 }
 export const TOOLBOX_BONUS = 2;
 
@@ -1050,8 +1064,9 @@ function rest(ctx: Ctx): void {
   addTime(ctx, REST_MINUTES);
   changeDespair(ctx, restDespair(s));
   const half = s.player.conditions.some((x) => byId(c.conditions, x.id).restMindHalf);
-  changeHp(ctx, 6);
-  changeMind(ctx, half ? 2 : 4);
+  const bonus = traitSum(s, c, 'restBonus');
+  changeHp(ctx, 6 + bonus);
+  changeMind(ctx, (half ? 2 : 4) + bonus);
   // 千鶴の炊き出し
   const soup = activeSkill(s, c, 'soupKitchen');
   if (soup) changeMind(ctx, soup.skill.mind);
@@ -1063,6 +1078,11 @@ function rest(ctx: Ctx): void {
     cond.rests++;
     const need = byId(c.conditions, cond.id).cure.rests;
     if (need !== undefined && cond.rests >= need) removeCondition(ctx, cond.id);
+  }
+  // ［清潔な処置］：休むと、状態が1つ治ることがある
+  for (const x of traitsOf(s, c, 'restCure')) {
+    const first = s.player.conditions[0];
+    if (first && ctx.rng.next() < x.chance) removeCondition(ctx, first.id);
   }
   if (checkDefeat(ctx)) return;
   const t = c.text.safehouse.rest;
@@ -1199,11 +1219,57 @@ export function broadcastText(s: RunState, c: Content): string {
 
 // ---------------------------------------------------------------- レベルアップ（GDD v0.5 5.4）
 
-function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind'): void {
-  const { s } = ctx;
+/**
+ * レベルアップで選べる特性の候補（P3手直し）：共通2つとキャラ専用1つ。取った特性は出ない。
+ * 候補はランのシードと「いま選んでいるレベル」だけで決まる。ゲームの乱数を使わないので、
+ * 画面を開き直しても、再読み込みしても変わらない。
+ */
+export function traitOffer(s: RunState, c: Content): LevelTraitDef[] {
+  const p = s.player;
+  if (p.pendingLevelUps <= 0) return [];
+  const lv = p.level - p.pendingLevelUps + 1;
+  const rng = new Rng((s.seed ^ Math.imul(lv, 0x9e3779b1)) >>> 0);
+  const taken = new Set(p.levelTraits);
+  const pick = (pool: LevelTraitDef[], n: number): LevelTraitDef[] => {
+    const rest = [...pool];
+    const out: LevelTraitDef[] = [];
+    while (out.length < n && rest.length > 0) out.push(...rest.splice(rng.int(0, rest.length - 1), 1));
+    return out;
+  };
+  const own = pick(
+    c.levelTraits.filter((x) => x.characterId === p.characterId && !taken.has(x.id)),
+    TRAIT_OFFER_OWN,
+  );
+  const common = pick(
+    c.levelTraits.filter((x) => !x.characterId && !taken.has(x.id)),
+    TRAIT_OFFER_SIZE - own.length,
+  );
+  return [...common, ...own];
+}
+export const TRAIT_OFFER_SIZE = 3;
+export const TRAIT_OFFER_OWN = 1;
+
+function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind' | 'trait', traitId?: string): void {
+  const { s, c } = ctx;
   if (s.player.pendingLevelUps <= 0) throw new Error('レベルアップはない');
   s.lastResult = null;
-  if (choice === 'hp') changeHp(ctx, LEVEL_RECOVER);
+  if (choice === 'trait') {
+    const def = traitOffer(s, c).find((x) => x.id === traitId);
+    if (!def) throw new Error('その特性は選べない');
+    s.player.levelTraits.push(def.id);
+    ctx.changes.push(`特性「${def.name}」`);
+    for (const e of def.effects) {
+      if (e.type !== 'maxUp') continue;
+      if (e.hp > 0) {
+        s.player.hpMax += e.hp;
+        changeHp(ctx, e.hp);
+      }
+      if (e.mind > 0) {
+        s.player.mindMax += e.mind;
+        changeMind(ctx, e.mind);
+      }
+    }
+  } else if (choice === 'hp') changeHp(ctx, LEVEL_RECOVER);
   else if (choice === 'mind') changeMind(ctx, LEVEL_RECOVER);
   else {
     if (s.player.stats[choice] >= STAT_CAP) throw new Error('これ以上は上がらない');
@@ -1259,8 +1325,12 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
   let text = '';
   switch (id) {
     case 'cook': {
-      removeItem(ctx, 'c_food', 1);
-      ctx.changes.push('食料 −1');
+      // ［やりくり］：食料を使わないことがある
+      if (traitsOf(s, c, 'cookSave').some((x) => ctx.rng.next() < x.chance)) ctx.changes.push('食料は使わずに済んだ');
+      else {
+        removeItem(ctx, 'c_food', 1);
+        ctx.changes.push('食料 −1');
+      }
       const k = foodMultiplier(s, c);
       changeHp(ctx, 3 * k);
       changeMind(ctx, 2 * k);
@@ -1286,7 +1356,9 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
       const lines = c.locations
         .filter((l) => l.kind === 'area')
         .map((l) => `・${l.name}：危険度${areaRisk(s, c, l.id)}、気配${s.areaNoise[l.id] ?? 0}`);
-      const hint = s.nextWorldChange ? (t.news.hints[s.nextWorldChange] ?? t.news.noHint) : t.news.noHint;
+      let hint = s.nextWorldChange ? (t.news.hints[s.nextWorldChange] ?? t.news.noHint) : t.news.noHint;
+      // ［情報網］：次に起きる崩壊の名前まで分かる
+      if (s.nextWorldChange && hasTrait(s, c, 'newsPrecise')) hint += `\n（情報網：次は「${byId(c.worldChanges, s.nextWorldChange).name}」）`;
       text = `${t.news.tv}\n${lines.join('\n')}\n\n${hint}`;
       break;
     }

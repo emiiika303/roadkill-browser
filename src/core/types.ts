@@ -40,7 +40,56 @@ export type TraitEffect =
   /** 真相の断片のイベントが出やすい（記者［取材メモ］） */
   | { type: 'fragmentSense' }
   /** 「仲間と話す」で信頼が多く上がる。仲間に誘う判定に補正（記者［聞き込み］） */
-  | { type: 'trustBonus'; value: number };
+  | { type: 'trustBonus'; value: number }
+  // ---- レベルアップで取る特性（P3手直し）。同じ種類は足し合わせる
+  /** 逃げるの判定に補正 */
+  | { type: 'fleeBonus'; value: number }
+  /** 取ったときに体力・精神力の最大値が上がる（その分も回復） */
+  | { type: 'maxUp'; hp: number; mind: number }
+  /** エリアに残る気配が増えるとき、その量を減らす */
+  | { type: 'noiseReduce'; value: number }
+  /** 探索で物を見つけたとき、確率でもう1回拾う */
+  | { type: 'lootExtra'; chance: number }
+  /** 探索で物を見つけたとき、確率で決まった物も拾う（area があればその場所だけ） */
+  | { type: 'findExtra'; area?: string; kind: 'item' | 'material'; id: string; chance: number }
+  /** 残響の観察（解読）の判定に補正 */
+  | { type: 'decodeBonus'; value: number }
+  /** 攻撃の命中に補正（weaponIds があれば、その武器のときだけ） */
+  | { type: 'accuracyBonus'; value: number; weaponIds?: string[] }
+  /** 突き飛ばすの判定に補正 */
+  | { type: 'pushBonus'; value: number }
+  /** 休むときの体力・精神力の回復が増える */
+  | { type: 'restBonus'; value: number }
+  /** 休むと、確率で状態（負傷）が1つ治る */
+  | { type: 'restCure'; chance: number }
+  /** 「仲間と話す」で信頼がさらに上がり、恐怖がさらに下がる */
+  | { type: 'talkBonus'; trust: number; fear: number }
+  /** 移動の時間を減らす（1区間20分より短くはならない） */
+  | { type: 'moveMinutes'; value: number }
+  /** 戦闘で先制する重みを増やす（その分、ふつうが減る） */
+  | { type: 'firstStrike'; value: number }
+  /** 料理で、確率で食料を使わない */
+  | { type: 'cookSave'; chance: number }
+  /** 車の修理の判定に補正 */
+  | { type: 'repairBonus'; value: number }
+  /** 戦闘の行動のAPを減らす */
+  | { type: 'apCost'; action: CombatActionId; value: number }
+  /** 感染の進行を遅くする（毎時の上昇量を減らす） */
+  | { type: 'infectionSlow'; value: number }
+  /** ニュースで、次に起きる崩壊の名前がはっきり分かる */
+  | { type: 'newsPrecise' }
+  /** 能力値の判定に補正 */
+  | { type: 'checkBonus'; stat: Stat; value: number };
+
+/** レベルアップで選べる特性（共通、またはキャラ専用） */
+export interface LevelTraitDef {
+  id: string;
+  name: string;
+  description: string;
+  /** キャラ専用ならキャラのid。なければ共通 */
+  characterId?: string;
+  effects: TraitEffect[];
+}
 
 export interface StartingItem {
   itemId: string;
@@ -517,6 +566,7 @@ export interface Content {
   raid: RaidDef;
   companions: CompanionDef[];
   fragments: FragmentDef[];
+  levelTraits: LevelTraitDef[];
   text: {
     prologue: string[];
     broadcasts: { id: string; maxDespair: number; text: string }[];
@@ -649,6 +699,8 @@ export interface PlayerState {
   xp: number;
   /** まだ選んでいないレベルアップの数 */
   pendingLevelUps: number;
+  /** レベルアップで取った特性のid（候補はシードとレベルから決まるので、保存しない） */
+  levelTraits: string[];
   /** 感染度（GDD 6.3）。感染していなければ null */
   infection: number | null;
   /** 感染が進む時間のたまり（分）。60分ごとに+5 */
@@ -762,7 +814,7 @@ export type Command =
   | { type: 'dropMaterial'; materialId: string }
   | { type: 'combatExecute'; actions: CombatAction[] }
   | { type: 'ackNotice' }
-  | { type: 'levelUp'; choice: Stat | 'hp' | 'mind' }
+  | { type: 'levelUp'; choice: Stat | 'hp' | 'mind' | 'trait'; traitId?: string }
   | { type: 'baseAction'; action: BaseActionId }
   | { type: 'deposit'; index: number }
   | { type: 'withdraw'; index: number }

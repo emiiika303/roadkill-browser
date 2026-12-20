@@ -7,6 +7,7 @@ import companions from '../../data/companions/companions.json';
 import companionEvents from '../../data/events/companions.json';
 import truthEvents from '../../data/events/truth.json';
 import fragments from '../../data/fragments/fragments.json';
+import levelTraits from '../../data/traits/level_traits.json';
 import conditions from '../../data/conditions/conditions.json';
 import endings from '../../data/endings/endings.json';
 import enemies from '../../data/enemies/enemies.json';
@@ -39,6 +40,7 @@ import type {
   EventDef,
   FragmentDef,
   ItemDef,
+  LevelTraitDef,
   LocationDef,
   LootPoolDef,
   MaterialDef,
@@ -87,6 +89,7 @@ export const CONTENT: Content = {
   raid: as<RaidDef>(escapeData.raid),
   companions: as<CompanionDef[]>(companions),
   fragments: as<FragmentDef[]>(fragments),
+  levelTraits: as<LevelTraitDef[]>(levelTraits),
   text: as<Content['text']>(story),
 };
 

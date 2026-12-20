@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL } from '../core/combat';
 import { companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
 import {
@@ -27,6 +27,7 @@ import {
   restDespair,
   step,
   STORAGE_SLOTS,
+  traitOffer,
   travelCost,
   upgradeSlots,
   vehicleDef,
@@ -617,8 +618,19 @@ export function mountGame(
 
   const renderLevelUp = (): void => {
     const p = state.player;
-    typeText(`LEVEL UP — Lv${p.level}`, '能力値を1つ上げるか、体力か精神力を少し回復する。', p.pendingLevelUps > 1 ? [`あと${p.pendingLevelUps}回選べる`] : []);
+    const offer = traitOffer(state, c);
+    typeText(
+      `LEVEL UP — Lv${p.level}`,
+      offer.length ? '特性を1つ身につけるか、能力値を1つ上げるか、体力か精神力を少し回復する。' : '能力値を1つ上げるか、体力か精神力を少し回復する。',
+      p.pendingLevelUps > 1 ? [`あと${p.pendingLevelUps}回選べる`] : [],
+    );
     renderCmds([
+      ...offer.map((t) => ({
+        label: `特性：${t.name}${t.characterId ? '（専用）' : ''}`,
+        sub: t.description,
+        primary: true,
+        run: () => act({ type: 'levelUp', choice: 'trait', traitId: t.id }),
+      })),
       ...STATS.map((st) => ({
         label: `${STAT_NAME[st]} +1`,
         sub: `いま ${p.stats[st]} / ${STAT_CAP}${p.stats[st] >= STAT_CAP ? '（上限）' : ''}`,
@@ -704,7 +716,7 @@ export function mountGame(
     infoEl.appendChild(list);
 
     // ACTION POINTS
-    const used = queue.reduce((n, a) => n + ACTION_DEFS[a.action].ap, 0);
+    const used = queue.reduce((n, a) => n + actionAp(state, c, a.action), 0);
     const max = apMax(state, c);
     const ap = document.createElement('div');
     ap.className = 'ap card';
@@ -753,7 +765,7 @@ export function mountGame(
       if (id === 'flee' && cs.bossFight) continue;
       cmds.push({
         label: def.label,
-        sub: check.ok ? `${def.ap} AP / ${ACTION_KIND[id]}` : `${def.ap} AP / ${check.reason ?? ''}`,
+        sub: check.ok ? `${actionAp(state, c, id)} AP / ${ACTION_KIND[id]}` : `${actionAp(state, c, id)} AP / ${check.reason ?? ''}`,
         disabled: !check.ok,
         run: () => {
           if (id === 'answer' && target !== null) {
@@ -1045,6 +1057,7 @@ export function mountGame(
       <p class="dim small">判定：10面サイコロ＋能力値が目標値（ふつう11・難しい14・とても難しい17）以上で成功。出目1は必ず失敗。</p>
       <p>体力 ${p.hp}/${maxHp(s, c)}　精神力 ${p.mind}/${p.mindMax}</p>
       <p class="dim">特性：［${esc(set?.name ?? '')}］${esc((set?.description ?? '').split('\n')[0] ?? '')}</p>
+      ${p.levelTraits.length ? `<p class="dim">身につけた特性：${p.levelTraits.map((id) => { const d = byId(c.levelTraits, id); return `［${esc(d.name)}］${esc(d.description)}`; }).join('<br>')}</p>` : ''}
       <table class="stats-v">${statRows}</table>
       <h3>状態（${p.conditions.length}/4）</h3>${conds || extra.length ? conds + extra.join('') : '<p class="dim">なし</p>'}
       ${infectionCard()}

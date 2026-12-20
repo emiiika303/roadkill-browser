@@ -1,0 +1,32 @@
+[
+  { "id": "lt_quick_feet", "name": "逃げ足", "description": "逃げるの判定+2。", "effects": [{ "type": "fleeBonus", "value": 2 }] },
+  { "id": "lt_tough", "name": "打たれ強さ", "description": "体力の最大値+4。", "effects": [{ "type": "maxUp", "hp": 4, "mind": 0 }] },
+  { "id": "lt_nerve", "name": "図太さ", "description": "精神力の最大値+4。", "effects": [{ "type": "maxUp", "hp": 0, "mind": 4 }] },
+  { "id": "lt_soft_steps", "name": "忍び足", "description": "その場所に残る気配が増えるとき、1少なくなる。", "effects": [{ "type": "noiseReduce", "value": 1 }] },
+  { "id": "lt_sharp_eyes", "name": "目ざとさ", "description": "探索で物を見つけたとき、25%でもう1つ見つける。", "effects": [{ "type": "lootExtra", "chance": 0.25 }] },
+  { "id": "lt_first_aid", "name": "手当ての心得", "description": "治療品の効果+25%。", "effects": [{ "type": "healBonus", "percent": 25 }] },
+  { "id": "lt_listener", "name": "聞き耳", "description": "残響の観察（解読）の判定+1。", "effects": [{ "type": "decodeBonus", "value": 1 }] },
+  { "id": "lt_steady_aim", "name": "狙いすまし", "description": "攻撃の命中+1。", "effects": [{ "type": "accuracyBonus", "value": 1 }] },
+  { "id": "lt_sound_sleep", "name": "寝つきの良さ", "description": "休むと、体力と精神力が2多く回復する。", "effects": [{ "type": "restBonus", "value": 2 }] },
+  { "id": "lt_easygoing", "name": "打ち解け上手", "description": "仲間と話すと、信頼が2多く上がる。", "effects": [{ "type": "talkBonus", "trust": 2, "fear": 0 }] },
+
+  { "id": "lt_aoi_grapple", "characterId": "aoi", "name": "格闘訓練", "description": "突き飛ばすの判定+2。", "effects": [{ "type": "pushBonus", "value": 2 }] },
+  { "id": "lt_aoi_march", "characterId": "aoi", "name": "行軍", "description": "移動の時間−10分（1区間20分より短くはならない）。", "effects": [{ "type": "moveMinutes", "value": 10 }] },
+  { "id": "lt_aoi_foresight", "characterId": "aoi", "name": "先読み", "description": "戦闘で先制しやすくなる（+10%）。", "effects": [{ "type": "firstStrike", "value": 10 }] },
+
+  { "id": "lt_miho_shopper", "characterId": "miho", "name": "買い出し上手", "description": "商店街の探索で物を見つけたとき、50%で食料も見つける。", "effects": [{ "type": "findExtra", "area": "shopping", "kind": "item", "id": "c_food", "chance": 0.5 }] },
+  { "id": "lt_miho_thrift", "characterId": "miho", "name": "やりくり", "description": "料理で、50%の確率で食料を使わない。", "effects": [{ "type": "cookSave", "chance": 0.5 }] },
+  { "id": "lt_miho_guts", "characterId": "miho", "name": "肝っ玉", "description": "精神力の最大値+3。仲間と話すと、恐怖が2多く下がる。", "effects": [{ "type": "maxUp", "hp": 0, "mind": 3 }, { "type": "talkBonus", "trust": 0, "fear": 2 }] },
+
+  { "id": "lt_takuya_tools", "characterId": "takuya", "name": "工具さばき", "description": "レンチ・頑丈な工具で攻撃すると、命中+1。", "effects": [{ "type": "accuracyBonus", "value": 1, "weaponIds": ["w_wrench", "w_sturdy_tool"] }] },
+  { "id": "lt_takuya_eye", "characterId": "takuya", "name": "目利き", "description": "探索で物を見つけたとき、40%で金属片も見つける。", "effects": [{ "type": "findExtra", "kind": "material", "id": "metal", "chance": 0.4 }] },
+  { "id": "lt_takuya_engine", "characterId": "takuya", "name": "エンジンの声", "description": "車の修理の判定+2。", "effects": [{ "type": "repairBonus", "value": 2 }] },
+
+  { "id": "lt_nanami_triage", "characterId": "nanami", "name": "トリアージ", "description": "戦闘の応急処置が5APから3APになる。", "effects": [{ "type": "apCost", "action": "heal", "value": 2 }] },
+  { "id": "lt_nanami_clean", "characterId": "nanami", "name": "清潔な処置", "description": "休むと、30%で状態（負傷）が1つ治る。", "effects": [{ "type": "restCure", "chance": 0.3 }] },
+  { "id": "lt_nanami_watch", "characterId": "nanami", "name": "経過観察", "description": "感染の進行が、毎時+5から+4になる。", "effects": [{ "type": "infectionSlow", "value": 1 }] },
+
+  { "id": "lt_toko_shorthand", "characterId": "toko", "name": "速記", "description": "残響の観察（解読）の判定+1。", "effects": [{ "type": "decodeBonus", "value": 1 }] },
+  { "id": "lt_toko_network", "characterId": "toko", "name": "情報網", "description": "ニュースで、次に起きる崩壊の名前がはっきり分かる。", "effects": [{ "type": "newsPrecise" }] },
+  { "id": "lt_toko_persist", "characterId": "toko", "name": "粘りの取材", "description": "魅力の判定+1。", "effects": [{ "type": "checkBonus", "stat": "CHA", "value": 1 }] }
+]

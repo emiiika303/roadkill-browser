@@ -53,6 +53,7 @@ export function validate(root) {
   const escape = get('escape/escape.json') ?? { vehicles: [], routes: [], raid: null, events: [] };
   const companions = get('companions/companions.json') ?? [];
   const fragments = get('fragments/fragments.json') ?? [];
+  const levelTraits = get('traits/level_traits.json') ?? [];
   const questFiles = Object.keys(files).filter((k) => k.startsWith('quests/')).map((k) => files[k]);
   const questEventsOf = new Map(questFiles.map((q) => [q.quest?.id, q.events ?? []]));
   const events = [
@@ -91,6 +92,7 @@ export function validate(root) {
   register(escape.routes ?? [], 'route');
   register(companions, 'companion');
   register(fragments, 'fragment');
+  register(levelTraits, 'levelTrait');
 
   const has = (kind, id) => ids.has(`${kind}:${id}`);
   const ref = (kind, id, where) => {
@@ -117,6 +119,30 @@ export function validate(root) {
     if (!ch.unlock.text) errors.push(`character ${ch.id}: 解放条件の説明（text）がない`);
   }
   if (!characters.some((ch) => ch.available && !ch.unlock)) errors.push('character: 最初から選べるキャラがいない');
+  // レベルアップの特性（P3手直し）：共通は3つ以上、キャラ専用は各キャラ1つ以上。効果は知っている種類だけ
+  const TRAIT_TYPES = ['apBonus', 'showNoiseNumber', 'dangerSense', 'predecoded', 'extraEvents', 'mindLossReduce', 'craftTimeHalf', 'healBonus', 'noNightPenalty', 'repairHalf', 'fatigueInterval', 'recipes', 'upgradeSlots', 'biteCare', 'fearHalf', 'fragmentSense', 'trustBonus', 'fleeBonus', 'maxUp', 'noiseReduce', 'lootExtra', 'findExtra', 'decodeBonus', 'accuracyBonus', 'pushBonus', 'restBonus', 'restCure', 'talkBonus', 'moveMinutes', 'firstStrike', 'cookSave', 'repairBonus', 'apCost', 'infectionSlow', 'newsPrecise', 'checkBonus'];
+  const ACTIONS = ['attack', 'strong', 'push', 'guard', 'decoy', 'aim', 'heal', 'shake', 'observe', 'answer', 'flee'];
+  for (const set of characters.flatMap((ch) => ch.traitSets ?? [])) for (const e of set.effects ?? []) if (!TRAIT_TYPES.includes(e.type)) errors.push(`traitSet ${set.id}: 知らない特性の効果 "${e.type}"`);
+  if (levelTraits.filter((x) => !x.characterId).length < 3) errors.push('levelTrait: 共通の特性は3つ以上');
+  for (const ch of characters) if (!levelTraits.some((x) => x.characterId === ch.id)) errors.push(`levelTrait: ${ch.id} の専用の特性がない`);
+  for (const lt of levelTraits) {
+    const w = `levelTrait ${lt.id}`;
+    if (!lt.name || !lt.description) errors.push(`${w}: name と description が必要`);
+    if (lt.characterId) ref('character', lt.characterId, w);
+    if (!Array.isArray(lt.effects) || lt.effects.length === 0) errors.push(`${w}: 効果がない`);
+    for (const e of lt.effects ?? []) {
+      if (!TRAIT_TYPES.includes(e.type)) errors.push(`${w}: 知らない特性の効果 "${e.type}"`);
+      if ('chance' in e && !(e.chance > 0 && e.chance <= 1)) errors.push(`${w}: chance は0より大きく1以下`);
+      if (e.type === 'findExtra') {
+        ref(e.kind === 'item' ? 'item' : 'material', e.id, w);
+        if (e.area) ref('location', e.area, w);
+      }
+      if (e.type === 'accuracyBonus') for (const id of e.weaponIds ?? []) ref('item', id, w);
+      if (e.type === 'apCost' && !ACTIONS.includes(e.action)) errors.push(`${w}: 知らない行動 "${e.action}"`);
+      if (e.type === 'checkBonus' && !STATS.includes(e.stat)) errors.push(`${w}: 知らない能力値 "${e.stat}"`);
+      if (e.type === 'maxUp' && !(e.hp >= 0 && e.mind >= 0 && e.hp + e.mind > 0)) errors.push(`${w}: maxUp の値`);
+    }
+  }
   for (const r of recipes) {
     for (const m of r.materials) ref('material', m.materialId, `recipe ${r.id}`);
     ref('item', r.resultItemId, `recipe ${r.id}`);
