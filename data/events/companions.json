@@ -1,0 +1,534 @@
+[
+  {
+    "id": "ev_comp_sayuri",
+    "title": "リネン室の扉",
+    "area": "hospital",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "hospital",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "リネン室の扉の前に、ストレッチャーが積まれている。内側から、だれかが押さえているようだ。\n「……来ないで。噛まれてない？」",
+        "choices": [
+          {
+            "id": "invite",
+            "label": "「噛まれていない。一緒に来ないか」と誘う",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "扉が少しだけ開いた。白い上着の女性が、こちらの腕を確かめる。\n「……森下です。看護師。連れていって」\n棚の奥から、小さな薬の箱を持ちだしてきた。",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "sayuri"
+                },
+                {
+                  "type": "item",
+                  "itemId": "m_suppressant",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "「……ごめんなさい。まだ、信じられない」\n扉の向こうで、息をひそめる気配がする。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ],
+              "next": "wait"
+            }
+          },
+          {
+            "id": "arm",
+            "label": "袖をまくって、腕を見せる",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "しばらくして、ストレッチャーがずらされた。\n「……森下です。看護師。夜勤明けで、ずっとここにいたの」\n「連れていって。手当てなら、できるから」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "sayuri"
+                },
+                {
+                  "type": "time",
+                  "minutes": 30
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "そっとしておく",
+            "kind": "auto",
+            "success": {
+              "text": "扉の向こうの息づかいを背中に聞きながら、廊下を離れた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "wait": {
+        "text": "扉の向こうで、だれかが小さく鼻をすすった。",
+        "choices": [
+          {
+            "id": "wait",
+            "label": "扉の前で、話しかけながら待つ",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "夜勤のこと、病棟のこと。ぽつぽつと話すうちに、扉が開いた。\n「……森下小百合。連れていって」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "sayuri"
+                },
+                {
+                  "type": "time",
+                  "minutes": 40
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "あきらめて離れる",
+            "kind": "auto",
+            "success": {
+              "text": "「……ごめんなさい」という声が、扉の向こうから聞こえた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "companion": "sayuri"
+  },
+  {
+    "id": "ev_comp_gen",
+    "title": "郵便ポストの横",
+    "area": "residential",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "路地の奥、郵便ポストの横に、ビールケースに腰かけた老人がいる。\n傘もささずに、手描きの地図を膝に広げている。\n「……おや。まだ生きてる人がおったか」",
+        "choices": [
+          {
+            "id": "invite",
+            "label": "一緒に来ないかと誘う",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "「年寄りでも、道案内くらいはできる」\n老人は地図をたたんで立ち上がった。「坂上だ。源さんでいい」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "gen"
+                },
+                {
+                  "type": "despair",
+                  "value": -1
+                }
+              ]
+            },
+            "failure": {
+              "text": "「わしは、ここで待っとる人がおるんだ」\n老人は首を振って、ポストの口を見つめた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ],
+              "next": "wait"
+            }
+          },
+          {
+            "id": "help",
+            "label": "肩を貸して、一緒に行こうと言う",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "「……すまんな」\n老人は、思ったより軽かった。「坂上だ。源さんでいい。北町の路地なら任せとけ」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "gen"
+                },
+                {
+                  "type": "time",
+                  "minutes": 30
+                }
+              ]
+            }
+          },
+          {
+            "id": "ask",
+            "label": "道を尋ねるだけにする",
+            "kind": "auto",
+            "success": {
+              "text": "「北へ抜けるなら、ブロック塀の切れ目を通りなさい。奴らはあそこを知らん」\n老人は、また地図に目を落とした。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "wait": {
+        "text": "雨が、ポストの赤をにじませている。老人は動かない。",
+        "choices": [
+          {
+            "id": "wait",
+            "label": "隣に座って、しばらく待つ",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "「……来んな。分かっとったよ」\n老人は膝の地図をたたんだ。「坂上だ。源さんでいい。行こうか」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "gen"
+                },
+                {
+                  "type": "time",
+                  "minutes": 40
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "会釈して離れる",
+            "kind": "auto",
+            "success": {
+              "text": "振り返ると、老人はまだポストの横に座っていた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "companion": "gen"
+  },
+  {
+    "id": "ev_comp_chizuru",
+    "title": "つじや",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "シャッターの下りた定食屋「つじや」。換気扇から、だしの匂いが流れてくる。\n中で、包丁がまな板を叩く音がする。規則正しく、ためらいなく。",
+        "choices": [
+          {
+            "id": "invite",
+            "label": "シャッターを叩いて、声をかける",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "シャッターが半分上がった。前掛けの女性が、包丁を持ったままこちらを見る。\n「……人間だね。入りな。食べながら話そう」\n「辻千鶴。ひとりで店番してても、しょうがないね」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "chizuru"
+                },
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "「悪いけど、店は閉めてるよ」\n包丁の音が、また始まった。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ],
+              "next": "wait"
+            }
+          },
+          {
+            "id": "eat",
+            "label": "裏口から、食べ物を分けてほしいと頼む",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "「入りな」\n一杯の味噌汁のあと、女性は前掛けを外した。\n「辻千鶴。……あんたたちだけじゃ、ろくなもの食べてないだろ」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "chizuru"
+                },
+                {
+                  "type": "time",
+                  "minutes": 30
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "邪魔をしないで離れる",
+            "kind": "auto",
+            "success": {
+              "text": "だしの匂いが、しばらく背中にまとわりついた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "wait": {
+        "text": "包丁の音が、少しだけゆっくりになった。",
+        "choices": [
+          {
+            "id": "wait",
+            "label": "店の前で待つ",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "seatFree",
+                "value": true
+              }
+            ],
+            "success": {
+              "text": "やがてシャッターが上がった。\n「……根負けしたよ。辻千鶴。腹、減ってるんだろ」",
+              "effects": [
+                {
+                  "type": "recruit",
+                  "companionId": "chizuru"
+                },
+                {
+                  "type": "time",
+                  "minutes": 40
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "あきらめて離れる",
+            "kind": "auto",
+            "success": {
+              "text": "包丁の音は、角を曲がるまで聞こえていた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "companion": "chizuru"
+  },
+  {
+    "id": "ev_comp_danger",
+    "title": "物陰の手",
+    "area": "*",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "companionWith",
+        "value": true
+      }
+    ],
+    "sceneId": "*",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "仲間が、崩れた塀の向こうの物音に気づいて足を止めた。\n「……だれか、いる？」\nその足首を、地面すれすれから青白い手がつかんだ。",
+        "choices": [
+          {
+            "id": "pull",
+            "label": "仲間の腕をつかんで引き戻す",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "全力で引いた。手が離れ、仲間が尻もちをつく。\n「……ありがとう」間に合った。",
+              "effects": [
+                {
+                  "type": "trust",
+                  "value": 5
+                }
+              ]
+            },
+            "failure": {
+              "text": "引き戻すより早く、それは仲間の足首に歯を立てた。\n短い悲鳴。仲間は、傷口を押さえて黙りこんだ。",
+              "effects": [
+                {
+                  "type": "companionBitten"
+                },
+                {
+                  "type": "mind",
+                  "value": -2
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "stamp",
+            "label": "手を踏みつける（噛まれるおそれ）",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "かかとで踏みつけると、手は物陰に引っこんだ。",
+              "effects": [
+                {
+                  "type": "trust",
+                  "value": 5
+                },
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "踏みつけた足に、歯が食いこんだ。",
+              "effects": [
+                {
+                  "type": "infect",
+                  "chance": 0.5
+                },
+                {
+                  "type": "hp",
+                  "value": -2
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "shout",
+            "label": "大声で知らせる",
+            "kind": "auto",
+            "success": {
+              "text": "仲間が飛びのいた。……だが、その声は通りの向こうまで響いた。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 3
+                },
+                {
+                  "type": "fear",
+                  "value": 5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

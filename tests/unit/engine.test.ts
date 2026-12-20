@@ -482,14 +482,15 @@ describe('車の修理と脱出（T08・GDD 9.5〜9.7）', () => {
     expect(escapeRoutes(s, c).find((r) => r.route.id === 'south')?.open).toBe(false);
   });
 
-  it('脱出の効果でランが終わる（ED01）', () => {
+  it('脱出の効果でランが終わる（仲間なしならED03、ED01は記録のタグ）', () => {
     const s = inHub();
     s.parts = c.parts.map((p) => p.id);
     s.vehicle.repaired = true;
     startEvent(ctxOf(s), c.events.find((e) => e.id === 'ev_escape_north')!);
     applyEffect(ctxOf(s), { type: 'escape' });
     expect(s.outcome?.kind).toBe('clear');
-    expect(s.outcome?.endingId).toBe('ED01');
+    expect(s.outcome?.endingId).toBe('ED03');
+    expect(s.outcome?.tags).toContain('ED01');
   });
 
   it('危険なルートでは、最後の危機の戦闘に敵が1体加わる', () => {

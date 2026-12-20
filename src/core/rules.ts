@@ -21,6 +21,39 @@ export const BASE_AP = 10;
 
 const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
+/** 仲間が同行しているか（噛まれて、まだ去っていない仲間を含む） */
+export function hasCompanion(s: RunState): boolean {
+  return s.companions.some((x) => x.status === 'with' || x.status === 'bitten');
+}
+
+// ---------------------------------------------------------------- 感染度の段階（GDD 6.3）
+
+export function infectionStage(s: RunState): 'none' | 'latent' | 'fever' | 'late' {
+  const v = s.player.infection;
+  if (v === null) return 'none';
+  if (v >= 80) return 'late';
+  if (v >= 60) return 'fever';
+  return 'latent';
+}
+
+/** 感染度による判定の補正（発熱−1、末期−2） */
+export function infectionCheckMod(s: RunState): number {
+  const st = infectionStage(s);
+  return st === 'late' ? -2 : st === 'fever' ? -1 : 0;
+}
+
+/** 発熱の段階では、残響の言葉が分かるようになる（解読+1） */
+export function infectionDecodeMod(s: RunState): number {
+  return infectionStage(s) === 'fever' ? 1 : 0;
+}
+
+/** 残響の台詞の {player} を、操作キャラの名前（下の名前）に置き換える（呼ぶ者） */
+export function echoText(s: RunState, c: Content, text: string): string {
+  if (!text.includes('{player}')) return text;
+  const name = byId(c.characters, s.player.characterId).name;
+  return text.replaceAll('{player}', name.split(' ')[1] ?? name);
+}
+
 // ---------------------------------------------------------------- 特性
 
 export function traitEffects(s: RunState, c: Content): TraitEffect[] {
@@ -173,7 +206,7 @@ export function changeMind(ctx: Ctx, delta: number): void {
   let d = delta;
   if (d < 0) {
     const reduce = hasTrait(s, c, 'mindLossReduce');
-    if (reduce) d = Math.min(0, d + reduce.value);
+    if (reduce && (!reduce.needsCompanion || hasCompanion(s))) d = Math.min(0, d + reduce.value);
   }
   const prev = s.player.mind;
   s.player.mind = Math.max(0, Math.min(s.player.mindMax, s.player.mind + d));
@@ -360,6 +393,7 @@ export function checkMod(s: RunState, c: Content, stat: Stat): number {
   mod -= s.player.fatigue;
   mod -= nightPenalty(s, c);
   if (s.player.mind <= 5) mod -= 1; // 動揺
+  mod += infectionCheckMod(s);
   return mod;
 }
 
@@ -408,6 +442,14 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
       return s.calamityId === cond.id;
     case 'hasVehicleUpgrade':
       return s.vehicle.upgrades.includes(cond.id);
+    case 'companionWith':
+      return s.companions.some((x) => x.status === 'with' && (cond.id === undefined || x.id === cond.id)) === cond.value;
+    case 'seatFree': {
+      const used = s.companions.filter((x) => x.status === 'with' || x.status === 'bitten').length;
+      return (used < byId(c.vehicles, s.vehicleId).seats) === cond.value;
+    }
+    case 'infected':
+      return (s.player.infection !== null) === cond.value;
   }
 }
 
@@ -479,6 +521,7 @@ export function checkDefeat(ctx: Ctx): boolean {
   if (s.player.hp <= 0) endingId = 'ED08';
   else if (s.player.mind <= 0) endingId = 'ED08M';
   else if (s.despair >= 100) endingId = 'ED06';
+  else if ((s.player.infection ?? 0) >= 100) endingId = 'ED07';
   if (!endingId) return false;
   // 勝利と同時に成立した場合も、敗北を優先する（GDD 2.3）
   s.outcome = { kind: 'defeat', endingId };

@@ -4,7 +4,9 @@
  */
 import { ACTION_DEFS, apMax, canReserve } from '../core/combat';
 import { byId } from '../core/content';
-import { availableQuestStages, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, travelCost, visibleChoices } from '../core/engine';
+import { presentCompanions } from '../core/companions';
+import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, travelCost, visibleChoices } from '../core/engine';
+import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { Rng } from '../core/rng';
 import { checkMod, individualKnown, maxHp } from '../core/rules';
 import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
@@ -83,7 +85,15 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     }
     case 'hub': {
       if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
+      if (policy !== 'random') {
+        // 時間のかからないこと：感染していれば抑制薬、仲間と話す
+        const sup = suppressCommand(s);
+        if (sup) return [sup];
+        const talkTo = presentCompanions(s).find((x) => !x.talked);
+        if (talkTo) return [{ type: 'talk', companionId: talkTo.id }];
+      }
       const out: Command[] = [];
+      for (const x of presentCompanions(s)) out.push({ type: 'talk', companionId: x.id });
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', questId: st.questId, stageId: st.stage.id });
       if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
@@ -124,6 +134,10 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     }
     case 'area': {
       if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
+      if (policy !== 'random') {
+        const sup = suppressCommand(s);
+        if (sup) return [sup];
+      }
       const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       if (policy !== 'random') {
@@ -135,6 +149,13 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     case 'result':
       return [];
   }
+}
+
+/** 感染していて、抑制薬が効いていなければ使う */
+function suppressCommand(s: RunState): Command | null {
+  if (s.player.infection === null || s.player.suppressedUntil > s.clock) return null;
+  const idx = s.inventory.findIndex((e) => e.itemId === 'm_suppressant');
+  return idx >= 0 ? { type: 'useItem', index: idx } : null;
 }
 
 /** 探索の回数の目安（素材集め）。多すぎると絶望値が足りなくなる */
@@ -195,7 +216,7 @@ export function pickCommand(s: RunState, c: Content, cmds: Command[], rng: Rng, 
       });
       if (good) return good;
     }
-    const prefer = choices.filter((x) => !['leave', 'detour', 'pass', 'back', 'give', 'down', 'hide', 'around', 'close'].includes(x.choiceId));
+    const prefer = choices.filter((x) => !['leave', 'detour', 'pass', 'back', 'give', 'down', 'hide', 'around', 'close', 'ask'].includes(x.choiceId));
     if (prefer.length) return prefer[rng.int(0, prefer.length - 1)];
   }
   return cmds[rng.int(0, cmds.length - 1)];
@@ -211,10 +232,17 @@ export interface SimResult {
   steps: number;
   despair: number;
   error?: string;
+  /** 感染したか、仲間の数（加わった・脱出時に同行）、見つけた断片 */
+  infected?: boolean;
+  recruited?: number;
+  companionsAtEnd?: number;
+  fragments?: number;
+  /** 最後の状態（周回の記録をまとめるため） */
+  final?: RunState;
 }
 
-export function simulate(c: Content, seed: number, policy: Policy, characterId = 'aoi', traitSetId = 'aoi_a', maxSteps = 3000): SimResult {
-  let s = newRun(c, characterId, traitSetId, seed);
+export function simulate(c: Content, seed: number, policy: Policy, characterId = 'aoi', traitSetId = 'aoi_a', maxSteps = 3000, carry?: Carry): SimResult {
+  let s = newRun(c, characterId, traitSetId, seed, carry);
   const rng = new Rng(seed ^ 0x9e3779b9);
   for (let i = 0; i < maxSteps; i++) {
     if (s.phase === 'result') {
@@ -222,6 +250,11 @@ export function simulate(c: Content, seed: number, policy: Policy, characterId =
       if (s.outcome?.endingId) base.endingId = s.outcome.endingId;
       base.parts = s.parts.length;
       base.questEndings = s.quests.map((q) => q.endingId ?? '-').join(',');
+      base.infected = s.player.infection !== null;
+      base.recruited = s.companions.length;
+      base.companionsAtEnd = presentCompanions(s).length;
+      base.fragments = s.fragments.length;
+      base.final = s;
       return base;
     }
     const cmds = legalCommands(s, c, rng, policy);
@@ -234,4 +267,22 @@ export function simulate(c: Content, seed: number, policy: Policy, characterId =
     }
   }
   return { seed, outcome: 'timeout', steps: maxSteps, despair: s.despair };
+}
+
+/** 周回：記録を引き継ぎながら n 回遊ぶ。記者が解放されたラン（1始まり）と、記録者（ED05）に届いたランを返す */
+export function simulateCampaign(c: Content, seed: number, runs: number, policy: Policy = 'questSub'): { meta: MetaState; unlockedAt: number | null; trueEndAt: number | null } {
+  let meta = emptyMeta();
+  let unlockedAt: number | null = null;
+  let trueEndAt: number | null = null;
+  const chars = c.characters.filter((ch) => !ch.unlock).flatMap((ch) => ch.traitSets.map((t) => [ch.id, t.id] as const));
+  for (let i = 0; i < runs; i++) {
+    const [ch, set] = chars[(seed + i) % chars.length]!;
+    const r = simulate(c, seed * 1000 + i, policy, ch, set, 8000, carryOf(meta));
+    if (!r.final) continue;
+    const m = mergeRun(meta, r.final, c);
+    meta = m.meta;
+    if (unlockedAt === null && m.newlyUnlocked.length) unlockedAt = i + 1;
+    if (trueEndAt === null && r.endingId === 'ED05') trueEndAt = i + 1;
+  }
+  return { meta, unlockedAt, trueEndAt };
 }

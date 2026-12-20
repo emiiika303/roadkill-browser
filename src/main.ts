@@ -3,10 +3,12 @@ import '@fontsource/dotgothic16/latin-400.css';
 import './style.css';
 import { CONTENT } from './core/content';
 import { newRun } from './core/engine';
+import { carryOf, emptyMeta, type MetaState, mergeRun } from './core/meta';
 import type { RunState } from './core/types';
 import { mountGame } from './ui/game';
+import { mountRecords } from './ui/records';
 import { mountSelect } from './ui/select';
-import { clearRun, forgetOldSave, loadRun, saveRun } from './ui/store';
+import { clearRun, forgetOldSave, loadMeta, loadRun, saveMeta, saveRun } from './ui/store';
 import { mountTitle } from './ui/title';
 
 const root = document.getElementById('app');
@@ -29,19 +31,40 @@ function freshSeed(): number {
   return buf[0] ?? 1;
 }
 
+/** 周回の記録（図鑑・断片・解放）。起動時に読み、ランが進むたびにまとめて保存する */
+let meta: MetaState = emptyMeta();
+const metaReady = loadMeta().then((m) => {
+  meta = m;
+});
+
+/** ランの進行を周回の記録にまとめる。新しく解放されたキャラのidを返す */
+function recordProgress(run: RunState): string[] {
+  const r = mergeRun(meta, run, CONTENT);
+  if (JSON.stringify(r.meta) !== JSON.stringify(meta)) {
+    meta = r.meta;
+    void saveMeta(meta);
+  }
+  return r.newlyUnlocked;
+}
+
 function showTitle(): void {
   const signal = next();
-  void loadRun().then((loaded) => {
-    if (!signal.aborted) mountTitle(app, { loaded, onNew: showSelect, onContinue: showGame }, signal);
+  void Promise.all([loadRun(), metaReady]).then(([loaded]) => {
+    if (!signal.aborted) mountTitle(app, { loaded, onNew: showSelect, onContinue: showGame, onRecords: showRecords }, signal);
   });
+}
+
+function showRecords(): void {
+  mountRecords(app, { meta, onBack: showTitle }, next());
 }
 
 function showSelect(): void {
   mountSelect(
     app,
     {
+      meta,
       onStart: (characterId, traitSetId) => {
-        const s = newRun(CONTENT, characterId, traitSetId, freshSeed());
+        const s = newRun(CONTENT, characterId, traitSetId, freshSeed(), carryOf(meta));
         void clearRun()
           .then(() => saveRun(s))
           .then(() => showGame(s));
@@ -53,7 +76,7 @@ function showSelect(): void {
 }
 
 function showGame(s: RunState): void {
-  mountGame(app, s, showTitle, next());
+  mountGame(app, s, showTitle, next(), recordProgress);
 }
 
 forgetOldSave();

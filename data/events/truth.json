@@ -1,0 +1,340 @@
+[
+  {
+    "id": "ev_tf_records",
+    "title": "医事課の端末",
+    "area": "hospital",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "hospital",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "医事課の窓口の奥で、端末の画面がまだ光っている。非常用電源につながっているらしい。\n入院患者の一覧が、開いたままになっている。",
+        "choices": [
+          {
+            "id": "read",
+            "label": "一覧を読み解く",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "三週間前から、同じ言葉を繰り返す入院患者が九人。\nどのカルテにも病名の欄は空白のまま、「夜間せん妄」とだけ書かれている。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_delirium"
+                }
+              ]
+            },
+            "failure": {
+              "text": "画面が暗くなった。電源が落ちたらしい。\n……廊下の奥で、足音がした。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 1
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "slow",
+            "label": "一件ずつ、じっくり読む",
+            "kind": "auto",
+            "success": {
+              "text": "時間をかけて、一件ずつ確かめた。\n三週間前から九人。病名の欄は空白。どれも「夜間せん妄」。\n同じ言葉を繰り返す患者が、それだけいたのに。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_delirium"
+                },
+                {
+                  "type": "time",
+                  "minutes": 40
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "かまわず先へ進む",
+            "kind": "auto",
+            "success": {
+              "text": "画面の光が、背中で小さくなった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fragment": "tf_delirium"
+  },
+  {
+    "id": "ev_tf_voicemail",
+    "title": "点滅する留守番電話",
+    "area": "residential",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "residential",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "開け放たれた玄関の奥で、電話機の赤いランプが点滅している。\n停電した家の中で、電池式の留守番電話だけが生きている。",
+        "choices": [
+          {
+            "id": "play",
+            "label": "再生ボタンを押す",
+            "kind": "auto",
+            "success": {
+              "text": "「……お母さん？　私。病棟のこと、誰にも言っちゃだめって言われてるの」\n「でも、患者さんが……同じことしか言わないの。ずっと、同じこと」\n録音は、そこで切れていた。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_voicemail"
+                },
+                {
+                  "type": "noise",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "quiet",
+            "label": "音量を絞って、耳を近づける",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "かすれた声が、耳元でささやく。\n「病棟のこと、誰にも言っちゃだめって言われてるの。……でも、患者さんが、同じことしか言わないの」",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_voicemail"
+                }
+              ]
+            },
+            "failure": {
+              "text": "ボタンを押し間違えた。\n『メッセージを、消去しました』",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "よその家の電話だ。離れる",
+            "kind": "auto",
+            "success": {
+              "text": "赤いランプは、まだ点滅していた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fragment": "tf_voicemail"
+  },
+  {
+    "id": "ev_tf_order",
+    "title": "薬局の控え",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "薬局のカウンターの奥に、伝票の束が釘に刺さっている。\n一番上の一枚だけ、病院の印が押されている。",
+        "choices": [
+          {
+            "id": "take",
+            "label": "一番上の伝票を抜き取る",
+            "kind": "auto",
+            "success": {
+              "text": "二週間前、病院からの至急の発注。鎮静剤と拘束帯を、ふだんの十倍。\n備考欄に、手書きで「院長指示・他言無用」。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_order"
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "dig",
+            "label": "ほかの伝票も調べる",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "前後の伝票と比べると、病院の発注だけが急に増えている。\n二週間前。鎮静剤と拘束帯を、ふだんの十倍。備考欄に「院長指示・他言無用」。\n棚の裏に、薬品の箱も残っていた。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_order"
+                },
+                {
+                  "type": "material",
+                  "materialId": "medicine",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "伝票の束が崩れ、床に散らばった。\n……奥で、何かが身じろぎした。",
+              "effects": [
+                {
+                  "type": "noise",
+                  "value": 2
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "薬だけ探して離れる",
+            "kind": "auto",
+            "success": {
+              "text": "伝票は、釘に刺さったまま揺れていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fragment": "tf_order"
+  },
+  {
+    "id": "ev_tf_report",
+    "title": "市の公用車",
+    "area": "highway",
+    "kind": "random",
+    "weight": 20,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "白い軽自動車のドアに「灰見市」の文字。助手席に、書類かばんが残されている。\n運転席の窓ガラスは、内側から割られていた。",
+        "choices": [
+          {
+            "id": "reach",
+            "label": "割れた窓から手を入れて、かばんを取る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "かばんの中に、報告書の下書きがあった。市の保健課から県へ。\n「原因不明の集団発症の疑い」の一文に赤い線。余白に「公表は連休明けに判断」。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_report"
+                }
+              ]
+            },
+            "failure": {
+              "text": "ガラスの縁で、腕を深く切った。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -2
+                },
+                {
+                  "type": "addCondition",
+                  "conditionId": "bleeding"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "door",
+            "label": "ドアをこじ開ける（音が出る）",
+            "kind": "auto",
+            "success": {
+              "text": "金属のきしむ音が、道路に響いた。\nかばんの中の下書き。「原因不明の集団発症の疑い」に赤い線。余白に「公表は連休明けに判断」。",
+              "effects": [
+                {
+                  "type": "fragment",
+                  "id": "tf_report"
+                },
+                {
+                  "type": "noise",
+                  "value": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "車には近づかない",
+            "kind": "auto",
+            "success": {
+              "text": "割れた窓の奥で、何かが光った気がした。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 5
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "fragment": "tf_report"
+  }
+]

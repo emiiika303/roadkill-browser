@@ -5,6 +5,27 @@
  */
 import { byId } from './content';
 import { executeRound, startCombat, useItemEffect } from './combat';
+import {
+  activeSkill,
+  biteCompanion,
+  changeFear,
+  companionBuffs,
+  companionDef,
+  companionTick,
+  fearAll,
+  foodMultiplier,
+  infectionCheck,
+  infectionTick,
+  onQuestComplete,
+  onWorldChange,
+  presentCompanions,
+  RECRUIT_CHA_BONUS,
+  recruit,
+  rollCaller,
+  seats,
+  talk,
+  trustAll,
+} from './companions';
 import { Rng } from './rng';
 import {
   addAreaNoise,
@@ -58,7 +79,10 @@ export const START_DESPAIR = 10;
 
 // ---------------------------------------------------------------- ラン生成
 
-export function newRun(c: Content, characterId: string, traitSetId: string, seed: number): RunState {
+/** 前のランから引き継ぐもの（周回の記録、GDD 14.2）。なければ何も引き継がない */
+export type Carry = RunState['carry'];
+
+export function newRun(c: Content, characterId: string, traitSetId: string, seed: number, carry?: Carry): RunState {
   const ch = byId(c.characters, characterId);
   const set = ch.traitSets.find((t) => t.id === traitSetId);
   if (!set) throw new Error(`特性セットが見つかりません: ${traitSetId}`);
@@ -96,6 +120,10 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
       level: 1,
       xp: 0,
       pendingLevelUps: 0,
+      infection: null,
+      infectionBank: 0,
+      suppressedUntil: 0,
+      biteCareUsed: false,
     },
     inventory: [],
     equipment: { weapon: null, armor: null, accessory: null },
@@ -125,6 +153,13 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     pendingQuestStage: null,
     stats: { explores: 0, battles: 0, kills: 0, fled: 0, crafted: 0 },
     revision: 0,
+    companions: [],
+    fragments: [],
+    carry: {
+      fragments: (carry?.fragments ?? []).filter((id) => c.fragments.some((f) => f.id === id)),
+      decoded: (carry?.decoded ?? []).filter((id) => c.enemies.some((e) => e.id === id)),
+    },
+    seenEnemies: [],
   };
   const ctx: Ctx = { s, c, rng, changes: [] };
   // 共通の初期品（GDD外の試作用：水1・食料1、車のトランクの木材1・釘1）＋特性セットの初期品
@@ -142,6 +177,8 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     } else addItem(ctx, it.itemId, it.qty);
   }
   for (const m of set.startingMaterials) addMaterial(ctx, m.materialId, m.qty);
+  // 図鑑で正体の分かっているエコーズは、最初から解読済み（GDD 8.2-5）
+  for (const id of s.carry.decoded) decode(ctx, id);
   for (const t of set.effects) {
     if (t.type === 'predecoded') decode(ctx, t.enemyId);
     if (t.type === 'recipes') for (const id of t.ids) if (!s.knownRecipes.includes(id)) s.knownRecipes.push(id);
@@ -183,11 +220,34 @@ export function step(state: RunState, cmd: Command, c: Content): RunState {
   const s = structuredClone(state);
   const rng = Rng.fromState(s.rng);
   const ctx: Ctx = { s, c, rng, changes: [] };
+  const before = s.clock;
   dispatch(ctx, cmd);
+  afterStep(ctx, before);
   s.rng = rng.toState();
   s.revision++;
   if (s.log.length > 60) s.log = s.log.slice(-60);
   return s;
+}
+
+/**
+ * 毎ステップの終わり：時間の経過で進むもの（感染、噛まれた仲間、末期の信頼）と、
+ * 拠点での「去る前の気配」。知らせがあれば、拠点・探索の画面で先に見せる。
+ */
+function afterStep(ctx: Ctx, before: number): void {
+  const { s } = ctx;
+  if (s.outcome) return;
+  const outer = ctx.changes;
+  ctx.changes = [];
+  infectionTick(ctx, before);
+  companionTick(ctx, before);
+  ctx.changes = outer;
+  if (checkDefeat(ctx)) return;
+  if (s.notices.length > 0 && (s.phase === 'hub' || s.phase === 'area')) s.phase = 'notice';
+}
+
+/** これまでに知っている真相の断片（前のランの分を含む） */
+export function knownFragments(s: RunState): string[] {
+  return [...new Set([...s.carry.fragments, ...s.fragments])];
 }
 
 function rollNextWorldChange(ctx: Ctx): string | null {
@@ -275,6 +335,11 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       expectPhase(s, ['hub']);
       storageCommand(ctx, cmd);
       return;
+    case 'talk':
+      expectPhase(s, ['hub']);
+      s.lastResult = null;
+      setResult(ctx, talk(ctx, cmd.companionId));
+      return;
   }
 }
 
@@ -315,7 +380,8 @@ export function areaRisk(s: RunState, c: Content, locId: string): number {
 function startEncounter(ctx: Ctx, careful: boolean): void {
   const { s, c, rng } = ctx;
   const loc = byId(c.locations, s.locationId);
-  const id = rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
+  // 去った仲間が「呼ぶ者」として現れることがある（GDD 12.4）
+  const id = rollCaller(ctx) ?? rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
   if (!id) return;
   // 先制・不意打ちは開始時に抽選する（慎重な探索なら先制しやすい）
   startCombat(ctx, { enemies: [id], start: 'random', careful });
@@ -359,7 +425,13 @@ export function travelCost(s: RunState, c: Content, to: string): { path: string[
   const path = findPath(c, s.locationId, to, blockedEdges(s, c));
   if (!path || path.length < 2) return null;
   const legs = path.length - 1;
-  return { path, minutes: legs * (30 + conditionMoveMinutes(s, c)), despair: 1 };
+  let minutes = legs * (30 + conditionMoveMinutes(s, c));
+  // 源さん：移動の絶望値が半分（2回に1回）、裏道で時間−10分
+  const gen = presentCompanions(s).find((x) => companionDef(c, x.id).buff.type === 'moveDespairHalf');
+  const despair = gen && companionBuffs(s, c, 'moveDespairHalf').length > 0 ? (gen.uses % 2 === 1 ? 1 : 0) : 1;
+  const back = activeSkill(s, c, 'backstreet');
+  if (back) minutes = Math.max(legs * 20, minutes - back.skill.minutes);
+  return { path, minutes, despair };
 }
 
 /** 移動する。目的地で遭遇したら true（戦闘が始まっている） */
@@ -371,6 +443,8 @@ function moveTo(ctx: Ctx, to: string): boolean {
   s.lastResult = null;
   addTime(ctx, cost.minutes);
   changeDespair(ctx, cost.despair);
+  const gen = presentCompanions(s).find((x) => companionDef(c, x.id).buff.type === 'moveDespairHalf');
+  if (gen) gen.uses++;
   s.locationId = to;
   if (checkDefeat(ctx)) return false;
   if (dest.kind === 'area') {
@@ -398,19 +472,24 @@ function explore(ctx: Ctx, careful: boolean): void {
   changeDespair(ctx, 1);
   if (checkDefeat(ctx)) return;
 
+  const known = knownFragments(s);
   const candidates = c.events.filter(
     (e) =>
       e.kind === 'random' &&
       (e.area === s.locationId || e.area === '*') &&
       (s.eventCounts[e.id] ?? 0) < e.repeatPolicy.maxPerRun &&
+      // もう知っている真相の断片、もう会った仲間のイベントは出ない
+      (!e.fragment || !known.includes(e.fragment)) &&
+      (!e.companion || !s.companions.some((x) => x.id === e.companion)) &&
       e.conditions.every((cond) => evalCondition(s, c, cond)),
   );
+  const sense = !!hasTrait(s, c, 'fragmentSense');
   const noise = s.areaNoise[s.locationId] ?? 0;
   let encounterWeight = 4 + areaRisk(s, c, s.locationId) * 2 + noise * 2 + despairStage(s.despair) * 2;
   if (careful) encounterWeight = Math.floor(encounterWeight / 2);
   type Pick = { kind: 'event'; ev: EventDef } | { kind: 'encounter' } | { kind: 'scavenge' };
   const table: { value: Pick; weight: number }[] = [
-    ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: ev.weight })),
+    ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: ev.fragment && sense ? ev.weight * 2 : ev.weight })),
     { value: { kind: 'encounter' }, weight: encounterWeight },
     { value: { kind: 'scavenge' }, weight: candidates.length > 0 ? 6 : 14 },
   ];
@@ -457,6 +536,15 @@ export function visibleChoices(s: RunState, c: Content): ChoiceDef[] {
   return node.choices.filter((ch) => (ch.visibleIf ?? []).every((cond) => evalCondition(s, c, cond)));
 }
 
+/** 選択肢の判定に足す値（記者［聞き込み］は仲間に誘う魅力の判定+2） */
+export function choiceCheckMod(s: RunState, c: Content, ch: ChoiceDef): number {
+  if (!ch.check) return 0;
+  let mod = checkMod(s, c, ch.check.stat);
+  const ev = s.event ? byId(c.events, s.event.eventId) : null;
+  if (ev?.companion && ch.check.stat === 'CHA' && hasTrait(s, c, 'trustBonus')) mod += RECRUIT_CHA_BONUS;
+  return mod;
+}
+
 export function choiceAvailable(s: RunState, c: Content, ch: ChoiceDef): boolean {
   if (ch.kind !== 'locked') return true;
   return ch.lock ? evalCondition(s, c, ch.lock.condition) : false;
@@ -482,7 +570,7 @@ function choose(ctx: Ctx, choiceId: string): void {
   let outcome: OutcomeDef = ch.success;
   let prefix = '';
   if (ch.kind === 'check' && ch.check) {
-    const r = rollCheck(ctx, checkMod(s, c, ch.check.stat), ch.check.difficulty);
+    const r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
     const statName: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
     const label = r.result === 'success' ? '成功' : r.result === 'partial' ? 'かろうじて成功' : '失敗';
     prefix = `［${statName[ch.check.stat]}の判定：${label}］\n`;
@@ -558,6 +646,14 @@ function finishCombat(ctx: Ctx): void {
   if (cs.over === 'lose') {
     s.phase = 'result';
     return;
+  }
+  // 拠点襲撃から逃げると、仲間のだれかが噛まれる
+  if (cs.raid && cs.over === 'fled') {
+    const outer = ctx.changes;
+    ctx.changes = [];
+    biteCompanion(ctx);
+    if (ctx.changes.length) setResult(ctx, `逃げる途中で、悲鳴が聞こえた。\n${ctx.changes.join('、')}。`);
+    ctx.changes = outer;
   }
   if (s.pendingQuestStage) {
     const p = s.pendingQuestStage;
@@ -667,11 +763,51 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
     case 'escape':
       if (!s.outcome) {
         const route = c.escapeRoutes.find((r) => r.eventId === s.event?.eventId);
-        s.outcome = { kind: 'clear', endingId: 'ED01', ...(route ? { routeId: route.id } : {}) };
+        const [main, ...tags] = escapeEndings(s, c);
+        s.outcome = { kind: 'clear', endingId: main ?? 'ED01', ...(route ? { routeId: route.id } : {}), ...(tags.length ? { tags } : {}) };
         s.log.push('灰見市を出た。');
       }
       return;
+    case 'fragment':
+      if (!s.fragments.includes(eff.id)) {
+        s.fragments.push(eff.id);
+        const f = byId(c.fragments, eff.id);
+        const isNew = !s.carry.fragments.includes(eff.id);
+        ctx.changes.push(`真相の断片「${f.title}」${isNew ? 'を見つけた' : '（もう知っている）'}（${knownFragments(s).length}/${c.fragments.length}）`);
+        s.log.push(`真相の断片「${f.title}」`);
+      }
+      return;
+    case 'recruit':
+      recruit(ctx, eff.companionId);
+      return;
+    case 'companionBitten':
+      biteCompanion(ctx);
+      return;
+    case 'infect':
+      infectionCheck(ctx, eff.chance);
+      return;
+    case 'trust':
+      trustAll(ctx, eff.value);
+      return;
+    case 'fear':
+      fearAll(ctx, eff.value);
+      return;
   }
+}
+
+/**
+ * 脱出したときの結末（GDD 14.3）。優先順位の高い順に並べる。先頭が結末、残りは達成の記録（タグ）。
+ * 記録者（断片5つ）＞残響を連れて（感染）＞全員で（同乗枠いっぱい）＞ひとりの夜明け（仲間なし）＞灰見を後にして
+ */
+export function escapeEndings(s: RunState, c: Content): string[] {
+  const out: string[] = [];
+  const present = presentCompanions(s).length;
+  if (knownFragments(s).length >= c.fragments.length) out.push('ED05');
+  if (s.player.infection !== null) out.push('ED04');
+  if (present > 0 && present >= seats(s, c)) out.push('ED02');
+  if (present === 0) out.push('ED03');
+  out.push('ED01');
+  return out;
 }
 
 // ---------------------------------------------------------------- クエスト
@@ -792,6 +928,8 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
   s.base.used = [];
   s.base.raided = false;
   for (const e of ending?.effects ?? []) applyEffect(ctx, e);
+  // 仲間：結末で信頼・恐怖が動く。「仲間と話す」がまた使える
+  onQuestComplete(ctx, ending?.route);
   s.notices.push({ title: `結末（${ending?.route ?? ''}ルート）：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
 
   // 街の崩壊（前もって決めておいた1件）
@@ -802,6 +940,8 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
     changeDespair(ctx, wc.despairDelta);
     const notice: Notice = { title: `街の崩壊：${wc.name}`, text: `${wc.noticeText}\n\n${wc.description}`, changes: ctx.changes };
     s.notices.push(notice);
+    // 崩壊で仲間が怖がる（変化はこの知らせに載る）。気配の出ていた仲間は、ここで去ることがある
+    onWorldChange(ctx);
     s.nextWorldChange = rollNextWorldChange(ctx);
   }
   if (s.parts.length >= c.parts.length) {
@@ -907,6 +1047,11 @@ function rest(ctx: Ctx): void {
   const half = s.player.conditions.some((x) => byId(c.conditions, x.id).restMindHalf);
   changeHp(ctx, 6);
   changeMind(ctx, half ? 2 : 4);
+  // 千鶴の炊き出し
+  const soup = activeSkill(s, c, 'soupKitchen');
+  if (soup) changeMind(ctx, soup.skill.mind);
+  // 街が崩れかけると、休んでいても仲間は怖がる
+  if (s.despair >= 75) fearAll(ctx, 3);
   s.player.fatigue = 0;
   s.player.awakeMinutes = 0;
   for (const cond of s.player.conditions.slice()) {
@@ -929,6 +1074,7 @@ function maybeRaid(ctx: Ctx): void {
   const r = c.raid;
   if (s.base.raided || s.despair < r.minDespair || rng.next() >= r.chance) return;
   s.base.raided = true;
+  for (const st of presentCompanions(s)) changeFear(ctx, st, 10, false);
   const strong = s.base.barricade >= 2;
   // バリケード1段階につき敵が1体減る（最低1体）。2段階なら先制もできる
   const n = Math.max(1, r.enemies - s.base.barricade);
@@ -1030,6 +1176,7 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
   }
   // useItem
   if (!def.use) throw new Error('使えない');
+  if (def.use.suppress && s.player.infection === null) throw new Error('感染していないので、使う必要はない');
   useItemEffect(ctx, entry.itemId);
   removeItem(ctx, entry.itemId, 1);
   addTime(ctx, 5);
@@ -1106,14 +1253,18 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
   changeDespair(ctx, def.despair);
   let text = '';
   switch (id) {
-    case 'cook':
+    case 'cook': {
       removeItem(ctx, 'c_food', 1);
       ctx.changes.push('食料 −1');
-      changeHp(ctx, 3);
-      changeMind(ctx, 2);
+      const k = foodMultiplier(s, c);
+      changeHp(ctx, 3 * k);
+      changeMind(ctx, 2 * k);
+      // 温かい食事で、仲間も落ち着く
+      fearAll(ctx, -3);
       if (s.player.conditions.some((x) => x.id === 'nightmare')) removeCondition(ctx, 'nightmare');
       text = t.cook.done;
       break;
+    }
     case 'bath':
       changeMind(ctx, 4);
       text = t.bath.done;

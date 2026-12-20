@@ -1,5 +1,6 @@
 /** キャラクター選択（GDD 5.2・5.3）。キャラを選び、特性セットを1つ選ぶ。 */
 import { CONTENT } from '../core/content';
+import { isUnlocked, type MetaState, unlockProgress } from '../core/meta';
 import { STATS, type Stat } from '../core/types';
 import { sfx } from './sfx';
 
@@ -7,7 +8,7 @@ const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '�
 
 export function mountSelect(
   root: HTMLElement,
-  opts: { onStart: (characterId: string, traitSetId: string) => void; onBack: () => void },
+  opts: { meta: MetaState; onStart: (characterId: string, traitSetId: string) => void; onBack: () => void },
   signal: AbortSignal,
 ): void {
   const chars = CONTENT.characters.filter((ch) => ch.available);
@@ -41,15 +42,27 @@ export function mountSelect(
     return b;
   };
 
+  const open = (i: number): boolean => {
+    const ch = chars[i];
+    return !!ch && isUnlocked(opts.meta, ch);
+  };
+
   const render = (): void => {
     const ch = chars[ci];
     if (!ch) return;
     charsEl.innerHTML = '';
-    chars.forEach((x, i) => charsEl.appendChild(button(x.name, `cmd${i === ci ? ' selected' : ''}`, () => ((ci = i), (si = 0), render()), i === ci)));
-    const locked = document.createElement('p');
-    locked.className = 'dim small';
-    locked.textContent = '久我 拓也・白石 七海は、次の段階で選べるようになります。';
-    charsEl.appendChild(locked);
+    chars.forEach((x, i) =>
+      charsEl.appendChild(button(open(i) ? x.name : '？？？（未解放）', `cmd${i === ci ? ' selected' : ''}`, () => ((ci = i), (si = 0), render()), i === ci)),
+    );
+    if (!open(ci)) {
+      // 解放されていないキャラ：条件と進み具合だけを見せる（GDD 14.1）
+      const prog = unlockProgress(opts.meta, ch);
+      detailEl.innerHTML = `<h3>？？？</h3><p>まだ選べない人物。</p><p>解放の条件：${ch.unlock?.text ?? ''}</p><p class="dim">いま ${prog?.have ?? 0} / ${prog?.need ?? 0}（「記録」で確かめられる）</p>`;
+      setsEl.innerHTML = '';
+      actionsEl.innerHTML = '';
+      actionsEl.appendChild(button('もどる', 'cmd', opts.onBack));
+      return;
+    }
 
     detailEl.innerHTML = `
       <h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
@@ -82,12 +95,12 @@ export function mountSelect(
         sfx.move();
         render();
       }
-      if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+      if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && open(ci)) {
         si = 1 - si;
         sfx.move();
         render();
       }
-      if (e.key === 'z' || e.key === 'Z') {
+      if ((e.key === 'z' || e.key === 'Z') && open(ci)) {
         const ch = chars[ci];
         const set = ch?.traitSets[si];
         if (ch && set) opts.onStart(ch.id, set.id);
