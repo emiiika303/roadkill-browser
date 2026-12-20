@@ -9,7 +9,8 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "validate:data": "node scripts/validate-data.mjs",
-    "sim": "SIM_REPORT=1 vitest run tests/simulation/report.test.ts --silent=false"
+    "sim": "SIM_REPORT=1 vitest run tests/simulation/report.test.ts --silent=false",
+    "music:wav": "MUSIC_WAV=1 vitest run tests/tools/music-wav.test.ts --silent=false"
   },
   "repository": {
     "type": "git",
