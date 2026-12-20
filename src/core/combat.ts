@@ -29,6 +29,8 @@ import {
   type Ctx,
   hasCondition,
   hasTrait,
+  traitsOf,
+  traitSum,
   removeCondition,
   removeItem,
   TARGET,
@@ -90,6 +92,19 @@ export function apMax(s: RunState, c: Content): number {
   return ap;
 }
 
+/** 行動のAP（［トリアージ］などの特性で減る。最低1） */
+export function actionAp(s: RunState, c: Content, id: CombatActionId): number {
+  let ap = ACTION_DEFS[id].ap;
+  for (const x of traitsOf(s, c, 'apCost')) if (x.action === id) ap -= x.value;
+  return Math.max(1, ap);
+}
+
+/** 特性による命中の補正（［狙いすまし］、［工具さばき］は決まった武器のときだけ） */
+export function traitAccuracy(s: RunState, c: Content): number {
+  const w = s.equipment.weapon?.itemId;
+  return traitsOf(s, c, 'accuracyBonus').reduce((n, x) => n + (!x.weaponIds || (w && x.weaponIds.includes(w)) ? x.value : 0), 0);
+}
+
 function weaponOf(s: RunState, c: Content): NonNullable<ItemDef['weapon']> {
   const w = s.equipment.weapon;
   return w ? (byId(c.items, w.itemId).weapon ?? UNARMED) : UNARMED;
@@ -138,8 +153,9 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
     const late = infectionStage(s) === 'late' ? 10 : 0;
     opening =
       rng.weighted<CombatState['opening']>([
-        { value: 'first', weight: careful ? 45 : 30 },
-        { value: 'normal', weight: careful ? 45 : 50 },
+        // ［先読み］：先制が増え、そのぶん「ふつう」が減る
+        { value: 'first', weight: (careful ? 45 : 30) + traitSum(s, c, 'firstStrike') },
+        { value: 'normal', weight: Math.max(0, (careful ? 45 : 50) - traitSum(s, c, 'firstStrike')) },
         { value: 'ambush', weight: Math.max(0, (careful ? 10 : 20) + (ambushUp ? 10 : 0) - late) },
       ]) ?? 'normal';
   } else opening = start;
@@ -216,8 +232,8 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
   const cs = s.combat;
   if (!cs || cs.over) return { ok: false, reason: '戦闘中ではない' };
   const def = ACTION_DEFS[next.action];
-  const used = queue.reduce((sum, a) => sum + ACTION_DEFS[a.action].ap, 0);
-  if (used + def.ap > apMax(s, c)) return { ok: false, reason: 'APが足りない' };
+  const used = queue.reduce((sum, a) => sum + actionAp(s, c, a.action), 0);
+  if (used + actionAp(s, c, next.action) > apMax(s, c)) return { ok: false, reason: 'APが足りない' };
   const target = next.target !== undefined ? cs.enemies.find((e) => e.uid === next.target && !e.dead) : undefined;
   if (def.needsTarget && !target) return { ok: false, reason: '相手がいない' };
   const restrainedBlock: CombatActionId[] = ['push', 'heal', 'flee', 'guard'];
@@ -344,7 +360,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
     case 'strong': {
       if (!target) return;
       const strong = a.action === 'strong';
-      const mod = playerHitMod(ctx) + weapon.accuracy + cs.aim - (cs.restrained ? 2 : 0);
+      const mod = playerHitMod(ctx) + weapon.accuracy + traitAccuracy(s, c) + cs.aim - (cs.restrained ? 2 : 0);
       cs.aim = 0;
       addNoise(ctx, cs, weapon.noise + (strong ? 1 : 0));
       if (d10(ctx, mod, HIT_TARGET)) {
@@ -366,7 +382,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       if (!target) return;
       addNoise(ctx, cs, 1);
       // 長柄の武器ほど突き飛ばしやすい（pushBonus は1につき+2）
-      if (d10(ctx, checkMod(s, c, 'STR') + weapon.pushBonus * 2, PUSH_TARGET)) {
+      if (d10(ctx, checkMod(s, c, 'STR') + weapon.pushBonus * 2 + traitSum(s, c, 'pushBonus'), PUSH_TARGET)) {
         target.hp -= 2;
         target.stun = Math.max(target.stun, 1);
         target.intent = 'stunned';
@@ -427,7 +443,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
     case 'observe': {
       if (!target) return;
       const enemy = byId(c.enemies, target.enemyId);
-      const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c) + infectionDecodeMod(s);
+      const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c) + infectionDecodeMod(s) + traitSum(s, c, 'decodeBonus');
       if (d10(ctx, mod, enemy.echo.decodeDifficulty)) {
         const wasDecoded = s.decoded.includes(enemy.id);
         const opt = revealStep(ctx, target);
@@ -498,7 +514,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       // 全員が全力で走ってくるので、逃げるのは難しい。敵が止まっていれば有利
       const allStopped = living.every((e) => e.intent === 'stunned');
       const enemyBonus = Math.max(0, ...living.map((e) => byId(c.enemies, e.enemyId).fleeBonus ?? 0));
-      const mod = checkMod(s, c, 'AGI') + (allStopped ? 3 : 0) + enemyBonus + conditionFleeMod(s, c);
+      const mod = checkMod(s, c, 'AGI') + (allStopped ? 3 : 0) + enemyBonus + conditionFleeMod(s, c) + traitSum(s, c, 'fleeBonus');
       if (d10(ctx, mod, FLEE_TARGET)) {
         cs.over = 'fled';
         log.push('全力で走った。背後の足音が、雨の中に消えていく。');

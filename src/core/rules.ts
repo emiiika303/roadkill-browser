@@ -56,10 +56,27 @@ export function echoText(s: RunState, c: Content, text: string): string {
 
 // ---------------------------------------------------------------- 特性
 
+/** 特性セットの効果と、レベルアップで取った特性の効果をすべて */
 export function traitEffects(s: RunState, c: Content): TraitEffect[] {
   const ch = byId(c.characters, s.player.characterId);
   const set = ch.traitSets.find((t) => t.id === s.player.traitSetId);
-  return set ? set.effects : [];
+  const out: TraitEffect[] = set ? [...set.effects] : [];
+  for (const id of s.player.levelTraits) {
+    const d = c.levelTraits.find((x) => x.id === id);
+    if (d) out.push(...d.effects);
+  }
+  return out;
+}
+
+/** その種類の特性をすべて */
+export function traitsOf<K extends TraitEffect['type']>(s: RunState, c: Content, type: K): Extract<TraitEffect, { type: K }>[] {
+  return traitEffects(s, c).filter((t): t is Extract<TraitEffect, { type: K }> => t.type === type);
+}
+
+type ValueTrait = Extract<TraitEffect, { value: number }>['type'];
+/** value を持つ特性の合計（同じ種類は足し合わせる） */
+export function traitSum(s: RunState, c: Content, type: ValueTrait): number {
+  return traitEffects(s, c).reduce((n, t) => n + (t.type === type && 'value' in t ? t.value : 0), 0);
 }
 
 export function hasTrait<K extends TraitEffect['type']>(
@@ -217,8 +234,10 @@ export function changeMind(ctx: Ctx, delta: number): void {
 export function addAreaNoise(ctx: Ctx, value: number): void {
   const { s } = ctx;
   const loc = s.locationId;
-  s.areaNoise[loc] = Math.max(0, Math.min(10, (s.areaNoise[loc] ?? 0) + value));
-  if (value > 0) ctx.changes.push(`気配 +${value}`);
+  // ［忍び足］：増えるときだけ減らす
+  const v = value > 0 ? Math.max(0, value - traitSum(s, ctx.c, 'noiseReduce')) : value;
+  s.areaNoise[loc] = Math.max(0, Math.min(10, (s.areaNoise[loc] ?? 0) + v));
+  if (v > 0) ctx.changes.push(`気配 +${v}`);
 }
 
 // ---------------------------------------------------------------- 状態（負傷）
@@ -394,6 +413,7 @@ export function checkMod(s: RunState, c: Content, stat: Stat): number {
   mod -= nightPenalty(s, c);
   if (s.player.mind <= 5) mod -= 1; // 動揺
   mod += infectionCheckMod(s);
+  for (const b of traitsOf(s, c, 'checkBonus')) if (b.stat === stat) mod += b.value;
   return mod;
 }
 

@@ -39,21 +39,24 @@ const isStrArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((x) 
  * P2（形の版2・データの版2）の途中データを、P3の形に直す。仲間・感染・断片は「まだない」状態で始める。
  * 直せない形なら、そのまま返す（あとの検証で読み込まない）。
  */
-function migrate(data: Record<string, unknown>): Record<string, unknown> {
-  if (data['schemaVersion'] !== 2 || data['contentVersion'] !== 2) return data;
-  const run = data['run'];
-  if (!isObj(run) || !isObj(run['player'])) return data;
-  const player = { infection: null, infectionBank: 0, suppressedUntil: 0, biteCareUsed: false, ...run['player'] };
-  const next = {
-    companions: [],
-    fragments: [],
-    carry: { fragments: [], decoded: [] },
-    seenEnemies: [],
-    ...run,
-    player,
-    contentVersion: CONTENT_VERSION,
-  };
-  return { ...data, schemaVersion: SAVE_SCHEMA_VERSION, contentVersion: CONTENT_VERSION, run: next };
+function migrate(raw: Record<string, unknown>): Record<string, unknown> {
+  let data = raw;
+  // P2（形2・データ2）→ P3（形3・データ3）：仲間・感染・断片
+  if (data['schemaVersion'] === 2 && data['contentVersion'] === 2) {
+    const run = data['run'];
+    if (!isObj(run) || !isObj(run['player'])) return data;
+    const player = { infection: null, infectionBank: 0, suppressedUntil: 0, biteCareUsed: false, ...run['player'] };
+    const next = { companions: [], fragments: [], carry: { fragments: [], decoded: [] }, seenEnemies: [], ...run, player, contentVersion: 3 };
+    data = { ...data, schemaVersion: 3, contentVersion: 3, run: next };
+  }
+  // P3（形3・データ3）→ P3手直し（形4・データ4）：レベルアップの特性
+  if (data['schemaVersion'] === 3 && data['contentVersion'] === 3) {
+    const run = data['run'];
+    if (!isObj(run) || !isObj(run['player'])) return data;
+    const player = { levelTraits: [], ...run['player'] };
+    data = { ...data, schemaVersion: 4, contentVersion: 4, run: { ...run, player, contentVersion: 4 } };
+  }
+  return data;
 }
 
 /**
@@ -108,6 +111,7 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   if (cb !== null && (!isObj(cb) || !Array.isArray(cb['enemies']) || !cb['enemies'].every((e) => isObj(e) && has(c.enemies, e['enemyId'])))) return 'combat';
   if (!isObj(r['base']) || !isObj(r['stats']) || !isObj(r['flags'])) return 'base';
   if (!(p['infection'] === null || isNum(p['infection'])) || !isNum(p['infectionBank']) || !isNum(p['suppressedUntil'])) return 'infection';
+  if (!Array.isArray(p['levelTraits']) || !p['levelTraits'].every((id) => has(c.levelTraits, id))) return 'levelTraits';
   const comps = r['companions'];
   if (!Array.isArray(comps) || !comps.every((x) => isObj(x) && has(c.companions, x['id']) && isNum(x['trust']) && isNum(x['fear']))) return 'companions';
   if (!isStrArr(r['fragments']) || !r['fragments'].every((id) => has(c.fragments, id))) return 'fragments';

@@ -394,6 +394,35 @@ describe('クエスト（T02・T06・T17）', () => {
     expect(s.currentQuestId).toBe('q_garage');
   });
 
+  it('エリアにいるときも依頼へ直接向かえる。その場所にいれば移動せずに始まる', () => {
+    let s = inHub();
+    s.phase = 'area';
+    const main = availableQuestStages(s, c).find((x) => x.questId === 'q_garage' && !x.sub)!;
+    s.locationId = main.stage.area;
+    const t0 = s.clock;
+    const d0 = s.despair;
+    s = step(s, { type: 'questDepart', questId: 'q_garage', stageId: main.stage.id }, c);
+    expect(s.phase).toBe('event');
+    expect(s.event?.eventId).toBe(main.stage.eventId);
+    expect(s.clock - t0).toBe(20);
+    expect(s.despair).toBe(d0);
+    // 別のエリアの依頼へは、移動してから始まる
+    let r = inHub();
+    r.phase = 'area';
+    r.locationId = 'residential';
+    r.player.hp = 999;
+    r.player.hpMax = 999;
+    const hosp = availableQuestStages(r, c).find((x) => x.questId === 'q_hospital' && !x.sub)!;
+    r = step(r, { type: 'questDepart', questId: 'q_hospital', stageId: hosp.stage.id }, c);
+    expect(r.locationId).toBe(hosp.stage.area);
+    if (r.phase === 'combat') {
+      r.combat!.over = 'fled';
+      r = step(r, { type: 'continue' }, c);
+    }
+    expect(r.phase).toBe('event');
+    expect(r.currentQuestId).toBe('q_hospital');
+  });
+
   it('都市マップ：遠くの地点へは通る区間の分だけ時間がかかり、絶望値は1回の移動で+1。封鎖中の地点へは行けない', () => {
     const s = inHub();
     s.locationId = 'residential';

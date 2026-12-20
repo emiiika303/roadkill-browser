@@ -7,10 +7,11 @@ P3で使っているフォルダ：
 
 ```
 characters/ companions/ conditions/ endings/ enemies/ escape/ events/ fragments/ items/
-locations/ materials/ quests/ recipes/ text/ world_changes/
+locations/ materials/ quests/ recipes/ text/ traits/ world_changes/
 ```
 
 - `companions/`：仲間（バフ、専用コマンド、信頼・恐怖の初期値、会話、気配・別れ・脱出の台詞、「呼ぶ者」の敵と遺品）。加入は `events/companions.json` のイベントで `{"type":"recruit"}`。
+- `traits/`：レベルアップで選べる特性（`characterId` があればキャラ専用、なければ共通）。効果はエンジンが用意した種類だけ（`src/core/types.ts` の TraitEffect）。
 - `fragments/`：真相の断片。見つかる場所は、イベントの `fragment` 欄か効果 `{"type":"fragment"}`（病院の依頼の結末など）。
 
 - `quests/`：1ファイル1クエスト（部品1種につき1本、P2は5本）。結末はイベントの効果 `{"type":"quest","action":"complete","ending":"normal|special|cost"}` で指定する（A=special、B=normal、C=cost）。

@@ -352,7 +352,7 @@ describe('保存（P2からの引き継ぎ）', () => {
     const run = file['run'] as Record<string, unknown>;
     const player = run['player'] as Record<string, unknown>;
     for (const k of ['companions', 'fragments', 'carry', 'seenEnemies']) delete run[k];
-    for (const k of ['infection', 'infectionBank', 'suppressedUntil', 'biteCareUsed']) delete player[k];
+    for (const k of ['infection', 'infectionBank', 'suppressedUntil', 'biteCareUsed', 'levelTraits']) delete player[k];
     run['contentVersion'] = 2;
     const old = { ...file, schemaVersion: 2, contentVersion: 2 };
     const r = parseSave(old, c);

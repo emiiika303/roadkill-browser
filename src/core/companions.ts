@@ -4,7 +4,7 @@
  * どちらも Ctx（処理中の状態のコピー＋乱数）を書き換える純粋な処理。DOMには触れない。
  */
 import { byId } from './content';
-import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, rollCheck } from './rules';
+import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, rollCheck, traitsOf, traitSum } from './rules';
 import type { CompanionBuff, CompanionDef, CompanionSkill, CompanionState, Content, RunState, TalkLine } from './types';
 
 /** 「仲間と話す」：1依頼に1回、信頼+5・恐怖−5 */
@@ -62,7 +62,7 @@ export function activeSkill<K extends CompanionSkill['type']>(
 
 /** 治療の効果の上乗せ（%）：特性＋仲間。合わせて100%まで */
 export function healBonusPercent(s: RunState, c: Content): number {
-  const trait = hasTrait(s, c, 'healBonus')?.percent ?? 0;
+  const trait = traitsOf(s, c, 'healBonus').reduce((n, x) => n + x.percent, 0);
   const comp = companionBuffs(s, c, 'healBonus').reduce((n, b) => n + b.percent, 0);
   return Math.min(100, trait + comp);
 }
@@ -228,8 +228,9 @@ export function talk(ctx: Ctx, id: string): string {
   st.talked = true;
   const line = nextTalkLine(s, c, st);
   if (line) st.spoken.push(line.id);
-  changeTrust(ctx, st, TALK_TRUST + (hasTrait(s, c, 'trustBonus')?.value ?? 0));
-  changeFear(ctx, st, TALK_FEAR);
+  const extra = traitsOf(s, c, 'talkBonus');
+  changeTrust(ctx, st, TALK_TRUST + (hasTrait(s, c, 'trustBonus')?.value ?? 0) + extra.reduce((n, x) => n + x.trust, 0));
+  changeFear(ctx, st, TALK_FEAR - extra.reduce((n, x) => n + x.fear, 0));
   const text = line?.text ?? def.short[st.shortCount % Math.max(1, def.short.length)] ?? '……';
   return `［${def.name}］\n${text}`;
 }
@@ -312,7 +313,7 @@ export function infectionTick(ctx: Ctx, before: number): void {
   const stageBefore = infectionStage(s);
   while (p.infectionBank >= 60 && p.infection < 100) {
     p.infectionBank -= 60;
-    p.infection = Math.min(100, p.infection + INFECTION_PER_HOUR);
+    p.infection = Math.min(100, p.infection + Math.max(1, INFECTION_PER_HOUR - traitSum(s, c, 'infectionSlow')));
   }
   const stageAfter = infectionStage(s);
   if (stageAfter !== stageBefore && p.infection < 100) {

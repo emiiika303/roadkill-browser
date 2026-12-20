@@ -2,10 +2,10 @@
  * 自動周回シミュレーション（GDD 20.2）。本体と同じエンジンを使う。
  * 「今できる操作」を列挙し、方針に従って選び続ける。
  */
-import { ACTION_DEFS, apMax, canReserve } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
-import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, travelCost, visibleChoices } from '../core/engine';
+import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { Rng } from '../core/rng';
 import { checkMod, individualKnown, maxHp } from '../core/rules';
@@ -52,7 +52,7 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   }
   // 雑魚が増えてきたら、ボス戦でなければ逃げる
   if (!cs.bossFight && living.length >= 3 && tryAdd('flee')) return queue;
-  for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + ACTION_DEFS[a.action].ap, 0) < ap; guard++) {
+  for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + actionAp(s, c, a.action), 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
@@ -84,7 +84,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       return [{ type: 'combatExecute', actions: planRound(s, c, rng) }];
     }
     case 'hub': {
-      if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
+      if (s.player.pendingLevelUps > 0) return [levelChoice(s, c)];
       if (policy !== 'random') {
         // 時間のかからないこと：感染していれば抑制薬、仲間と話す
         const sup = suppressCommand(s);
@@ -133,7 +133,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       return out;
     }
     case 'area': {
-      if (s.player.pendingLevelUps > 0) return [levelChoice(s)];
+      if (s.player.pendingLevelUps > 0) return [levelChoice(s, c)];
       if (policy !== 'random') {
         const sup = suppressCommand(s);
         if (sup) return [sup];
@@ -171,8 +171,14 @@ function questProgress(s: RunState, questId: string): number {
   return (q.sub !== 'hidden' ? 1 : 0) + (q.stageId && !/1$/.test(q.stageId) ? 2 : 0);
 }
 
-function levelChoice(s: RunState): Command {
+const SIM_TRAITS = ['lt_tough', 'lt_steady_aim', 'lt_takuya_tools', 'lt_nanami_triage', 'lt_quick_feet', 'lt_aoi_grapple', 'lt_first_aid', 'lt_nerve'];
+
+function levelChoice(s: RunState, c: Content): Command {
   if (s.player.hp < 10) return { type: 'levelUp', choice: 'hp' };
+  // 戦いに効く特性が候補にあれば取る（2つまで）。なければ能力値
+  const offer = traitOffer(s, c);
+  const pick = SIM_TRAITS.find((id) => offer.some((x) => x.id === id));
+  if (pick && s.player.levelTraits.length < 2) return { type: 'levelUp', choice: 'trait', traitId: pick };
   const order: Stat[] = ['PER', 'STR', 'AGI'];
   const stat = order.find((x) => s.player.stats[x] < 8);
   return { type: 'levelUp', choice: stat ?? 'hp' };
