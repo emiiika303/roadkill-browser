@@ -56,6 +56,13 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
     const player = { levelTraits: [], ...run['player'] };
     data = { ...data, schemaVersion: 4, contentVersion: 4, run: { ...run, player, contentVersion: 4 } };
   }
+  // P3手直し（形4・データ4）→ P4（形5・データ5）：物々交換の店（帳面は空、品ぞろえはシードから決まる）
+  if (data['schemaVersion'] === 4 && data['contentVersion'] === 4) {
+    const run = data['run'];
+    if (!isObj(run)) return data;
+    const shop = { inside: false, visited: false, credit: 0, round: 0, bought: [] };
+    data = { ...data, schemaVersion: 5, contentVersion: 5, run: { shop, ...run, contentVersion: 5 } };
+  }
   return data;
 }
 
@@ -118,5 +125,7 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   const carry = r['carry'];
   if (!isObj(carry) || !isStrArr(carry['fragments']) || !isStrArr(carry['decoded'])) return 'carry';
   if (!isStrArr(r['seenEnemies'])) return 'seenEnemies';
+  const shop = r['shop'];
+  if (!isObj(shop) || typeof shop['inside'] !== 'boolean' || !isNum(shop['credit']) || !isNum(shop['round']) || !Array.isArray(shop['bought'])) return 'shop';
   return null;
 }

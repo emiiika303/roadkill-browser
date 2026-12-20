@@ -54,6 +54,7 @@ export function validate(root) {
   const companions = get('companions/companions.json') ?? [];
   const fragments = get('fragments/fragments.json') ?? [];
   const levelTraits = get('traits/level_traits.json') ?? [];
+  const shop = get('shop/shop.json');
   const questFiles = Object.keys(files).filter((k) => k.startsWith('quests/')).map((k) => files[k]);
   const questEventsOf = new Map(questFiles.map((q) => [q.quest?.id, q.events ?? []]));
   const events = [
@@ -384,6 +385,45 @@ export function validate(root) {
   for (const r of recipes) {
     const it = items.find((i) => i.id === r.resultItemId);
     if (it?.category === 'vehicle' && r.basic) errors.push(`recipe ${r.id}: 車両強化は基本レシピにしない`);
+  }
+
+  // ---------------------------------------------------------------- 物々交換の店（P4）
+  // 交換できる物には、すべて価値が要る（付け忘れを止める）
+  for (const it of items) {
+    const tradeable = !it.noTrade && it.category !== 'key' && it.category !== 'vehicle';
+    if (tradeable && !(Number.isInteger(it.value) && it.value >= 5 && it.value <= 100)) errors.push(`item ${it.id}: 交換の価値（value、5〜100の整数）がない`);
+    if (!tradeable && it.value !== undefined) errors.push(`item ${it.id}: 交換できない物に価値がついている`);
+  }
+  for (const m of materials) if (!(Number.isInteger(m.value) && m.value >= 5 && m.value <= 100)) errors.push(`material ${m.id}: 交換の価値（value、5〜100の整数）がない`);
+  if (!shop) errors.push('shop/shop.json がない');
+  else {
+    const w = 'shop';
+    ref('location', shop.location, w);
+    if (!(shop.buyRate > 0 && shop.buyRate < 1)) errors.push(`${w}: 引き取りの割合（buyRate）は0より大きく1より小さく`);
+    if (!(shop.stockSize >= 1 && shop.stockSize <= shop.stock.length)) errors.push(`${w}: 品ぞろえの数（stockSize）が候補より多い`);
+    if (!(shop.visitMinutes >= 0)) errors.push(`${w}: visitMinutes`);
+    for (const k of ['enter', 'again', 'leave', 'sell', 'sellWanted', 'buy']) if (!shop.texts?.[k]) errors.push(`${w}: texts.${k} がない`);
+    const goods = (g, where) => {
+      ref(g.kind === 'item' ? 'item' : 'material', g.id, where);
+      const it = g.kind === 'item' ? items.find((x) => x.id === g.id) : null;
+      if (it && it.value === undefined) errors.push(`${where}: 価値のない物 "${g.id}" は品物にできない`);
+    };
+    for (const g of shop.stock) {
+      goods(g, `${w}/stock`);
+      if (!(g.weight > 0)) errors.push(`${w}/stock ${g.id}: weight`);
+    }
+    if (!(shop.wanted?.length >= 1)) errors.push(`${w}: 欲しがる種類（wanted）がない`);
+    for (const x of shop.wanted ?? []) {
+      for (const id of x.items) ref('item', id, `${w}/wanted ${x.id}`);
+      for (const id of x.materials) ref('material', id, `${w}/wanted ${x.id}`);
+      if (!x.line || !x.label) errors.push(`${w}/wanted ${x.id}: 台詞・名前がない`);
+    }
+    for (const pm of shop.priceMods ?? []) {
+      ref('worldChange', pm.worldChange, `${w}/priceMods`);
+      if (!(pm.mult > 1 && pm.mult <= 3)) errors.push(`${w}/priceMods ${pm.worldChange}: 倍率は1より大きく3以下`);
+      for (const id of pm.items ?? []) ref('item', id, `${w}/priceMods`);
+      for (const id of pm.materials ?? []) ref('material', id, `${w}/priceMods`);
+    }
   }
 
   // ---------------------------------------------------------------- 仲間・真相の断片・結末

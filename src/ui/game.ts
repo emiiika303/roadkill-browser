@@ -4,6 +4,7 @@
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
 import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL, weaponWeightText } from '../core/combat';
+import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
 import {
@@ -391,6 +392,7 @@ export function mountGame(
     const s = state;
     const loc = byId(c.locations, s.locationId).name.replace(/（.*）/, '');
     if (s.event) return `${loc} / ${byId(c.events, s.event.eventId).title}`;
+    if (s.shop.inside && s.phase === 'area') return `${loc} / ${c.shop.shopName}`;
     return byId(c.locations, s.locationId).name;
   };
 
@@ -604,7 +606,65 @@ export function mountGame(
     openPanel('quest');
   });
 
+  // 物々交換の店（P4）：渡した物の価値が帳面の「貸し」になり、その分だけ品物をもらえる
+  const renderShop = (): void => {
+    const s = state;
+    const shop = c.shop;
+    showResultOr(shop.shopName, shop.texts.again, s.lastResult);
+    const wanted = shopWanted(s, c);
+    const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
+    const box = document.createElement('div');
+    box.className = 'panel card';
+    box.innerHTML = `<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
+      <ul><li>帳面の貸し：<b>${s.shop.credit}</b></li>
+      <li>引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</li>
+      ${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
+      <div class="dim small">装備している物を渡すときは、先に「装備」で外す。品物は依頼を1つ終えるたびに入れ替わる。</div>`;
+    infoEl.appendChild(box);
+    const cmds: Cmd[] = [];
+    const stock = shopStock(s, c);
+    if (stock.length === 0) cmds.push({ label: '（品物はもうない）', disabled: true, run: () => undefined });
+    for (const g of stock) {
+      const ck = buyCheck(s, c, g.slot);
+      const price = shopPrice(s, c, g.ref);
+      const desc = g.ref.kind === 'item' ? itemDesc(byId(c.items, g.ref.id)) : '素材';
+      cmds.push({
+        label: `もらう：${goodsName(c, g.ref)}（${price}）`,
+        sub: ck.ok ? desc : `${ck.reason ?? ''}・${desc}`,
+        disabled: !ck.ok,
+        run: () => act({ type: 'shopBuy', slot: g.slot }),
+      });
+    }
+    s.inventory.forEach((e, i) => {
+      const ref = { kind: 'item' as const, id: e.itemId };
+      if (!tradeable(c, ref)) return;
+      const v = takeInValue(s, c, ref, e);
+      const def = byId(c.items, e.itemId);
+      cmds.push({
+        label: `渡す：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`,
+        sub: `帳面 +${v}${isWanted(c, wanted, ref) ? '（欲しがっている）' : ''}`,
+        run: () => act({ type: 'shopSell', kind: 'item', index: i }),
+      });
+    });
+    for (const m of c.materials) {
+      const n = s.materials[m.id] ?? 0;
+      if (n <= 0) continue;
+      const ref = { kind: 'material' as const, id: m.id };
+      cmds.push({
+        label: `渡す：［素材］${m.name} ×${n}`,
+        sub: `帳面 +${takeInValue(s, c, ref)}${isWanted(c, wanted, ref) ? '（欲しがっている）' : ''}`,
+        run: () => act({ type: 'shopSell', kind: 'material', id: m.id }),
+      });
+    }
+    cmds.push({ label: '店を出る', primary: true, run: () => act({ type: 'shop', action: 'leave' }) });
+    renderCmds(cmds, 'list');
+  };
+
   const renderArea = (): void => {
+    if (state.shop.inside) {
+      renderShop();
+      return;
+    }
     const loc = byId(c.locations, state.locationId);
     showResultOr(loc.name, loc.description, state.lastResult);
     const home = travelCost(state, c, 'base');
@@ -613,6 +673,9 @@ export function mountGame(
     renderCmds(
       [
         ...hereStages.map((st) => questCmd(st, `${st.sub ? '［サブ］' : ''}依頼を進める：${st.stage.label}`)),
+        ...(canEnterShop(state, c)
+          ? [{ label: `${c.shop.shopName}に寄る`, sub: `${c.shop.visitMinutes}分・物々交換（貸し ${state.shop.credit}）`, run: () => act({ type: 'shop', action: 'enter' }) }]
+          : []),
         { label: '探索する', sub: '20分・絶望+1', run: () => act({ type: 'explore', careful: false }) },
         { label: '慎重に探索する', sub: '40分・絶望+1・先手を取りやすい', run: () => act({ type: 'explore', careful: true }) },
         { label: '移動する', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
@@ -1331,11 +1394,11 @@ export function mountGame(
     const activeLabel = activeIdx >= 0 ? (buttonsBefore[activeIdx]?.querySelector('.cmd-label')?.textContent ?? null) : null;
     // 同じ画面にいる間は、コマンド欄の高さを縮めない。
     // 縮むとページの下端が上がって、画面が勝手に上へ動いてしまうため。
-    const key = `${state.phase}|${panel ?? ''}`;
+    const key = `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}`;
     keptHeight = key === keptKey ? Math.max(keptHeight, cmdWin.offsetHeight) : 0;
     cmdWin.style.minHeight = keptHeight > 0 ? `${keptHeight}px` : '';
     renderInner();
-    const keyAfter = `${state.phase}|${panel ?? ''}`;
+    const keyAfter = `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}`;
     if (keyAfter !== key) {
       keptHeight = 0;
       cmdWin.style.minHeight = '';

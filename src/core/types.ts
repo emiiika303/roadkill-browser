@@ -132,6 +132,10 @@ export interface ItemDef {
   category: ItemCategory;
   description: string;
   stackLimit: number;
+  /** 物々交換の価値（P4、GDD 3.5）。大事な物・車の部品と強化・noTrade の物にはない */
+  value?: number;
+  /** 交換できない（仲間の遺品など） */
+  noTrade?: boolean;
   /** 武器・防具の耐久 */
   durability?: number;
   weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number };
@@ -148,6 +152,65 @@ export interface MaterialDef {
   id: string;
   name: string;
   stackLimit: number;
+  /** 物々交換の価値（P4） */
+  value: number;
+}
+
+// ---------------------------------------------------------------- 物々交換の店（P4、GDD 3.5）
+
+export interface ShopGoodsRef {
+  kind: 'item' | 'material';
+  id: string;
+}
+
+export interface ShopWantedDef {
+  id: string;
+  label: string;
+  /** 店主がこの種類を欲しがるときの台詞 */
+  line: string;
+  categories: ItemCategory[];
+  items: string[];
+  materials: string[];
+}
+
+export interface ShopPriceMod {
+  worldChange: string;
+  mult: number;
+  items?: string[];
+  materials?: string[];
+  /** すべての物 */
+  all?: boolean;
+  /** 店が出す品物の値段だけに効く（引き取りの値段は変わらない） */
+  shopSellOnly?: boolean;
+  note?: string;
+}
+
+export interface ShopDef {
+  id: string;
+  shopName: string;
+  location: string;
+  keeper: { name: string; fullName: string; kana: string; profile: string };
+  visitMinutes: number;
+  stockSize: number;
+  /** 引き取るときの割合（欲しがっている種類は満額） */
+  buyRate: number;
+  texts: { enter: string; again: string; leave: string; sell: string; sellWanted: string; buy: string };
+  wanted: ShopWantedDef[];
+  stock: (ShopGoodsRef & { weight: number })[];
+  priceMods: ShopPriceMod[];
+}
+
+/** ランの中の店の状態。品ぞろえはシードと「終えた依頼の数」から決まるので、買った枠だけを覚える */
+export interface ShopState {
+  /** 店の中にいる */
+  inside: boolean;
+  /** 一度でも入ったか（あいさつの文を変える） */
+  visited: boolean;
+  /** 帳面の貸し */
+  credit: number;
+  /** 品ぞろえの回（終えた依頼の数）と、その回にもう持っていった枠 */
+  round: number;
+  bought: number[];
 }
 
 export interface RecipeDef {
@@ -593,6 +656,7 @@ export interface Content {
   companions: CompanionDef[];
   fragments: FragmentDef[];
   levelTraits: LevelTraitDef[];
+  shop: ShopDef;
   text: {
     prologue: string[];
     broadcasts: { id: string; maxDespair: number; text: string }[];
@@ -819,6 +883,8 @@ export interface RunState {
   revision: number;
   /** 仲間（加わった順） */
   companions: CompanionState[];
+  /** 物々交換の店（P4） */
+  shop: ShopState;
   /** このランで見つけた真相の断片 */
   fragments: string[];
   /** 前のランから引き継いだもの（周回の記録、GDD 14.2）。ランの開始時に決まる */
@@ -849,6 +915,10 @@ export type Command =
   | { type: 'baseAction'; action: BaseActionId }
   | { type: 'deposit'; index: number }
   | { type: 'withdraw'; index: number }
-  | { type: 'talk'; companionId: string };
+  | { type: 'talk'; companionId: string }
+  | { type: 'shop'; action: 'enter' | 'leave' }
+  | { type: 'shopSell'; kind: 'item'; index: number }
+  | { type: 'shopSell'; kind: 'material'; id: string }
+  | { type: 'shopBuy'; slot: number };
 
 export type BaseActionId = 'cook' | 'bath' | 'news' | 'barricade';

@@ -26,6 +26,7 @@ import garage from '../../data/quests/q_garage.json';
 import qGas from '../../data/quests/q_gas.json';
 import qHospital from '../../data/quests/q_hospital.json';
 import recipes from '../../data/recipes/recipes.json';
+import shopData from '../../data/shop/shop.json';
 import story from '../../data/text/story.json';
 import world from '../../data/world_changes/world_changes.json';
 import type {
@@ -48,6 +49,7 @@ import type {
   QuestDef,
   RaidDef,
   RecipeDef,
+  ShopDef,
   VehicleDef,
   WorldChangeDef,
 } from './types';
@@ -90,6 +92,7 @@ export const CONTENT: Content = {
   companions: as<CompanionDef[]>(companions),
   fragments: as<FragmentDef[]>(fragments),
   levelTraits: as<LevelTraitDef[]>(levelTraits),
+  shop: as<ShopDef>(shopData),
   text: as<Content['text']>(story),
 };
 

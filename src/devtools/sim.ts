@@ -8,6 +8,7 @@ import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { Rng } from '../core/rng';
+import { buyCheck, canEnterShop, shopPrice, shopStock, tradeable } from '../core/shop';
 import { checkMod, individualKnown, maxHp } from '../core/rules';
 import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
@@ -151,9 +152,16 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         const sup = suppressCommand(s);
         if (sup) return [sup];
       }
+      if (s.shop.inside) {
+        if (policy !== 'random') return [shopPlan(s, c) ?? { type: 'shop', action: 'leave' }];
+        return shopCommands(s, c);
+      }
       const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
+      if (canEnterShop(s, c)) out.push({ type: 'shop', action: 'enter' });
       if (policy !== 'random') {
+        // 店：余った物があるか、欲しい物を買えそうなら寄る（P4）
+        if (canEnterShop(s, c) && shopWorthVisit(s, c)) return [{ type: 'shop', action: 'enter' }];
         if (s.player.hp < 12 || s.stats.explores >= exploreBudget(s)) return [{ type: 'travel', to: 'base' }];
         return [{ type: 'explore', careful: true }];
       }
@@ -162,6 +170,55 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     case 'result':
       return [];
   }
+}
+
+// ---------------------------------------------------------------- 物々交換の店（P4）
+
+/** 渡してよい余り物：同じ素材の4つ目から。武器・防具は、装備のほかに予備を1つ残して、それより多い分 */
+function surplus(s: RunState, c: Content): Command | null {
+  for (const m of c.materials) if ((s.materials[m.id] ?? 0) > 3) return { type: 'shopSell', kind: 'material', id: m.id };
+  for (const cat of ['weapon', 'armor'] as const) {
+    const spares = s.inventory.map((e, i) => ({ e, i })).filter(({ e }) => byId(c.items, e.itemId).category === cat && tradeable(c, { kind: 'item', id: e.itemId }));
+    const worst = spares.sort((a, b) => (a.e.durability ?? 0) - (b.e.durability ?? 0))[0];
+    if (spares.length >= 2 && worst) return { type: 'shopSell', kind: 'item', index: worst.i };
+  }
+  return null;
+}
+
+/** 欲しい品物：抑制薬、治療品（2つ未満なら）、食べ物（2つ未満なら） */
+function wantSlot(s: RunState, c: Content): number | null {
+  const count = (cat: string): number => s.inventory.filter((e) => byId(c.items, e.itemId).category === cat).reduce((n, e) => n + e.qty, 0);
+  for (const g of shopStock(s, c)) {
+    if (g.ref.kind !== 'item') continue;
+    const def = byId(c.items, g.ref.id);
+    const want = g.ref.id === 'm_suppressant' || (def.category === 'medical' && count('medical') < 2) || (def.category === 'food' && count('food') < 2);
+    if (want && buyCheck(s, c, g.slot).ok) return g.slot;
+  }
+  return null;
+}
+
+function shopWorthVisit(s: RunState, c: Content): boolean {
+  if (surplus(s, c)) return true;
+  const affordable = shopStock(s, c).some((g) => shopPrice(s, c, g.ref) <= s.shop.credit);
+  return affordable && wantSlot({ ...s, shop: { ...s.shop, inside: true } }, c) !== null;
+}
+
+function shopPlan(s: RunState, c: Content): Command | null {
+  const sellCmd = surplus(s, c);
+  if (sellCmd) return sellCmd;
+  const slot = wantSlot(s, c);
+  return slot !== null ? { type: 'shopBuy', slot } : null;
+}
+
+/** 乱暴な方針：店の中でできることを全部並べる */
+function shopCommands(s: RunState, c: Content): Command[] {
+  const out: Command[] = [{ type: 'shop', action: 'leave' }];
+  s.inventory.forEach((e, i) => {
+    if (tradeable(c, { kind: 'item', id: e.itemId })) out.push({ type: 'shopSell', kind: 'item', index: i });
+  });
+  for (const m of c.materials) if ((s.materials[m.id] ?? 0) > 0) out.push({ type: 'shopSell', kind: 'material', id: m.id });
+  for (const g of shopStock(s, c)) if (buyCheck(s, c, g.slot).ok) out.push({ type: 'shopBuy', slot: g.slot });
+  return out;
 }
 
 /** 感染していて、抑制薬が効いていなければ使う */

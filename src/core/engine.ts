@@ -56,6 +56,7 @@ import {
   rollCheck,
   rollLoot,
 } from './rules';
+import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
 import { CONTENT_VERSION } from './version';
 import type {
   BaseActionId,
@@ -158,6 +159,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     stats: { explores: 0, battles: 0, kills: 0, fled: 0, crafted: 0 },
     revision: 0,
     companions: [],
+    shop: emptyShop(),
     fragments: [],
     carry: {
       fragments: (carry?.fragments ?? []).filter((id) => c.fragments.some((f) => f.id === id)),
@@ -259,9 +261,13 @@ function rollNextWorldChange(ctx: Ctx): string | null {
   return ctx.rng.weighted(pool.map((w) => ({ value: w.id, weight: 1 }))) ?? null;
 }
 
+/** 店の中でもできる操作（それ以外の操作をすると、店を出たことになる） */
+const SHOP_OK: Command['type'][] = ['shop', 'shopSell', 'shopBuy', 'equip', 'unequip', 'useItem', 'dropItem', 'dropMaterial', 'ackNotice', 'levelUp'];
+
 function dispatch(ctx: Ctx, cmd: Command): void {
   const { s } = ctx;
   if (s.phase === 'result') throw new Error('ランは終了している');
+  if (s.shop.inside && !SHOP_OK.includes(cmd.type)) s.shop.inside = false;
   switch (cmd.type) {
     case 'begin':
       expectPhase(s, ['prologue']);
@@ -343,6 +349,21 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       expectPhase(s, ['hub']);
       s.lastResult = null;
       setResult(ctx, talk(ctx, cmd.companionId));
+      return;
+    case 'shop':
+      expectPhase(s, ['area']);
+      s.lastResult = null;
+      setResult(ctx, cmd.action === 'enter' ? enterShop(ctx) : leaveShop(ctx));
+      return;
+    case 'shopSell':
+      expectPhase(s, ['area']);
+      s.lastResult = null;
+      setResult(ctx, sell(ctx, cmd.kind === 'item' ? { kind: 'item', index: cmd.index } : { kind: 'material', id: cmd.id }));
+      return;
+    case 'shopBuy':
+      expectPhase(s, ['area']);
+      s.lastResult = null;
+      setResult(ctx, buy(ctx, cmd.slot));
       return;
   }
 }
