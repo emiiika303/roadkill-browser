@@ -74,6 +74,7 @@ export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; ne
   shake: { label: '振りほどく', ap: 4, needsTarget: false, help: '掴まれた状態から抜け出す' },
   observe: { label: '観察する', ap: 2, needsTarget: true, help: '応え方が1手分かる（感覚）' },
   answer: { label: '残響に応える', ap: 2, needsTarget: true, help: '応え方を順に選ぶ。正解で停止、失敗で激昂' },
+  talk: { label: '話しかける', ap: 3, needsTarget: true, help: '人間を説得して退かせる（魅力）' },
   flee: { label: '逃げる', ap: 7, needsTarget: false, help: '敏捷で判定。敵が止まっていると有利' },
   ask: { label: '仲間に頼む', ap: 4, needsTarget: false, help: '同行している仲間に手を借りる。1人につき1戦闘1回。頼むたびに恐怖が上がり、噛まれるおそれもある' },
 };
@@ -112,6 +113,38 @@ export const INTENT_LABEL: Record<IntentKind | 'stunned' | 'left', { sign: strin
   stunned: { sign: '動きを止めている', action: '行動しない' },
   left: { sign: '去っていく', action: '離脱' },
 };
+
+/** 人間の敵の予兆（噛まない・残響がない） */
+const HUMAN_INTENT_LABEL: Partial<Record<IntentKind, { sign: string; action: string }>> = {
+  bite: { sign: '武器を振り上げている', action: '殴る' },
+  echo: { sign: '口を開いている', action: '怒鳴る' },
+};
+
+export function intentLabel(c: Content, e: EnemyState): { sign: string; action: string } {
+  const def = byId(c.enemies, e.enemyId);
+  if (def.human && e.intent !== 'stunned' && e.intent !== 'left') {
+    if (e.intent === 'grab' && def.human.robs) return { sign: '腕を伸ばしている', action: '掴み（荷物を奪う）' };
+    const h = HUMAN_INTENT_LABEL[e.intent];
+    if (h) return h;
+  }
+  return INTENT_LABEL[e.intent];
+}
+
+/** 台詞：エコーズは残響、人間は怒鳴り声 */
+export function enemyLines(def: EnemyDef): string[] {
+  return def.echo?.lines ?? def.human?.lines ?? ['……'];
+}
+
+/** 人間の敵：倒すと精神力−2・絶望値+2。逃げ出すのは毎ターン50% */
+export const HUMAN_KILL_MIND = 2;
+export const HUMAN_KILL_DESPAIR = 2;
+export const HUMAN_FLEE_CHANCE = 0.5;
+
+/** ボスの人間は、体力が半分を切るまで話を聞かない */
+export function talkReady(c: Content, e: EnemyState): boolean {
+  const def = byId(c.enemies, e.enemyId);
+  return !!def.human && (!def.isBoss || e.hp <= def.hp / 2);
+}
 
 // ---------------------------------------------------------------- 準備
 
@@ -154,10 +187,10 @@ export function spawnEnemy(ctx: Ctx, cs: CombatState, enemyId: string, stun = 0)
   const def = byId(ctx.c.enemies, enemyId);
   if (!ctx.s.seenEnemies.includes(enemyId)) ctx.s.seenEnemies.push(enemyId);
   // 応え方：最初の手は種類ごとに決まり、残りは1体ごとに違う（GDD v0.5 8.2）
-  const ans = def.echo.answer;
-  const pool = ans.pool.slice();
-  const answer = ans.fixed.slice();
-  while (answer.length < ans.length && pool.length > 0) answer.push(pool.splice(ctx.rng.int(0, pool.length - 1), 1)[0] ?? 0);
+  const ans = def.echo?.answer;
+  const pool = ans ? ans.pool.slice() : [];
+  const answer = ans ? ans.fixed.slice() : [];
+  while (ans && answer.length < ans.length && pool.length > 0) answer.push(pool.splice(ctx.rng.int(0, pool.length - 1), 1)[0] ?? 0);
   const e: EnemyState = {
     uid: cs.nextUid++,
     enemyId,
@@ -229,7 +262,7 @@ export function startCombat(
       cs.roundLog.push(`後ろから、もう1体の${def.name}が走ってくる。`);
     } else {
       cs.roundLog.push(def.introText);
-      cs.roundLog.push(`「${echoText(ctx.s, ctx.c, def.echo.lines[0] ?? '……')}」`);
+      cs.roundLog.push(`「${def.human ? (def.human.lines[0] ?? '……') : echoText(ctx.s, ctx.c, enemyLines(def)[0] ?? '……')}」`);
     }
     if (e.stun > 0) cs.roundLog.push(`${def.name}は、まだ動かない。`);
   });
@@ -304,15 +337,23 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
       if (!cs.restrained) return { ok: false, reason: '掴まれていない' };
       return { ok: true };
     case 'observe':
+      if (target && byId(c.enemies, target.enemyId).human) return { ok: false, reason: '人間には残響がない' };
       if (target && individualKnown(s, c, target) >= target.answer.length) return { ok: false, reason: 'もう分かっている' };
+      return { ok: true };
+    case 'talk':
+      if (!target) return { ok: false };
+      if (!byId(c.enemies, target.enemyId).human) return { ok: false, reason: '言葉は通じない' };
+      if (!talkReady(c, target)) return { ok: false, reason: 'まだ聞く耳を持たない' };
       return { ok: true };
     case 'answer': {
       if (!target) return { ok: false };
+      if (byId(c.enemies, target.enemyId).human) return { ok: false, reason: '人間には残響がない' };
       if (target.answered + queue.filter((a) => a.action === 'answer' && a.target === target.uid).length >= MAX_ANSWERS)
         return { ok: false, reason: 'もう通じない' };
       // UIのボタン判定では順番がまだないので、順番の中身は実行時に確かめる
       if (next.sequence) {
-        const ans = byId(c.enemies, target.enemyId).echo.answer;
+        const ans = byId(c.enemies, target.enemyId).echo?.answer;
+        if (!ans) return { ok: false };
         if (next.sequence.length !== ans.length || next.sequence.some((i) => i < 0 || i >= ans.options.length))
           return { ok: false, reason: '応え方の数が合わない' };
       }
@@ -397,6 +438,22 @@ function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
   e.intent = 'left';
   ctx.s.stats.kills++;
   log.push(`${enemyName(ctx, e)}は動かなくなった。`);
+  // 人を殺した重さ（P4後半③）
+  if (byId(ctx.c.enemies, e.enemyId).human) {
+    changeMind(ctx, -HUMAN_KILL_MIND);
+    changeDespair(ctx, HUMAN_KILL_DESPAIR);
+    log.push(`人を、殺してしまった。（精神力−${HUMAN_KILL_MIND}・絶望値+${HUMAN_KILL_DESPAIR}）`);
+  }
+}
+
+/** 人間が戦いから去る（話して退かせた・逃げ出した）。倒したことにはならないが、経験値は入る。
+ *  クエストの主を説得したときは、旗 talked_<敵のid> を立てる（勝利後の場面で文を分けるため） */
+function humanLeaves(ctx: Ctx, e: EnemyState, text: string, log: string[]): void {
+  e.dead = true;
+  e.gone = true;
+  e.intent = 'left';
+  log.push(text);
+  if (byId(ctx.c.enemies, e.enemyId).isBoss) ctx.s.flags[`talked_${e.enemyId}`] = true;
 }
 
 function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[]): void {
@@ -418,7 +475,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       cs.aim = 0;
       addNoise(ctx, cs, weapon.noise + (strong ? 1 : 0));
       if (d10(ctx, mod, HIT_TARGET)) {
-        const dmg = weaponDamage(s, c, strong);
+        const dmg = Math.max(1, weaponDamage(s, c, strong) - (byId(c.enemies, target.enemyId).human?.armor ?? 0));
         target.hp -= dmg;
         log.push(`${strong ? '渾身の一撃' : '攻撃'}が${enemyName(ctx, target)}に当たった。（${dmg}ダメージ）`);
         wearWeapon(ctx, log);
@@ -499,9 +556,18 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       } else log.push('振りほどけない。');
       return;
     }
+    case 'talk': {
+      if (!target) return;
+      const h = byId(c.enemies, target.enemyId).human;
+      if (!h) return;
+      if (d10(ctx, checkMod(s, c, 'CHA'), h.talkDifficulty)) humanLeaves(ctx, target, h.talkText, log);
+      else log.push(h.talkFailText);
+      return;
+    }
     case 'observe': {
       if (!target) return;
       const enemy = byId(c.enemies, target.enemyId);
+      if (!enemy.echo) return;
       const mod = checkMod(s, c, 'PER') + conditionDecodeMod(s, c) + infectionDecodeMod(s) + traitSum(s, c, 'decodeBonus');
       if (d10(ctx, mod, enemy.echo.decodeDifficulty)) {
         const wasDecoded = s.decoded.includes(enemy.id);
@@ -518,6 +584,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
     case 'answer': {
       if (!target) return;
       const enemy = byId(c.enemies, target.enemyId);
+      if (!enemy.echo) return;
       const w = enemy.echo.weakness;
       const ans = enemy.echo.answer;
       if (target.answered >= MAX_ANSWERS) {
@@ -667,13 +734,19 @@ function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   if (def.damageType !== 'mind') changeHp(ctx, -dmg);
   if (def.damageType !== 'hp') changeMind(ctx, -1);
   log.push(`（体力−${before - s.player.hp}${def.damageType !== 'hp' ? '、精神力−1' : ''}）`);
-  // 噛まれると感染することがある（GDD 6.3）。防具があると半分
-  if (def.damageType !== 'mind' && s.player.hp > 0) infectionCheck(ctx, armored ? BITE_INFECT_CHANCE / 2 : BITE_INFECT_CHANCE, log);
+  // 噛まれると感染することがある（GDD 6.3）。防具があると半分。人間は噛まない
+  if (!def.human && def.damageType !== 'mind' && s.player.hp > 0) infectionCheck(ctx, armored ? BITE_INFECT_CHANCE / 2 : BITE_INFECT_CHANCE, log);
 }
 
 function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {
   const { s, c, rng } = ctx;
   const def: EnemyDef = byId(c.enemies, e.enemyId);
+  // 人間は、追い詰められると逃げ出す（ボスは逃げない）
+  const h = def.human;
+  if (h && !def.isBoss && e.intent !== 'left' && e.hp <= def.hp * h.fleeBelow && rng.next() < HUMAN_FLEE_CHANCE) {
+    humanLeaves(ctx, e, h.fleeText, log);
+    return;
+  }
   switch (e.intent) {
     case 'left':
       return;
@@ -681,7 +754,9 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
       log.push(`${def.name}は動かない。`);
       return;
     case 'echo': {
-      log.push(`${def.name}「${echoText(s, c, def.echo.lines[rng.int(0, def.echo.lines.length - 1)] ?? '……')}」`);
+      const lines = enemyLines(def);
+      const line = lines[rng.int(0, lines.length - 1)] ?? '……';
+      log.push(`${def.name}「${h ? line : echoText(s, c, line)}」`);
       if (def.damageType !== 'hp') {
         const before = s.player.mind;
         changeMind(ctx, -1);
@@ -698,6 +773,15 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
       else {
         cs.restrained = true;
         log.push(`${def.name}に掴まれた！（逃げる・突き飛ばすができない）`);
+        // 略奪者は、掴んだすきに素材を1つ奪っていく
+        if (h?.robs) {
+          const owned = Object.keys(s.materials).filter((id) => (s.materials[id] ?? 0) > 0).sort();
+          const id = owned.length > 0 ? owned[rng.int(0, owned.length - 1)] : undefined;
+          if (id) {
+            addMaterial(ctx, id, -1);
+            log.push(`${byId(c.materials, id).name}を1つ奪われた。`);
+          }
+        }
       }
       return;
     }
@@ -727,9 +811,10 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
   ctx.changes = summary;
   if (result === 'win') {
     summary.push('切り抜けた。');
-    // 経験値は勝ったときだけ。倒した敵ごとに入る（GDD v0.7 5.4）
+    // 経験値は勝ったときだけ。倒した敵ごとに入る（GDD v0.7 5.4）。人間は話して退かせても・逃げられても同じだけ入る
     const beaten = cs.enemies.filter((e) => e.dead && !e.gone);
-    gainXp(ctx, beaten.reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
+    const talked = cs.enemies.filter((e) => e.gone && !!byId(c.enemies, e.enemyId).human);
+    gainXp(ctx, [...beaten, ...talked].reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
     if (cs.raid) {
       summary.push(c.raid.text.win);
       changeDespair(ctx, -2);

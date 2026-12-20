@@ -519,7 +519,7 @@ function explore(ctx: Ctx, careful: boolean): void {
   if (careful) encounterWeight = Math.floor(encounterWeight / 2);
   type Pick = { kind: 'event'; ev: EventDef } | { kind: 'encounter' } | { kind: 'scavenge' };
   const table: { value: Pick; weight: number }[] = [
-    ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: ev.fragment && sense ? ev.weight * 2 : ev.weight })),
+    ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: eventWeight(s, c, ev, sense) })),
     { value: { kind: 'encounter' }, weight: encounterWeight },
     { value: { kind: 'scavenge' }, weight: candidates.length > 0 ? 6 : 14 },
   ];
@@ -547,6 +547,13 @@ function explore(ctx: Ctx, careful: boolean): void {
     setResult(ctx, '崩れた棚や物置を探り、使えそうな物を拾った。');
   } else setResult(ctx, 'めぼしい物は、何も見つからなかった。');
   returnToLocation(s, c);
+}
+
+/** ランダムイベントの出やすさ：断片の勘で断片は2倍、boost の条件を満たせば factor 倍 */
+export function eventWeight(s: RunState, c: Content, ev: EventDef, sense: boolean): number {
+  let w = ev.fragment && sense ? ev.weight * 2 : ev.weight;
+  if (ev.boost && evalCondition(s, c, ev.boost.condition)) w *= ev.boost.factor;
+  return w;
 }
 
 // ---------------------------------------------------------------- イベント

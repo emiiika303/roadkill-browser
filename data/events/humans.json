@@ -1,0 +1,678 @@
+[
+  {
+    "id": "ev_hu_checkpoint",
+    "title": "自警団の検問",
+    "area": "highway",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "放置車両を並べた検問。腕章の男たちが、通る人の腕を一人ずつ調べている。\n「止まれ。噛まれてないか見せろ。……それと、通行料だ」",
+        "choices": [
+          {
+            "id": "show",
+            "label": "噛み跡がないことを見せて、通してもらう",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "袖をまくって腕を見せた。\n男たちはしぶしぶ、車の隙間を開けた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "「顔色が悪いな。……怪しい」\n木刀が振り上げられた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU02"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "pay",
+            "label": "通行料に素材を渡す",
+            "kind": "auto",
+            "success": {
+              "text": "男たちは素材袋の中身を抜き取って、道を開けた。",
+              "effects": [
+                {
+                  "type": "loseMaterials",
+                  "fraction": 0.3
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "detour",
+            "label": "遠回りする",
+            "kind": "auto",
+            "success": {
+              "text": "検問を避けて、裏道を大きく回った。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 40
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "boost": {
+      "condition": {
+        "type": "worldChange",
+        "id": "WC08",
+        "value": true
+      },
+      "factor": 2
+    }
+  },
+  {
+    "id": "ev_hu_trap",
+    "title": "助けを呼ぶ声",
+    "area": "highway",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "放置車両の陰から、女の声がした。「助けて……足を、挟まれて……」\n車の下から、誰かの足がのぞいている。\nただ、周りの車だけ、窓ガラスがきれいに割られていた。",
+        "choices": [
+          {
+            "id": "look",
+            "label": "近づく前に、周りをよく見る",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "車の下の足は、マネキンだった。\n物陰で待っていた男が舌打ちして、荷物を置いたまま逃げていった。",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "tape",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "metal",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "近づいたとたん、物陰から男が飛び出してきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01"
+                  ],
+                  "start": "ambush"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "run",
+            "label": "声のほうへ駆け寄る",
+            "kind": "auto",
+            "success": {
+              "text": "車の陰から、鉄パイプの男が出てきた。「荷物を置いていけ」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01"
+                  ],
+                  "start": "ambush"
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "ignore",
+            "label": "聞こえないふりをする",
+            "kind": "auto",
+            "success": {
+              "text": "声は、すぐにやんだ。\n本当に誰かがいたのかどうかは、分からない。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                },
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "boost": {
+      "condition": {
+        "type": "worldChange",
+        "id": "WC08",
+        "value": true
+      },
+      "factor": 2
+    }
+  },
+  {
+    "id": "ev_hu_trade",
+    "title": "物々交換の男",
+    "area": "shopping",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "shopping",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "アーケードの柱の陰で、リュックを背負った男が手を振った。\n「なあ、水はないか。缶詰と替えてもいい」\n男は両手を広げて、何も持っていないことを見せた。",
+        "choices": [
+          {
+            "id": "water",
+            "label": "水を1本渡す",
+            "kind": "locked",
+            "lock": {
+              "condition": {
+                "type": "hasItem",
+                "itemId": "c_water"
+              },
+              "label": "［要：水］"
+            },
+            "success": {
+              "text": "男は缶詰を二つ差し出した。\n「助かるよ。……駅前には近づくな。顔を隠した連中が、荷物を狙ってる」",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_water",
+                  "qty": -1
+                },
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": 2
+                }
+              ]
+            }
+          },
+          {
+            "id": "talk",
+            "label": "話だけ聞く",
+            "kind": "auto",
+            "success": {
+              "text": "「町の外へ出る道は、どこも誰かが見張ってる。……気をつけな」\n男は、少しだけ笑った。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": -1
+                },
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "相手にしない",
+            "kind": "auto",
+            "success": {
+              "text": "男は肩をすくめて、アーケードの奥へ消えた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "boost": {
+      "condition": {
+        "type": "worldChange",
+        "id": "WC08",
+        "value": true
+      },
+      "factor": 2
+    }
+  },
+  {
+    "id": "ev_hu_looters",
+    "title": "ロータリーの略奪者",
+    "area": "station",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "station",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "駅前のロータリー。顔を布で覆った男たちが、タクシーのトランクをこじ開けている。\n一人がこちらに気づいた。\n「おい、そこの。荷物、見せてもらおうか」",
+        "choices": [
+          {
+            "id": "give",
+            "label": "荷物の一部を渡して、見逃してもらう",
+            "kind": "auto",
+            "success": {
+              "text": "男たちは素材袋をあさり、気に入ったものを抜いていった。\n「行けよ」",
+              "effects": [
+                {
+                  "type": "loseMaterials",
+                  "fraction": 0.3
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "run",
+            "label": "駅の構内へ走りこむ",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 12
+            },
+            "success": {
+              "text": "改札を飛び越え、構内の暗がりにまぎれた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            },
+            "failure": {
+              "text": "回りこまれた。男が、鉄パイプを構えた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "fight",
+            "label": "こちらも武器を構える",
+            "kind": "auto",
+            "success": {
+              "text": "「やる気か」\n男たちが、鉄パイプを手に向かってきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "boost": {
+      "condition": {
+        "type": "worldChange",
+        "id": "WC08",
+        "value": true
+      },
+      "factor": 2
+    }
+  },
+  {
+    "id": "ev_hu_scared",
+    "title": "事務室の生存者",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "factory",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "倉庫の奥の事務室。机の下に、包丁を握った若い女がうずくまっていた。\n「来ないで！ 噛まれてるんでしょ！」",
+        "choices": [
+          {
+            "id": "calm",
+            "label": "腕を見せて、ゆっくり話しかける",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 10
+            },
+            "success": {
+              "text": "女は包丁を下ろし、声を上げて泣き出した。\n落ち着くと、事務室の救急箱を分けてくれた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "m_bandage",
+                  "qty": 1
+                },
+                {
+                  "type": "despair",
+                  "value": -2
+                }
+              ]
+            },
+            "failure": {
+              "text": "「うそ！ みんなそう言うんだ！」\n女が、包丁を振りかざして飛びかかってきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU03"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "food",
+            "label": "食料を机に置いて、下がる",
+            "kind": "locked",
+            "lock": {
+              "condition": {
+                "type": "hasItem",
+                "itemId": "c_food"
+              },
+              "label": "［要：食料］"
+            },
+            "success": {
+              "text": "女は、おずおずと手を伸ばした。\n「……ありがとう」\n小さな声が、背中ごしに聞こえた。",
+              "effects": [
+                {
+                  "type": "item",
+                  "itemId": "c_food",
+                  "qty": -1
+                },
+                {
+                  "type": "despair",
+                  "value": -2
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "そっと部屋を出る",
+            "kind": "auto",
+            "success": {
+              "text": "扉を閉めると、中から鍵をかける音がした。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "boost": {
+      "condition": {
+        "type": "worldChange",
+        "id": "WC08",
+        "value": true
+      },
+      "factor": 2
+    }
+  },
+  {
+    "id": "ev_hu_vigil",
+    "title": "通用門の自警団",
+    "area": "industrial",
+    "kind": "random",
+    "weight": 6,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "industrial",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "工場の通用門に、腕章の男たちが陣取っている。門の内側には、物資の山。\n「ここは俺たちの工場だ。用がないなら帰れ」",
+        "choices": [
+          {
+            "id": "deal",
+            "label": "エコーズの通り道を教えるかわりに、物資を分けてもらう",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "群れの動きを話すと、男の一人が電池とテープを投げてよこした。\n「……借りにしとく」",
+              "effects": [
+                {
+                  "type": "material",
+                  "materialId": "battery",
+                  "qty": 1
+                },
+                {
+                  "type": "material",
+                  "materialId": "tape",
+                  "qty": 1
+                }
+              ]
+            },
+            "failure": {
+              "text": "「そんな話、信用できるか」\n男が、木刀を手に門から出てきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU02"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "rest",
+            "label": "素材を渡して、門の中で休ませてもらう",
+            "kind": "auto",
+            "success": {
+              "text": "通行料がわりに素材を渡すと、守衛所の長椅子を貸してくれた。",
+              "effects": [
+                {
+                  "type": "loseMaterials",
+                  "fraction": 0.2
+                },
+                {
+                  "type": "hp",
+                  "value": 3
+                }
+              ]
+            }
+          },
+          {
+            "id": "leave",
+            "label": "引き返す",
+            "kind": "auto",
+            "success": {
+              "text": "門の上から、男たちがずっとこちらを見ていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 10
+                }
+              ]
+            }
+          }
+        ]
+      }
+    },
+    "boost": {
+      "condition": {
+        "type": "worldChange",
+        "id": "WC08",
+        "value": true
+      },
+      "factor": 2
+    }
+  },
+  {
+    "id": "ev_hu_grudge",
+    "title": "スタンドの男たち",
+    "area": "highway",
+    "kind": "random",
+    "weight": 30,
+    "repeatPolicy": {
+      "maxPerRun": 2
+    },
+    "conditions": [
+      {
+        "type": "flag",
+        "key": "gas_grudge",
+        "value": true
+      }
+    ],
+    "sceneId": "highway",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "text": "幹線道路で、顔を布で覆った男たちが道をふさいだ。\nスタンドのバリケードの上にいた顔だ。\n「燃料泥棒め。……ただで済むと思うな」",
+        "choices": [
+          {
+            "id": "give",
+            "label": "素材を差し出して、頭を下げる",
+            "kind": "auto",
+            "success": {
+              "text": "男たちは素材袋の中身をひったくり、唾を吐いて去っていった。",
+              "effects": [
+                {
+                  "type": "loseMaterials",
+                  "fraction": 0.3
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ]
+            }
+          },
+          {
+            "id": "talk",
+            "label": "「生き延びたいのは、お互いさまだ」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 13
+            },
+            "success": {
+              "text": "男たちは顔を見合わせ、黙って道をあけた。\n誰も、目を合わせなかった。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                }
+              ]
+            },
+            "failure": {
+              "text": "「黙れ！」\n男たちが、鉄パイプを振り上げた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal"
+                }
+              ],
+              "fx": "shake"
+            }
+          },
+          {
+            "id": "fight",
+            "label": "迎え撃つ",
+            "kind": "auto",
+            "success": {
+              "text": "男たちが、鉄パイプを手に向かってきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal"
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  }
+]

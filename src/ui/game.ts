@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, INTENT_LABEL, OPENING_LABEL, weaponWeightText } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, enemyLines, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
@@ -118,6 +118,7 @@ const ACTION_KIND: Record<CombatActionId, string> = {
   answer: '残響',
   flee: '逃走',
   ask: '仲間',
+  talk: '説得',
 };
 
 export function mountGame(
@@ -737,7 +738,10 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 戦闘（ENCOUNTER）
   const echoStatus = (e: EnemyState): string => {
-    const ans = byId(c.enemies, e.enemyId).echo.answer;
+    const def = byId(c.enemies, e.enemyId);
+    if (def.human) return talkReady(c, e) ? `人間（話しかける：魅力 ${def.human.talkDifficulty}以上）` : '人間（まだ聞く耳を持たない）';
+    const ans = def.echo?.answer;
+    if (!ans) return '';
     const known = individualKnown(state, c, e);
     const shown = e.answer.slice(0, known).map((i) => ans.options[i]).join('→');
     if (known >= e.answer.length) return `応え方が分かっている（${shown}）`;
@@ -764,7 +768,7 @@ export function mountGame(
     list.className = 'enemies';
     for (const e of living) {
       const def = byId(c.enemies, e.enemyId);
-      const intent = INTENT_LABEL[e.intent];
+      const intent = intentLabel(c, e);
       const b = document.createElement('button');
       b.type = 'button';
       b.className = `enemy card${e.uid === target ? ' selected' : ''}`;
@@ -773,9 +777,9 @@ export function mountGame(
         <span class="en-name">${living.length > 1 && e.uid === target ? '▶ ' : ''}${esc(def.name)}</span>
         <span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span>
         <span class="en-row"><span>HP ${Math.max(0, e.hp)}/${def.hp}</span>${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}${def.screamNoise ? (e.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</span>
-        <span class="en-line">「${esc(echoText(state, c, def.echo.lines[0] ?? '……'))}」</span>
+        <span class="en-line">「${esc(def.human ? (enemyLines(def)[0] ?? '……') : echoText(state, c, enemyLines(def)[0] ?? '……'))}」</span>
         <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
-        <span class="en-echo">残響：${esc(echoStatus(e))}</span>`;
+        <span class="en-echo">${def.human ? '' : '残響：'}${esc(echoStatus(e))}</span>`;
       b.addEventListener('click', () => {
         target = e.uid;
         sfx.move();
@@ -830,13 +834,19 @@ export function mountGame(
       renderAnswer();
       return;
     }
-    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'observe', 'answer', 'ask', 'decoy', 'heal', 'shake', 'flee'];
+    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'talk', 'observe', 'answer', 'ask', 'decoy', 'heal', 'shake', 'flee'];
+    const alive = cs.enemies.filter((x) => !x.dead).map((x) => byId(c.enemies, x.enemyId));
+    const anyHuman = alive.some((d) => !!d.human);
+    const anyEcho = alive.some((d) => !!d.echo);
     const cmds: Cmd[] = [];
     for (const id of order) {
       const def = ACTION_DEFS[id];
       const a: CombatAction = def.needsTarget && target !== null ? { action: id, target } : { action: id };
       const check = canReserve(state, c, queue, a);
       if (id === 'shake' && !cs.restrained) continue;
+      // 人間には「話しかける」、エコーズには「観察・応える」だけを出す
+      if (id === 'talk' && !anyHuman) continue;
+      if ((id === 'observe' || id === 'answer') && !anyEcho) continue;
       if (id === 'ask') {
         // 仲間に頼む（P4）：同行している仲間ごとにボタンを出す。成功率と噛まれる確率は前もって見せる
         for (const st of state.companions.filter((x) => x.status === 'with')) {
@@ -905,7 +915,12 @@ export function mountGame(
       return;
     }
     const def = byId(c.enemies, en.enemyId);
-    const ans = def.echo.answer;
+    if (!def.echo) {
+      answering = null;
+      return;
+    }
+    const echo = def.echo;
+    const ans = echo.answer;
     const known = individualKnown(state, c, en);
     const seq = answering;
     const steps = en.answer.map((_, i) => {
@@ -914,7 +929,7 @@ export function mountGame(
     });
     const box = document.createElement('div');
     box.className = 'answer-box card';
-    box.innerHTML = `<div>${esc(def.name)}に応える（正解：${def.echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
+    box.innerHTML = `<div>${esc(def.name)}に応える（正解：${echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
     (box.querySelector('.answer-steps') as HTMLElement).textContent = steps.join('　');
     infoEl.appendChild(box);
     const full = seq.length >= en.answer.length;
@@ -1326,7 +1341,7 @@ export function mountGame(
 
   const renderRecord = (): void => {
     const s = state;
-    const decoded = s.decoded.map((id) => byId(c.enemies, id));
+    const decoded = s.decoded.map((id) => byId(c.enemies, id)).flatMap((e) => (e.echo ? [{ name: e.name, echo: e.echo }] : []));
     typeText('記録', s.log.slice(-12).join('\n') || '記録はまだない。', []);
     infoEl.innerHTML = '';
     const box = document.createElement('div');

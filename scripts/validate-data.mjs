@@ -130,7 +130,7 @@ export function validate(root) {
   if (!characters.some((ch) => ch.available && !ch.unlock)) errors.push('character: 最初から選べるキャラがいない');
   // レベルアップの特性（P3手直し）：共通は3つ以上、キャラ専用は各キャラ1つ以上。効果は知っている種類だけ
   const TRAIT_TYPES = ['apBonus', 'showNoiseNumber', 'dangerSense', 'predecoded', 'extraEvents', 'mindLossReduce', 'craftTimeHalf', 'healBonus', 'noNightPenalty', 'repairHalf', 'fatigueInterval', 'recipes', 'upgradeSlots', 'biteCare', 'fearHalf', 'fragmentSense', 'trustBonus', 'fleeBonus', 'maxUp', 'noiseReduce', 'lootExtra', 'findExtra', 'decodeBonus', 'accuracyBonus', 'pushBonus', 'restBonus', 'restCure', 'talkBonus', 'moveMinutes', 'firstStrike', 'cookSave', 'repairBonus', 'apCost', 'infectionSlow', 'newsPrecise', 'checkBonus'];
-  const ACTIONS = ['attack', 'strong', 'push', 'guard', 'decoy', 'aim', 'heal', 'shake', 'observe', 'answer', 'flee'];
+  const ACTIONS = ['attack', 'strong', 'push', 'guard', 'decoy', 'aim', 'heal', 'shake', 'observe', 'answer', 'flee', 'talk'];
   for (const set of characters.flatMap((ch) => ch.traitSets ?? [])) for (const e of set.effects ?? []) if (!TRAIT_TYPES.includes(e.type)) errors.push(`traitSet ${set.id}: 知らない特性の効果 "${e.type}"`);
   if (levelTraits.filter((x) => !x.characterId).length < 3) errors.push('levelTrait: 共通の特性は3つ以上');
   for (const ch of characters) if (!levelTraits.some((x) => x.characterId === ch.id)) errors.push(`levelTrait: ${ch.id} の専用の特性がない`);
@@ -162,10 +162,26 @@ export function validate(root) {
     if (e.screamNoise !== undefined && !(Number.isInteger(e.screamNoise) && e.screamNoise >= 1 && e.screamNoise <= 3)) errors.push(`enemy ${e.id}: 叫びの騒音（screamNoise）は1〜3の整数`);
     if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
-    if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
     if (!Number.isInteger(e.xp) || e.xp < 0) errors.push(`enemy ${e.id}: 経験値（xp）がない`);
-    if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(e.echo?.decodeDifficulty)) errors.push(`enemy ${e.id}: 解読の目標値は7〜17（10面サイコロ）`);
     if (e.isBoss && e.canFlee) errors.push(`enemy ${e.id}: クエストの主からは逃走できない設定にする`);
+    // 人間の敵（P4後半③）：残響はなく、説得の設定を持つ
+    if (e.lineage === 'human') {
+      const h = e.human;
+      if (!h) errors.push(`enemy ${e.id}: 人間の敵には human（説得の設定）が必要`);
+      else {
+        if (!h.lines?.length) errors.push(`enemy ${e.id}: 人間の台詞（human.lines）がありません`);
+        if (![7, 8, 9, 10, 11, 12, 13, 14, 15].includes(h.talkDifficulty)) errors.push(`enemy ${e.id}: 説得の目標値は7〜15`);
+        if (!h.talkText || !h.talkFailText || !h.fleeText) errors.push(`enemy ${e.id}: 説得の成功・失敗と逃げる文が必要`);
+        if (!(h.fleeBelow >= 0 && h.fleeBelow < 1)) errors.push(`enemy ${e.id}: 逃げ出す体力の割合（fleeBelow）は0以上1未満`);
+        if (h.armor !== undefined && !(Number.isInteger(h.armor) && h.armor >= 1 && h.armor <= 2)) errors.push(`enemy ${e.id}: 守り（armor）は1〜2`);
+      }
+      if (e.echo) errors.push(`enemy ${e.id}: 人間の敵に残響（echo）は持たせない`);
+      if (e.groupChance !== undefined || e.screamNoise !== undefined) errors.push(`enemy ${e.id}: 人間の敵に groupChance・screamNoise は使わない`);
+      continue;
+    }
+    if (e.human) errors.push(`enemy ${e.id}: human は人間の敵（lineage human）だけ`);
+    if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
+    if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(e.echo?.decodeDifficulty)) errors.push(`enemy ${e.id}: 解読の目標値は7〜17（10面サイコロ）`);
     const ans = e.echo?.answer;
     if (!ans) errors.push(`enemy ${e.id}: 応え方（echo.answer）がありません`);
     else {
@@ -229,6 +245,11 @@ export function validate(root) {
     const where = `event ${ev.id}`;
     if (!ev.nodes?.[ev.entryNode]) errors.push(`${where}: 入口の場面 "${ev.entryNode}" がありません`);
     for (const c of ev.conditions ?? []) checkCondition(c, where);
+    if (ev.boost !== undefined) {
+      checkCondition(ev.boost.condition, `${where}/boost`);
+      if (!(ev.boost.factor > 1 && ev.boost.factor <= 3)) errors.push(`${where}: 出やすさの倍率（boost.factor）は1より大きく3以下`);
+      if (ev.kind !== 'random') errors.push(`${where}: boost はランダムイベントだけ`);
+    }
     if (!['random', 'quest', 'escape'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape`);
     if (ev.kind === 'quest' && !stageOwner.has(ev.id)) errors.push(`${where}: クエストのイベントがクエストのファイルにありません`);
     if (ev.kind === 'escape' && !(escape.events ?? []).includes(ev)) errors.push(`${where}: 脱出のイベントは escape/escape.json に置く`);
@@ -289,7 +310,10 @@ export function validate(root) {
             if (e.type === 'material') ref('material', e.materialId, ew);
             if (e.type === 'loot') ref('lootPool', e.pool, ew);
             if (e.type === 'addCondition' || e.type === 'removeCondition') ref('condition', e.conditionId, ew);
-            if (e.type === 'decode') ref('enemy', e.enemyId, ew);
+            if (e.type === 'decode') {
+              ref('enemy', e.enemyId, ew);
+              if (enemies.find((x) => x.id === e.enemyId)?.lineage === 'human') errors.push(`${ew}: 人間の敵は解読できない`);
+            }
             if (e.type === 'combat') {
               for (const id of e.enemies) ref('enemy', id, ew);
               if (!['first', 'normal', 'ambush', 'random'].includes(e.start)) errors.push(`${ew}: 戦闘の始まり方（start）は first・normal・ambush・random`);

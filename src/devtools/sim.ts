@@ -2,7 +2,7 @@
  * 自動周回シミュレーション（GDD 20.2）。本体と同じエンジンを使う。
  * 「今できる操作」を列挙し、方針に従って選び続ける。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, weaponDamage } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, talkReady, weaponDamage } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
@@ -38,7 +38,17 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   const decodeGood = (uid: number): boolean => {
     const e = cs.enemies.find((x) => x.uid === uid);
     if (!e) return false;
-    const need = byId(c.enemies, e.enemyId).echo.decodeDifficulty - checkMod(s, c, 'PER');
+    const echo = byId(c.enemies, e.enemyId).echo;
+    if (!echo) return false;
+    const need = echo.decodeDifficulty - checkMod(s, c, 'PER');
+    return Array.from({ length: 9 }, (_, i) => i + 2).filter((r) => r >= need).length / 10 >= 0.4;
+  };
+  // 人間には、説得が通りそうなら話しかける（成功率40%以上）
+  const talkGood = (uid: number): boolean => {
+    const e = cs.enemies.find((x) => x.uid === uid);
+    const h = e ? byId(c.enemies, e.enemyId).human : undefined;
+    if (!e || !h || !talkReady(c, e)) return false;
+    const need = h.talkDifficulty - checkMod(s, c, 'CHA');
     return Array.from({ length: 9 }, (_, i) => i + 2).filter((r) => r >= need).length / 10 >= 0.4;
   };
   // 突き飛ばしは成功しやすいときだけ（筋力＋長柄の補正が7以上＝成功率50%以上）
@@ -71,6 +81,7 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && tryAdd('heal')) continue;
+    if (target && talkGood(target.uid) && tryAdd('talk')) continue;
     // 感覚が高ければ、まず観察して応え方を探る（読めそうなら優先する）
     if (target && !known(target.uid) && (decodeGood(target.uid) || rng.next() < 0.3) && tryAdd('observe')) continue;
     if (tryAdd('attack')) continue;

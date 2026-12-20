@@ -477,6 +477,7 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
 export function decode(ctx: Ctx, enemyId: string): void {
   const { s, c } = ctx;
   const def = byId(c.enemies, enemyId);
+  if (!def.echo) return;
   s.echoKnown[enemyId] = def.echo.answer.fixed.length;
   if (s.decoded.includes(enemyId)) return;
   s.decoded.push(enemyId);
@@ -485,14 +486,15 @@ export function decode(ctx: Ctx, enemyId: string): void {
 
 /** この1体について分かっている手数（種類として知っている決まった手を含む） */
 export function individualKnown(s: RunState, c: Content, e: EnemyState): number {
-  const fixed = byId(c.enemies, e.enemyId).echo.answer.fixed.length;
+  const fixed = byId(c.enemies, e.enemyId).echo?.answer.fixed.length ?? 0;
   return Math.max(e.known, Math.min(s.echoKnown[e.enemyId] ?? 0, fixed));
 }
 
 /** 観察の成功：この1体の応え方を1手明かす。明かした手（options の番号）を返す。全部分かっていれば null */
 export function revealStep(ctx: Ctx, e: EnemyState): number | null {
   const { s, c } = ctx;
-  const ans = byId(c.enemies, e.enemyId).echo.answer;
+  const ans = byId(c.enemies, e.enemyId).echo?.answer;
+  if (!ans) return null;
   const k = individualKnown(s, c, e);
   if (k >= ans.length) return null;
   e.known = k + 1;

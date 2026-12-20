@@ -249,10 +249,43 @@ export interface ConditionDef {
 
 export type IntentKind = 'grab' | 'bite' | 'echo' | 'knock';
 
+export interface EchoDef {
+  lines: string[];
+  decodeDifficulty: number;
+  revealText: string;
+  lifeRecord: string;
+  /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
+  weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
+  /**
+   * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
+   * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
+   * hints：options と同じ並びの、観察で分かったときの文
+   */
+  answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
+}
+
+/** 人間の敵（P4後半③）。話しかけると退く。体力が減ると逃げ出す */
+export interface HumanDef {
+  /** 怒鳴る・脅すときの台詞 */
+  lines: string[];
+  /** 「話しかける」（魅力）の目標値 */
+  talkDifficulty: number;
+  talkText: string;
+  talkFailText: string;
+  /** 体力がこの割合以下になると、毎ターン一定の確率で逃げ出す（0なら逃げない） */
+  fleeBelow: number;
+  fleeText: string;
+  /** 受けるダメージを減らす（構えが固い） */
+  armor?: number;
+  /** 掴むと、素材を1つ奪う */
+  robs?: boolean;
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
-  lineage: 'daily' | 'job' | 'mutant' | 'swarm' | 'special';
+  /** human：人間の敵（残響がない。話しかけて退かせる。噛まないので感染しない） */
+  lineage: 'daily' | 'job' | 'mutant' | 'swarm' | 'special' | 'human';
   hp: number;
   power: number;
   speed: number;
@@ -271,20 +304,10 @@ export interface EnemyDef {
   screamNoise?: number;
   /** 敵の行動の重み */
   contactPool: { intent: IntentKind; weight: number }[];
-  echo: {
-    lines: string[];
-    decodeDifficulty: number;
-    revealText: string;
-    lifeRecord: string;
-    /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
-    weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
-    /**
-     * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
-     * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
-     * hints：options と同じ並びの、観察で分かったときの文
-     */
-    answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
-  };
+  /** エコーズの残響（人間の敵にはない） */
+  echo?: EchoDef;
+  /** 人間の敵だけ */
+  human?: HumanDef;
   introText: string;
   hitTexts: [string, string, string];
   drop: { materialId: string; qty: number; chance: number }[];
@@ -388,6 +411,8 @@ export interface EventDef {
   fragment?: string;
   /** 仲間の加入イベント：その仲間にこのランでもう会っていれば出ない */
   companion?: string;
+  /** 条件を満たすと、出やすさが factor 倍になる（人間のイベントと崩壊など） */
+  boost?: { condition: Condition; factor: number };
 }
 
 // ---------------------------------------------------------------- クエスト
@@ -744,7 +769,8 @@ export type CombatActionId =
   | 'observe'
   | 'answer'
   | 'flee'
-  | 'ask';
+  | 'ask'
+  | 'talk';
 
 export interface CombatState {
   round: number;

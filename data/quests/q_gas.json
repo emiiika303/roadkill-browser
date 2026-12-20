@@ -4,7 +4,7 @@
     "title": "最後の給油",
     "partId": "fuel",
     "area": "highway",
-    "summary": "幹線道路ぞいのガソリンスタンド。給油機は止まっているが、地下タンクの点検口から燃料を汲めるはずだ。ただし、周りには群れが集まっている。",
+    "summary": "幹線道路ぞいのガソリンスタンド。地下タンクにはまだ燃料が残っているが、店長と男たちがバリケードを築いて立てこもっている。",
     "completionDespair": 6,
     "stages": [
       {
@@ -17,40 +17,45 @@
         "id": "f2",
         "area": "highway",
         "eventId": "ev_q_gas_2",
-        "label": "地下タンクの点検口へ",
+        "label": "バリケードを越える"
+      },
+      {
+        "id": "f3",
+        "area": "highway",
+        "eventId": "ev_q_gas_3",
+        "label": "スタンドの店長と会う",
         "boss": true
       }
     ],
     "sub": {
       "id": "q_gas_sub",
-      "title": "洗車機を動かす",
-      "summary": "隣の洗車場の機械を動かせれば、その音で群れを引き離せるかもしれない。",
-      "rewardText": "洗車機の音で群れが半分に割れ、残りも先制で相手にできる。特殊な結末（Aルート）になる。",
-      "rewardItemId": "k_carwash",
+      "title": "帰らない見張り",
+      "summary": "スタンドの若い見張り・翔太が、道の先のコンビニへ行ったきり戻らない。",
+      "rewardText": "翔太を連れて帰ると、男たちが燃料を分けてくれ、群れとの戦いにも加わる（群れの体力14）。特殊な結末（Aルート）になる。",
       "stages": [
         {
           "id": "s1",
           "area": "highway",
           "eventId": "ev_q_gas_s1",
-          "label": "洗車場の機械室を調べる"
+          "label": "コンビニで翔太を探す"
         }
       ]
     },
     "endings": [
       {
         "id": "normal",
-        "title": "満タン",
+        "title": "店長の燃料",
         "route": "B",
         "xp": 30,
-        "text": "点検口からホースで燃料を汲み上げ、携行缶を満たした。",
+        "text": "携行缶を満たして、スタンドを後にした。\nバリケードの向こうから、誰も追ってはこなかった。",
         "effects": []
       },
       {
         "id": "special",
-        "title": "列の終わり",
+        "title": "並んで戦った夜",
         "route": "A",
         "xp": 50,
-        "text": "事務所のロッカーから、スタンドの制服を着た少年が出てきた。\n「父さんが……ここで待ってろって」\n燃料の缶を積み、少年を連れてスタンドを出た。",
+        "text": "坂井と男たちは、地下タンクの燃料を半分分けてくれた。\nバリケードの上で、翔太が手を振っていた。\n「また、寄ってくださいね」",
         "effects": [
           {
             "type": "despair",
@@ -64,18 +69,18 @@
       },
       {
         "id": "cost",
-        "title": "半分の缶",
+        "title": "盗んだ燃料",
         "route": "C",
         "xp": 20,
-        "text": "群れの足音が近づくたびに手が止まり、缶は半分しか満たせなかった。\n走って逃げる途中で、荷物の一部を投げ捨てた。",
+        "text": "盗んだ燃料を積んで、幹線道路へ戻った。\nスタンドの男たちは、きっとこちらの顔を覚えている。",
         "effects": [
-          {
-            "type": "loseMaterials",
-            "fraction": 0.3
-          },
           {
             "type": "despair",
             "value": 2
+          },
+          {
+            "type": "mind",
+            "value": -1
           }
         ]
       }
@@ -96,14 +101,41 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "歩道橋の上から、ガソリンスタンドが見える。\n給油機の間を、何十もの人影がうろついている。車のキーを握ったまま、順番を待つように。",
+          "text": "幹線道路ぞいのガソリンスタンド。タイヤと看板を積んだバリケードが、敷地を囲んでいる。\n給油機の屋根の上に、見張りが一人。腰の無線機から、声が漏れていた。",
           "choices": [
             {
-              "id": "office",
-              "label": "事務所の裏へ回りこむ",
+              "id": "listen",
+              "label": "物陰で、無線の声に耳をすます",
               "kind": "auto",
               "success": {
-                "text": "歩道橋を降り、植えこみの陰を事務所の裏まで進んだ。",
+                "text": "「……翔太はまだか。コンビニへ行ったきりだ」\n「行かせるんじゃなかった……」\n年かさの男の声が、悔しそうに途切れた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subActivate"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "gas_radio",
+                    "value": true
+                  }
+                ],
+                "next": "radio"
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "gas_radio",
+                  "value": false
+                }
+              ]
+            },
+            {
+              "id": "go",
+              "label": "バリケードへ近づく",
+              "kind": "auto",
+              "success": {
+                "text": "両手を見せながら、バリケードへ歩いていった。",
                 "effects": [
                   {
                     "type": "quest",
@@ -115,38 +147,11 @@
               }
             },
             {
-              "id": "wash",
-              "label": "隣の洗車場を見る",
-              "kind": "auto",
-              "success": {
-                "text": "洗車場の機械室の扉が、半開きになっていた。\n中には操作盤と、作業着の男の影。あの機械が動けば、大きな音が出る。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subActivate"
-                  },
-                  {
-                    "type": "flag",
-                    "key": "gas_wash",
-                    "value": true
-                  }
-                ],
-                "next": "after"
-              },
-              "visibleIf": [
-                {
-                  "type": "flag",
-                  "key": "gas_wash",
-                  "value": false
-                }
-              ]
-            },
-            {
               "id": "leave",
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "歩道橋を戻り、道路を離れた。",
+                "text": "スタンドに背を向けた。",
                 "effects": [
                   {
                     "type": "time",
@@ -157,15 +162,15 @@
             }
           ]
         },
-        "after": {
-          "text": "洗車機の轟音なら、群れを引きつけられるかもしれない。",
+        "radio": {
+          "text": "道の先に、看板の消えたコンビニが見える。\n店の前を、エプロン姿の影がうろついていた。",
           "choices": [
             {
-              "id": "office",
-              "label": "このまま事務所の裏へ",
+              "id": "go",
+              "label": "先にバリケードへ向かう",
               "kind": "auto",
               "success": {
-                "text": "植えこみの陰を、事務所の裏まで進んだ。",
+                "text": "両手を見せながら、バリケードへ歩いていった。",
                 "effects": [
                   {
                     "type": "quest",
@@ -178,10 +183,10 @@
             },
             {
               "id": "leave",
-              "label": "先に洗車場の機械室を調べる",
+              "label": "いったん離れる",
               "kind": "auto",
               "success": {
-                "text": "いったん歩道橋を戻った。",
+                "text": "いったんスタンドを離れた。",
                 "effects": [
                   {
                     "type": "time",
@@ -196,7 +201,7 @@
     },
     {
       "id": "ev_q_gas_2",
-      "title": "スタンドの裏",
+      "title": "バリケード",
       "area": "highway",
       "kind": "quest",
       "weight": 0,
@@ -208,23 +213,112 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "事務所の裏口。ガラス越しに、地下タンクの点検口が見える。\n表では、群れがゆっくりと給油機の周りを回っている。",
+          "text": "見張りの若い男が、角材をこちらに向けた。\n「止まれ！ 噛まれてないか。……燃料なら、ないぞ」\nバリケードの陰に、腕章の男たちの頭がいくつも見える。",
+          "choices": [
+            {
+              "id": "talk",
+              "label": "袖をまくって、噛み跡がないことを見せる",
+              "kind": "check",
+              "check": {
+                "stat": "CHA",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "両手を上げ、腕と首を見せた。\n見張りはしばらく黙っていたが、やがて角材を下ろした。\n「……入れ。店長が話を聞く」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f3"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "「口ではなんとでも言える！」\nバリケードの陰から、男たちが飛び出してきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "HU02",
+                      "HU01"
+                    ],
+                    "start": "normal",
+                    "onWin": "through"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "force",
+              "label": "バリケードを押し通る",
+              "kind": "auto",
+              "success": {
+                "text": "看板を蹴り倒すと、男たちが飛び出してきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "HU02",
+                      "HU01"
+                    ],
+                    "start": "normal",
+                    "onWin": "through"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "shota",
+              "label": "翔太を連れてきたと告げる",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "flag",
+                  "key": "gas_saved",
+                  "value": true
+                },
+                "label": "［要：翔太を見つける］"
+              },
+              "success": {
+                "text": "「翔太！」\n見張りが角材を放り出して、バリケードを開けた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        },
+        "through": {
+          "text": "男たちは、スタンドの奥へ下がっていった。\nバリケードに隙間ができている。事務所に明かりがついていた。",
           "choices": [
             {
               "id": "go",
-              "label": "点検口へ向かう",
+              "label": "事務所へ向かう",
               "kind": "auto",
               "success": {
-                "effects": [],
-                "next": "boss"
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "f3"
+                  }
+                ],
+                "next": "@quest"
               }
             },
             {
               "id": "leave",
-              "label": "今は離れる",
+              "label": "いったん離れる",
               "kind": "auto",
               "success": {
-                "text": "裏口から離れた。群れは、こちらに気づかなかった。",
+                "text": "いったん引き返した。",
                 "effects": [
                   {
                     "type": "time",
@@ -234,23 +328,153 @@
               }
             }
           ]
-        },
-        "boss": {
-          "text": "点検口のふたに手をかけたとき、群れの足音が止まった。\n何十もの顔が、一斉にこちらを向く。",
+        }
+      }
+    },
+    {
+      "id": "ev_q_gas_s1",
+      "title": "コンビニの奥",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "shopping",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "看板の消えたコンビニ。レジの奥の倉庫の扉を、エプロン姿の店員が叩き続けている。\n「いらっしゃいませ……いらっしゃいませ……」\n扉の向こうから、かすかに若い男の声がした。「……誰か、いるの？」",
           "choices": [
             {
-              "id": "wash",
-              "label": "洗車機を動かす",
+              "id": "lure",
+              "label": "棚の商品を落として、店員を売り場へ引きつける",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "ガラス瓶を床に落とした。\n店員は「いらっしゃいませ」と繰り返しながら、売り場のほうへ歩いていった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "found"
+              },
+              "failure": {
+                "text": "棚ごと倒してしまった。\n店員が振り向き、こちらへ全力で走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "ambush",
+                    "onWin": "found"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "店員を扉から引き離す",
+              "kind": "auto",
+              "success": {
+                "text": "店員が、こちらへ全力で走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "normal",
+                    "onWin": "found"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "found": {
+          "text": "倉庫の扉が開いた。段ボールの山の奥に、スタンドの制服を着た若い男がうずくまっていた。\n「翔太です。……水を取りに来て、閉じこめられて」\n両腕に、噛み跡はない。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "「スタンドまで送る」と言う",
+              "kind": "auto",
+              "success": {
+                "text": "翔太は何度も頭を下げた。「店長に、怒られるかな」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "gas_saved",
+                    "value": true
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hurry",
+              "label": "急いで店を出るよう促す",
+              "kind": "auto",
+              "success": {
+                "text": "翔太は水のボトルを抱えて、あとをついてきた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "subComplete"
+                  },
+                  {
+                    "type": "flag",
+                    "key": "gas_saved",
+                    "value": true
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_gas_3",
+      "title": "スタンドの店長",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "gasstation",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "text": "事務所の前に、整備服の男が立っていた。手には、地下タンクの長いゲージ棒。\n「坂井だ。ここの店長をしてる。……燃料は、ここに残った者の命綱だ」\n男たちが、遠巻きにこちらを見ている。",
+          "choices": [
+            {
+              "id": "shota",
+              "label": "翔太を連れて帰ったと告げる",
               "kind": "locked",
               "lock": {
                 "condition": {
-                  "type": "hasItem",
-                  "itemId": "k_carwash"
+                  "type": "flag",
+                  "key": "gas_saved",
+                  "value": true
                 },
-                "label": "［要：洗車機の操作キー］"
+                "label": "［要：翔太を見つける］"
               },
               "success": {
-                "text": "キーを回す。洗車機が轟音を上げて回りはじめた。\n群れの半分が、音のほうへ流れていく。",
+                "text": "坂井は翔太の肩をつかみ、しばらく何も言わなかった。\n「……燃料は分ける。そのかわり、手を貸してくれ」\n通りの向こうから、群れの足音が近づいてくる。",
                 "effects": [
                   {
                     "type": "combat",
@@ -265,15 +489,15 @@
             },
             {
               "id": "fight",
-              "label": "群れを相手にする",
+              "label": "力ずくで燃料をもらう",
               "kind": "auto",
               "success": {
-                "text": "群れのうなりが、一つの声になった。",
+                "text": "「……そうか」\n坂井は、ゲージ棒を構えた。",
                 "effects": [
                   {
                     "type": "combat",
                     "enemies": [
-                      "BOSS_SWARM"
+                      "BOSS_HU_LEADER"
                     ],
                     "start": "normal",
                     "onWin": "won"
@@ -282,16 +506,21 @@
               }
             },
             {
-              "id": "pump",
-              "label": "非常用の手回しポンプで汲む",
+              "id": "steal",
+              "label": "夜を待って、裏の点検口からこっそり汲む",
               "kind": "check",
               "check": {
-                "stat": "INT",
+                "stat": "AGI",
                 "difficulty": 13
               },
               "success": {
-                "text": "点検口の奥に、停電用の手回しポンプがあった。\n音を立てない回し方を探りながら、缶を満たせるだけ満たして走った。",
+                "text": "日が落ちてから、裏の点検口に忍び寄った。\n男たちの寝息を聞きながら、携行缶を満たした。",
                 "effects": [
+                  {
+                    "type": "flag",
+                    "key": "gas_grudge",
+                    "value": true
+                  },
                   {
                     "type": "quest",
                     "action": "complete",
@@ -300,15 +529,21 @@
                 ]
               },
               "failure": {
-                "text": "ポンプが空回りして、甲高い音を立てた。\n群れが、走り出した。",
+                "text": "缶がぶつかる音で、見張りが目を覚ました。\n「泥棒だ！」",
                 "effects": [
+                  {
+                    "type": "flag",
+                    "key": "gas_grudge",
+                    "value": true
+                  },
                   {
                     "type": "combat",
                     "enemies": [
-                      "BOSS_SWARM"
+                      "HU01",
+                      "HU02"
                     ],
                     "start": "ambush",
-                    "onWin": "won"
+                    "onWin": "stolen"
                   }
                 ],
                 "fx": "shake"
@@ -317,14 +552,14 @@
           ]
         },
         "won": {
-          "text": "群れは散り、スタンドに雨音だけが残った。\n点検口のふたが、足元にある。",
+          "text": "坂井は、もうゲージ棒を握っていなかった。\n男たちは、誰も動かない。",
           "choices": [
             {
-              "id": "take",
-              "label": "燃料を汲む",
+              "id": "given",
+              "label": "坂井から燃料を受け取る",
               "kind": "auto",
               "success": {
-                "text": "携行缶に燃料を満たした。",
+                "text": "坂井は黙って、携行缶に燃料を入れてくれた。\n「……行け。二度と来るな」",
                 "effects": [
                   {
                     "type": "quest",
@@ -332,14 +567,67 @@
                     "ending": "normal"
                   }
                 ]
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "talked_BOSS_HU_LEADER",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "take",
+              "label": "地下タンクから燃料を汲む",
+              "kind": "auto",
+              "success": {
+                "text": "倒れた坂井のそばで、男たちが立ち尽くしている。\n誰も、こちらを止めなかった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "flag",
+                  "key": "talked_BOSS_HU_LEADER",
+                  "value": false
+                }
+              ]
+            }
+          ]
+        },
+        "won_a": {
+          "text": "群れが散り、通りが静かになった。\n男たちが、角材を下ろして座りこむ。坂井が、携行缶を差し出した。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "携行缶を受け取る",
+              "kind": "auto",
+              "success": {
+                "text": "「助かった。……翔太のぶんもな」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
               }
             },
             {
-              "id": "keys",
-              "label": "落ちていた車のキーを並べてから",
+              "id": "talk",
+              "label": "男たちと少し話す",
               "kind": "auto",
               "success": {
-                "text": "給油機の前に散らばったキーを、一つずつ並べた。\nそれから、燃料を汲んだ。",
+                "text": "誰かが、缶コーヒーを投げてよこした。\nぬるかったが、うまかった。",
                 "effects": [
                   {
                     "type": "mind",
@@ -348,172 +636,45 @@
                   {
                     "type": "quest",
                     "action": "complete",
-                    "ending": "normal"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "won_a": {
-          "text": "群れの去ったスタンドで、事務所のロッカーが小さく鳴った。",
-          "choices": [
-            {
-              "id": "open",
-              "label": "ロッカーを開ける",
-              "kind": "auto",
-              "success": {
-                "text": "膝を抱えた少年が、こちらを見上げた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "call",
-              "label": "「出てきて大丈夫だ」と声をかける",
-              "kind": "auto",
-              "success": {
-                "text": "ロッカーの扉が、ゆっくりと内側から開いた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
                     "ending": "special"
                   }
                 ]
               }
             }
           ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_gas_s1",
-      "title": "洗車場の機械室",
-      "area": "highway",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "gasstation",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "洗車場の機械室。操作盤の前に、作業着の男が立っている。\n「まだ……間に合う……」——男は腕時計を見ては、操作盤を叩いていた。",
-          "choices": [
-            {
-              "id": "fight",
-              "label": "男を操作盤から引き離す",
-              "kind": "auto",
-              "success": {
-                "text": "男がこちらへ走り出した。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN02"
-                    ],
-                    "start": "random",
-                    "onWin": "found"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "fix",
-              "label": "男の背後で配線をつなぎ直す",
-              "kind": "check",
-              "check": {
-                "stat": "INT",
-                "difficulty": 13
-              },
-              "success": {
-                "text": "男が腕時計に気を取られているうちに、ブレーカーと配線を確かめた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 20
-                  }
-                ],
-                "next": "found"
-              },
-              "failure": {
-                "text": "ブレーカーを上げた瞬間、火花が散った。男がこちらを向く。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN02"
-                    ],
-                    "start": "ambush",
-                    "onWin": "found"
-                  }
-                ],
-                "fx": "flash"
-              }
-            },
-            {
-              "id": "watch",
-              "label": "腕時計を見せる",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "decoded",
-                  "enemyId": "EN02"
-                },
-                "label": "［要：通勤者の解読］"
-              },
-              "success": {
-                "text": "腕時計を見せると、男は「……間に合った」とつぶやき、機械室の隅に座りこんだ。",
-                "effects": [
-                  {
-                    "type": "despair",
-                    "value": -2
-                  }
-                ],
-                "next": "found"
-              }
-            }
-          ]
         },
-        "found": {
-          "text": "操作盤のランプが点いた。差しこまれたままの操作キーがある。\nこれで、いつでも洗車機を動かせる。",
+        "stolen": {
+          "text": "男たちを振り切り、携行缶を抱えて走った。\n背中に、罵声が追いかけてくる。",
           "choices": [
             {
-              "id": "take",
-              "label": "操作キーを抜いて持っていく",
+              "id": "run",
+              "label": "幹線道路へ走る",
               "kind": "auto",
               "success": {
-                "text": "キーを抜き、ポケットに入れた。",
                 "effects": [
                   {
                     "type": "quest",
-                    "action": "subComplete"
+                    "action": "complete",
+                    "ending": "cost"
                   }
                 ]
               }
             },
             {
-              "id": "test",
-              "label": "一度だけ試しに動かす",
+              "id": "look",
+              "label": "振り返る",
               "kind": "auto",
               "success": {
-                "text": "ブラシが一回転して止まった。遠くで、群れがざわめいた。",
+                "text": "バリケードの上で、坂井がこちらを見ていた。",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "subComplete"
+                    "type": "mind",
+                    "value": -1
                   },
                   {
-                    "type": "noise",
-                    "value": 2
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
                   }
                 ]
               }
