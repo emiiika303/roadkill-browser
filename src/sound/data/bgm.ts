@@ -2,7 +2,8 @@
  * BGMの楽譜（本作オリジナル）。書き方は mml.ts の冒頭を参照。
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
- * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）と、聴き比べ用の前の案（battle_v1）。
+ * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -767,6 +768,111 @@ const ending: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// boss「主が目を覚ます」：主との戦い（ディレクター追加の曲。イ短調、約112BPM、前奏2小節＋24小節で約51秒）
+//   ディレクターがわたした参考音源（3つ目）の解析をもとに作った。参考音源から取ったのは「作り」だけ：
+//   約112BPM・1小節約2.1秒の重い「半分の速さ」に聞こえる拍、イ短調（ソ♯の和声的短音階）とラに対するミ♭（三全音）、
+//   2小節の重い刻み（呼びかけと、レ→ド♯→ドと半音で下がる答え）のくり返し、低いミだけになる静かな4小節、
+//   最後に全部が詰まる山場、という構成。音の並びは本作オリジナル（参考音源の音の並びは使っていない）。
+//   ・A（8小節）：パルス1と三角波が同じ重い刻み、パルス2が5度で重ねる。スネアは3拍目だけ（半分の速さに聞こえる）
+//   ・B（4小節）：低いミの持続音。パルス2が半音でふるえ、パルス1が低く這う声（戦闘曲と同じ狂った声の音色）
+//   ・A'（8小節）：パルス2と三角波が刻み、パルス1が旋律（いちばん高い音はド5）
+//   ・C（4小節）：低音が半音ずつ上がり、パルス2は減七の16分、パルス1は長い叫び。スネアの連打で A へ戻る
+// ─────────────────────────────────────────────
+const BS_CALL = (a: string, tt: string, d: string): string => `${a}:3 ${a}:3 ${a}:2 ${tt}:2 ${d}:2 ${a}:4`;
+const BS_ANS = (d: string, cs: string, c: string, b: string, c2: string, e: string): string => `${d}:3 ${cs}:3 ${c}:2 ${b}:2 ${c2}:2 ${e}:4`;
+const bsRiff = (o: '1' | '2' | '3'): string => {
+  const n = (x: string, k: number): string => `${x}${Number(o) + k}`;
+  const call = BS_CALL(n('a', 0), n('eb', 1), n('d', 1));
+  const ans = BS_ANS(n('d', 1), n('c#', 1), n('c', 1), n('b', 0), n('c', 1), n('e', 1));
+  const turn = `${n('d', 1)}:3 ${n('c#', 1)}:3 ${n('c', 1)}:2 ${n('b', 0)}:2 ${n('bb', 0)}:2 ${n('e', 1)}:2 ${n('e', 0)}:2`;
+  return `${call} | ${ans} | ${call} | ${ans} | ${call} | ${ans} | ${call} | ${turn}`;
+};
+const BS_FIFTH_CALL = 'e3:3 e3:3 e3:2 bb3:2 a3:2 e3:4';
+const BS_FIFTH_ANS = 'a3:3 g#3:3 g3:2 f#3:2 g3:2 b3:4';
+const BS_NOISE_A = '@hat n13:2 n13:2 n13:2 n13:2 @snare n9:4 @hat n13:2 n13:2';
+const BS_KICK_A = '$punch:3 $punch:3 $punch:4 $punch:6';
+const boss: SongData = {
+  id: 'boss',
+  title: '主が目を覚ます',
+  note: '主との戦い（参考音源の作りをもとに作成）。重い半分の速さの拍、三全音と半音で下がる2小節の刻み、低いミだけの静かな4小節、詰まる山場。約112BPM・前奏2小節＋24小節',
+  speed: 8,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    growl: { vol: hold(...ramp(0, 12, 90), 12), duty: hold(1) },
+    riff: { vol: hold(14, 13, 12, 11, 10, 9, 8, 8, 7, 7, 6), duty: hold(0) },
+    fifth: { vol: hold(12, 11, 10, 9, 8, 7, 6, 6, 5), duty: hold(0) },
+    mad: { vol: hold(14, 13, 12, 11, 11, 10, 10, 10, 9), duty: looped([2, 2, 2, 2, 1, 1, 1, 1], 0) },
+    shiver: { vol: hold(6), duty: hold(0) },
+    wail: { vol: hold(...ramp(6, 13, 12), ...ramp(13, 9, 60)), duty: hold(1) },
+    arp: { vol: hold(11, 8, 6, 4, 2, 0), duty: hold(0) },
+    bass: { vol: hold(...stretch([15], 7), 0) },
+    pedal: { vol: hold(15) },
+    hat: { vol: hold(12, 9, 6, 4, 2, 1, 0) },
+    snare: { vol: hold(14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -2, -3, -4, -4, -5) },
+    crash: { vol: hold(...ramp(12, 0, 40)) },
+    riser: { vol: hold(...ramp(0, 10, 200)), arp: hold(...ramp(0, 8, 250)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'growl',
+      notes: `
+        v12 a2:32
+        @riff v14 ${bsRiff('2')}
+        @mad v10 ~30,4
+        b3:6 c4:2 b3:4 g#3:4 | a3:4 g#3:4 f3:4 e3:4 | f3:6 g#3:2 b3:4 d4:4 | c4:8 b3:8
+        @mad v13 ~16,5
+        e4:6 f4:2 e4:4 d#4:4 | d4:6 c#4:2 c4:4 b3:4 | e4:6 a4:2 g#4:4 f4:4 | ~30,5 e4:12 ~16,5 r:4
+        a4:6 bb4:2 a4:4 g#4:4 | f4:6 e4:2 d#4:4 d4:4 | c5:6 b4:2 bb4:4 a4:4 | ~30,5 g#4:8 e4:4 b3:4
+        @wail v13 ~30,5
+        e4:16 | f4:16 | f#4:16 | g4:8 g#4:8`,
+    },
+    {
+      ch: 'p2',
+      inst: 'growl',
+      notes: `
+        v11 eb3:32
+        @fifth v14 [${BS_FIFTH_CALL} | ${BS_FIFTH_ANS}]4
+        @shiver v6 [e3:1 f3:1]16 [f3:1 gb3:1]8 [e3:1 f3:1]8
+        @riff v13 ${bsRiff('2')}
+        @arp v12 [a3:1 c4:1 eb4:1 c4:1]4 | [bb3:1 db4:1 e4:1 db4:1]4 | [b3:1 d4:1 f4:1 d4:1]4 | [c4:1 eb4:1 f#4:1 eb4:1]4`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        a1:2 r:14 a1:2 r:14
+        ${bsRiff('1')}
+        @pedal e2:4 r:12 e2:4 r:12 f2:4 r:12 e2:4 r:12
+        @bass ${bsRiff('1')}
+        [a1:2 a2:2]4 | [bb1:2 bb2:2]4 | [b1:2 b2:2]4 | c2:2 c3:2 c#2:2 c#3:2 d2:2 d3:2 eb2:2 e2:2`,
+    },
+    {
+      ch: 'noise',
+      inst: 'riser',
+      notes: `
+        v11 n3:32
+        v11 @crash n12:4 @hat n13:2 n13:2 @snare n9:4 @hat n13:2 n13:2 [${BS_NOISE_A}]7
+        v7 @crash n12:8 @snare n9:8 | [r:8 @snare n9:8]3
+        v11 @crash n12:4 @hat n13:2 n13:2 @snare n9:4 @hat n13:2 n13:2 [${BS_NOISE_A}]7
+        v12 ${NB_CRASH} [${NB_BAR}]2 ${N_FILL}`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        $thud:16 $thud:16
+        $thud:16 [${BS_KICK_A}]7
+        $thud:32 $far:32
+        $thud:16 [${BS_KICK_A}]7
+        [$punch:2]32`,
+    },
+  ],
+};
+
 /** 試作した曲 */
 export const BGM: Record<string, SongData> = {
   title,
@@ -780,6 +886,7 @@ export const BGM: Record<string, SongData> = {
   escape,
   gameover,
   ending,
+  boss,
   battle_v1: battleV1,
 };
 
@@ -799,4 +906,5 @@ export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
   { id: 'escape', use: '脱出時（最後の脱出イベント）', mood: '緊張と希望' },
   { id: 'gameover', use: '死亡時', mood: '喪失、絶望' },
   { id: 'ending', use: 'クリア時', mood: '生還、余韻' },
+  { id: 'boss', use: '主との戦い（ディレクター追加）', mood: '重圧、強大な敵' },
 ];
