@@ -1,0 +1,251 @@
+import { describe, expect, it } from 'vitest';
+import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
+import { BGM, BGM_PLAN } from '../../src/sound/data/bgm';
+import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
+import { DPCM_SAMPLES } from '../../src/sound/dpcm';
+import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
+import { parseTrack } from '../../src/sound/mml';
+import { renderSfx, renderSong } from '../../src/sound/render';
+import { levelGain, parseSettings } from '../../src/sound/settings';
+import { Stream } from '../../src/sound/stream';
+import { encodeWav } from '../../src/sound/wav';
+
+const SR = 22050;
+
+describe('楽譜の読み取り', () => {
+  it('長さは続けて使われ、くり返しは開かれる', () => {
+    const t = parseTrack('c4:4 d4 [e4:2 r]3 -:8', 'tone', 'x');
+    expect(t.rows).toBe(4 + 4 + 12 + 8);
+    expect(t.events.map((e) => e.kind)).toEqual(['note', 'note', 'note', 'rest', 'note', 'rest', 'note', 'rest']);
+    expect(t.events[0]?.pitch).toBe(60);
+    expect(t.events[2]?.row).toBe(8);
+  });
+
+  it('ノイズとDPCMの記号は、そのチャンネルでだけ読める', () => {
+    expect(parseTrack('n15:2 n0', 'noise', 'x').events.map((e) => e.pitch)).toEqual([15, 0]);
+    expect(parseTrack('$kick:4', 'dpcm', 'x').events[0]?.sample).toBe('kick');
+    expect(() => parseTrack('c4', 'noise', 'x')).toThrow();
+    expect(() => parseTrack('n3', 'tone', 'x')).toThrow();
+    expect(() => parseTrack('n16', 'noise', 'x')).toThrow();
+    expect(() => parseTrack('v16 c4', 'tone', 'x')).toThrow();
+  });
+
+  it('音色・音量・ビブラートは次の音から効く', () => {
+    const t = parseTrack('@a v9 ~20,6 c4 @b v3 ~0 d4', 'tone', 'x');
+    expect(t.events[0]).toMatchObject({ inst: 'a', vol: 9, vib: { depth: 20, rate: 6 } });
+    expect(t.events[1]).toMatchObject({ inst: 'b', vol: 3, vib: null });
+  });
+
+  it('チャンネルごとの長さがそろわない曲は読みこめない', () => {
+    const bad = { ...SFX['decide'], id: 'bad', tracks: [
+      { ch: 'p2' as const, inst: 'ok', notes: 'c4:4' },
+      { ch: 'noise' as const, inst: 'ok', notes: 'n3:5' },
+    ] } as SfxData;
+    expect(() => compile(bad)).toThrow();
+  });
+});
+
+describe('APU（2A03のまね）', () => {
+  it('音程は11ビットの整数の周期に丸める（実機と同じずれ方）', () => {
+    expect(pulsePeriod(440)).toBe(253);
+    expect(Math.abs(pulseFreq(253) - 440)).toBeLessThan(1);
+    expect(trianglePeriod(110)).toBe(Math.round(CPU_HZ / (32 * 110) - 1));
+    // 高い音ほどずれが大きい
+    const err = (f: number): number => Math.abs(pulseFreq(pulsePeriod(f)) - f) / f;
+    expect(err(4186)).toBeGreaterThan(err(262));
+  });
+
+  it('非線形ミキサー：無音は0、全部最大でも1を越えない', () => {
+    expect(mix(0, 0, 0, 0)).toBe(0);
+    expect(mix(30, 15, 15, 127)).toBeLessThan(1.1);
+    // パルス2つは、1つの2倍より小さい（実機の非線形）
+    expect(mix(30, 0, 0, 0)).toBeLessThan(2 * mix(15, 0, 0, 0));
+  });
+
+  it('周期が8未満のパルス波は鳴らない', () => {
+    const apu = new Apu(SR);
+    apu.pulse[0].period = 4;
+    apu.pulse[0].volume = 15;
+    const out = new Float32Array(2000);
+    apu.render(out, 0, out.length);
+    expect(Math.max(...out.slice(1000).map(Math.abs))).toBeLessThan(0.01);
+  });
+
+  it('DPCMの録音は1ビットの差分で、出力は0〜127に収まる', () => {
+    for (const s of Object.values(DPCM_SAMPLES)) {
+      let level = s.start;
+      for (let i = 0; i < s.bytes.length * 8; i++) {
+        const bit = ((s.bytes[i >> 3] ?? 0) >> (i & 7)) & 1;
+        if (bit && level <= 125) level += 2;
+        else if (!bit && level >= 2) level -= 2;
+        expect(level).toBeGreaterThanOrEqual(0);
+        expect(level).toBeLessThanOrEqual(127);
+      }
+    }
+  });
+});
+
+describe('曲と効果音のデータ', () => {
+  it('試作の曲はすべて読みこめて、小節（16行）の倍数の長さ', () => {
+    for (const s of Object.values(BGM)) {
+      const c = compile(s);
+      expect(c.rows % 16).toBe(0);
+      expect(c.tracks.size).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('一覧のIDは指示書どおり（BGM 11曲・効果音33種）で、試作はその中にある', () => {
+    expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending']);
+    for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id)).toBe(true);
+    const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
+    expect(ids.length).toBe(33);
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const id of Object.keys(SFX)) expect(ids).toContain(id);
+    expect(Object.keys(SFX).length).toBe(10);
+    expect(Object.keys(BGM).length).toBe(3);
+  });
+
+  it('効果音は旋律（パルス1）と低音（三角波）を奪わない', () => {
+    for (const s of Object.values(SFX)) {
+      for (const t of s.tracks) expect(['p2', 'noise', 'dpcm']).toContain(t.ch);
+    }
+  });
+
+  it('効果音は短い（1.5秒まで）', () => {
+    for (const s of Object.values(SFX)) {
+      const w = renderSfx(s, SR);
+      expect(w.length / SR).toBeLessThan(1.5);
+      expect(w.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('書き出し', () => {
+  it('同じ曲・同じパラメータなら、毎回まったく同じ波形', () => {
+    const a = renderSong(BGM['battle']!, SR);
+    const b = renderSong(BGM['battle']!, SR);
+    expect(a.samples.length).toBe(b.samples.length);
+    expect(a.samples.every((v, i) => v === b.samples[i])).toBe(true);
+  });
+
+  it('ブラウザで鳴らす流れ（Stream）と書き出しは同じ音', () => {
+    const song = BGM['exploration']!;
+    const r = renderSong(song, SR, { loop: false });
+    const st = new Stream(SR);
+    st.driver.params.loop = false;
+    st.driver.playMusic(compile(song));
+    const n = SR * 4;
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i += 128) {
+      const block = new Float32Array(Math.min(128, n - i));
+      st.fill(block, block.length);
+      out.set(block, i);
+    }
+    let diff = 0;
+    for (let i = 0; i < n; i++) diff = Math.max(diff, Math.abs((out[i] ?? 0) - (r.samples[i] ?? 0)));
+    expect(diff).toBe(0);
+  });
+
+  it('くり返す曲は、2周目の始まりと終わりが分かり、1周の長さは楽譜どおり', () => {
+    for (const s of Object.values(BGM)) {
+      const r = renderSong(s, SR);
+      expect(r.loopStart).not.toBeNull();
+      const rows = compile(s).rows - (s.loopRow ?? 0);
+      const frames = rows * (typeof s.speed === 'number' ? s.speed : 6);
+      const seconds = ((r.loopEnd ?? 0) - (r.loopStart ?? 0)) / SR;
+      expect(Math.abs(seconds - frames / 60.0988)).toBeLessThan(0.05);
+    }
+  });
+
+  it('音が割れない（BGMも効果音も最大0.95まで）', () => {
+    for (const s of Object.values(BGM)) {
+      let peak = 0;
+      for (const v of renderSong(s, SR).samples) peak = Math.max(peak, Math.abs(v));
+      expect(peak).toBeLessThan(0.95);
+    }
+    for (const s of Object.values(SFX)) {
+      let peak = 0;
+      for (const v of renderSfx(s, SR)) peak = Math.max(peak, Math.abs(v));
+      expect(peak).toBeLessThan(0.95);
+    }
+  });
+
+  it('テンポを上げると短くなる', () => {
+    const a = renderSong(BGM['title']!, SR);
+    const b = renderSong(BGM['title']!, SR, { tempo: 1.25 });
+    expect((b.loopEnd ?? 0) - (b.loopStart ?? 0)).toBeLessThan(((a.loopEnd ?? 0) - (a.loopStart ?? 0)) * 0.85);
+  });
+
+  it('WAVの見出しは44バイト・16ビット・モノラル', () => {
+    const w = encodeWav(new Float32Array(10), 44100);
+    expect(w.length).toBe(44 + 20);
+    expect(String.fromCharCode(...w.slice(0, 4))).toBe('RIFF');
+    expect(new DataView(w.buffer).getUint16(22, true)).toBe(1);
+  });
+});
+
+describe('ドライバ（BGMと効果音のチャンネルの取り合い）', () => {
+  function run(d: Driver, frames: number): void {
+    const out = new Float32Array(400);
+    for (let i = 0; i < frames; i++) {
+      d.frame();
+      d.apu.render(out, 0, 367);
+    }
+  }
+  const owner = (d: Driver, ch: string): string | null => d.meters[CHANNELS.indexOf(ch as never)]?.owner ?? null;
+
+  it('効果音が使うあいだだけ、BGMのそのチャンネルが消え、終わるとすぐ戻る', () => {
+    const d = new Driver(new Apu(SR));
+    d.playMusic(compile(BGM['exploration']!));
+    run(d, 12 * 10 + 1); // 13行目：パルス2の伴奏が鳴っている
+    d.playSfx(compile(SFX['decide']!));
+    run(d, 2);
+    expect(owner(d, 'p2')).toBe('sfx');
+    run(d, 40);
+    expect(d.sfxActive()).toBe(false);
+  });
+
+  it('優先度の低い効果音は、高い効果音のチャンネルを奪えない', () => {
+    const d = new Driver(new Apu(SR));
+    expect(d.playSfx(compile(SFX['damage']!))).toBe(true);
+    run(d, 1);
+    expect(d.playSfx(compile(SFX['cursor']!))).toBe(false);
+    expect(d.playSfx(compile(SFX['scream']!))).toBe(true);
+  });
+
+  it('夜は、曲が決めたチャンネル（探索ではパルス2とノイズ）を抜く', () => {
+    const d = new Driver(new Apu(SR));
+    d.params.night = true;
+    d.playMusic(compile(BGM['exploration']!));
+    for (let i = 0; i < 300; i++) {
+      run(d, 1);
+      expect(owner(d, 'p2')).toBeNull();
+      expect(owner(d, 'noise')).toBeNull();
+    }
+  });
+
+  it('絶望値0では音程を動かさず、高いほど大きくゆらす', () => {
+    expect(despairCents('p1', 100, 0)).toBe(0);
+    let small = 0;
+    let big = 0;
+    for (let f = 0; f < 600; f++) {
+      small = Math.max(small, Math.abs(despairCents('p1', f, 0.3)));
+      big = Math.max(big, Math.abs(despairCents('p1', f, 1)));
+    }
+    expect(big).toBeGreaterThan(small * 3);
+  });
+});
+
+describe('音量の設定', () => {
+  it('壊れた保存データは初期値に戻し、範囲の外は丸める', () => {
+    expect(parseSettings(null)).toEqual({ bgm: 6, sfx: 7, mute: false });
+    expect(parseSettings('{oops')).toEqual({ bgm: 6, sfx: 7, mute: false });
+    expect(parseSettings('{"bgm":99,"sfx":-3,"mute":true}')).toEqual({ bgm: 10, sfx: 0, mute: true });
+  });
+
+  it('段階0は無音、10はそのまま', () => {
+    expect(levelGain(0)).toBe(0);
+    expect(levelGain(10)).toBe(1);
+    expect(levelGain(5)).toBeLessThan(0.5);
+  });
+});

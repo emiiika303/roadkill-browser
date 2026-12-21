@@ -1,0 +1,268 @@
+/**
+ * BGMの楽譜（本作オリジナル）。書き方は mml.ts の冒頭を参照。
+ * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
+ *
+ * いまは「代表の3曲」の試作だけ（title・exploration・battle）。残りの8曲は試聴と承認のあとに作る。
+ */
+import type { SongData } from '../driver';
+import { hold, looped, ramp, stretch } from './macros';
+
+// ─────────────────────────────────────────────
+// title「灰の降る町」：不吉、静かな恐怖（ハ短調、約75BPM、16小節で約51秒）
+//   遠い鐘のようなオルゴール → 低い旋律。ベースは半音ずつ下がる（嘆きの低音）。
+//   パルス2は旋律を3行遅れでまねる「やまびこ」。ノイズは風、DPCMは遠くの重い音。
+// ─────────────────────────────────────────────
+const title: SongData = {
+  id: 'title',
+  title: '灰の降る町',
+  note: '不吉、静かな恐怖。遠い鐘と、半音ずつ沈むベース。旋律は3行遅れのやまびこつき',
+  speed: 12,
+  loop: true,
+  instruments: {
+    bell: { vol: hold(11, 10, 8, 7, 6, 6, 5, 5, 4, 4, 4, 3, 3, 3, 3, ...stretch([2], 10), ...stretch([1], 14), 0), duty: hold(0), arp: hold(12, 0) },
+    lead: { vol: hold(...ramp(3, 10, 8), ...stretch([10], 10), ...ramp(10, 7, 30)), duty: hold(1) },
+    bass: { vol: hold(15) },
+    wind: { vol: hold(...ramp(0, 3, 90), ...stretch([3], 40), ...ramp(3, 0, 140)), arp: looped(stretch([0, 1, 2, 1, 0, -1], 20), 0) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'bell',
+      notes: `
+        v12
+        c5:4 g4:4 ab4:4 g4:4 | c5:4 g4:4 f#4:8 | c5:4 g4:4 ab4:4 g4:4 | db5:4 c5:4 b4:8
+        @lead v11 ~18,4.5
+        g4:12 ab4:4 | g4:8 f4:4 eb4:4 | f4:12 eb4:2 d4:2 | d4:16
+        c5:12 d5:4 | eb5:8 d5:4 c5:4 | d5:8 f#4:8 | g4:16
+        ab4:8 g4:8 | f#4:12 g4:4 | eb4:8 d4:8 | c4:12 r:4`,
+    },
+    { ch: 'p2', inst: 'bell', echoOf: { ch: 'p1', rows: 3, quieter: 6 } },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        c3:14 r:2 | c3:14 r:2 | db3:14 r:2 | db3:8 g2:6 r:2
+        c3:14 r:2 | bb2:14 r:2 | ab2:14 r:2 | g2:14 r:2
+        [c3:7 r:1]2 | [b2:7 r:1]2 | [bb2:7 r:1]2 | [a2:7 r:1]2
+        [ab2:7 r:1]2 | [g2:7 r:1]2 | [ab2:7 r:1]2 | [g2:7 r:1]2`,
+    },
+    { ch: 'noise', inst: 'wind', notes: 'n4:32 n3:32 n5:32 n3:32 n4:32 n2:32 n4:32 n3:32' },
+    { ch: 'dpcm', inst: 'hit', notes: '[$far:64]4' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// exploration「からっぽの通り」：孤独、不安、緊張（イ短調、約90BPM、24小節で約64秒）
+//   時計のような三角波の刻みの上に、まばらな旋律。2小節目まで旋律がない（ひとりきり）。
+//   後半（17〜24小節）は旋律が低い同じ音の刻みに変わり、ベースが半音ずつ上がって緊張を高める。
+//   夜はパルス2（伴奏）とノイズ（時計の音）を抜く。
+// ─────────────────────────────────────────────
+const ost = (r: string, o: string, f: string): string => `${r}:2 ${r}:2 ${o}:2 ${r}:2 r:2 ${r}:2 ${f}:2 ${r}:2`;
+const pluck = (x: string, y: string, z: string): string => `${x}:2 r:2 ${y}:2 r:4 ${z}:2 r:4`;
+const EX_BASS: Record<string, [string, string, string]> = {
+  Am: ['a2', 'a3', 'e3'],
+  Bb: ['bb2', 'bb3', 'f3'],
+  F: ['f2', 'f3', 'c3'],
+  E: ['e2', 'e3', 'b2'],
+  Dm: ['d3', 'd4', 'a3'],
+  'F#o': ['f#2', 'f#3', 'c3'],
+  G: ['g2', 'g3', 'd3'],
+  'G#o': ['g#2', 'g#3', 'd3'],
+};
+const EX_PLUCK: Record<string, [string, string, string]> = {
+  Am: ['e5', 'a4', 'c5'],
+  Bb: ['d5', 'bb4', 'f5'],
+  F: ['c5', 'f4', 'a4'],
+  E: ['b4', 'e4', 'g#4'],
+  Dm: ['a4', 'd4', 'f4'],
+};
+const EX_A = ['Am', 'Am', 'Bb', 'Am', 'F', 'E', 'Am', 'Am'];
+const EX_A2 = ['Am', 'Bb', 'Am', 'F', 'Dm', 'E', 'Am', 'E'];
+const EX_B = ['F', 'F#o', 'G', 'G#o', 'Am', 'Bb', 'E', 'E'];
+const bassOf = (c: string): string => {
+  const v = EX_BASS[c];
+  if (!v) throw new Error(`ベースがない：${c}`);
+  return ost(...v);
+};
+const pluckOf = (c: string): string => {
+  const v = EX_PLUCK[c];
+  if (!v) throw new Error(`伴奏がない：${c}`);
+  return pluck(...v);
+};
+
+const exploration: SongData = {
+  id: 'exploration',
+  title: 'からっぽの通り',
+  note: '孤独、不安、緊張。時計のような刻みと、まばらな旋律。後半はベースが半音ずつ上がる。夜はパルス2とノイズを抜く',
+  speed: 10,
+  loop: true,
+  night: ['p2', 'noise'],
+  instruments: {
+    lead: { vol: hold(...ramp(5, 10, 6), ...stretch([10], 6), ...ramp(10, 6, 40)), duty: hold(1) },
+    pulse: { vol: hold(9, 7, 5, 4, 3, 2, 1, 0), duty: hold(2) },
+    pluck: { vol: hold(9, 7, 5, 4, 3, 3, 2, 2, 1, 1, 1, 0), duty: hold(0) },
+    shimmer: { vol: hold(...ramp(1, 6, 40)), duty: hold(0) },
+    bass: { vol: hold(...stretch([15], 9), 0) },
+    tick: { vol: hold(6, 3, 1, 0) },
+    tock: { vol: hold(7, 5, 3, 2, 1, 0), duty: hold(1) },
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'lead',
+      notes: `
+        v11 ~15,5
+        r:16 | r:8 e5:4 c5:4 | d5:12 c5:2 bb4:2 | a4:16
+        c5:6 d5:2 e5:8 | f5:8 e5:4 d#5:4 | e5:16 | r:8 a4:2 b4:2 c5:2 d#5:2
+        e5:8 a5:4 g5:4 | f5:8 e5:4 d5:4 | e5:12 r:4 | c5:4 d5:4 e5:4 f5:4
+        a5:8 g5:4 f5:4 | e5:8 d5:4 b4:4 | c5:12 b4:2 a4:2 | g#4:16
+        @pulse v10 ~0
+        [c4:2]8 | [c4:2]8 | [d4:2]8 | [d4:2]8 | [e4:2]8 | [f4:2]8
+        e4:2 e4:2 f4:2 e4:2 e4:2 e4:2 f4:2 e4:2 | d#4:2 e4:2 d#4:2 e4:2 f4:4 e4:4`,
+    },
+    {
+      ch: 'p2',
+      inst: 'pluck',
+      notes: `
+        v12
+        ${[...EX_A, ...EX_A2].map(pluckOf).join(' | ')}
+        @shimmer v12 ~25,6
+        e5:32 d5:32 c5:16 d5:16 e5:32`,
+    },
+    { ch: 'tri', inst: 'bass', notes: [...EX_A, ...EX_A2, ...EX_B].map(bassOf).join(' | ') },
+    {
+      ch: 'noise',
+      inst: 'tick',
+      notes: `
+        v10 [r:4 @tick n13:4 r:4 n13:4]8
+        [r:4 @tick n13:4 @tock n6:4 @tick n13:4]8
+        v12 [@tick n13:2]64`,
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// battle「噛みつく足音」：焦燥感、切迫感（ホ短調、約150BPM、前奏2小節＋16小節）
+//   前奏は三全音（いちばん不安定な音程）の警報。旋律は低め（ディレクターの前の指示：高い音を削る）。
+//   前半はパルス2が半音でふるえ、後半は16分の分散和音で走る。DPCMのバスドラ、ノイズのスネアとハイハット。
+// ─────────────────────────────────────────────
+const drive = (r: string, o: string): string => `${r}:2 ${r}:2 ${o}:2 ${r}:2 ${r}:2 ${r}:2 ${o}:2 ${r}:2`;
+const octave = (r: string, o: string): string => `[${r}:2 ${o}:2]4`;
+const arp4 = (a: string, b: string, c: string): string => `${a}:1 ${b}:1 ${c}:1 ${b}:1`;
+const BT_ROOT: Record<string, [string, string]> = {
+  Em: ['e2', 'e3'],
+  F: ['f2', 'f3'],
+  C: ['c2', 'c3'],
+  B: ['b1', 'b2'],
+  D: ['d2', 'd3'],
+  Bb: ['bb1', 'bb2'],
+  Am: ['a1', 'a2'],
+};
+const BT_ARP: Record<string, [string, string, string]> = {
+  Em: ['e4', 'b4', 'e5'],
+  C: ['c4', 'g4', 'c5'],
+  D: ['d4', 'a4', 'd5'],
+  Bb: ['bb3', 'f4', 'bb4'],
+  B: ['b3', 'd#4', 'f#4'],
+  Am: ['a3', 'e4', 'a4'],
+};
+const root = (c: string): [string, string] => {
+  const v = BT_ROOT[c];
+  if (!v) throw new Error(`根音がない：${c}`);
+  return v;
+};
+const arpOf = (c: string, times: number): string => {
+  const v = BT_ARP[c];
+  if (!v) throw new Error(`分散和音がない：${c}`);
+  return `[${arp4(...v)}]${times}`;
+};
+const HAT_BAR = '@hat n14:2 n14:2 @snare n10:2 @hat n14:2 n14:2 n14:2 @snare n10:2 @hat n14:1 n14:1';
+
+const battle: SongData = {
+  id: 'battle',
+  title: '噛みつく足音',
+  note: '焦燥感、切迫感。三全音の警報で始まり、半音でふるえる伴奏と低めの旋律。後半は16分の分散和音で走る',
+  speed: 6,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    alarm: { vol: hold(12, 12, 10, 8, 6, 4, 2, 0), duty: hold(2) },
+    lead: { vol: hold(12, 11, 10, 10, 9, 9, 9, 8), duty: hold(2, 2, 1) },
+    shiver: { vol: hold(7, 7, 6, 6, 6, 5), arp: looped([0, 0, 1, 1], 0), duty: hold(1) },
+    stab: { vol: hold(8, 6, 4, 3, 2, 0), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 8), 0) },
+    hat: { vol: hold(5, 3, 1, 0) },
+    snare: { vol: hold(13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -2, -3, -4, -4, -5) },
+    kick: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'alarm',
+      notes: `
+        e4:2 r:1 e4:2 r:1 e4:2 r:8 | b3:4 c4:4 c#4:4 d#4:4
+        @lead v12
+        e4:3 e4:3 g4:2 f#4:2 e4:2 d4:2 e4:2 | b3:6 c4:2 b3:4 g3:4 | f4:3 f4:3 a4:2 g4:2 f4:2 e4:2 f4:2 | e4:12 r:4
+        g4:3 g4:3 e4:2 c5:4 b4:4 | a4:4 f#4:4 d#4:8 | e4:2 r:2 e4:2 g4:2 b4:4 a4:2 g4:2 | f4:8 d#4:8
+        ~10,6
+        c5:8 b4:4 g4:4 | d5:8 c5:4 a4:4 | bb4:8 a4:4 f4:4 | b4:12 r:4
+        c5:4 b4:4 c5:4 d5:4 | e5:8 d5:4 b4:4 | c5:2 b4:2 a4:2 g4:2 f4:2 e4:2 d#4:2 b3:2 | e4:16`,
+    },
+    {
+      ch: 'p2',
+      inst: 'alarm',
+      notes: `
+        v10 bb3:2 r:1 bb3:2 r:1 bb3:2 r:8 | g3:4 g#3:4 a3:4 b3:4
+        @shiver v9
+        b3:16 | b3:8 g3:8 | c4:16 | b3:16 | c4:8 e4:8 | b3:8 a3:8 | b3:16 | c4:8 b3:8
+        @stab v10
+        ${arpOf('C', 4)} | ${arpOf('D', 4)} | ${arpOf('Bb', 4)} | ${arpOf('B', 4)}
+        ${arpOf('C', 4)} | ${arpOf('D', 4)} | ${arpOf('Am', 2)} ${arpOf('B', 2)} | ${arpOf('Em', 4)}`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        e2:2 r:1 e2:2 r:1 e2:2 r:8 | [e2:2]8
+        ${['Em', 'Em', 'F', 'Em', 'C', 'B', 'Em'].map((c) => drive(...root(c))).join(' | ')}
+        f2:2 f2:2 f3:2 f2:2 b1:2 b1:2 b2:2 b1:2
+        ${['C', 'D', 'Bb', 'B', 'C', 'D'].map((c) => octave(...root(c))).join(' | ')}
+        [a1:2 a2:2]2 [b1:2 b2:2]2 | ${octave('e2', 'e3')}`,
+    },
+    {
+      ch: 'noise',
+      inst: 'snare',
+      notes: `
+        v11 n10:2 r:1 n10:2 r:1 n10:2 r:8 | [n10:1 r:1]4 [n10:1]8
+        [${HAT_BAR}]15
+        @snare n10:2 n10:2 n9:2 n9:2 n8:1 n8:1 n8:1 n8:1 n7:4`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'kick',
+      notes: `
+        $kick:3 $kick:3 $kick:10 | $kick:4 $kick:4 $kick:4 $kick:2 $kick:2
+        [$kick:6 $kick:2 $kick:8]8
+        [$kick:4]32`,
+    },
+  ],
+};
+
+/** 試作した曲 */
+export const BGM: Record<string, SongData> = { title, exploration, battle };
+
+/** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
+export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
+  { id: 'title', use: 'タイトル画面', mood: '不吉、静かな恐怖' },
+  { id: 'exploration', use: '市街地探索', mood: '孤独、不安、緊張' },
+  { id: 'indoor', use: '建物内探索', mood: '閉塞感、不協和音' },
+  { id: 'battle', use: '通常戦闘', mood: '焦燥感、切迫感' },
+  { id: 'dangerous', use: '危険な状況', mood: '恐怖、混乱' },
+  { id: 'safehouse', use: '安全な拠点', mood: 'わずかな安堵' },
+  { id: 'night', use: '夜間探索', mood: '静寂、忍び寄る恐怖' },
+  { id: 'despair', use: '絶望状態', mood: '不安定、精神的圧迫' },
+  { id: 'escape', use: '脱出時', mood: '緊張と希望' },
+  { id: 'gameover', use: '死亡時', mood: '喪失、絶望' },
+  { id: 'ending', use: 'クリア時', mood: '生還、余韻' },
+];
