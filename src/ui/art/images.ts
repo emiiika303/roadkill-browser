@@ -3,6 +3,7 @@
  * - 顔：assets/faces/face_（人物のid）.png（96×96。48×48の2倍）
  * - 敵：assets/enemies/enemy_（絵のid）_1.png（立つ）・_2.png（襲いかかる）（64×96の比、2:3）
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
+ * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
  * 絵がない人物・敵・アイテムは、これまでのコードで描いた絵（アイテムは種類ごとの仮の絵）を使う。
  * どの絵も紙とインクの網点（inkify）に変えてから出す。
  */
@@ -13,6 +14,7 @@ import { drawMap, drawPortrait, faceMap, INK, inkify, inkLineArt, scale2x } from
 const FACE_URLS = import.meta.glob<string>('../../../assets/faces/*.png', { eager: true, query: '?url', import: 'default' });
 const ENEMY_URLS = import.meta.glob<string>('../../../assets/enemies/*.png', { eager: true, query: '?url', import: 'default' });
 const ITEM_URLS = import.meta.glob<string>('../../../assets/items/*.png', { eager: true, query: '?url', import: 'default' });
+const TITLE_URLS = import.meta.glob<string>('../../../assets/title/*.png', { eager: true, query: '?url', import: 'default' });
 
 /** 「…/face_aoi.png」→「aoi」のように、ファイル名からidを取り出す */
 function byName(urls: Record<string, string>, prefix: string): Map<string, string> {
@@ -27,6 +29,10 @@ const faceUrls = byName(FACE_URLS, 'face_');
 const enemyUrls = byName(ENEMY_URLS, 'enemy_');
 const itemUrls = byName(ITEM_URLS, 'item_');
 const materialUrls = byName(ITEM_URLS, 'material_');
+const titleUrl = byName(TITLE_URLS, '').get('title');
+
+/** タイトル画面の絵が用意されているか（あれば、題字は絵のほうを使う） */
+export const HAS_TITLE_IMAGE = titleUrl !== undefined;
 
 /** 顔の絵の大きさ（画面に出す大きさと同じ。ぼかさずに1倍で出す） */
 export const FACE_SIZE = 96;
@@ -51,7 +57,14 @@ const ready = (url: string | undefined): HTMLImageElement | null => {
 };
 
 /** 顔と敵の絵をすべて読み込む。読み終わったら画面を描き直す */
-export const artReady: Promise<void> = Promise.all([...faceUrls.values(), ...enemyUrls.values(), ...itemUrls.values(), ...materialUrls.values()].map(load)).then(() => undefined);
+export const artReady: Promise<void> = Promise.all(
+  [...faceUrls.values(), ...enemyUrls.values(), ...itemUrls.values(), ...materialUrls.values(), ...(titleUrl ? [titleUrl] : [])].map(load),
+).then(() => undefined);
+
+/** タイトル画面の絵（読めていなければ null。そのときはコードで描いた背景を使う） */
+export function titleImage(): HTMLImageElement | null {
+  return ready(titleUrl);
+}
 
 const faceCache = new Map<string, string>();
 /**
