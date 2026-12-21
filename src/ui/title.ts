@@ -6,6 +6,7 @@ import { playMusic } from './audio/music';
 import { FX_LABEL, saveSettings, settings } from './settings';
 import { sfx } from './audio/sound';
 import { exportRun, type LoadResult, pickImportFile, saveRun } from './store';
+import { artReady, HAS_TITLE_IMAGE, titleImage } from './art/images';
 import { TitleScene } from './titleScene';
 
 interface MenuItem {
@@ -33,7 +34,7 @@ export function mountTitle(
     <main class="screen title-screen">
       <div class="scene-frame">
         <canvas class="scene" aria-hidden="true"></canvas>
-        <div class="logo">
+        <div class="logo${HAS_TITLE_IMAGE ? ' visually-hidden' : ''}">
           <h1 class="logo-main">ROADKILL</h1>
           <p class="logo-sub">ESCAPE FROM HAIMI</p>
         </div>
@@ -60,6 +61,12 @@ export function mountTitle(
 
   // 背景のアニメーション
   const scene = new TitleScene(canvas);
+  // タイトルの絵が読めたら描き直す。読めなかったら、文字の題字を出す
+  void artReady.then(() => {
+    if (signal.aborted) return;
+    if (!titleImage()) root.querySelector('.logo')?.classList.remove('visually-hidden');
+    scene.draw(0);
+  });
   const start = performance.now();
   const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   if (reduceMotion) {
