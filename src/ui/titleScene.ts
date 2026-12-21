@@ -1,9 +1,11 @@
 import { Rng } from '../core/rng';
+import { titleImage } from './art/images';
 import { inkify } from './art/ink';
 import { PAL } from './palette';
 
 /**
- * タイトル画面の背景（256×144）。すべてコードで描いたドット絵。
+ * タイトル画面の背景（256×144）。用意された絵（assets/title/title.png）があればそれを出す。
+ * 絵が読めないときは、コードで描いたドット絵を出す。
  * 盆地の夜の街、止まった車、遠くに立つエコーズの影。
  * 演出用なので、ゲームロジックの乱数とは別の固定シードを使う。
  */
@@ -33,6 +35,7 @@ export class TitleScene {
   private readonly buildings: Building[] = [];
   private readonly figures: Figure[] = [];
   private readonly noise: Rng;
+  private imageDrawn = false;
 
   constructor(canvas: HTMLCanvasElement) {
     canvas.width = SCENE_W;
@@ -111,6 +114,17 @@ export class TitleScene {
 
   /** t はタイトル表示からの秒数 */
   draw(t: number): void {
+    // 用意された絵：止まった1枚の絵なので、一度描けば描き直さない
+    const img = titleImage();
+    if (img) {
+      if (this.imageDrawn) return;
+      this.ctx.imageSmoothingEnabled = false;
+      this.ctx.clearRect(0, 0, SCENE_W, SCENE_H);
+      this.ctx.drawImage(img, 0, 0, SCENE_W, SCENE_H);
+      inkify(this.ctx, SCENE_W, SCENE_H, { lo: 0.08, hi: 0.5 });
+      this.imageDrawn = true;
+      return;
+    }
     const frame = Math.floor(t * 12);
 
     // 空
