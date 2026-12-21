@@ -3,7 +3,7 @@
  * 実機のゲームと同じく、効果音はおもにパルス2・ノイズ・DPCMを使い、旋律（パルス1）と低音（三角波）は奪わない。
  * 優先度：高い効果音が鳴っているあいだ、低い効果音はそのチャンネルを奪えない。
  *
- * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）。
+ * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの4種。
  */
 import type { SfxData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -525,7 +525,67 @@ const death: SfxData = {
   ],
 };
 
-/** 効果音（指示書の33種） */
+// ─────────────────────────────────────────────
+// このゲームだけの音（指示書の33種にない。ゲームに入れる案でディレクター承認）
+// ─────────────────────────────────────────────
+const molotov: SfxData = {
+  id: 'molotov',
+  title: '火炎瓶',
+  note: '瓶が割れる金属的なノイズ → 低く燃え広がる「ゴォッ」（ノイズがふくらんで沈む）',
+  speed: ONE,
+  loop: false,
+  priority: 6,
+  instruments: {
+    smash: { vol: hold(14, 11, 9, 7, 5, 3, 2, 1, 0), duty: hold(1), arp: looped([0, 2, -1, 3], 0) },
+    roar: { vol: hold(...ramp(4, 12, 10), ...stretch([12], 8), ...fade(12, 34)), arp: hold(...ramp(2, -3, 50)) },
+    body: {},
+  },
+  tracks: [
+    { ch: 'noise', inst: 'smash', notes: 'n13:9 @roar n6:52' },
+    { ch: 'dpcm', inst: 'body', notes: 'r:9 $thud:52' },
+  ],
+};
+
+const levelUp: SfxData = {
+  id: 'levelUp',
+  title: 'レベルアップ',
+  note: '4度と5度で上がる4音（強くなったが、はしゃがない）',
+  speed: ONE,
+  loop: false,
+  priority: 4,
+  instruments: { up: { vol: hold(10, 9, 9, 8, 8, 7, 7, 6, ...ramp(6, 0, 30)), duty: hold(2, 2, 1) } },
+  tracks: [{ ch: 'p2', inst: 'up', notes: 'a4:4 d5:4 e5:4 a5:34' }],
+};
+
+const recruit: SfxData = {
+  id: 'recruit',
+  title: '仲間が加わる',
+  note: 'やわらかい長調の3音（この作品でいちばん温かい音。それでも小さく）',
+  speed: ONE,
+  loop: false,
+  priority: 4,
+  instruments: { warm: { vol: hold(...ramp(4, 9, 4), 9, 9, 8, 8, 7, ...ramp(7, 0, 40)), duty: hold(2) } },
+  tracks: [{ ch: 'p2', inst: 'warm', notes: '~8,5 e4:7 a4:7 c#5:40' }],
+};
+
+const companionLost: SfxData = {
+  id: 'companionLost',
+  title: '仲間が去る・亡くなる',
+  note: 'ゆっくり下がる短調の3音と、遠い重い音',
+  speed: ONE,
+  loop: false,
+  priority: 5,
+  instruments: {
+    loss: { vol: hold(...ramp(3, 10, 6), ...stretch([10], 8), ...ramp(10, 0, 44)), duty: hold(2) },
+    body: {},
+  },
+  tracks: [
+    { ch: 'p2', inst: 'loss', notes: '~14,4 c5:10 b4:10 g4:40' },
+    { ch: 'dpcm', inst: 'body', notes: 'r:6 $far:54' },
+  ],
+};
+
+/** 効果音（指示書の33種と、このゲームだけの4種） */
 export const SFX: Record<string, SfxData> = {
   cursor,
   decide,
@@ -560,9 +620,13 @@ export const SFX: Record<string, SfxData> = {
   despairUp,
   questDone,
   death,
+  molotov,
+  levelUp,
+  recruit,
+  companionLost,
 };
 
-/** 指示書の効果音の一覧（試聴画面に出す。まだないものは「承認のあとに作る」） */
+/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの4種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [
   {
     group: 'UI',
@@ -610,6 +674,15 @@ export const SFX_PLAN: readonly { group: string; items: readonly { id: string; n
       { id: 'despairUp', name: '絶望値上昇' },
       { id: 'questDone', name: 'クエスト達成' },
       { id: 'death', name: 'プレイヤー死亡' },
+    ],
+  },
+  {
+    group: 'このゲームだけの音',
+    items: [
+      { id: 'molotov', name: '火炎瓶' },
+      { id: 'levelUp', name: 'レベルアップ' },
+      { id: 'recruit', name: '仲間が加わる' },
+      { id: 'companionLost', name: '仲間が去る・亡くなる' },
     ],
   },
 ];

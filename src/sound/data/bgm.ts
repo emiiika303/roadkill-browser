@@ -649,6 +649,7 @@ const safehouse: SongData = {
   id: 'safehouse',
   title: '終わりの灯',
   note: '安全な拠点。物悲しい、終末を告げる。半音ずつ沈む低音、オルゴールのような細い分散和音、ため息の旋律、2小節ごとの遠い鐘',
+  night: ['p2'],
   speed: 14,
   loop: true,
   instruments: {

@@ -18,6 +18,18 @@ export { LEVEL_MAX } from './settings';
 
 type Mode = 'worklet' | 'buffer';
 
+/** 音量の補正（ゲームに組みこむときに、雨音やラジオとの釣り合いを合わせる） */
+export interface SoundTrim {
+  bgm: number;
+  sfx: number;
+}
+
+/** ほかの音（雨音など）と同じ AudioContext を使うとき。音の止め・再開はそちらにまかせる */
+export interface SharedOutput {
+  ctx: AudioContext;
+  destination: AudioNode;
+}
+
 export class SoundPlayer {
   private ctx: AudioContext | null = null;
   private master: GainNode | null = null;
@@ -33,8 +45,14 @@ export class SoundPlayer {
   private onMeter: ((m: MeterMsg) => void) | null = null;
   /** 利用者が止めたのではなく、タブが隠れて止めたか */
   private hiddenSuspend = false;
+  /** ラジオなどのあいだ、BGMだけを小さくする倍率 */
+  private duckLevel = 1;
+  private duckTimers: number[] = [];
 
-  constructor(private readonly storage: Storage | null) {
+  constructor(
+    private readonly storage: Storage | null,
+    private readonly trim: SoundTrim = { bgm: 1, sfx: 1 },
+  ) {
     let raw: string | null = null;
     try {
       raw = storage?.getItem(SETTINGS_KEY) ?? null;
@@ -50,11 +68,11 @@ export class SoundPlayer {
     return this.mode !== null;
   }
 
-  /** 最初の操作の中で呼ぶ。2回目以降は何もしない */
-  start(): Promise<void> {
+  /** 最初の操作の中で呼ぶ。2回目以降は何もしない。shared を渡すと、その AudioContext に音を出す */
+  start(shared?: SharedOutput): Promise<void> {
     if (this.starting) return this.starting;
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AC) return Promise.reject(new Error('このブラウザは Web Audio に対応していない'));
+    if (!AC && !shared) return Promise.reject(new Error('このブラウザは Web Audio に対応していない'));
     // iPhone：本体の消音スイッチが入っていても、音楽として鳴らす（対応する版だけ）
     const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
     if (session) {
@@ -64,14 +82,14 @@ export class SoundPlayer {
         // 対応していなければそのまま
       }
     }
-    const ctx = new AC({ latencyHint: 'interactive' });
+    const ctx = shared ? shared.ctx : new (AC as typeof AudioContext)({ latencyHint: 'interactive' });
     this.ctx = ctx;
     void ctx.resume();
     const master = ctx.createGain();
     master.gain.value = this.settings.mute ? 0 : 1;
-    master.connect(ctx.destination);
+    master.connect(shared ? shared.destination : ctx.destination);
     this.master = master;
-    document.addEventListener('visibilitychange', () => this.visibility());
+    if (!shared) document.addEventListener('visibilitychange', () => this.visibility());
     this.starting = (async () => {
       try {
         if (!ctx.audioWorklet) throw new Error('AudioWorklet なし');
@@ -145,7 +163,7 @@ export class SoundPlayer {
     const src = ctx.createBufferSource();
     src.buffer = buffer;
     const g = ctx.createGain();
-    g.gain.value = levelGain(this.settings.sfx);
+    g.gain.value = this.params.sfxGain;
     src.connect(g).connect(this.master);
     src.start();
   }
@@ -177,12 +195,37 @@ export class SoundPlayer {
     this.applyGains();
     this.sendParams();
     if (this.master && this.ctx) this.master.gain.setTargetAtTime(this.settings.mute ? 0 : 1, this.ctx.currentTime, 0.02);
-    if (this.bufferMusic && this.ctx) this.bufferMusic.gain.gain.setTargetAtTime(levelGain(this.settings.bgm), this.ctx.currentTime, 0.02);
+    this.applyBufferGain(0.02);
+  }
+
+  /** seconds 秒のあいだ、BGMだけを小さくする（ラジオのノイズなど） */
+  duck(seconds: number, level = 0.3): void {
+    for (const t of this.duckTimers) window.clearTimeout(t);
+    this.duckTimers = [];
+    // 1/60秒ごとにしか音量が変わらないので、数段に分けてなめらかにする
+    const steps = 6;
+    const at = (ms: number, v: number): void => {
+      this.duckTimers.push(
+        window.setTimeout(() => {
+          this.duckLevel = v;
+          this.applyGains();
+          this.sendParams();
+          this.applyBufferGain(0.03);
+        }, ms),
+      );
+    };
+    for (let i = 1; i <= steps; i++) at((i * 200) / steps, 1 + (level - 1) * (i / steps));
+    const back = Math.max(200, seconds * 1000 - 400);
+    for (let i = 1; i <= steps; i++) at(back + (i * 800) / steps, level + (1 - level) * (i / steps));
   }
 
   private applyGains(): void {
-    this.params.bgmGain = levelGain(this.settings.bgm);
-    this.params.sfxGain = levelGain(this.settings.sfx);
+    this.params.bgmGain = levelGain(this.settings.bgm) * this.trim.bgm * this.duckLevel;
+    this.params.sfxGain = levelGain(this.settings.sfx) * this.trim.sfx;
+  }
+
+  private applyBufferGain(tc: number): void {
+    if (this.bufferMusic && this.ctx) this.bufferMusic.gain.gain.setTargetAtTime(this.params.bgmGain, this.ctx.currentTime, tc);
   }
 
   private sendParams(): void {
@@ -213,7 +256,7 @@ export class SoundPlayer {
       src.loopEnd = r.loopEnd / ctx.sampleRate;
     }
     const gain = ctx.createGain();
-    gain.gain.value = levelGain(this.settings.bgm);
+    gain.gain.value = this.params.bgmGain;
     src.connect(gain).connect(this.master);
     src.start();
     this.bufferMusic = { id, src, gain };

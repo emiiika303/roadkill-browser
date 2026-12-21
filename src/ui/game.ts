@@ -73,13 +73,13 @@ import { inkify } from './art/ink';
 import { artReady, enemySprite, faceUrl } from './art/images';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
-import { playRadio, setRain } from './audio/ambience';
-import { chooseRain, chooseSong } from './audio/choose';
+import { setRain } from './audio/ambience';
+import { chooseMusic, chooseRain } from './audio/choose';
 import { soundCues } from './audio/cues';
-import { playMusic } from './audio/music';
+import { applyMusic } from './audio/music';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
-import { sfx } from './sfx';
+import { playCue, sfx } from './audio/sound';
 
 const c = CONTENT;
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
@@ -288,7 +288,6 @@ export function mountGame(
     typingTimer = window.setInterval(() => {
       i += 2;
       msgEl.textContent = fullText.slice(0, i);
-      if (i % 4 === 0) sfx.text();
       if (i >= fullText.length) {
         window.clearInterval(typingTimer);
         typingTimer = undefined;
@@ -365,10 +364,7 @@ export function mountGame(
       const fx = state.event.result.fx;
       playFx(fx === 'sfx' ? 'flash' : fx);
     }
-    for (const cue of soundCues(before, state, cmd, c)) {
-      if (cue === 'radio') playRadio();
-      else sfx[cue]();
-    }
+    for (const cue of soundCues(before, state, cmd, c)) playCue(cue);
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
@@ -592,6 +588,7 @@ export function mountGame(
   };
   const openPanel = (p: Panel): void => {
     panel = panel === p ? null : p;
+    if (panel) sfx.menuOpen();
     picked = null;
     render();
     focusFirst();
@@ -1072,7 +1069,6 @@ export function mountGame(
         run: () => {
           const actions = queue;
           queue = [];
-          sfx.strike();
           act({ type: 'combatExecute', actions });
         },
       },
@@ -1592,7 +1588,8 @@ export function mountGame(
       b.className = `tab${active ? ' active' : ''}`;
       b.innerHTML = `${TAB_ICONS[t.key] ?? ''}<span>${t.label}</span>`;
       b.addEventListener('click', () => {
-        sfx.move();
+        if (t.id !== null && panel !== t.id) sfx.menuOpen();
+        else sfx.move();
         panel = t.id;
         picked = null;
         render();
@@ -1706,7 +1703,7 @@ export function mountGame(
     }
     renderTabs();
     drawFrame();
-    playMusic(chooseSong(state, c));
+    applyMusic(chooseMusic(state, c, state.phase === 'prologue' ? 'residential' : sceneId()));
     setRain(chooseRain(state, state.phase === 'prologue' ? 'residential' : sceneId()));
   };
 
@@ -1732,6 +1729,7 @@ export function mountGame(
       const all = Array.from(cmdsEl.querySelectorAll<HTMLButtonElement>('button.cmd'));
       const b = all[Number(e.key) - 1];
       if (b && !b.disabled) b.click();
+      else if (b) sfx.denied();
       return;
     }
     switch (e.key) {

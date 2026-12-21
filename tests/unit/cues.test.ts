@@ -3,7 +3,8 @@ import { CONTENT } from '../../src/core/content';
 import { newRun } from '../../src/core/engine';
 import type { CombatState, Command, EnemyState, RunState } from '../../src/core/types';
 import { chooseRain } from '../../src/ui/audio/choose';
-import { soundCues } from '../../src/ui/audio/cues';
+import { type Cue, soundCues } from '../../src/ui/audio/cues';
+import { SFX } from '../../src/sound/data/sfx';
 import { renderRadio, renderRain } from '../../src/ui/audio/noise';
 
 const c = CONTENT;
@@ -21,27 +22,71 @@ function combat(enemies: EnemyState[], reinforcements = 0): CombatState {
   return { enemies, reinforcements, bossFight: false } as CombatState;
 }
 
-describe('効果音のきっかけ', () => {
+describe('効果音のきっかけ（新しい音源の効果音）', () => {
   it('部品・レベルアップ・脱出・ラジオ', () => {
     const a = run();
     const b = clone(a);
     b.parts.push('battery');
     b.player.pendingLevelUps += 1;
     b.outcome = { kind: 'clear', endingId: 'ED01' };
-    expect(soundCues(a, b, NOOP, c)).toEqual(['levelUp', 'part', 'escape']);
+    expect(soundCues(a, b, NOOP, c)).toEqual(['levelUp', 'itemGet', 'questDone']);
     expect(soundCues(a, clone(a), { type: 'baseAction', action: 'news' }, c)).toEqual(['radio']);
   });
 
-  it('噛みつこうとしていた敵がいて体力が減れば「噛まれた」、いなければ「打たれた」', () => {
+  it('体力が減れば「被ダメージ」、感染したら続けて「感染進行」。負けたら「プレイヤー死亡」', () => {
     const a = run();
     a.combat = combat([enemy(echo.id, 1)]);
     const b = clone(a);
     b.player.hp -= 2;
-    expect(soundCues(a, b, NOOP, c)).toContain('bite');
-    const quiet = run();
-    const hurt = clone(quiet);
-    hurt.player.hp -= 2;
-    expect(soundCues(quiet, hurt, NOOP, c)).toEqual(['hit']);
+    expect(soundCues(a, b, NOOP, c)).toEqual(['damage']);
+    b.player.infection = 5;
+    expect(soundCues(a, b, NOOP, c)).toEqual(['damage', 'infection']);
+    const d = clone(a);
+    d.outcome = { kind: 'defeat', endingId: 'ED02' };
+    expect(soundCues(a, d, NOOP, c)).toContain('death');
+  });
+
+  it('攻撃：素手・刃物・鈍器の音と、当たったか（強攻撃が当たればクリティカル）。倒せば「敵撃破」', () => {
+    const a = run();
+    a.combat = combat([enemy(echo.id, 1, { hp: 5 })]);
+    const hitB = clone(a);
+    hitB.combat!.enemies[0]!.hp = 2;
+    const attack: Command = { type: 'combatExecute', actions: [{ action: 'attack', target: 1 } as never] };
+    const strong: Command = { type: 'combatExecute', actions: [{ action: 'strong', target: 1 } as never] };
+    a.equipment.weapon = null;
+    expect(soundCues(a, hitB, attack, c)).toEqual(['punch', 'hit']);
+    a.equipment.weapon = { itemId: 'w_machete', qty: 1 };
+    expect(soundCues(a, hitB, strong, c)).toEqual(['blade', 'critical']);
+    a.equipment.weapon = { itemId: 'w_iron_pipe', qty: 1 };
+    expect(soundCues(a, clone(a), attack, c)).toEqual(['blunt', 'miss']);
+    const killB = clone(a);
+    killB.combat!.enemies[0]!.dead = true;
+    killB.combat!.enemies[0]!.hp = 0;
+    expect(soundCues(a, killB, attack, c)).toEqual(['blunt', 'hit', 'kill']);
+  });
+
+  it('守って体力が減らなければ「回避」', () => {
+    const a = run();
+    a.combat = combat([enemy(echo.id, 1)]);
+    expect(soundCues(a, clone(a), { type: 'combatExecute', actions: [{ action: 'guard' } as never] }, c)).toEqual(['dodge']);
+  });
+
+  it('戦闘の始まり：エコーズなら「感染者出現」、襲撃・不意打ちなら「危険警告」、人間だけなら鳴らさない。勝つ・逃げると「戦闘終了」', () => {
+    const a = run();
+    const b = clone(a);
+    b.combat = combat([enemy(echo.id, 1)]);
+    expect(soundCues(a, b, NOOP, c)).toEqual(['appear']);
+    b.combat.raid = true;
+    expect(soundCues(a, b, NOOP, c)).toEqual(['warning']);
+    const human = c.enemies.find((e) => e.human)!;
+    const h = clone(a);
+    h.combat = combat([enemy(human.id, 1)]);
+    expect(soundCues(a, h, NOOP, c)).toEqual([]);
+    const fight = clone(b);
+    fight.combat!.raid = false;
+    const won = clone(fight);
+    won.combat!.over = 'win';
+    expect(soundCues(fight, won, NOOP, c)).toEqual(['battleEnd']);
   });
 
   it('火炎瓶・増援・叫び声', () => {
@@ -50,7 +95,7 @@ describe('効果音のきっかけ', () => {
     const b = clone(a);
     b.combat!.reinforcements = 1;
     const cmd: Command = { type: 'combatExecute', actions: [{ action: 'throw' }] };
-    expect(soundCues(a, b, cmd, c)).toEqual(['molotov', 'scream', 'reinforce']);
+    expect(soundCues(a, b, cmd, c)).toEqual(['molotov', 'scream', 'appear']);
     // 喉を打たれたら叫ばない
     b.combat!.enemies[0]!.silenced = true;
     expect(soundCues(a, b, cmd, c)).not.toContain('scream');
@@ -65,6 +110,40 @@ describe('効果音のきっかけ', () => {
     const d = clone(b);
     d.companions[0]!.status = 'lost';
     expect(soundCues(b, d, NOOP, c)).toEqual(['companionLost']);
+  });
+
+  it('移動は足音、拠点の出入りはドア。探索で物が増えたら「物資発見」、道具を使ったら「アイテム使用」', () => {
+    const a = run();
+    a.locationId = 'residential';
+    const walk = clone(a);
+    walk.locationId = 'shopping';
+    expect(soundCues(a, walk, { type: 'travel', to: 'shopping' }, c)).toEqual(['step']);
+    const home = clone(a);
+    home.locationId = 'base';
+    expect(soundCues(a, home, { type: 'travel', to: 'base' }, c)).toEqual(['door']);
+    const got = clone(a);
+    got.materials['m_cloth'] = (got.materials['m_cloth'] ?? 0) + 1;
+    expect(soundCues(a, got, { type: 'explore', careful: false }, c)).toEqual(['found']);
+    const used = clone(got);
+    used.materials['m_cloth'] = (used.materials['m_cloth'] ?? 0) - 1;
+    expect(soundCues(got, used, { type: 'useItem', index: 0 }, c)).toEqual(['itemUse']);
+  });
+
+  it('絶望値の段階・感染の段階が上がる、依頼をやりとげる', () => {
+    const a = run();
+    a.despair = 24;
+    const b = clone(a);
+    b.despair = 25;
+    expect(soundCues(a, b, NOOP, c)).toEqual(['despairUp']);
+    const q = clone(a);
+    q.quests = a.quests.map((x) => ({ ...x }));
+    if (q.quests[0]) q.quests[0].done = true;
+    expect(soundCues(a, q, NOOP, c)).toEqual(['questDone']);
+  });
+
+  it('鳴らす音はどれも新しい音源にある（ラジオは環境音）', () => {
+    const ids: Cue[] = ['punch', 'blade', 'blunt', 'hit', 'miss', 'critical', 'damage', 'dodge', 'appear', 'scream', 'kill', 'battleEnd', 'molotov', 'step', 'door', 'found', 'itemGet', 'itemUse', 'warning', 'infection', 'despairUp', 'questDone', 'death', 'levelUp', 'recruit', 'companionLost'];
+    for (const id of ids) expect(SFX[id]).toBeDefined();
   });
 });
 
