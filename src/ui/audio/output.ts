@@ -42,6 +42,15 @@ function gainOf(level: number, scale: number): number {
 function ensure(): AudioContext | null {
   if (!unlocked) return null;
   if (!ctx) {
+    // iPhone：本体の消音スイッチが入っていても、音楽として鳴らす（対応する版だけ）
+    const session = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (session) {
+      try {
+        session.type = 'playback';
+      } catch {
+        // 対応していなければそのまま
+      }
+    }
     try {
       ctx = new AudioContext();
     } catch {
@@ -55,7 +64,8 @@ function ensure(): AudioContext | null {
     sfxBus.connect(ctx.destination);
     void player.start({ ctx, destination: ctx.destination }).catch(() => undefined);
   }
-  if (ctx.state === 'suspended' && document.visibilityState === 'visible') void ctx.resume();
+  // 止まっていたら動かす（iPhone では、電話などで止まった「中断」の状態もある）
+  if (ctx.state !== 'running' && ctx.state !== 'closed' && document.visibilityState === 'visible') void ctx.resume();
   return ctx;
 }
 
@@ -100,7 +110,13 @@ export function installAudio(): void {
     ensure();
     for (const fn of onUnlock.splice(0)) fn();
   };
-  for (const type of ['pointerdown', 'keydown', 'touchend'] as const) window.addEventListener(type, unlock, { capture: true });
+  // iPhone の Safari は、指を離したとき・クリック・キーのときにしか音を出し始めさせない（触れた瞬間ではだめ）。
+  // 最初の1回で止まったままのこともあるので、操作のたびに「止まっていたら動かす」を試す
+  const kick = (): void => {
+    if (!unlocked) unlock();
+    else ensure();
+  };
+  for (const type of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'] as const) window.addEventListener(type, kick, { capture: true });
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.visibilityState === 'hidden') void ctx.suspend();
