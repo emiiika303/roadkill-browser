@@ -121,6 +121,8 @@ export function validate(root) {
   };
 
   for (const ch of characters) {
+    if (!Number.isInteger(ch.age) || ch.age < 1) errors.push(`character ${ch.id}: 年齢（age）は1以上の整数`);
+    if (typeof ch.job !== 'string' || !ch.job) errors.push(`character ${ch.id}: 職業（job）がない`);
     for (const s of STATS) if (typeof ch.stats?.[s] !== 'number' || ch.stats[s] < 1 || ch.stats[s] > 10) errors.push(`character ${ch.id}: ${s} は1〜10`);
     if (!Array.isArray(ch.traitSets) || ch.traitSets.length !== 2) errors.push(`character ${ch.id}: 特性セットは2つ`);
     for (const set of ch.traitSets ?? []) {
@@ -478,6 +480,7 @@ export function validate(root) {
 
   // ---------------------------------------------------------------- 仲間・真相の断片・結末
   for (const cp of companions) {
+    if (!Number.isInteger(cp.age) || cp.age < 1) errors.push(`companion ${cp.id}: 年齢（age）は1以上の整数`);
     if (cp.teachRecipe !== undefined) ref('recipe', cp.teachRecipe, `companion ${cp.id}`);
     const w = `companion ${cp.id}`;
     ref('enemy', cp.callerEnemyId, w);
