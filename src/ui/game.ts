@@ -524,17 +524,15 @@ export function mountGame(
         const cx = SCENE_W / 2 + (idx - (living.length - 1) / 2) * (living.length > 2 ? 64 : 84);
         const attacking = e.intent === 'bite' || e.intent === 'grab';
         const spriteId = byId(c.enemies, e.enemyId).spriteId;
-        const stand = enemySprite(spriteId, 0);
+        const art = enemySprite(spriteId);
         let top: number;
-        if (stand) {
-          // 用意された絵：ふだんは「立つ」、噛みつき・掴みの予兆のときは「襲いかかる」と交互に出す。
-          // 1〜2体なら元の大きさ（1倍）、3体以上なら3/4にする
+        if (art) {
+          // 用意された絵（1枚）。1〜2体なら元の大きさ（1倍）、3体以上なら3/4にする
           const kp = living.length > 2 ? 0.75 : 1;
           const w = SPRITE_W * 4 * kp;
           const h = SPRITE_H * 4 * kp;
           top = SCENE_H - h + 28;
-          const f: 0 | 1 = attacking && settings.fx !== 'off' && Math.floor(frame / 3) % 2 === 0 ? 1 : 0;
-          overlays.push({ img: enemySprite(spriteId, f) ?? stand, x: cx - w / 2, y: top, w, h });
+          overlays.push({ img: art, x: cx - w / 2, y: top, w, h });
         } else {
           const w = SPRITE_W * 4 * k;
           const h = SPRITE_H * 4 * k;
@@ -964,11 +962,14 @@ export function mountGame(
     if (!e) return;
     const spriteId = byId(c.enemies, e.enemyId).spriteId;
     const attacking = e.intent === 'bite' || e.intent === 'grab';
-    const stand = enemySprite(spriteId, 0);
-    if (stand) {
-      // 用意された絵：ふだんは「立つ」、噛みつき・掴みの予兆のときは「襲いかかる」と交互に出す
-      const f: 0 | 1 = attacking && settings.fx !== 'off' && Math.floor(frame / 3) % 2 === 0 ? 1 : 0;
-      enemyCtx.drawImage(enemySprite(spriteId, f) ?? stand, 0, 0, W, H);
+    const art = enemySprite(spriteId);
+    if (!art && enemyCanvas.parentElement) enemyCanvas.parentElement.style.background = '';
+    if (art) {
+      // 用意された絵は1枚（動かさない）。欄の余白は、絵の上の端の色にそろえる（黒い背景の絵が浮かないように）
+      enemyCtx.drawImage(art, 0, 0, W, H);
+      const [r, gg, b] = enemyCtx.getImageData(1, 1, 1, 1).data;
+      const box = enemyCanvas.parentElement;
+      if (box) box.style.background = `rgb(${r ?? 0}, ${gg ?? 0}, ${b ?? 0})`;
       return;
     }
     const f: 0 | 1 = settings.fx === 'off' ? 0 : attacking ? (Math.floor(frame / 3) % 2 === 0 ? 1 : 0) : Math.floor(frame / 8) % 4 === 0 ? 1 : 0;
