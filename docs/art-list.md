@@ -126,6 +126,79 @@
 | face_ritsu.png | 宮下 律（21歳、大学生） | ○ |
 | face_yagi.png | 八木 ふさえ（67歳、八木質店の店主） | ○ |
 
+## 4. アイテム 64×64 — 51個 ＋ 素材 10種（任意）
+
+- 装備画面のマス（所持品・装備中・素材袋）と、下の詳しい欄に出る。いまは種類ごとの仮の絵（コードで描いたもの）。用意できた絵から差し替わる。
+- **64×64の正方形**、背景は透明。**白黒（＋赤）で描く**（敵の絵と同じく、色は紙・インク・差し色に置き換えるだけで、網点にはしない）。2倍の128×128でもよい。
+- 置き場所は `assets/items/`。ファイル名は下の表のとおり。
+
+| ファイル名 | アイテム | 種類 |
+|---|---|---|
+| item_w_sturdy_tool.png | 頑丈な工具 | 武器 |
+| item_w_shovel.png | スコップ | 武器 |
+| item_w_iron_pipe.png | 鉄パイプ | 武器 |
+| item_w_nail_bat.png | 釘バット | 武器 |
+| item_w_pipe_spear.png | パイプ槍 | 武器 |
+| item_a_magazine.png | 雑誌アーマー | 防具 |
+| item_x_flashlight.png | 懐中電灯 | 装身具 |
+| item_d_can.png | 空き缶の囮 | 囮 |
+| item_d_alarm.png | 目覚まし囮 | 囮 |
+| item_m_bandage.png | 簡易包帯 | 薬・治療 |
+| item_m_painkiller.png | 鎮痛剤 | 薬・治療 |
+| item_c_water.png | 水 | 食べ物 |
+| item_c_food.png | 食料 | 食べ物 |
+| item_k_letter.png | 妻の手紙 | 大事な物 |
+| item_k_parcel.png | 宛先のない小包 | 大事な物 |
+| item_w_wrench.png | レンチ | 武器 |
+| item_t_toolbox.png | 工具箱 | 道具 |
+| item_m_medkit.png | 医療キット | 薬・治療 |
+| item_m_disinfect.png | 消毒セット | 薬・治療 |
+| item_v_bumper.png | 体当たりバンパー | 車の改造 |
+| item_v_mesh.png | 窓の金網 | 車の改造 |
+| item_k_chart.png | 院長の回診記録 | 大事な物 |
+| item_k_receipt.png | 配達票の控え | 大事な物 |
+| item_k_logbook.png | 運転士の日報 | 大事な物 |
+| item_k_carwash.png | 洗車機の操作キー | 大事な物 |
+| item_m_suppressant.png | 抑制薬 | 道具 |
+| item_x_penlight.png | 小百合のペンライト | 装身具 |
+| item_x_postmap.png | 源さんの配達地図 | 装身具 |
+| item_x_lighter.png | 大塚のライター | 装身具 |
+| item_x_calipers.png | 誠のノギス | 装身具 |
+| item_x_charm.png | ミオのお守り | 装身具 |
+| item_x_whistle.png | 加藤の警笛 | 装身具 |
+| item_x_notebook.png | 律の手帳 | 装身具 |
+| item_w_kitchen_knife.png | 千鶴の包丁 | 武器 |
+| item_k_tunnel_key.png | 地下通路の鍵 | 大事な物 |
+| item_k_chime_key.png | 放送室の合鍵 | 大事な物 |
+| item_w_big_wrench.png | 特注の大型レンチ | 武器 |
+| item_k_photo.png | 家族写真 | 大事な物 |
+| item_w_crowbar.png | バール | 武器 |
+| item_w_machete.png | 鉈 | 武器 |
+| item_w_fire_axe.png | 消防斧 | 武器 |
+| item_w_golf_club.png | ゴルフクラブ | 武器 |
+| item_a_leather.png | 革ジャン | 防具 |
+| item_a_kendo.png | 剣道の防具 | 防具 |
+| item_a_glove.png | 防咬手袋 | 防具 |
+| item_t_molotov.png | 火炎瓶 | 投げる物 |
+| item_c_drink.png | 栄養ドリンク | 食べ物 |
+| item_c_hot_meal.png | 温かい食事 | 食べ物 |
+| item_t_repair_kit.png | 補修キット | 道具 |
+| item_t_lantern.png | 手製のランタン | 道具 |
+| item_b_chimes.png | 空き缶の鳴子 | 拠点のしかけ |
+
+| ファイル名 | 素材 |
+|---|---|
+| material_cloth.png | 布 |
+| material_tape.png | テープ |
+| material_wood.png | 木材 |
+| material_nails.png | 釘・ネジ |
+| material_metal.png | 金属片 |
+| material_battery.png | 電池 |
+| material_medicine.png | 薬品 |
+| material_rubber.png | ゴム |
+| material_bottle.png | 空き瓶 |
+| material_fuel.png | 燃料 |
+
 ## 優先順位
 
 1. **新規の13枚**（顔9枚・場面4枚）：今はない絵なので、いちばん効果が大きい。
@@ -140,4 +213,5 @@
 | 敵 | 64×96 | 0 | 42（21種×2コマ） | 42 |
 | 顔 | 48×48 | 9 | 5 | 14 |
 | 重ね絵（任意） | 256×144 | 2 | 0 | 2 |
+| アイテム・素材（任意） | 64×64 | 61 | 0 | 61 |
 | **合計** | | **15** | **74** | **89** |

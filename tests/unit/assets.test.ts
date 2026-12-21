@@ -42,3 +42,16 @@ describe('用意された絵（assets/）', () => {
     }
   });
 });
+
+describe('アイテムの仮の絵', () => {
+  it('どの種類のアイテムにも16×16の絵がある', async () => {
+    const { itemIconMap, materialIconMap } = await import('../../src/ui/art/icons');
+    for (const item of c.items) {
+      const map = itemIconMap(item.id, item.category);
+      expect(map.length, item.id).toBe(16);
+      expect(map.every((r) => r.length === 16), item.id).toBe(true);
+      expect(map.join('').includes('k'), item.id).toBe(true);
+    }
+    expect(materialIconMap().join('').includes('k')).toBe(true);
+  });
+});
