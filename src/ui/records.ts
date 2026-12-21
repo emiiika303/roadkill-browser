@@ -6,7 +6,7 @@ import { CONTENT } from '../core/content';
 import { type MetaState, unlockProgress } from '../core/meta';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
-import { sfx } from './sfx';
+import { sfx } from './audio/sound';
 
 type Tab = 'codex' | 'truth' | 'endings' | 'unlock';
 const TABS: { id: Tab; label: string }[] = [

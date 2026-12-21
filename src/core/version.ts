@@ -1,4 +1,4 @@
-export const GAME_VERSION = '0.4.1';
+export const GAME_VERSION = '0.4.2';
 export const PHASE = 'P4';
 /** データ（data/）の版。ランの途中データと合わない版を見分ける */
 export const CONTENT_VERSION = 5;
