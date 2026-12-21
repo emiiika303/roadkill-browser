@@ -102,7 +102,7 @@ describe('曲と効果音のデータ', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
     expect(Object.keys(SFX).length).toBe(10);
-    expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(3);
+    expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(4);
   });
 
   it('効果音は旋律（パルス1）と低音（三角波）を奪わない', () => {

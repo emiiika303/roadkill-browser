@@ -2,7 +2,7 @@
  * BGMの楽譜（本作オリジナル）。書き方は mml.ts の冒頭を参照。
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
- * いまは「代表の3曲」の試作だけ（title・exploration・battle）。残りの8曲は試聴と承認のあとに作る。
+ * いまの試作は4曲（title・exploration・battle と、ディレクター指定の escape）。残りの7曲は試聴と承認のあとに作る。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -12,10 +12,10 @@ import { hold, looped, ramp, stretch } from './macros';
 //   遠い鐘のようなオルゴール → 低い旋律。ベースは半音ずつ下がる（嘆きの低音）。
 //   パルス2は旋律を3行遅れでまねる「やまびこ」。ノイズは風、DPCMは遠くの重い音。
 // ─────────────────────────────────────────────
-const titleV1: SongData = {
-  id: 'title_v1',
-  title: '灰の降る町（前の案）',
-  note: '試作1回目のタイトル曲（聴き比べ用）。ゆっくり、遠い鐘と半音ずつ沈むベース',
+const title: SongData = {
+  id: 'title',
+  title: '灰の降る町',
+  note: '不吉、静かな恐怖。遠い鐘と、半音ずつ沈むベース。旋律は3行遅れのやまびこつき（試作1回目。タイトル曲はまだ作り直しの相談中）',
   speed: 12,
   loop: true,
   instruments: {
@@ -250,7 +250,8 @@ const battle: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// title「眠らない盆地」（試作2回目。ディレクターがわたした参考音源の解析をもとに作り直し）
+// escape「眠らない盆地」：最後の脱出イベント（脱出ルートの最後の危機）の曲
+//   タイトル曲の作り直しとして、ディレクターがわたした参考音源の解析をもとに作り、ディレクターの指示で脱出の曲にした
 //   参考音源から取ったのは「作り」だけ：約150BPM、イ短調（フリギア：シ♭とファの暗い音）、
 //   低いラの音がずっと脈打つ、高い音域の16分の短いくり返し、4小節ごとのうねり、最後まで同じ型をくり返す催眠的な構成。
 //   旋律・くり返しの音の並びは本作オリジナル（参考音源の音の並びは使っていない）。
@@ -268,10 +269,10 @@ const T_TICK = 'r:2 @hat n14:2 r:2 n14:2 r:2 n14:1 n13:1 r:2 n14:2';
 const T_SWELL_BAR = '@swell n7:16';
 const T_NOISE_CELL = `${T_TICK} | ${T_TICK} | ${T_TICK} | ${T_SWELL_BAR}`;
 
-const title: SongData = {
-  id: 'title',
+const escape: SongData = {
+  id: 'escape',
   title: '眠らない盆地',
-  note: '不吉、静かな恐怖（参考音源の作りをもとに作り直した2回目）。脈打つ低いラ、細い音の16分のくり返し、4小節ごとのうねり。約150BPM・前奏4小節＋16小節',
+  note: '最後の脱出イベントの曲（ディレクター指定）。脈打つ低いラ、細い音の16分のくり返し、4小節ごとのうねり。約150BPM・前奏4小節＋16小節',
   speed: 6,
   loop: true,
   loopRow: 64,
@@ -325,10 +326,10 @@ const title: SongData = {
 };
 
 /** 試作した曲 */
-export const BGM: Record<string, SongData> = { title, exploration, battle, title_v1: titleV1 };
+export const BGM: Record<string, SongData> = { title, exploration, battle, escape };
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['title_v1'];
+export const BGM_EARLIER: readonly string[] = [];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
@@ -340,7 +341,7 @@ export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
   { id: 'safehouse', use: '安全な拠点', mood: 'わずかな安堵' },
   { id: 'night', use: '夜間探索', mood: '静寂、忍び寄る恐怖' },
   { id: 'despair', use: '絶望状態', mood: '不安定、精神的圧迫' },
-  { id: 'escape', use: '脱出時', mood: '緊張と希望' },
+  { id: 'escape', use: '脱出時（最後の脱出イベント）', mood: '緊張と希望' },
   { id: 'gameover', use: '死亡時', mood: '喪失、絶望' },
   { id: 'ending', use: 'クリア時', mood: '生還、余韻' },
 ];
