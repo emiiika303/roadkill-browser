@@ -2,7 +2,7 @@
  * BGMの楽譜（本作オリジナル）。書き方は mml.ts の冒頭を参照。
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
- * いまの試作は4曲（title・exploration・battle と、ディレクター指定の escape）。残りの7曲は試聴と承認のあとに作る。
+ * いまの試作は4曲（title・exploration・battle・escape）と、聴き比べ用の前の案（battle_v1）。残りの7曲は試聴と承認のあとに作る。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -143,7 +143,7 @@ const exploration: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// battle「噛みつく足音」：焦燥感、切迫感（ホ短調、約150BPM、前奏2小節＋16小節）
+// battle_v1「噛みつく足音」（前の案。聴き比べ用）：焦燥感、切迫感（ホ短調、約150BPM、前奏2小節＋16小節）
 //   前奏は三全音（いちばん不安定な音程）の警報。旋律は低め（ディレクターの前の指示：高い音を削る）。
 //   前半はパルス2が半音でふるえ、後半は16分の分散和音で走る。DPCMのバスドラ、ノイズのスネアとハイハット。
 // ─────────────────────────────────────────────
@@ -179,9 +179,9 @@ const arpOf = (c: string, times: number): string => {
 };
 const HAT_BAR = '@hat n14:2 n14:2 @snare n10:2 @hat n14:2 n14:2 n14:2 @snare n10:2 @hat n14:1 n14:1';
 
-const battle: SongData = {
-  id: 'battle',
-  title: '噛みつく足音',
+const battleV1: SongData = {
+  id: 'battle_v1',
+  title: '噛みつく足音（前の案）',
   note: '焦燥感、切迫感。三全音の警報で始まり、半音でふるえる伴奏と低めの旋律。後半は16分の分散和音で走る',
   speed: 6,
   loop: true,
@@ -245,6 +245,142 @@ const battle: SongData = {
         $kick:3 $kick:3 $kick:10 | $kick:4 $kick:4 $kick:4 $kick:2 $kick:2
         [$kick:6 $kick:2 $kick:8]8
         [$kick:4]32`,
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// battle「群れが来る」：通常戦闘（ヘ短調、約150BPM、前奏1小節＋24小節）
+//   ディレクターがわたした参考音源（戦闘の曲）の解析をもとに作った。参考音源から取ったのは「作り」だけ：
+//   約150BPM・1小節1.6秒、ヘ短調でファとドの「パワーコード」（根音と5度）を刻む、低音が半音ずつ動く、
+//   8小節の静かな刻み（1拍目と4拍目に強い一撃）→ 8小節の全開（16分で埋まる太鼓と旋律）→ 8小節の半音ずつせり上がる山場、
+//   それを最後までくり返す構成、明るめで音量が一定の鳴り方。
+//   旋律・刻みの音の並びは本作オリジナル（参考音源の音の並びは使っていない）。
+//   ・A（静かな刻み）：パルス1（根音）とパルス2（5度）と三角波が同じ刻み。1拍目と4拍目にバスドラとスネアの一撃
+//   ・B（全開）：パルス1が旋律、パルス2が16分の刻み、三角波が8分で走る。ハイハットは16分、スネアは2拍目と4拍目
+//   ・C（せり上がる山場）：低音がレ♭→レ→ミ♭→ミと半音ずつ上がり、旋律は長い音でふるえながら上がる。最後はスネアの連打でAへ
+// ─────────────────────────────────────────────
+/** A の刻み：根音・強い一撃（1拍目、4拍目は1オクターブ上）・小節の終わりの経過音 */
+const riffA = (r: string, o: string, pass: string): string =>
+  `v13 ${r}:2 r:1 v10 ${r}:2 r:1 ${r}:1 r:1 ${r}:1 r:1 ${r}:1 r:1 v13 ${o}:2 v10 ${pass}:2`;
+const RA: Record<string, { p1: [string, string, string]; p2: [string, string, string]; tri: [string, string, string] }> = {
+  F: { p1: ['f3', 'f4', 'e3'], p2: ['c4', 'c5', 'b3'], tri: ['f2', 'f3', 'e2'] },
+  Gb: { p1: ['gb3', 'gb4', 'f3'], p2: ['db4', 'db5', 'c4'], tri: ['gb2', 'gb3', 'f2'] },
+  Db: { p1: ['db3', 'db4', 'd3'], p2: ['ab3', 'ab4', 'a3'], tri: ['db2', 'db3', 'd2'] },
+  C: { p1: ['c3', 'c4', 'e3'], p2: ['g3', 'g4', 'b3'], tri: ['c2', 'c3', 'e2'] },
+};
+const BA = ['F', 'F', 'Gb', 'F', 'F', 'F', 'Db', 'C'];
+const riffOf = (ch: 'p1' | 'p2' | 'tri'): string =>
+  BA.map((c) => {
+    const v = RA[c];
+    if (!v) throw new Error(`刻みがない：${c}`);
+    return riffA(...v[ch]);
+  }).join(' | ');
+/** B・C の伴奏：16分の刻み（低い音・低い音・高い音・低い音） */
+const chug = (lo: string, hi: string): string => `[${lo}:1 ${lo}:1 ${hi}:1 ${lo}:1]4`;
+const CHUG: Record<string, [string, string]> = {
+  F: ['f3', 'c4'],
+  Db: ['db3', 'ab3'],
+  C: ['c3', 'g3'],
+  Bb: ['bb2', 'f3'],
+  D: ['d3', 'a3'],
+  Eb: ['eb3', 'bb3'],
+  E: ['e3', 'bb3'],
+};
+const LOW: Record<string, [string, string]> = {
+  F: ['f2', 'f3'],
+  Db: ['db3', 'ab2'],
+  C: ['c3', 'g2'],
+  Bb: ['bb2', 'f2'],
+  D: ['d3', 'a2'],
+  Eb: ['eb3', 'bb2'],
+  E: ['e2', 'b2'],
+};
+const pick = <T,>(m: Record<string, T>, c: string): T => {
+  const v = m[c];
+  if (v === undefined) throw new Error(`和音がない：${c}`);
+  return v;
+};
+const BB = ['F', 'F', 'Db', 'C', 'Bb', 'C', 'Db', 'F'];
+const BC = ['Db', 'Db', 'D', 'D', 'Eb', 'Eb', 'E', 'C'];
+const NA_BAR = '@hat n14:2 n14:2 n14:2 n14:2 n14:2 n14:2 @snare n10:2 @hat n14:2';
+const NB_BAR = '@hat n14:1 n14:1 n14:1 n14:1 @snare n10:2 @hat n14:1 n14:1 n14:1 n14:1 n14:1 n14:1 @snare n10:2 @hat n14:1 n14:1';
+const NB_CRASH = '@crash n12:4 @snare n10:2 @hat n14:1 n14:1 n14:1 n14:1 n14:1 n14:1 @snare n10:2 @hat n14:1 n14:1';
+const N_FILL = '@snare n10:2 n10:2 n10:2 n10:2 n10:1 n10:1 n9:1 n9:1 n9:1 n9:1 n8:1 n8:1';
+
+const battle: SongData = {
+  id: 'battle',
+  title: '群れが来る',
+  note: '通常戦闘（参考音源の作りをもとに作り直し）。パワーコードの刻み、1拍目と4拍目の一撃、全開の16分、半音ずつせり上がる山場。約150BPM・前奏1小節＋24小節',
+  speed: 6,
+  loop: true,
+  loopRow: 16,
+  instruments: {
+    stab: { vol: hold(15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(0) },
+    fifth: { vol: hold(13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(0) },
+    lead: { vol: hold(13, 12, 11, 10, 10, 9, 9, 9, 8), duty: hold(1) },
+    wail: { vol: hold(...ramp(6, 12, 12), ...ramp(12, 8, 60)), duty: hold(1) },
+    chug: { vol: hold(12, 9, 6, 4, 2, 0), duty: hold(0) },
+    bass: { vol: hold(...stretch([15], 5), 0) },
+    hat: { vol: hold(11, 8, 5, 3, 1, 0) },
+    snare: { vol: hold(13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -2, -3, -4, -4, -5) },
+    crash: { vol: hold(...ramp(12, 0, 30)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'stab',
+      notes: `
+        v14 f3:3 f3:3 f3:2 e3:2 eb3:2 d3:2 db3:2
+        @stab ${riffOf('p1')}
+        @lead v12
+        f4:3 ab4:3 c5:2 bb4:2 ab4:2 g4:2 ab4:2 | f4:6 e4:2 f4:4 c4:4
+        db5:3 c5:3 bb4:2 ab4:4 bb4:4 | ~12,6 c5:12 ~0 r:4
+        f4:3 ab4:3 c5:2 eb5:4 db5:2 c5:2 | bb4:6 ab4:2 g4:4 e4:4
+        f4:2 g4:2 ab4:2 bb4:2 c5:2 db5:2 e5:4 | ~12,6 f5:10 ~0 e5:2 c5:2 ab4:2
+        @wail v12 ~14,7
+        ab4:16 | ab4:8 bb4:8 | a4:16 | a4:8 b4:8
+        bb4:16 | bb4:8 c5:8 | b4:16 | ~0 @stab c5:2 r:2 c5:2 r:2 e4:2 r:2 c4:4`,
+    },
+    {
+      ch: 'p2',
+      inst: 'fifth',
+      notes: `
+        v11 c4:3 c4:3 c4:2 b3:2 bb3:2 a3:2 ab3:2
+        ${riffOf('p2')}
+        @chug v13
+        ${BB.map((c) => chug(...pick(CHUG, c))).join(' | ')}
+        ${BC.slice(0, 7).map((c) => chug(...pick(CHUG, c))).join(' | ')}
+        @fifth v11 g3:2 r:2 g3:2 r:2 bb3:2 r:2 e3:4`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        f2:3 f2:3 f2:2 e2:2 eb2:2 d2:2 db2:2
+        ${riffOf('tri')}
+        ${BB.map((c) => drive(...pick(LOW, c))).join(' | ')}
+        ${BC.slice(0, 7).map((c) => octave(...pick(LOW, c))).join(' | ')}
+        c2:2 r:2 c2:2 r:2 e2:2 r:2 c2:4`,
+    },
+    {
+      ch: 'noise',
+      inst: 'snare',
+      notes: `
+        v12 n10:3 n10:3 n10:2 n9:1 n9:1 n9:1 n9:1 n8:1 n8:1 n7:1 n7:1
+        v10 [${NA_BAR}]8
+        v12 ${NB_CRASH} [${NB_BAR}]7
+        ${NB_CRASH} [${NB_BAR}]6 ${N_FILL}`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        $kick:3 $kick:3 $kick:10
+        [$punch:6 $punch:6 $punch:4]8
+        [$punch:6 $punch:2 $punch:6 $punch:2]8
+        [$punch:4]28 [$punch:2]8`,
     },
   ],
 };
@@ -326,10 +462,10 @@ const escape: SongData = {
 };
 
 /** 試作した曲 */
-export const BGM: Record<string, SongData> = { title, exploration, battle, escape };
+export const BGM: Record<string, SongData> = { title, exploration, battle, escape, battle_v1: battleV1 };
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = [];
+export const BGM_EARLIER: readonly string[] = ['battle_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [

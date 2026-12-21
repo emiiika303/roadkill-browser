@@ -47,6 +47,13 @@ function kick(): DmcSample {
   return encodeDpcm(boom(170, 48, 0.09, 0.07), 0.18, 15);
 }
 
+/** 短く固い太鼓（低音を控えめにした、速い曲のバスドラ）。頭に小さなざらつきを足して輪郭を出す */
+function punch(): DmcSample {
+  const n = noiseSource(23);
+  const b = boom(240, 90, 0.035, 0.04);
+  return encodeDpcm((t) => b(t) * 0.75 + n() * 0.35 * Math.exp(-t / 0.006), 0.11, 15);
+}
+
 /** 遠くで何かが落ちる・叩かれるような、低く重い音 */
 function thud(): DmcSample {
   const n = noiseSource(11);
@@ -109,6 +116,7 @@ function scream(): DmcSample {
 
 export const DPCM_SAMPLES: Record<string, DmcSample> = {
   kick: kick(),
+  punch: punch(),
   thud: thud(),
   far: far(),
   heart: heart(),
