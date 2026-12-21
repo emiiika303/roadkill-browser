@@ -68,7 +68,7 @@ h1 {
   cursor: pointer;
   text-align: left;
 }
-.btn:hover:not(:disabled) {
+.btn:hover:not(:disabled):not(.sel):not([aria-pressed='true']) {
   background: #1c2124;
 }
 .btn:focus-visible,
