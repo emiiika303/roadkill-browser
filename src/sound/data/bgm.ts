@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1・safehouse_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -565,7 +565,7 @@ const dangerous: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// safehouse「つかの間の灯」：安全な拠点。わずかな安堵（ヘ長調、約75BPM、16小節で約51秒）
+// safehouse_v1「つかの間の灯」（前の案。聴き比べ用）：安全な拠点。わずかな安堵（ヘ長調、約75BPM、16小節で約51秒）
 //   やわらかい50%の音の旋律と、8分の分散和音。三角波はゆったり2分音符。ノイズは小さな焚き火のはぜる音。
 //   長調だが、ニ短調・イ短調・ト短調を通って、安心しきれない明るさにした。
 // ─────────────────────────────────────────────
@@ -586,9 +586,9 @@ const SF_ROOT: Record<string, [string, string, string]> = {
   Gm: ['g2', '', ''],
 };
 const SF_SEQ = ['F', 'Am', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'Am', 'Bb', 'C'];
-const safehouse: SongData = {
-  id: 'safehouse',
-  title: 'つかの間の灯',
+const safehouseV1: SongData = {
+  id: 'safehouse_v1',
+  title: 'つかの間の灯（前の案）',
   note: '安全な拠点。わずかな安堵。やわらかい旋律と分散和音、焚き火のはぜる音。長調だが短調を通って安心しきれない',
   speed: 12,
   loop: true,
@@ -612,6 +612,67 @@ const safehouse: SongData = {
     { ch: 'p2', inst: 'harp', notes: `v12 ${chordsOf(SF_CH, SF_SEQ, arp8)}` },
     { ch: 'tri', inst: 'bass', notes: chordsOf(SF_ROOT, SF_SEQ, (r) => `${r}:7 r:1 ${r}:7 r:1`) },
     { ch: 'noise', inst: 'fire', notes: 'v6 [r:3 n15:1 r:5 n14:1 r:6 | r:7 n15:1 r:2 n13:1 r:5]8' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// safehouse「終わりの灯」：安全な拠点。物悲しい、終末を告げる（ニ短調、約64BPM、16小節で約60秒）
+//   ディレクターの指示で「つかの間の灯」から作り直した。
+//   低音はレ→ド♯→ド→シ→シ♭→ラと半音ずつ沈む（嘆きの低音）。パルス2は12.5%の細い音のオルゴールのような分散和音、
+//   パルス1はため息のように2つの音で下がる旋律。DPCMの遠い重い音が2小節ごとに鐘のように鳴る（終わりを告げる）。
+//   ノイズは小さな焚き火のはぜる音（拠点の名残り）。
+// ─────────────────────────────────────────────
+const SE_CH: Record<string, [string, string, string]> = {
+  Dm: ['d4', 'f4', 'a4'],
+  'A/C#': ['c#4', 'e4', 'a4'],
+  'Dm/C': ['c4', 'f4', 'a4'],
+  'G/B': ['b3', 'd4', 'g4'],
+  Bb: ['bb3', 'd4', 'f4'],
+  A: ['a3', 'c#4', 'e4'],
+  Gm: ['bb3', 'd4', 'g4'],
+  'Dm/F': ['a3', 'd4', 'f4'],
+  Edim: ['bb3', 'e4', 'g4'],
+};
+const SE_BASS: Record<string, [string, string, string]> = {
+  Dm: ['d3', '', ''],
+  'A/C#': ['c#3', '', ''],
+  'Dm/C': ['c3', '', ''],
+  'G/B': ['b2', '', ''],
+  Bb: ['bb2', '', ''],
+  A: ['a2', '', ''],
+  Gm: ['g2', '', ''],
+  'Dm/F': ['f2', '', ''],
+  Edim: ['e2', '', ''],
+};
+const SE_SEQ = ['Dm', 'A/C#', 'Dm/C', 'G/B', 'Bb', 'A', 'Dm', 'A', 'Gm', 'Dm/F', 'Edim', 'A', 'Bb', 'Gm', 'A', 'Dm'];
+const safehouse: SongData = {
+  id: 'safehouse',
+  title: '終わりの灯',
+  note: '安全な拠点。物悲しい、終末を告げる。半音ずつ沈む低音、オルゴールのような細い分散和音、ため息の旋律、2小節ごとの遠い鐘',
+  speed: 14,
+  loop: true,
+  instruments: {
+    sigh: { vol: hold(...ramp(3, 11, 10), ...ramp(11, 6, 70)), duty: hold(2) },
+    box: { vol: hold(9, 7, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 0), duty: hold(0) },
+    bass: { vol: hold(15) },
+    fire: { vol: hold(3, 1, 0) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'sigh',
+      notes: `
+        v12 ~12,4
+        a4:8 g4:4 f4:4 | e4:12 r:4 | f4:6 e4:2 d4:8 | d4:8 b3:8
+        d4:6 f4:2 bb4:8 | a4:6 g4:2 e4:8 | f4:4 e4:4 d4:8 | c#4:12 r:4
+        bb4:6 a4:2 g4:8 | a4:6 g4:2 f4:8 | g4:6 f4:2 e4:8 | e4:4 f4:4 e4:4 c#4:4
+        d4:6 f4:2 bb4:8 | a4:4 bb4:4 g4:8 | a4:8 g4:4 e4:4 | d4:12 r:4`,
+    },
+    { ch: 'p2', inst: 'box', notes: `v11 ${chordsOf(SE_CH, SE_SEQ, arp8)}` },
+    { ch: 'tri', inst: 'bass', notes: chordsOf(SE_BASS, SE_SEQ, (r) => `${r}:12 r:4`) },
+    { ch: 'noise', inst: 'fire', notes: 'v5 [r:3 n15:1 r:12 | r:9 n14:1 r:6]8' },
+    { ch: 'dpcm', inst: 'hit', notes: '[$far:32]8' },
   ],
 };
 
@@ -888,10 +949,11 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   battle_v1: battleV1,
+  safehouse_v1: safehouseV1,
 };
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['battle_v1'];
+export const BGM_EARLIER: readonly string[] = ['battle_v1', 'safehouse_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [

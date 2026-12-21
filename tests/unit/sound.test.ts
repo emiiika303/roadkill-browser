@@ -162,7 +162,7 @@ describe('書き出し', () => {
       const seconds = ((r.loopEnd ?? 0) - (r.loopStart ?? 0)) / SR;
       expect(Math.abs(seconds - frames / 60.0988)).toBeLessThan(0.05);
     }
-  });
+  }, 60000);
 
   it('音が割れない（BGMも効果音も最大0.95まで）', () => {
     for (const s of Object.values(BGM)) {
@@ -175,7 +175,7 @@ describe('書き出し', () => {
       for (const v of renderSfx(s, SR)) peak = Math.max(peak, Math.abs(v));
       expect(peak).toBeLessThan(0.95);
     }
-  });
+  }, 60000);
 
   it('テンポを上げると短くなる', () => {
     const a = renderSong(BGM['title']!, SR);
