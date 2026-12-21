@@ -70,7 +70,7 @@ import {
   type Stat,
   STATS,
 } from '../core/types';
-import { inkify } from './art/ink';
+import { INK, inkify } from './art/ink';
 import { artReady, enemySprite, faceUrl, itemIconUrl, materialIconUrl } from './art/images';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
@@ -159,6 +159,8 @@ export function mountGame(
   let proPage = 0;
   let queue: CombatAction[] = [];
   let target: number | null = null;
+  /** 戦闘：残響の詳しい欄を開いているか */
+  let echoOpen = false;
   let toast = '';
   /** 残響に応える：入力中の応え方（null なら入力していない） */
   let answering: number[] | null = null;
@@ -495,6 +497,11 @@ export function mountGame(
   let frame = 0;
   const drawFrame = (): void => {
     const s = state;
+    // 戦闘の画面では場面の絵を隠し、敵の欄の絵だけを描く
+    if (screenEl.dataset.view === 'combat') {
+      drawEnemyArt();
+      return;
+    }
     drawScene(g, s.phase === 'prologue' ? 'residential' : sceneId(), {
       period: periodOf(s.clock),
       blackout: s.worldChanges.some((id) => byId(c.worldChanges, id).effects.blackout),
@@ -882,31 +889,159 @@ export function mountGame(
     return known > 0 ? `${known}/${e.answer.length}手判明（${shown}→？）` : `未解読（${e.answer.length}手）`;
   };
 
-  /** 戦闘の上の欄：ターン数、自分の体力・精神・絶望、残りAP */
+  /** 戦闘の上の欄：ターン数と、自分の体力・精神・絶望（APは行動予約の欄に出す） */
   const renderCombatHead = (): void => {
     const cs = state.combat;
     if (!cs) return;
-    const used = queue.reduce((n, a) => n + actionAp(state, c, a.action), 0);
-    const max = apMax(state, c);
-    const left = cs.over ? max : max - used;
     const kind = cs.bossFight ? 'ENCOUNTER・主' : 'ENCOUNTER';
     cbHeadEl.innerHTML = `<div class="cb-top"><span>${kind}</span><span class="cb-turn">TURN ${String(cs.round).padStart(2, '0')}</span></div>
-      <div class="cb-vitals">${vitalBars()}</div>
-      <div class="cb-ap"><span class="cb-ap-label">残りAP</span><span class="cb-ap-num">${left}<small>/${max}</small></span>
-        <span class="ap-bar" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span></div>`;
+      <div class="cb-vitals">${vitalBars()}</div>`;
   };
 
-  /** 騒音と重要な状態（掴まれている・命中の補正・感染や負傷など） */
+  /** 重要な状態（掴まれている・命中の補正・感染や負傷など）。騒音は敵の欄に、戦闘全体の値として出す */
   const renderCombatStatus = (): void => {
     const cs = state.combat;
     if (!cs) return;
-    const noise = `<span class="chip${cs.noise >= 8 ? ' alert' : ''}">騒音 ${'■'.repeat(cs.noise)}${'□'.repeat(Math.max(0, 10 - cs.noise))}${cs.noise >= 8 ? '（増援が来やすい）' : ''}</span>`;
     const extra = [
       cs.restrained ? '<span class="chip alert">掴まれている</span>' : '',
       cs.aim > 0 ? `<span class="chip">命中+${cs.aim}</span>` : '',
     ].join('');
-    cbStatusEl.innerHTML = noise + extra + alertChips();
+    cbStatusEl.innerHTML = cs.over ? '' : extra + alertChips();
     bindAlerts(cbStatusEl);
+  };
+
+  /** 騒音（戦闘全体）：10マス。8以上で差し色と「増援が来やすい」 */
+  const noiseHtml = (noise: number): string => {
+    const loud = noise >= 8;
+    return `<div class="cbp-noise${loud ? ' loud' : ''}" aria-label="騒音 ${noise}/10"><span class="cbp-noise-label">騒音</span><span class="noise-boxes" aria-hidden="true">${Array.from(
+      { length: 10 },
+      (_, i) => `<i class="${i < noise ? 'on' : ''}"></i>`,
+    ).join('')}</span>${loud ? '<span class="cbp-noise-note">増援が来やすい</span>' : ''}</div>`;
+  };
+
+  /** 残響のひとこと（たたんだ見出しに出す） */
+  const echoShort = (e: EnemyState): string => {
+    const ans = byId(c.enemies, e.enemyId).echo?.answer;
+    if (!ans) return '';
+    const known = individualKnown(state, c, e);
+    if (known >= e.answer.length) return '応え方が分かっている';
+    return known > 0 ? `${known}/${e.answer.length}手まで分かっている` : `未解読（${e.answer.length}手）`;
+  };
+
+  /** 残響の詳しいこと：分かっている応え方、応えたときの結果、まだのときの調べ方 */
+  const echoDetail = (e: EnemyState): string => {
+    const echo = byId(c.enemies, e.enemyId).echo;
+    if (!echo) return '';
+    const ans = echo.answer;
+    const known = individualKnown(state, c, e);
+    const steps = e.answer.map((v, i) => `<li>${i + 1}手目：${i < known ? esc(ans.options[v] ?? '') : '？'}</li>`).join('');
+    const w = echo.weakness;
+    return `<ol class="cbp-steps">${steps}</ol>
+      <p>「応える」（${actionAp(state, c, 'answer')}AP）：正しい順なら${w.leaves ? '戦闘から離れていく' : `${w.stunRounds}ラウンド動きを止める`}。まちがえると激昂する。</p>
+      ${known < e.answer.length ? `<p>「観察する」で残響を読むと、1手ずつ分かる。</p>` : ''}`;
+  };
+
+  /** 敵の絵（選んでいる敵を1体、2:3の欄に）。用意された絵は256×384をそのまま、なければドット絵を4倍に */
+  const enemyCanvas = document.createElement('canvas');
+  enemyCanvas.width = SPRITE_W * 16;
+  enemyCanvas.height = SPRITE_H * 16;
+  enemyCanvas.className = 'cbp-canvas';
+  enemyCanvas.setAttribute('aria-hidden', 'true');
+  const enemyCtx = enemyCanvas.getContext('2d', { willReadFrequently: true });
+  const artSmall = document.createElement('canvas');
+  artSmall.width = SPRITE_W * 4;
+  artSmall.height = SPRITE_H * 4;
+  const artSmallCtx = artSmall.getContext('2d', { willReadFrequently: true });
+  const drawEnemyArt = (): void => {
+    const cs = state.combat;
+    if (!enemyCtx || !artSmallCtx || !cs || !enemyCanvas.isConnected) return;
+    const e = cs.enemies.find((x) => x.uid === target && !x.dead);
+    const W = enemyCanvas.width;
+    const H = enemyCanvas.height;
+    enemyCtx.imageSmoothingEnabled = false;
+    enemyCtx.fillStyle = INK.paper;
+    enemyCtx.fillRect(0, 0, W, H);
+    if (!e) return;
+    const spriteId = byId(c.enemies, e.enemyId).spriteId;
+    const attacking = e.intent === 'bite' || e.intent === 'grab';
+    const stand = enemySprite(spriteId, 0);
+    if (stand) {
+      // 用意された絵：ふだんは「立つ」、噛みつき・掴みの予兆のときは「襲いかかる」と交互に出す
+      const f: 0 | 1 = attacking && settings.fx !== 'off' && Math.floor(frame / 3) % 2 === 0 ? 1 : 0;
+      enemyCtx.drawImage(enemySprite(spriteId, f) ?? stand, 0, 0, W, H);
+      return;
+    }
+    const f: 0 | 1 = settings.fx === 'off' ? 0 : attacking ? (Math.floor(frame / 3) % 2 === 0 ? 1 : 0) : Math.floor(frame / 8) % 4 === 0 ? 1 : 0;
+    artSmallCtx.fillStyle = '#ffffff';
+    artSmallCtx.fillRect(0, 0, artSmall.width, artSmall.height);
+    drawSpriteBig(artSmallCtx, spriteId, 0, 0, artSmall.width, artSmall.height, f);
+    inkify(artSmallCtx, artSmall.width, artSmall.height, { lo: 0.06, hi: 0.42 });
+    enemyCtx.drawImage(artSmall, 0, 0, W, H);
+  };
+
+  /** 敵の欄：複数いるときは上に狙う相手の切り替え。下に、選んでいる敵の絵と情報を1枚のパネルで */
+  const renderEnemyPanel = (living: EnemyState[]): void => {
+    const cs = state.combat;
+    cbEnemiesEl.innerHTML = '';
+    const sel = living.find((e) => e.uid === target);
+    if (!cs || !sel) return;
+    if (living.length > 1) {
+      const row = document.createElement('div');
+      row.className = 'cb-targets';
+      row.setAttribute('role', 'tablist');
+      row.setAttribute('aria-label', '狙う相手');
+      for (const e of living) {
+        const def = byId(c.enemies, e.enemyId);
+        const intent = intentLabel(c, e);
+        const on = e.uid === target;
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = `cb-target${on ? ' selected' : ''}`;
+        b.setAttribute('role', 'tab');
+        b.setAttribute('aria-selected', on ? 'true' : 'false');
+        b.setAttribute('aria-label', `${def.name}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
+        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name)}</span><span class="ct-hp">HP ${Math.max(0, e.hp)}/${def.hp}</span><span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span><span class="ct-intent${e.intent === 'bite' || e.intent === 'grab' ? ' danger' : ''}">${esc(intent.action)}</span>`;
+        b.addEventListener('click', () => {
+          if (target === e.uid) return;
+          target = e.uid;
+          sfx.move();
+          render();
+        });
+        row.appendChild(b);
+      }
+      cbEnemiesEl.appendChild(row);
+    }
+    const def = byId(c.enemies, sel.enemyId);
+    const intent = intentLabel(c, sel);
+    const danger = sel.intent === 'bite' || sel.intent === 'grab';
+    const line = def.human ? (enemyLines(def)[0] ?? '……') : echoText(state, c, enemyLines(def)[0] ?? '……');
+    const short = def.human ? '' : echoShort(sel);
+    const panel = document.createElement('div');
+    panel.className = 'cb-panel card';
+    panel.innerHTML = `<div class="cbp-art"></div><div class="cbp-info">
+        <div class="cbp-name">${esc(def.name)}</div>
+        <div class="cbp-hp">HP <b>${Math.max(0, sel.hp)}</b>/${def.hp}</div>
+        <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
+        <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
+        ${sel.rage || def.screamNoise ? `<div class="cbp-row">${sel.rage ? `<span class="bad">激昂 攻撃+${sel.rage}</span>` : ''}${def.screamNoise ? (sel.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</div>` : ''}
+        <div class="cbp-line">「${esc(line)}」</div>
+        ${
+          def.human
+            ? `<div class="cbp-echo-static">${esc(echoStatus(sel))}</div>`
+            : short
+              ? `<button type="button" class="cbp-echo" aria-expanded="${echoOpen}"><span>残響：${esc(short)}</span><span aria-hidden="true">${echoOpen ? '▲' : '▼'}</span></button>${echoOpen ? `<div class="cbp-echo-body">${echoDetail(sel)}</div>` : ''}`
+              : ''
+        }
+        ${noiseHtml(cs.noise)}
+      </div>`;
+    (panel.querySelector('.cbp-art') as HTMLElement).appendChild(enemyCanvas);
+    panel.querySelector('.cbp-echo')?.addEventListener('click', () => {
+      echoOpen = !echoOpen;
+      sfx.move();
+      render();
+    });
+    cbEnemiesEl.appendChild(panel);
+    drawEnemyArt();
   };
 
   const renderCombat = (): void => {
@@ -926,38 +1061,19 @@ export function mountGame(
     const opening = cs.round === 1 && cs.opening !== 'normal' ? OPENING_LABEL[cs.opening] : '';
     typeText(opening || (cs.round === 1 ? 'ENCOUNTER' : `TURN ${String(cs.round - 1).padStart(2, '0')} の結果`), cs.roundLog.join('\n'), []);
 
-    // 敵の情報（複数いるときはタップで狙う相手を選ぶ）
-    cbEnemiesEl.innerHTML = '';
-    cbEnemiesEl.classList.toggle('multi', living.length > 1);
-    for (const e of living) {
-      const def = byId(c.enemies, e.enemyId);
-      const intent = intentLabel(c, e);
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = `enemy card${e.uid === target ? ' selected' : ''}`;
-      b.setAttribute('aria-pressed', e.uid === target ? 'true' : 'false');
-      if (living.length > 1) b.setAttribute('aria-label', `${def.name}を狙う`);
-      b.innerHTML = `
-        <span class="en-top"><span class="en-name">${living.length > 1 && e.uid === target ? '▶ ' : ''}${esc(def.name)}</span><span class="en-hp">HP ${Math.max(0, e.hp)}/${def.hp}</span></span>
-        <span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span>
-        <span class="en-intent">予兆：${intent.sign}（→${intent.action}）</span>
-        ${e.rage || def.screamNoise ? `<span class="en-row">${e.rage ? `<span class="bad">激昂 攻撃+${e.rage}</span>` : ''}${def.screamNoise ? (e.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</span>` : ''}
-        <span class="en-line">「${esc(def.human ? (enemyLines(def)[0] ?? '……') : echoText(state, c, enemyLines(def)[0] ?? '……'))}」</span>
-        <span class="en-echo">${def.human ? '' : '残響：'}${esc(echoStatus(e))}</span>`;
-      b.addEventListener('click', () => {
-        target = e.uid;
-        sfx.move();
-        render();
-      });
-      cbEnemiesEl.appendChild(b);
-    }
+    // 敵の欄（狙う相手の切り替えと、選んでいる敵のパネル）
+    renderEnemyPanel(living);
 
     // 行動予約（1つずつ×で消せる）
     const used = queue.reduce((n, a) => n + actionAp(state, c, a.action), 0);
     const max = apMax(state, c);
     const qBox = document.createElement('div');
     qBox.className = 'queue card';
-    qBox.innerHTML = `<div class="q-head"><span>行動予約${queue.length ? '' : '<span class="q-empty">：行動を選んで予約する</span>'}</span><span>使用 ${used} ／ 残り <b>${max - used}</b> AP</span></div>`;
+    const left = max - used;
+    qBox.innerHTML = `<div class="q-head"><span class="q-title">行動予約</span><span class="q-left">残り <b>${left}</b>/${max} AP</span></div>
+      <span class="ap-bar" aria-hidden="true">${Array.from({ length: max }, (_, i) => `<i class="${i < left ? 'on' : ''}"></i>`).join('')}</span>${
+        queue.length ? '' : '<div class="q-empty">行動を選んで予約する</div>'
+      }`;
     const qList = document.createElement('div');
     qList.className = 'q-list';
     queue.forEach((a, i) => {
@@ -1922,6 +2038,7 @@ export function mountGame(
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
     screenEl.dataset.view = view;
+    textWin.classList.toggle('cb-full', view === 'combat' && !!state.combat?.over);
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
     if (view === 'map' || view === 'equip' || view === 'person') skipTyping();
     renderHud();
@@ -2004,6 +2121,26 @@ export function mountGame(
       next?.focus();
       sfx.move();
     };
+    // 戦闘：Q・Eで狙う相手を切り替える（敵が複数のとき）。残響の詳しい欄はRで開く・閉じる
+    if (screenEl.dataset.view === 'combat' && state.combat && !state.combat.over && answering === null && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      const k = e.key.toLowerCase();
+      const living = state.combat.enemies.filter((x) => !x.dead);
+      if ((k === 'q' || k === 'e') && living.length > 1) {
+        e.preventDefault();
+        const i = Math.max(0, living.findIndex((x) => x.uid === target));
+        target = living[(i + (k === 'e' ? 1 : -1) + living.length) % living.length]?.uid ?? target;
+        sfx.move();
+        render();
+        return;
+      }
+      if (k === 'r' && cbEnemiesEl.querySelector('.cbp-echo')) {
+        e.preventDefault();
+        echoOpen = !echoOpen;
+        sfx.move();
+        render();
+        return;
+      }
+    }
     // 装備・人物の画面：矢印で、見た目の上下左右にあるマスやボタンへ動く
     const dir: Record<string, [number, number]> = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     const d2 = dir[e.key];
