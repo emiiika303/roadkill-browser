@@ -5,7 +5,7 @@
  */
 import './font';
 import './style.css';
-import { BGM, BGM_PLAN } from '../sound/data/bgm';
+import { BGM, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
 import { SFX, SFX_PLAN } from '../sound/data/sfx';
 import { CHANNELS, type ChannelId } from '../sound/driver';
 import { LEVEL_MAX, SoundPlayer } from '../sound/player';
@@ -44,10 +44,12 @@ root.innerHTML = `
     <section class="win" aria-labelledby="h-bgm">
       <h2 id="h-bgm">BGM</h2>
       <div class="list" id="bgm-list">
-        ${BGM_PLAN.filter((b) => BGM[b.id]).map((b) => `<button class="btn song" data-bgm="${esc(b.id)}">
+        ${[...BGM_PLAN.filter((b) => BGM[b.id]).map((b) => ({ id: b.id, sub: `${b.use}・${b.mood}`, tag: '試作' })),
+          ...BGM_EARLIER.map((id) => ({ id, sub: '聴き比べ用', tag: '前の案' }))]
+          .map((b) => `<button class="btn song" data-bgm="${esc(b.id)}">
             <span aria-hidden="true">♪</span>
-            <span>${esc(BGM[b.id]?.title ?? '')}<br><span class="id">${esc(b.id)} ／ ${esc(b.use)}・${esc(b.mood)}</span></span>
-            <span class="tag">試作</span>
+            <span>${esc(BGM[b.id]?.title ?? '')}<br><span class="id">${esc(b.id)} ／ ${esc(b.sub)}</span></span>
+            <span class="tag">${b.tag}</span>
           </button>`).join('')}
       </div>
       <div class="row" style="margin-top:10px">

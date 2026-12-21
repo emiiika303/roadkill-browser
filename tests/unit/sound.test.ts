@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
-import { BGM, BGM_PLAN } from '../../src/sound/data/bgm';
+import { BGM, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
 import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
@@ -96,13 +96,13 @@ describe('曲と効果音のデータ', () => {
 
   it('一覧のIDは指示書どおり（BGM 11曲・効果音33種）で、試作はその中にある', () => {
     expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending']);
-    for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id)).toBe(true);
+    for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id)).toBe(true);
     const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
     expect(ids.length).toBe(33);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
     expect(Object.keys(SFX).length).toBe(10);
-    expect(Object.keys(BGM).length).toBe(3);
+    expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(3);
   });
 
   it('効果音は旋律（パルス1）と低音（三角波）を奪わない', () => {

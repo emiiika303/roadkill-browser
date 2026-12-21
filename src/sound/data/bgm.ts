@@ -12,10 +12,10 @@ import { hold, looped, ramp, stretch } from './macros';
 //   遠い鐘のようなオルゴール → 低い旋律。ベースは半音ずつ下がる（嘆きの低音）。
 //   パルス2は旋律を3行遅れでまねる「やまびこ」。ノイズは風、DPCMは遠くの重い音。
 // ─────────────────────────────────────────────
-const title: SongData = {
-  id: 'title',
-  title: '灰の降る町',
-  note: '不吉、静かな恐怖。遠い鐘と、半音ずつ沈むベース。旋律は3行遅れのやまびこつき',
+const titleV1: SongData = {
+  id: 'title_v1',
+  title: '灰の降る町（前の案）',
+  note: '試作1回目のタイトル曲（聴き比べ用）。ゆっくり、遠い鐘と半音ずつ沈むベース',
   speed: 12,
   loop: true,
   instruments: {
@@ -249,8 +249,86 @@ const battle: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// title「眠らない盆地」（試作2回目。ディレクターがわたした参考音源の解析をもとに作り直し）
+//   参考音源から取ったのは「作り」だけ：約150BPM、イ短調（フリギア：シ♭とファの暗い音）、
+//   低いラの音がずっと脈打つ、高い音域の16分の短いくり返し、4小節ごとのうねり、最後まで同じ型をくり返す催眠的な構成。
+//   旋律・くり返しの音の並びは本作オリジナル（参考音源の音の並びは使っていない）。
+//   ・三角波：ラの低音を8分で短く刻む（ラ→上のラ→ミ→上のラ）（9〜10小節目はファ、13〜14小節目はシ♭へ動き、すぐラへ戻る）
+//   ・パルス2：12.5%の細い音で「ミ・ファ・ミ・ラ」の16分のくり返し。低音が動いても変えない（和音の色だけが変わる）
+//   ・パルス1：最初と最後の4小節は低い4度・5度のうなり（ミとラ）、まん中の8小節は低くゆっくり這う声
+//   ・ノイズ：裏拍の小さな刻みと、4小節目ごとに大きくなる風（うねり）。DPCM：バスドラと遠い重い音
+// ─────────────────────────────────────────────
+const T_OST = 'e5:1 f5:1 e5:1 a4:1 e5:1 f5:1 e5:1 c5:1 e5:1 f5:1 e5:1 a4:1 e5:1 f5:1 e5:1 bb4:1';
+const T_OST_END = 'e5:1 f5:1 e5:1 a4:1 f5:1 g5:1 f5:1 c5:1 f5:1 e5:1 f5:1 bb4:1 a4:1 bb4:1 a4:1 g4:1';
+const T_CELL = `[${T_OST}]3 ${T_OST_END}`;
+const tBass = (r: string, o: string, f: string): string => `${r}:2 ${o}:2 ${f}:2 ${o}:2 ${r}:2 ${o}:2 ${f}:2 ${o}:2`;
+const T_FIFTHS = (r: string, f: string): string => `[${r}:2 ${f}:2]4`;
+const T_TICK = 'r:2 @hat n14:2 r:2 n14:2 r:2 n14:1 n13:1 r:2 n14:2';
+const T_SWELL_BAR = '@swell n7:16';
+const T_NOISE_CELL = `${T_TICK} | ${T_TICK} | ${T_TICK} | ${T_SWELL_BAR}`;
+
+const title: SongData = {
+  id: 'title',
+  title: '眠らない盆地',
+  note: '不吉、静かな恐怖（参考音源の作りをもとに作り直した2回目）。脈打つ低いラ、細い音の16分のくり返し、4小節ごとのうねり。約150BPM・前奏4小節＋16小節',
+  speed: 6,
+  loop: true,
+  loopRow: 64,
+  instruments: {
+    box: { vol: hold(10, 8, 6, 5, 4, 3, 3, 2), duty: hold(0) },
+    buzz: { vol: hold(10, 9, 8, 8, 7, 7, 7, 6, 6, 6, 6, 6), duty: hold(1) },
+    voice: { vol: hold(...ramp(2, 9, 24), ...ramp(9, 5, 70)), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 6), 0) },
+    hat: { vol: hold(4, 2, 1, 0) },
+    swell: { vol: hold(...ramp(0, 8, 92), 0), arp: hold(...ramp(-3, 3, 92)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'buzz',
+      notes: `
+        v9 ${T_FIFTHS('e3', 'a3')} | ${T_FIFTHS('e3', 'a3')} | v11 ${T_FIFTHS('e3', 'a3')} | ${T_FIFTHS('e3', 'a3')}
+        ${T_FIFTHS('e3', 'a3')} | ${T_FIFTHS('e3', 'a3')} | ${T_FIFTHS('e3', 'a3')} | ${T_FIFTHS('e3', 'a3')}
+        @voice v11 ~20,5
+        a3:16 | c4:12 b3:4 | bb3:16 | a3:16
+        e4:16 | f4:12 e4:4 | d4:8 c4:8 | bb3:16
+        @buzz v11 ~0
+        ${T_FIFTHS('f3', 'bb3')} | ${T_FIFTHS('f3', 'bb3')} | ${T_FIFTHS('e3', 'a3')} | ${T_FIFTHS('e3', 'a3')}`,
+    },
+    {
+      ch: 'p2',
+      inst: 'box',
+      notes: `
+        r:32 v5 ${T_OST} | v8 ${T_OST_END}
+        v10 ${T_CELL} | ${T_CELL} | ${T_CELL} | ${T_CELL}`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        [${tBass('a1', 'a2', 'e2')}]4
+        [${tBass('a1', 'a2', 'e2')}]8
+        [${tBass('f1', 'f2', 'c2')}]2 [${tBass('a1', 'a2', 'e2')}]2
+        [${tBass('bb1', 'bb2', 'f2')}]2 [${tBass('a1', 'a2', 'e2')}]2`,
+    },
+    { ch: 'noise', inst: 'hat', notes: `v12 ${T_NOISE_CELL} | [${T_NOISE_CELL}]4` },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        $far:64
+        [$far:16 [$kick:16]3]4`,
+    },
+  ],
+};
+
 /** 試作した曲 */
-export const BGM: Record<string, SongData> = { title, exploration, battle };
+export const BGM: Record<string, SongData> = { title, exploration, battle, title_v1: titleV1 };
+
+/** 前の案（聴き比べ用。BGMの一覧には入れない） */
+export const BGM_EARLIER: readonly string[] = ['title_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
