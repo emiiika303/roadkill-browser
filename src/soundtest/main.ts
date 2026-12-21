@@ -69,11 +69,15 @@ root.innerHTML = `
         ).join('')}
       </div>
       <p class="note">チャンネルを押すと、BGMのそのチャンネルを消せる。点線のメーターは効果音が使っている。</p>
-      <div class="sfxgroup"><h3>承認のあとに作る曲（${BGM_PLAN.filter((b) => !BGM[b.id]).length}曲）</h3>
+      ${
+        BGM_PLAN.some((b) => !BGM[b.id])
+          ? `<div class="sfxgroup"><h3>承認のあとに作る曲（${BGM_PLAN.filter((b) => !BGM[b.id]).length}曲）</h3>
         <ul class="plan">${BGM_PLAN.filter((b) => !BGM[b.id])
           .map((b) => `<li><span class="id">${esc(b.id)}</span> ${esc(b.use)}・${esc(b.mood)}</li>`)
           .join('')}</ul>
-      </div>
+      </div>`
+          : ''
+      }
     </section>
 
     <div class="list" style="gap:12px">

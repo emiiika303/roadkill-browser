@@ -2,7 +2,7 @@
  * BGMの楽譜（本作オリジナル）。書き方は mml.ts の冒頭を参照。
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
- * いまの試作は4曲（title・exploration・battle・escape）と、聴き比べ用の前の案（battle_v1）。残りの7曲は試聴と承認のあとに作る。
+ * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）と、聴き比べ用の前の案（battle_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -464,8 +464,324 @@ const escape: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// ここから残りの7曲（指示書のBGMの一覧の残り。どれも本作オリジナル）
+// ─────────────────────────────────────────────
+/** 8分の分散和音を1小節（下・中・上・中 ×2） */
+const arp8 = (a: string, b: string, c: string): string => `[${a}:2 ${b}:2 ${c}:2 ${b}:2]2`;
+const chordsOf = (map: Record<string, [string, string, string]>, list: string[], f: (a: string, b: string, c: string) => string): string =>
+  list
+    .map((c) => {
+      const v = map[c];
+      if (!v) throw new Error(`和音がない：${c}`);
+      return f(...v);
+    })
+    .join(' | ');
+
+// ─────────────────────────────────────────────
+// indoor「閉じた廊下」：建物内探索。閉塞感、不協和音（ニ調のくずれた響き、約90BPM、16小節で約43秒）
+//   パルス2が半音・三全音でぶつかる長い音をゆっくりふくらませ、パルス1はまばらに短い音を落とす。
+//   三角波は低いレの持続音で、ときどき半音ずれる。ノイズは水滴ときしみ。DPCMは4小節ごとに遠くの重い音。
+// ─────────────────────────────────────────────
+const IN_DRIP = '@drip r:5 n15:1 r:10 | r:11 n14:1 r:4 | r:2 n15:1 r:13 | @creak n2:16';
+const indoor: SongData = {
+  id: 'indoor',
+  title: '閉じた廊下',
+  note: '建物内探索。閉塞感、不協和音。半音と三全音でぶつかる長い音、まばらに落ちる短い音、水滴ときしみ',
+  speed: 10,
+  loop: true,
+  instruments: {
+    tap: { vol: hold(12, 10, 8, 6, 5, 4, 3, 2, 1, 0), duty: hold(1) },
+    drone: { vol: hold(...ramp(0, 9, 40), ...stretch([9], 30), ...ramp(9, 6, 60)), duty: hold(2) },
+    bass: { vol: hold(15) },
+    drip: { vol: hold(6, 3, 1, 0) },
+    creak: { vol: hold(...ramp(0, 4, 20), ...ramp(4, 0, 40)), arp: hold(...ramp(0, 3, 60)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'tap',
+      notes: `
+        v11 d4:2 r:6 eb4:2 r:6 | r:8 d4:2 r:2 a3:4 | d4:2 r:6 eb4:2 r:2 e4:4 | f4:8 e4:4 eb4:4
+        r:16 | d4:2 r:2 d4:2 r:10 | g#3:2 r:6 a3:2 r:6 | bb3:8 a3:8
+        v9 d4:2 r:6 eb4:2 r:6 | r:8 f4:2 r:2 e4:4 | eb4:2 r:6 d4:2 r:2 c#4:4 | d4:16
+        r:16 | a3:2 r:2 bb3:2 r:2 a3:2 r:6 | r:16 | g#3:8 a3:8`,
+    },
+    { ch: 'p2', inst: 'drone', notes: 'v12 a3:32 bb3:32 a3:32 ab3:32 a3:32 bb3:32 b3:32 bb3:32' },
+    { ch: 'tri', inst: 'bass', notes: '[d3:12 r:20]3 c#3:12 r:20 d3:12 r:20 eb3:12 r:20 d3:12 r:20 c#3:12 r:20' },
+    { ch: 'noise', inst: 'drip', notes: `v10 [${IN_DRIP}]4` },
+    { ch: 'dpcm', inst: 'hit', notes: '[$thud:64]4' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// dangerous「すぐそこにいる」：危険な状況。恐怖、混乱（ホ調と三全音、約180BPM、16小節で約21秒）
+//   パルス1は三全音を行き来するサイレン（音がすべる）。パルス2は3つの音の形を4拍子の上でくり返すので、
+//   強いところが毎回ずれて混乱して聞こえる。4小節ごとに全体が半音ずつ上がる。太鼓も3・3・3・3・4で食い込む。
+// ─────────────────────────────────────────────
+const DG_NOISE = '@hat n14:1 n14:1 n14:1 @snare n10:1 @hat n14:1 n14:1 @snare n10:2 @hat n14:1 n14:1 n14:1 @snare n10:1 @hat n14:1 @snare n10:1 n10:2';
+const dgFig = (a: string, b: string, c: string): string => `[[${a}:1 ${b}:1 ${c}:1]5 ${a}:1]4`;
+const dangerous: SongData = {
+  id: 'dangerous',
+  title: 'すぐそこにいる',
+  note: '危険な状況。恐怖、混乱。三全音のサイレン、拍とずれる3つの音のくり返し、4小節ごとに半音ずつせり上がる',
+  speed: 5,
+  loop: true,
+  instruments: {
+    siren: { vol: hold(11, 11, 10, 10, 9, 9, 8), duty: hold(2) },
+    buzz: { vol: hold(8, 6, 4, 3, 2, 0), duty: hold(0) },
+    bass: { vol: hold(...stretch([15], 4), 0) },
+    hat: { vol: hold(7, 4, 2, 0) },
+    snare: { vol: hold(13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -2, -3, -4, -4, -5) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'siren',
+      notes: `
+        v12 p40 [e4:8 bb3:8]4 | [f4:8 b3:8]4 | [f#4:8 c4:8]4
+        g4:4 c#4:4 f#4:4 c4:4 | f4:4 b3:4 e4:4 bb3:4 | eb4:4 a3:4 d4:4 ab3:4 | p0 e4:16`,
+    },
+    {
+      ch: 'p2',
+      inst: 'buzz',
+      notes: `v11 ${dgFig('e3', 'f3', 'bb3')} ${dgFig('f3', 'f#3', 'b3')} ${dgFig('f#3', 'g3', 'c4')} ${dgFig('e3', 'f3', 'bb3')}`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        [e2:2]8 [e2:2]8 [e2:2]8 [e2:2]4 [f2:2]4
+        [f2:2]8 [f2:2]8 [f2:2]8 [f2:2]4 [f#2:2]4
+        [f#2:2]8 [f#2:2]8 [f#2:2]8 [f#2:2]4 [g2:2]4
+        [g2:2]4 [f#2:2]4 [f2:2]4 [e2:2]4 [eb2:2]4 [d2:2]4 [e2:2]8`,
+    },
+    { ch: 'noise', inst: 'hat', notes: `v12 [${DG_NOISE}]16` },
+    { ch: 'dpcm', inst: 'hit', notes: '[$punch:3 $punch:3 $punch:3 $punch:3 $punch:4]16' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// safehouse「つかの間の灯」：安全な拠点。わずかな安堵（ヘ長調、約75BPM、16小節で約51秒）
+//   やわらかい50%の音の旋律と、8分の分散和音。三角波はゆったり2分音符。ノイズは小さな焚き火のはぜる音。
+//   長調だが、ニ短調・イ短調・ト短調を通って、安心しきれない明るさにした。
+// ─────────────────────────────────────────────
+const SF_CH: Record<string, [string, string, string]> = {
+  F: ['f3', 'a3', 'c4'],
+  Am: ['e3', 'a3', 'c4'],
+  Bb: ['f3', 'bb3', 'd4'],
+  C: ['e3', 'g3', 'c4'],
+  Dm: ['f3', 'a3', 'd4'],
+  Gm: ['g3', 'bb3', 'd4'],
+};
+const SF_ROOT: Record<string, [string, string, string]> = {
+  F: ['f2', '', ''],
+  Am: ['a2', '', ''],
+  Bb: ['bb1', '', ''],
+  C: ['c2', '', ''],
+  Dm: ['d2', '', ''],
+  Gm: ['g2', '', ''],
+};
+const SF_SEQ = ['F', 'Am', 'Bb', 'C', 'F', 'Dm', 'Bb', 'C', 'Dm', 'Am', 'Bb', 'F', 'Gm', 'Am', 'Bb', 'C'];
+const safehouse: SongData = {
+  id: 'safehouse',
+  title: 'つかの間の灯',
+  note: '安全な拠点。わずかな安堵。やわらかい旋律と分散和音、焚き火のはぜる音。長調だが短調を通って安心しきれない',
+  speed: 12,
+  loop: true,
+  instruments: {
+    soft: { vol: hold(...ramp(5, 12, 6), ...ramp(12, 8, 40)), duty: hold(2) },
+    harp: { vol: hold(10, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 30), 0) },
+    fire: { vol: hold(3, 1, 0) },
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'soft',
+      notes: `
+        v13 ~10,5
+        c4:4 f4:4 a4:6 g4:2 | e4:12 r:4 | d4:4 f4:4 bb4:6 a4:2 | g4:12 r:4
+        a4:4 c5:4 a4:4 f4:4 | a4:6 g4:2 f4:8 | f4:4 d4:4 f4:4 bb4:4 | g4:8 e4:4 r:4
+        f4:6 e4:2 d4:8 | e4:6 d4:2 c4:8 | d4:4 f4:4 bb4:4 a4:4 | a4:12 r:4
+        bb4:6 a4:2 g4:8 | a4:6 g4:2 e4:8 | f4:4 g4:4 a4:4 bb4:4 | g4:8 e4:4 c4:4`,
+    },
+    { ch: 'p2', inst: 'harp', notes: `v12 ${chordsOf(SF_CH, SF_SEQ, arp8)}` },
+    { ch: 'tri', inst: 'bass', notes: chordsOf(SF_ROOT, SF_SEQ, (r) => `${r}:7 r:1 ${r}:7 r:1`) },
+    { ch: 'noise', inst: 'fire', notes: 'v6 [r:3 n15:1 r:5 n14:1 r:6 | r:7 n15:1 r:2 n13:1 r:5]8' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// night「灯のない町」：夜間探索。静寂、忍び寄る恐怖（ホ短調、約64BPM、16小節で約60秒）
+//   音はほとんど鳴らさない（指示書：夜は音数を減らす）。2小節に1つの低い音と、ときどき落ちる小さな音。
+//   ノイズの足音が4小節ごとに少しずつ大きくなり（近づいてくる）、頭に戻るとまた遠くなる。
+// ─────────────────────────────────────────────
+const night: SongData = {
+  id: 'night',
+  title: '灯のない町',
+  note: '夜間探索。静寂、忍び寄る恐怖。ほとんど鳴らない低い音と小さな音、4小節ごとに近づいてくる足音',
+  speed: 14,
+  loop: true,
+  instruments: {
+    chime: { vol: hold(9, 8, 6, 5, 4, 3, 2, 2, 1, 1, 0), duty: hold(2) },
+    pad: { vol: hold(...ramp(0, 4, 120), ...ramp(4, 2, 200)), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 12), 0) },
+    step: { vol: hold(15, 8, 3, 0) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'chime',
+      notes: `
+        v11 r:16 | r:8 e4:2 r:6 | r:16 | r:4 f4:2 r:10
+        r:16 | r:16 | e4:2 r:2 b3:2 r:10 | r:16
+        r:16 | r:8 c4:2 r:6 | r:16 | r:12 b3:4
+        r:16 | r:16 | f4:2 r:6 e4:2 r:6 | r:16`,
+    },
+    { ch: 'p2', inst: 'pad', notes: 'v12 b2:64 c3:64 b2:64 a#2:64' },
+    { ch: 'tri', inst: 'bass', notes: '[e2:4 r:28]4 f2:4 r:28 e2:4 r:28 d#2:4 r:28 e2:4 r:28' },
+    { ch: 'noise', inst: 'step', notes: 'v5 [n5:1 r:7]8 v8 [n5:1 r:7]8 v11 [n5:1 r:7]8 v14 [n5:1 r:7]8' },
+    { ch: 'dpcm', inst: 'hit', notes: '$far:256' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// despair「ひび割れ」：絶望状態。不安定、精神的圧迫（変ロ短調、約70BPM・もたつく速さ、16小節で約60秒）
+//   1行の長さが長い・短いと交互に変わるので、拍がもたつく。旋律は半音ずつずり落ちて落ち着かない。
+//   パルス2は旋律を2行遅れで、少し音程をずらしてまねる（ひびの入った二重の声）。低音は全音ずつ沈む。
+// ─────────────────────────────────────────────
+const despair: SongData = {
+  id: 'despair',
+  title: 'ひび割れ',
+  note: '絶望状態。不安定、精神的圧迫。もたつく拍、半音ずつずり落ちる旋律、音程のずれた二重の声、全音ずつ沈む低音',
+  speed: [11, 13],
+  loop: true,
+  instruments: {
+    voice: { vol: hold(...ramp(4, 12, 10), ...ramp(12, 8, 50)), duty: hold(1) },
+    crack: { vol: hold(...ramp(3, 10, 10), ...ramp(10, 6, 50)), duty: hold(2), pitch: hold(5, 0) },
+    bass: { vol: hold(15) },
+    wind: { vol: hold(...ramp(0, 3, 90), ...stretch([3], 40), ...ramp(3, 0, 140)), arp: looped(stretch([0, 1, 2, 1, 0, -1], 20), 0) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'voice',
+      notes: `
+        v12 ~14,3
+        f4:8 e4:8 | eb4:12 d4:4 | db4:8 c4:4 b3:4 | bb3:16
+        gb4:8 f4:8 | e4:12 eb4:4 | d4:8 db4:8 | c4:16
+        bb4:6 a4:2 ab4:8 | g4:8 gb4:8 | f4:4 e4:4 eb4:4 d4:4 | db4:16
+        c4:8 b3:8 | bb3:8 a3:8 | ab3:12 g3:4 | a3:16`,
+    },
+    { ch: 'p2', inst: 'crack', echoOf: { ch: 'p1', rows: 2, quieter: 4, inst: 'crack' } },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: '[bb2:12 r:4 ab2:12 r:4 gb2:12 r:4 e2:12 r:4]2 d2:12 r:4 c2:12 r:4 bb1:12 r:4 c2:12 r:4 d2:12 r:4 e2:12 r:4 f#2:12 r:4 e2:12 r:4',
+    },
+    { ch: 'noise', inst: 'wind', notes: 'n4:32 n3:32 n5:32 n2:32 n4:32 n3:32 n6:32 n3:32' },
+    { ch: 'dpcm', inst: 'hit', notes: '[$far:64]4' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// gameover「ここで途切れる」：死亡時。喪失、絶望（ハ短調、約64BPM、6小節・くり返さない）
+//   低い旋律が半音ずつ沈み、遅れたやまびこがそれを追う。最後は低いドがのび、遠くの重い音で終わる。
+// ─────────────────────────────────────────────
+const gameover: SongData = {
+  id: 'gameover',
+  title: 'ここで途切れる',
+  note: '死亡時（1回だけ鳴る）。喪失、絶望。半音ずつ沈む低い旋律とやまびこ、最後に遠くの重い音',
+  speed: 14,
+  loop: false,
+  instruments: {
+    lament: { vol: hold(...ramp(4, 10, 8), ...ramp(10, 3, 120), ...ramp(3, 0, 80)), duty: hold(2) },
+    bass: { vol: hold(15) },
+    wind: { vol: hold(...ramp(0, 4, 60), ...ramp(4, 0, 300)) },
+    hit: {},
+  },
+  tracks: [
+    { ch: 'p1', inst: 'lament', notes: 'v12 ~12,4 c4:8 b3:8 | bb3:8 a3:4 ab3:4 | g3:16 | ab3:8 g3:4 f#3:4 | g3:32' },
+    { ch: 'p2', inst: 'lament', echoOf: { ch: 'p1', rows: 4, quieter: 5 } },
+    { ch: 'tri', inst: 'bass', notes: 'c3:16 f2:16 eb2:16 d2:16 c2:24 r:8' },
+    { ch: 'noise', inst: 'wind', notes: 'n3:96' },
+    { ch: 'dpcm', inst: 'hit', notes: '$thud:64 $far:32' },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// ending「夜明けの国道」：クリア時。生還、余韻（イ短調→ハ長調、約100BPM、16小節で約38秒）
+//   イ短調から始まり、最後の4小節でハ長調に落ち着く。旋律は高くしすぎない（いちばん高い音はレ5）。
+//   パルス2は8分の分散和音、三角波は歩くような低音、ノイズは小さな刻み。DPCMは8小節ごとに遠い音。
+// ─────────────────────────────────────────────
+const EN_CH: Record<string, [string, string, string]> = {
+  Am: ['a3', 'c4', 'e4'],
+  F: ['a3', 'c4', 'f4'],
+  C: ['g3', 'c4', 'e4'],
+  G: ['g3', 'b3', 'd4'],
+  E: ['g#3', 'b3', 'e4'],
+  Em: ['g3', 'b3', 'e4'],
+};
+const EN_ROOT: Record<string, [string, string, string]> = {
+  Am: ['a2', 'a3', ''],
+  F: ['f2', 'f3', ''],
+  C: ['c2', 'c3', ''],
+  G: ['g2', 'g3', ''],
+  E: ['e2', 'e3', ''],
+  Em: ['e2', 'e3', ''],
+};
+const EN_SEQ = ['Am', 'F', 'C', 'G', 'Am', 'F', 'C', 'E', 'F', 'G', 'Em', 'Am', 'F', 'G', 'C', 'C'];
+const ending: SongData = {
+  id: 'ending',
+  title: '夜明けの国道',
+  note: 'クリア時。生還、余韻。イ短調から始まりハ長調に落ち着く旋律、8分の分散和音、歩くような低音',
+  speed: 9,
+  loop: true,
+  instruments: {
+    lead: { vol: hold(...ramp(5, 11, 6), ...ramp(11, 8, 40)), duty: hold(2, 2, 2, 1) },
+    harp: { vol: hold(8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 0), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 10), 0) },
+    hat: { vol: hold(3, 2, 1, 0) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'lead',
+      notes: `
+        v12 ~10,5
+        e4:4 a4:4 c5:6 b4:2 | a4:8 g4:4 f4:4 | e4:4 g4:4 c5:4 d5:4 | b4:12 r:4
+        c5:4 b4:4 a4:6 e4:2 | f4:4 a4:4 c5:8 | b4:4 c5:4 g4:8 | g#4:12 r:4
+        a4:6 b4:2 c5:8 | d5:6 c5:2 b4:8 | g4:6 a4:2 b4:8 | c5:12 r:4
+        a4:4 c5:4 a4:4 f4:4 | g4:4 b4:4 d5:8 | c5:12 b4:2 g4:2 | c5:16`,
+    },
+    { ch: 'p2', inst: 'harp', notes: `v10 ${chordsOf(EN_CH, EN_SEQ, arp8)}` },
+    { ch: 'tri', inst: 'bass', notes: chordsOf(EN_ROOT, EN_SEQ, (r, o) => `${r}:4 ${o}:2 ${r}:2 ${r}:4 ${o}:4`) },
+    { ch: 'noise', inst: 'hat', notes: 'v10 [r:2 n13:2]64' },
+    { ch: 'dpcm', inst: 'hit', notes: '[$far:128]2' },
+  ],
+};
+
 /** 試作した曲 */
-export const BGM: Record<string, SongData> = { title, exploration, battle, escape, battle_v1: battleV1 };
+export const BGM: Record<string, SongData> = {
+  title,
+  exploration,
+  indoor,
+  battle,
+  dangerous,
+  safehouse,
+  night,
+  despair,
+  escape,
+  gameover,
+  ending,
+  battle_v1: battleV1,
+};
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
 export const BGM_EARLIER: readonly string[] = ['battle_v1'];

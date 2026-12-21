@@ -94,7 +94,7 @@ describe('曲と効果音のデータ', () => {
     }
   });
 
-  it('一覧のIDは指示書どおり（BGM 11曲・効果音33種）で、試作はその中にある', () => {
+  it('一覧のIDは指示書どおり（BGM 11曲・効果音33種）で、BGMは11曲そろっている', () => {
     expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending']);
     for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id)).toBe(true);
     const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
@@ -102,7 +102,8 @@ describe('曲と効果音のデータ', () => {
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
     expect(Object.keys(SFX).length).toBe(10);
-    expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(4);
+    expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(11);
+    for (const b of BGM_PLAN) expect(BGM[b.id]).toBeDefined();
   });
 
   it('効果音は旋律（パルス1）と低音（三角波）を奪わない', () => {
@@ -146,12 +147,18 @@ describe('書き出し', () => {
     expect(diff).toBe(0);
   });
 
-  it('くり返す曲は、2周目の始まりと終わりが分かり、1周の長さは楽譜どおり', () => {
+  it('くり返す曲は、2周目の始まりと終わりが分かり、1周の長さは楽譜どおり（くり返さない曲は1回で終わる）', () => {
     for (const s of Object.values(BGM)) {
       const r = renderSong(s, SR);
+      if (!s.loop) {
+        expect(r.loopStart).toBeNull();
+        continue;
+      }
       expect(r.loopStart).not.toBeNull();
-      const rows = compile(s).rows - (s.loopRow ?? 0);
-      const frames = rows * (typeof s.speed === 'number' ? s.speed : 6);
+      const start = s.loopRow ?? 0;
+      const speeds = typeof s.speed === 'number' ? [s.speed] : s.speed;
+      let frames = 0;
+      for (let row = start; row < compile(s).rows; row++) frames += speeds[row % speeds.length] ?? 6;
       const seconds = ((r.loopEnd ?? 0) - (r.loopStart ?? 0)) / SR;
       expect(Math.abs(seconds - frames / 60.0988)).toBeLessThan(0.05);
     }
