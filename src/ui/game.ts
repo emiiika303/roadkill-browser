@@ -1000,7 +1000,8 @@ export function mountGame(
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', on ? 'true' : 'false');
         b.setAttribute('aria-label', `${def.name}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
-        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name)}</span><span class="ct-hp">HP ${Math.max(0, e.hp)}/${def.hp}</span><span class="bar"><i style="width:${Math.max(0, (e.hp / def.hp) * 100)}%"></i></span><span class="ct-intent${e.intent === 'bite' || e.intent === 'grab' ? ' danger' : ''}">${esc(intent.action)}</span>`;
+        // 名前だけ（HPと予兆は、選ぶと下のパネルに出る。読み上げには残す）
+        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name)}</span>`;
         b.addEventListener('click', () => {
           if (target === e.uid) return;
           target = e.uid;

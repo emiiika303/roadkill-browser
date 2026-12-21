@@ -1327,25 +1327,27 @@ button.chip.alert:focus-visible {
   display: none !important;
 }
 .cb-targets {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(96px, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 .cb-target {
   all: unset;
   box-sizing: border-box;
-  display: grid;
-  gap: 1px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
   min-width: 0;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 0 10px;
   border: 2px solid var(--ink);
   border-radius: 6px;
   background: var(--card);
   color: var(--ink);
   font-family: var(--font);
-  font-size: clamp(11px, 3.1vw, 13px);
-  line-height: 1.25;
+  font-size: clamp(13px, 3.8vw, 16px);
+  line-height: 1.2;
   cursor: pointer;
 }
 .cb-target:hover {
@@ -1363,25 +1365,11 @@ button.chip.alert:focus-visible {
     0 0 0 5px var(--ink);
 }
 .ct-name {
-  font-size: 1.12em;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
-.ct-hp {
-  white-space: nowrap;
-}
-.cb-target .bar {
-  height: 5px;
-  margin: 0;
-}
-.ct-intent {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.ct-intent.danger,
 .cbp-intent .danger {
   color: var(--accent);
 }
