@@ -28,18 +28,21 @@ describe('用意された絵（assets/）', () => {
     }
   });
 
-  it('敵の絵は、データにある絵のidで、2コマそろっていて、縦横の比が2:3', () => {
+  it('敵の絵は、データにある絵のidで1枚ずつ、縦横の比が2:3', () => {
     const sprites = new Set(c.enemies.map((e) => e.spriteId));
-    const files = Object.keys(ENEMIES).map(fileName);
     for (const [path, url] of Object.entries(ENEMIES)) {
       const f = fileName(path);
-      const m = /^enemy_([a-z]+)_([12])\.png$/.exec(f);
+      const m = /^enemy_([a-z]+)\.png$/.exec(f);
       expect(m, f).not.toBeNull();
       expect(sprites, f).toContain(m?.[1]);
-      expect(files, f).toContain(`enemy_${m?.[1]}_${m?.[2] === '1' ? '2' : '1'}.png`);
       const [w, h] = pngSize(url);
       expect(w * 3, f).toBe(h * 2);
     }
+  });
+
+  it('どの敵にも用意された絵がある', () => {
+    const files = new Set(Object.keys(ENEMIES).map(fileName));
+    for (const id of new Set(c.enemies.map((e) => e.spriteId))) expect(files, id).toContain(`enemy_${id}.png`);
   });
 });
 

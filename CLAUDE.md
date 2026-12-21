@@ -29,7 +29,10 @@
 - **用意された絵（⑥の先取り）**：公開済み・試遊待ち（2026-12-20）。AI生成。顔14枚（96×96、`assets/faces/`）と帰宅者の絵（256×384×2コマ、`assets/enemies/`）。読み込みは `src/ui/art/images.ts`。敵の絵は4倍のキャンバスに1倍で重ねる
 - **装備画面の改修**：公開済み・試遊待ち（2026-12-21）。専用の画面（装備中3列・所持品8マス・素材袋・下に詳しい欄）。アイテムの絵は種類ごとの仮の絵（`src/ui/art/icons.ts`）、`assets/items/` の絵で差し替わる
 - **人物画面の改修**：公開済み・試遊待ち（2026-12-21）。専用の画面（本人／仲間のタブ。本人は顔・Lv・体力精神絶望・能力値2列×3段・特性・状態と折りたたみ、仲間は人物カード）。年齢と職業はデータ（`age`・`job`）
+- **戦闘画面の改修（2回目）**：公開済み・試遊待ち（2026-12-21）。上の欄からAPを外す、敵の絵（128×192）と情報を1枚のパネルに、複数の敵は切り替え（Q・E）、騒音は戦闘全体、残響は折りたたみ（R）、APのゲージは行動予約の欄に。比較の画像は `shots/ui-renewal/combat2-390-before-after.png`
+- **敵の絵の差し替え**：公開済み・試遊待ち（2026-12-21）。全21種を1枚ずつ（`assets/enemies/enemy_（絵のid）.png`、256×384）。立つ・襲いかかるの2コマはやめた
 - **P4後半⑥の音**（BGM・環境音・効果音・音量）：案はディレクター承認済み（BGMは9曲に。`docs/decisions.md`）。手順1（曲9つ。「仮の灯り」と戦闘は試聴を受けて書き直し）・手順2（BGMと効果音の音量、場面ごとの曲の組み込み）・手順3（雨音・ラジオのノイズ、効果音9つ）は版0.4.1として公開済み・試遊待ち（2026-12-20）。案は `docs/p4-plan.md` の「4. ⑥ 音」。絵はディレクターがAIで作って随時わたす（`docs/art-list.md`、`docs/characters-visual.md`、`docs/companions-visual.md`）
+- **8bitサウンドシステム（指示書）**：版0.4.2として公開済み・試遊待ち（2026-12-21）。2A03をまねた新しい音源 `src/sound/`、BGM 12曲（指示書の一覧すべて＋主との戦い。戦闘・脱出・主との戦いはディレクターの参考音源の作りをもとに作った）と効果音33種（指示書の一覧すべて）、試聴ページ `soundtest.html`。割り当て案（`docs/sound-integration-plan.md`）のとおりにゲームの曲と効果音を新しい音源に切りかえた（雨音・ラジオは前のまま）。古い音源のファイルは試遊で問題がなければ消す。報告は `docs/sound-8bit.md`
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 
 段階が終わるたびに、ディレクターが実際に遊んで次へ進むかを決める。勝手に次の段階の大きな機能に進まない。
@@ -45,6 +48,9 @@ npm run validate:data  # data/ のJSON検証
 npm run build          # 本番ビルド（dist/）
 npm run sim            # 自動周回シミュレーションの集計（方針・キャラ別のクリア率）
 npm run music:wav      # BGMと雨・ラジオを試聴用のWAVに書き出す（out/music/）
+npm run soundtest      # 新しい音源の試聴ページ（soundtest.html）を開く
+npm run sound:wav      # 新しい音源の試作をWAVに書き出す（out/sound/）
+npm run build:soundtest # 試聴ページだけを共有用に書き出す（out/soundtest/）
 ```
 
 pushする前に `npm run validate:data && npm test && npm run build` が通ることを確認する。
@@ -77,7 +83,8 @@ pushする前に `npm run validate:data && npm test && npm run build` が通る�
 - `src/core/meta.ts`：周回で持ち越す記録（図鑑・断片・結末・知人・解放）。ランの状態から1回だけ反映する
 - `src/core/types.ts`：データとラン状態の型。`src/core/content.ts`：data/ の読み込み
 - `src/core/save.ts`：セーブの入れ物と検証（純粋な関数）。`src/ui/store.ts`：IndexedDBへの保存（ランと記録は別々）、1つ前の予備、書き出し・読み込み
-- `src/ui/audio/`：音（`synth.ts` 音源と楽譜の読み取り・WAV書き出し、純粋な関数。`songs.ts` BGM 9曲の楽譜。`choose.ts` 場面の曲を選ぶ（純粋な関数）。`music.ts` BGMを鳴らす・切り替える。`render.worker.ts` 曲の波形を裏で作る。`output.ts` 音の出口とBGM・効果音の音量、最初の操作で音を出す。`noise.ts` 雨・ラジオ・ノイズの波形（純粋な関数）。`ambience.ts` 雨音とラジオを鳴らす。`cues.ts` 操作の前後の状態から効果音を決める（純粋な関数））。`src/ui/sfx.ts` 効果音（`SFX_DEFS` は鳴らす先を受け取るので、録音して試聴用に書き出せる）
+- `src/ui/audio/`：音。`choose.ts` 場面の曲と演出（夜・絶望値・速さ・心音）を選ぶ（純粋な関数）。`cues.ts` 操作の前後の状態から効果音を決める（純粋な関数）。`music.ts` 曲を鳴らす（倒れたときの間も）。`sound.ts` 効果音を鳴らす。`output.ts` 音の出口とBGM・効果音の音量（0〜5、新しい音源には2倍でわたす）、最初の操作で音を出す、新しい音源 `player`。`noise.ts` 雨・ラジオの波形（純粋な関数）。`ambience.ts` 雨音とラジオを鳴らす。古い音源（`synth.ts`・`songs.ts`・`render.worker.ts`・`src/ui/sfx.ts`）は試遊で問題がなければ消す（今は試聴用の書き出しとテストだけが使う）
+- `src/sound/`：新しい8bit音源（ゲームの曲と効果音を鳴らす）。`apu.ts` 2A03のまね（純粋）、`driver.ts` 楽譜を読み進めるドライバ・BGMと効果音のチャンネルの取り合い（純粋）、`mml.ts` 楽譜の書き方、`dpcm.ts` DPCMの録音をコードで作る、`data/` 曲と効果音、`render.ts`・`stream.ts` 波形にする、`worklet.ts`・`player.ts` ブラウザで鳴らす。試聴ページは `src/soundtest/`
 - `src/devtools/sim.ts`：自動周回（テストと `npm run sim` で使う。脱出率・部品の数・ルートを集計）
 - `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`select.ts` キャラ選択、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`ink.ts` 白黒変換と顔の絵）
 - `scripts/validate-data.mjs`：データ検証（参照先、選択肢の数、効果の数、数値の基準、到達可能性）

@@ -4,7 +4,7 @@ import { LEVEL_MAX } from './audio/output';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { FX_LABEL, saveSettings, settings } from './settings';
-import { sfx } from './sfx';
+import { sfx } from './audio/sound';
 import { exportRun, type LoadResult, pickImportFile, saveRun } from './store';
 import { artReady, HAS_TITLE_IMAGE, titleImage } from './art/images';
 import { TitleScene } from './titleScene';

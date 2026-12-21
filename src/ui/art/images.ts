@@ -1,7 +1,7 @@
 /**
  * ディレクターが用意した絵（assets/ のPNG）の読み込み（P4後半⑥の先取り）。
  * - 顔：assets/faces/face_（人物のid）.png（96×96。48×48の2倍）
- * - 敵：assets/enemies/enemy_（絵のid）_1.png（立つ）・_2.png（襲いかかる）（64×96の比、2:3）
+ * - 敵：assets/enemies/enemy_（絵のid）.png（1枚。256×384、2:3）
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
  * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
  * 絵がない人物・敵・アイテムは、これまでのコードで描いた絵（アイテムは種類ごとの仮の絵）を使う。
@@ -104,14 +104,13 @@ export function faceUrl(id: string): string {
 
 const spriteCache = new Map<string, HTMLCanvasElement>();
 /**
- * 敵の絵（frame 0＝立つ、1＝襲いかかる）を紙・インク・差し色にしたもの（元の大きさのまま）。
+ * 敵の絵（1枚）を紙・インク・差し色にしたもの（元の大きさのまま）。
  * まだ読めていない・用意されていなければ null。
  */
-export function enemySprite(spriteId: string, frame: 0 | 1): HTMLCanvasElement | null {
-  const key = `${spriteId}_${frame + 1}`;
-  const hit = spriteCache.get(key);
+export function enemySprite(spriteId: string): HTMLCanvasElement | null {
+  const hit = spriteCache.get(spriteId);
   if (hit) return hit;
-  const img = ready(enemyUrls.get(key));
+  const img = ready(enemyUrls.get(spriteId));
   if (!img || typeof document === 'undefined') return null;
   const cv = document.createElement('canvas');
   cv.width = img.naturalWidth;
@@ -120,7 +119,7 @@ export function enemySprite(spriteId: string, frame: 0 | 1): HTMLCanvasElement |
   if (!g) return null;
   g.drawImage(img, 0, 0);
   inkLineArt(g, cv.width, cv.height);
-  spriteCache.set(key, cv);
+  spriteCache.set(spriteId, cv);
   return cv;
 }
 
