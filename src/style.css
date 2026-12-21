@@ -2009,3 +2009,414 @@ span.detail-icon.empty-icon {
     height: 48px;
   }
 }
+
+/* =================================================================
+   人物画面（data-view="person"）：本人／仲間のタブ。装備画面と同じ枠と色
+   ================================================================= */
+.game-screen[data-view='person'] .hud,
+.game-screen[data-view='person'] .scene-card,
+.game-screen[data-view='person'] .text-window {
+  display: none;
+}
+.game-screen[data-view='person'] .eq-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.game-screen[data-view='person'] .cmd-window {
+  padding: 0;
+}
+.game-screen[data-view='person'] .cmd-info {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.game-screen[data-view='person'] .cmds:empty,
+.game-screen[data-view='person'] .cmd-foot:empty {
+  display: none;
+}
+.pv-btn {
+  all: unset;
+  box-sizing: border-box;
+  font-family: var(--font);
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 44px;
+}
+.pv-btn:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+}
+/* 本人／仲間のタブ */
+.pv-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.pv-tab {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 46px;
+  border: 2px solid var(--ink);
+  border-radius: 8px 8px 0 0;
+  background: var(--card);
+  font-size: clamp(16px, 4.6vw, 20px);
+  font-weight: 700;
+  letter-spacing: 0.2em;
+}
+.pv-tab:hover {
+  background: #cdcaac;
+}
+.pv-tab.on {
+  background: var(--ink);
+  color: var(--card);
+  box-shadow: inset 0 -4px 0 var(--card), inset 0 -6px 0 var(--ink);
+}
+/* 顔・名前・レベル */
+.pv-profile.card {
+  padding: 10px;
+}
+.pv-top {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.pv-face {
+  flex: none;
+  width: 144px;
+  height: 144px;
+  border: 2px solid var(--ink);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pv-id {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+}
+.pv-name {
+  font-size: clamp(20px, 6vw, 26px);
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+}
+.pv-job {
+  font-size: clamp(12px, 3.5vw, 15px);
+}
+.pv-lv {
+  margin-top: 2px;
+  font-size: clamp(16px, 4.6vw, 20px);
+}
+.pv-lv b {
+  font-size: clamp(22px, 6.4vw, 28px);
+}
+.pv-up {
+  margin-left: 8px;
+  font-size: clamp(11px, 3vw, 13px);
+  background: var(--ink);
+  color: var(--card);
+  padding: 0 4px;
+  vertical-align: middle;
+}
+.pv-xp {
+  font-size: clamp(12px, 3.4vw, 14px);
+}
+.pv-id .bar {
+  height: 10px;
+  margin: 1px 0;
+}
+.pv-vitals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-top: 10px;
+  border-top: 2px solid var(--ink);
+  padding-top: 6px;
+}
+.pv-vital {
+  min-width: 0;
+  padding: 0 8px;
+}
+.pv-vital + .pv-vital {
+  border-left: 2px solid var(--ink);
+}
+.pv-vital-label {
+  font-size: clamp(13px, 3.6vw, 15px);
+}
+.pv-vital-num {
+  text-align: center;
+  font-size: clamp(13px, 3.6vw, 15px);
+  white-space: nowrap;
+}
+.pv-vital-num b {
+  font-size: clamp(18px, 5.2vw, 22px);
+}
+.pv-vital .bar {
+  height: 10px;
+}
+/* 能力値（2列×3段） */
+.pv-stat-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  margin: -8px;
+}
+.pv-stat {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  min-height: 48px;
+  padding: 6px 12px;
+  border-top: 2px solid var(--ink);
+}
+.pv-stat:nth-child(-n + 2) {
+  border-top: none;
+}
+.pv-stat:nth-child(odd) {
+  border-right: 2px solid var(--ink);
+}
+.pv-stat-name {
+  font-size: clamp(15px, 4.4vw, 19px);
+  font-weight: 700;
+  line-height: 1.2;
+}
+.pv-stat-notes {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 6px;
+  font-size: clamp(11px, 3vw, 13px);
+  font-weight: 400;
+}
+.pv-stat-notes .bad {
+  color: var(--accent);
+}
+.pv-stat-val {
+  font-size: clamp(24px, 7vw, 30px);
+  font-weight: 700;
+}
+/* 特性 */
+.pv-trait + .pv-trait {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed var(--ink);
+}
+.pv-trait-name {
+  font-size: clamp(15px, 4.4vw, 19px);
+  font-weight: 700;
+}
+.pv-trait-desc {
+  font-size: clamp(12px, 3.5vw, 15px);
+  line-height: 1.5;
+}
+.pv-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 4px;
+  border: 1px solid var(--ink);
+  font-size: 11px;
+  font-weight: 400;
+  vertical-align: middle;
+}
+/* 状態（感染は差し色で強調） */
+.pv-infect {
+  display: grid;
+  gap: 4px;
+}
+.pv-infect-head {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--accent);
+  color: var(--card);
+  padding: 4px 10px;
+}
+.pv-infect-head b {
+  font-size: clamp(18px, 5.4vw, 24px);
+}
+.pv-infect-head span {
+  padding-left: 10px;
+  border-left: 2px solid var(--card);
+  font-size: clamp(13px, 3.8vw, 16px);
+}
+.pv-infect .bar {
+  height: 10px;
+}
+.pv-clean {
+  font-size: clamp(14px, 4vw, 17px);
+}
+.pv-cond {
+  margin-top: 6px;
+  padding: 4px 0 0 8px;
+  border-left: 4px solid var(--accent);
+  font-size: clamp(12px, 3.5vw, 14px);
+  line-height: 1.45;
+}
+.pv-cond-name {
+  font-weight: 700;
+  color: var(--accent);
+  font-size: clamp(14px, 4vw, 17px);
+}
+.pv-none {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid var(--ink);
+  font-size: clamp(12px, 3.5vw, 15px);
+}
+/* 折りたたみ（プロフィール・感染の詳しいこと・判定のしくみ） */
+.pv-folds {
+  display: grid;
+  gap: 8px;
+}
+.pv-fold {
+  border: 2px solid var(--ink);
+  border-radius: 8px;
+  background: var(--card);
+}
+.pv-more {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 12px;
+  font-size: clamp(14px, 4.2vw, 18px);
+  font-weight: 700;
+}
+.pv-more:hover {
+  background: #cdcaac;
+  border-radius: 6px;
+}
+.pv-fold-body {
+  padding: 2px 12px 10px;
+  border-top: 1px dashed var(--ink);
+  font-size: clamp(12px, 3.5vw, 15px);
+  line-height: 1.55;
+}
+.pv-fold-body p {
+  margin: 6px 0 0;
+}
+.pv-conds .pv-fold,
+.pv-fold.pv-fold-in {
+  margin-top: 8px;
+  border-width: 1px;
+}
+/* 仲間のカード */
+.pv-mates-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 0 4px;
+  font-size: clamp(14px, 4vw, 17px);
+}
+.pv-mates-head b {
+  font-size: clamp(18px, 5vw, 22px);
+}
+.pv-mate.card {
+  padding: 10px;
+}
+.pv-mate.gone {
+  opacity: 0.75;
+}
+.pv-mate-top {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+}
+.pv-mate-face {
+  flex: none;
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--ink);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.pv-mate.gone .pv-mate-face {
+  filter: grayscale(1) contrast(0.6);
+}
+.pv-mate-id {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+.pv-mate-name {
+  font-size: clamp(17px, 5vw, 22px);
+  font-weight: 700;
+}
+.pv-state {
+  justify-self: start;
+  padding: 0 6px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: clamp(12px, 3.4vw, 14px);
+}
+.pv-state.off {
+  background: transparent;
+  color: var(--dim);
+  border: 1px solid var(--dim);
+}
+.pv-state.danger {
+  background: var(--accent);
+}
+.pv-meter {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 6px;
+  font-size: clamp(12px, 3.4vw, 14px);
+}
+.pv-meter .bar {
+  height: 9px;
+  margin: 0;
+}
+.pv-meter-num {
+  min-width: 2.2em;
+  text-align: right;
+  white-space: nowrap;
+}
+.pv-abil {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 3px 8px;
+  margin: 8px 0 0;
+  padding-top: 6px;
+  border-top: 1px solid var(--ink);
+  font-size: clamp(12px, 3.5vw, 14px);
+  line-height: 1.45;
+}
+.pv-abil dt {
+  font-weight: 700;
+  white-space: nowrap;
+}
+.pv-abil dd {
+  margin: 0;
+}
+.pv-abil .bad {
+  color: var(--accent);
+}
+@media (max-width: 359px) {
+  .pv-face {
+    width: 112px;
+    height: 112px;
+  }
+  .pv-mate-face {
+    width: 72px;
+    height: 72px;
+  }
+  .pv-vital {
+    padding: 0 4px;
+  }
+}
+@media (min-width: 600px) {
+  .pv-face {
+    width: 192px;
+    height: 192px;
+  }
+}

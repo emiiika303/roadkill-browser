@@ -110,6 +110,9 @@ export interface CharacterDef {
   id: string;
   name: string;
   kana: string;
+  /** 人物画面に出す年齢と職業（プロフィールの文と同じ内容） */
+  age: number;
+  job: string;
   profile: string;
   stats: Record<Stat, number>;
   traitSets: [TraitSetDef, TraitSetDef];
@@ -652,6 +655,8 @@ export interface CompanionDef {
   name: string;
   fullName: string;
   kana: string;
+  /** 人物画面に出す年齢 */
+  age: number;
   role: string;
   profile: string;
   buff: CompanionBuff;
