@@ -15,7 +15,7 @@ import { hold, looped, ramp, stretch } from './macros';
 const title: SongData = {
   id: 'title',
   title: '灰の降る町',
-  note: '不吉、静かな恐怖。遠い鐘と、半音ずつ沈むベース。旋律は3行遅れのやまびこつき（試作1回目。タイトル曲はまだ作り直しの相談中）',
+  note: '不吉、静かな恐怖。遠い鐘と、半音ずつ沈むベース。旋律は3行遅れのやまびこつき（ディレクター決定：タイトル曲はこの曲）',
   speed: 12,
   loop: true,
   instruments: {
