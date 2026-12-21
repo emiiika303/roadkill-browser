@@ -70,7 +70,7 @@ import {
   STATS,
 } from '../core/types';
 import { inkify } from './art/ink';
-import { artReady, enemySprite, faceUrl } from './art/images';
+import { artReady, enemySprite, faceUrl, itemIconUrl, materialIconUrl } from './art/images';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
 import { playRadio, setRain } from './audio/ambience';
@@ -101,6 +101,14 @@ const esc = (t: string): string => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;',
 function itemDesc(def: ItemDef): string {
   return def.weapon ? `${def.description}［${weaponWeightText(def.weapon)}］` : def.description;
 }
+
+/** 装備・物置の画面で選んだもの：持ち物・装備中・素材・物置・空いた装備の欄 */
+type PickKind = 'inv' | 'eq' | 'mat' | 'store' | 'slot';
+type EquipSlot = 'weapon' | 'armor' | 'accessory';
+const SLOT_NAME: Record<EquipSlot, string> = { weapon: '武器', armor: '防具', accessory: '装身具' };
+const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
+/** 持ち物の枠の数 */
+const INV_SLOTS = 8;
 
 type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'storage' | 'quest' | 'escape';
 
@@ -154,7 +162,9 @@ export function mountGame(
   /** 残響に応える：入力中の応え方（null なら入力していない） */
   let answering: number[] | null = null;
   /** 装備画面でタップしたアイテム */
-  let picked: { kind: 'inv' | 'eq' | 'mat' | 'store'; key: string | number } | null = null;
+  let picked: { kind: PickKind; key: string | number } | null = null;
+  /** 装備画面で、直前の操作（使う・装備するなど）の結果。画面の下の欄に出す */
+  let equipNote: ResultView | null = null;
   /** 都市マップで選んでいる地点 */
   let mapSel: string | null = null;
   /** 戦闘の「ほかの行動」を開いているか（画面だけの状態。戦闘が終わると閉じる） */
@@ -178,6 +188,7 @@ export function mountGame(
       </section>
       <section class="card cb-head" aria-label="戦闘の状況"></section>
       <section class="card map-head" aria-label="都市マップ"></section>
+      <section class="eq-head" aria-label="装備"></section>
       <section class="card scene-card">
         <div class="scene-head"><span class="scene-label"></span><button type="button" class="quest-mark" hidden></button><span class="scene-right"></span></div>
         <div class="scene-frame"><canvas class="scene" aria-hidden="true"></canvas></div>
@@ -210,6 +221,7 @@ export function mountGame(
   const alertsEl = q<HTMLElement>('.hud-alerts');
   const cbHeadEl = q<HTMLElement>('.cb-head');
   const mapHeadEl = q<HTMLElement>('.map-head');
+  const eqHeadEl = q<HTMLElement>('.eq-head');
   const cbEnemiesEl = q<HTMLElement>('.cb-enemies');
   const cbStatusEl = q<HTMLElement>('.cb-status');
   const portrait = q<HTMLImageElement>('img.portrait');
@@ -375,6 +387,8 @@ export function mountGame(
       answering = null;
     }
     picked = null;
+    // 装備画面での操作の結果（「包帯を使った・体力 +4」など）は、画面の下の欄に出す
+    equipNote = panel === 'equip' && state.lastResult && state.lastResult !== before.lastResult ? state.lastResult : null;
     // 移動したら地図を閉じる
     if (panel === 'map' && state.locationId !== before.locationId) panel = null;
     if (panel === 'escape' && state.phase !== 'hub') panel = null;
@@ -584,7 +598,9 @@ export function mountGame(
     footEl.appendChild(row);
   };
   /** キー操作とフォーカスの対象：コマンドと下の操作領域のボタン */
-  const cmdButtons = (): HTMLButtonElement[] => Array.from(cmdWin.querySelectorAll<HTMLButtonElement>('.cmds button.cmd, .cmd-foot button.cmd'));
+  const cmdButtons = (): HTMLButtonElement[] => Array.from(cmdWin.querySelectorAll<HTMLButtonElement>('.cmd-info button.slot, .cmds button.cmd, .cmd-foot button.cmd'));
+  /** フォーカスを描き直しのあとも保つための目印（マスは data-key、コマンドは文字） */
+  const buttonKey = (b: HTMLButtonElement | undefined): string | null => (b ? (b.dataset.key ?? b.querySelector('.cmd-label')?.textContent ?? null) : null);
 
   const showResultOr = (head: string, fallback: string, result: ResultView | null): void => {
     if (result) typeText(head, result.text || fallback, result.changes);
@@ -1407,85 +1423,199 @@ export function mountGame(
   };
 
   // ---------------------------------------------------------------- 装備（持ち物・素材）
-  const pick = (kind: 'inv' | 'eq' | 'mat' | 'store', key: string | number): void => {
-    picked = { kind, key };
+  const pick = (kind: PickKind, key: string | number): void => {
+    // 装備画面では、選んでいるマスをもう一度押すと選ぶのをやめる
+    picked = panel === 'equip' && picked?.kind === kind && picked.key === key ? null : { kind, key };
+    equipNote = null;
     render();
-    focusFirst();
   };
 
-  const renderEquip = (): void => {
+  /** 選んだものの説明と、できる操作（装備画面・物置で共通） */
+  const pickedInfo = (): { title: string; desc: string; icon: string; cmds: Cmd[] } | null => {
     const s = state;
-    typeText('装備と持ち物', 'アイテムをタップすると、使う・装備する・捨てるを選べる。', []);
-    infoEl.innerHTML = '';
-    const eq = (['weapon', 'armor', 'accessory'] as const).map((slot) => {
-      const e = s.equipment[slot];
-      const w = e ? byId(c.items, e.itemId).weapon : undefined;
-      return `<li>${{ weapon: '武器', armor: '防具', accessory: '装身具' }[slot]}：${e ? esc(byId(c.items, e.itemId).name) + (e.durability !== undefined ? `（耐久${e.durability}）` : '') : 'なし'}${w ? `<br>［${esc(weaponWeightText(w))}］` : ''}</li>`;
-    });
-    const box = document.createElement('div');
-    box.className = 'panel card';
-    box.innerHTML = `<h3>装備</h3><ul>${eq.join('')}</ul><h3>所持品 ${s.inventory.length}/8・素材袋</h3>`;
-    infoEl.appendChild(box);
-    if (picked) {
-      renderPicked();
-      return;
-    }
-    const cmds: Cmd[] = [];
-    (['weapon', 'armor', 'accessory'] as const).forEach((slot) => {
-      const e = s.equipment[slot];
-      if (e) cmds.push({ label: `［装備中］${byId(c.items, e.itemId).name}`, sub: itemDesc(byId(c.items, e.itemId)), run: () => pick('eq', slot) });
-    });
-    s.inventory.forEach((e, i) => {
-      const def = byId(c.items, e.itemId);
-      cmds.push({ label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
-    });
-    for (const m of c.materials) {
-      const n = s.materials[m.id] ?? 0;
-      if (n > 0) cmds.push({ label: `［素材］${m.name} ×${n}`, sub: `素材袋（最大${m.stackLimit}）`, run: () => pick('mat', m.id) });
-    }
-    cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
-    renderCmds(cmds, 'list');
-  };
-
-  const renderPicked = (): void => {
-    const s = state;
-    if (!picked) return;
-    const back: Cmd = { label: 'やめる', primary: true, run: () => ((picked = null), render()) };
+    if (!picked) return null;
     const manage = canManage();
-    const note = manage ? '' : '（探索中・拠点でだけ使える）';
+    const note = manage ? '' : '探索中・拠点でだけ使える';
     const cmds: Cmd[] = [];
-    let title = '';
     if (picked.kind === 'inv' || picked.kind === 'store') {
       const list = picked.kind === 'inv' ? s.inventory : s.base.storage;
       const idx = picked.key as number;
       const e = list[idx];
-      if (!e) return back.run();
+      if (!e) return null;
       const def = byId(c.items, e.itemId);
-      title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}：${itemDesc(def)}`;
-      if (picked.kind === 'store') cmds.push({ label: '持ち物に出す', disabled: s.inventory.length >= 8, run: () => act({ type: 'withdraw', index: idx }) });
+      const title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`;
+      let desc = itemDesc(def);
+      if (picked.kind === 'store') cmds.push({ label: '持ち物に出す', sub: s.inventory.length >= INV_SLOTS ? '持ち物がいっぱい' : undefined, disabled: s.inventory.length >= INV_SLOTS, run: () => act({ type: 'withdraw', index: idx }) });
       else {
-        if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
-        if (def.use) cmds.push({ label: '使う', sub: note, disabled: !manage, run: () => act({ type: 'useItem', index: idx }) });
-        if (s.phase === 'hub' && def.category !== 'key') cmds.push({ label: '物置に預ける', disabled: s.base.storage.length >= STORAGE_SLOTS, run: () => act({ type: 'deposit', index: idx }) });
+        if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
+        if (def.use) cmds.push({ label: '使う', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'useItem', index: idx }) });
+        if (s.phase === 'hub' && def.category !== 'key')
+          cmds.push({ label: '物置に預ける', sub: s.base.storage.length >= STORAGE_SLOTS ? '物置がいっぱい' : undefined, disabled: s.base.storage.length >= STORAGE_SLOTS, run: () => act({ type: 'deposit', index: idx }) });
         if (def.category !== 'key') cmds.push({ label: '捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropItem', index: idx }) });
-        else title += '（大事な物）';
+        else desc += '（大事な物。捨てられない）';
       }
-    } else if (picked.kind === 'eq') {
-      const slot = picked.key as 'weapon' | 'armor' | 'accessory';
-      const e = s.equipment[slot];
-      if (!e) return back.run();
-      title = `${byId(c.items, e.itemId).name}：${itemDesc(byId(c.items, e.itemId))}`;
-      cmds.push({ label: '外す', sub: note, disabled: !manage || s.inventory.length >= 8, run: () => act({ type: 'unequip', slot }) });
-    } else {
-      const id = picked.key as string;
-      title = `${byId(c.materials, id).name} ×${s.materials[id] ?? 0}`;
-      cmds.push({ label: '1つ捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropMaterial', materialId: id }) });
+      return { title, desc, icon: itemIconUrl(def.id, def.category), cmds };
     }
+    if (picked.kind === 'eq') {
+      const slot = picked.key as EquipSlot;
+      const e = s.equipment[slot];
+      if (!e) return null;
+      const def = byId(c.items, e.itemId);
+      const full = s.inventory.length >= INV_SLOTS;
+      cmds.push({ label: '外す', sub: !manage ? note : full ? '持ち物がいっぱい' : undefined, disabled: !manage || full, run: () => act({ type: 'unequip', slot }) });
+      return { title: `［装備中］${def.name}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`, desc: itemDesc(def), icon: itemIconUrl(def.id, def.category), cmds };
+    }
+    if (picked.kind === 'slot') {
+      // 空いた装備の欄：装備できる持ち物を並べる（持ち物のマスにも印をつける）
+      const slot = picked.key as EquipSlot;
+      s.inventory.forEach((e, i) => {
+        const def = byId(c.items, e.itemId);
+        if (def.category === slot) cmds.push({ label: `装備する：${def.name}`, sub: note, primary: true, disabled: !manage, run: () => act({ type: 'equip', index: i }) });
+      });
+      return { title: `${SLOT_NAME[slot]}：なし`, desc: cmds.length ? '印のついた持ち物を装備できる。' : `持ち物に、${SLOT_NAME[slot]}として装備できる物がない。`, icon: '', cmds };
+    }
+    const id = picked.key as string;
+    return {
+      title: `［素材］${byId(c.materials, id).name} ×${s.materials[id] ?? 0}`,
+      desc: `素材袋（最大${byId(c.materials, id).stackLimit}）。作業台の工作に使う。`,
+      icon: materialIconUrl(id),
+      cmds: [{ label: '1つ捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropMaterial', materialId: id }) }],
+    };
+  };
+
+  // ---------------------------------------------------------------- 装備（専用の画面：装備中3つ・持ち物8マス・素材袋・下に詳しい欄）
+  /** 装備の効果のまとめ（武器のAP、装備による能力値の上乗せ） */
+  const equipSummary = (): string => {
+    const s = state;
+    const parts: string[] = [];
+    const w = s.equipment.weapon ? byId(c.items, s.equipment.weapon.itemId).weapon : undefined;
+    parts.push(w ? weaponWeightText(w) : '素手・攻撃4AP／強攻撃6AP');
+    const bonus: Partial<Record<Stat, number>> = {};
+    for (const slot of SLOTS) {
+      const e = s.equipment[slot];
+      const sb = e ? byId(c.items, e.itemId).statBonus : undefined;
+      for (const st of STATS) if (sb?.[st]) bonus[st] = (bonus[st] ?? 0) + (sb[st] ?? 0);
+    }
+    for (const st of STATS) if (bonus[st]) parts.push(`${STAT_NAME[st]}${(bonus[st] ?? 0) > 0 ? '+' : ''}${bonus[st]}`);
+    return parts.join('　');
+  };
+
+  const slotButton = (key: string, cls: string, inner: string, label: string, onClick: () => void): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = `slot ${cls}${picked && `${picked.kind}:${picked.key}` === key ? ' selected' : ''}`;
+    b.dataset.key = key;
+    b.setAttribute('aria-label', label);
+    b.setAttribute('aria-pressed', picked && `${picked.kind}:${picked.key}` === key ? 'true' : 'false');
+    b.innerHTML = inner;
+    b.addEventListener('click', () => {
+      sfx.move();
+      onClick();
+    });
+    return b;
+  };
+  const section = (title: string, cls: string): HTMLElement => {
+    const sec = document.createElement('section');
+    sec.className = `eq-sec card ${cls}`;
+    sec.innerHTML = `<h3 class="eq-tab">${title}</h3>`;
+    return sec;
+  };
+
+  const renderEquip = (): void => {
+    const s = state;
+    const p = s.player;
+    eqHeadEl.innerHTML = `<span class="eh-brand">ROADKILL</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(s, c)}　精神 ${p.mind}/${p.mindMax}</span><span class="eh-title">装備</span>`;
+    // 選んでいたものがなくなった（使い切った・捨てた）ら、選ぶのをやめる
+    if (picked && picked.kind !== 'slot' && !pickedInfo()) picked = null;
+
+    // 装備中（横3列）
+    const eqSec = section('装備中', 'eq-equipped');
+    const row = document.createElement('div');
+    row.className = 'eq-row';
+    for (const slot of SLOTS) {
+      const e = s.equipment[slot];
+      const def = e ? byId(c.items, e.itemId) : null;
+      const inner = `<span class="slot-band">${SLOT_NAME[slot]}</span>${
+        def ? `<img class="slot-icon" src="${itemIconUrl(def.id, def.category)}" alt="">` : `<span class="slot-icon empty-icon"></span>`
+      }<span class="slot-name">${def ? esc(def.name) : 'なし'}</span>${e?.durability !== undefined ? `<span class="slot-sub">耐久 ${e.durability}</span>` : ''}`;
+      row.appendChild(
+        slotButton(e ? `eq:${slot}` : `slot:${slot}`, `eq-slot${def ? '' : ' none'}`, inner, `${SLOT_NAME[slot]}：${def?.name ?? 'なし'}`, () => (e ? pick('eq', slot) : pick('slot', slot))),
+      );
+    }
+    eqSec.appendChild(row);
+    eqSec.insertAdjacentHTML('beforeend', `<div class="eq-summary">${esc(equipSummary())}</div>`);
+    infoEl.appendChild(eqSec);
+
+    // 所持品（4列×2段の8マス）。空いた装備の欄を選んでいるときは、装備できる物に印
+    const want = picked?.kind === 'slot' ? (picked.key as string) : null;
+    const invSec = section(`所持品 ${s.inventory.length}/${INV_SLOTS}`, 'eq-inv');
+    const grid = document.createElement('div');
+    grid.className = 'inv-grid';
+    for (let i = 0; i < INV_SLOTS; i++) {
+      const e = s.inventory[i];
+      if (!e) {
+        grid.insertAdjacentHTML('beforeend', '<div class="slot inv-slot vacant" aria-hidden="true"><span class="slot-icon empty-icon"></span><span class="slot-name">空き</span></div>');
+        continue;
+      }
+      const def = byId(c.items, e.itemId);
+      const inner = `<img class="slot-icon" src="${itemIconUrl(def.id, def.category)}" alt=""><span class="slot-name">${esc(def.name)}${e.qty > 1 ? ` ×${e.qty}` : ''}</span>${
+        e.durability !== undefined ? `<span class="slot-sub">耐久 ${e.durability}</span>` : def.category === 'key' ? '<span class="slot-sub">大事な物</span>' : ''
+      }${want && def.category === want ? '<b class="slot-mark">装備できる</b>' : ''}`;
+      grid.appendChild(slotButton(`inv:${i}`, `inv-slot${want && def.category === want ? ' candidate' : ''}`, inner, `${def.name}${e.qty > 1 ? ` ${e.qty}個` : ''}`, () => pick('inv', i)));
+    }
+    invSec.appendChild(grid);
+    infoEl.appendChild(invSec);
+
+    // 素材袋（所持品とは別。持っている素材だけ）
+    const matSec = section('素材袋', 'eq-mats');
+    const owned = c.materials.filter((m) => (s.materials[m.id] ?? 0) > 0);
+    if (!owned.length) matSec.insertAdjacentHTML('beforeend', '<p class="dim small eq-none">素材はない。探索で見つかる。</p>');
+    else {
+      const list = document.createElement('div');
+      list.className = 'mat-grid';
+      for (const m of owned)
+        list.appendChild(
+          slotButton(`mat:${m.id}`, 'mat-slot', `<img class="mat-icon" src="${materialIconUrl(m.id)}" alt=""><span class="slot-name">${esc(m.name)}</span><span class="mat-qty">×${s.materials[m.id] ?? 0}</span>`, `${m.name} ${s.materials[m.id] ?? 0}個`, () =>
+            pick('mat', m.id),
+          ),
+        );
+      matSec.appendChild(list);
+    }
+    infoEl.appendChild(matSec);
+
+    // 下の詳しい欄（画面の下に固定）
+    const info = pickedInfo();
+    const box = document.createElement('div');
+    box.className = 'eq-detail card';
+    const noteHtml = equipNote
+      ? `<div class="eq-note">${esc(equipNote.text)}${equipNote.changes.map((ch) => `<span class="${changeTone(ch)}">・${esc(ch)}</span>`).join('')}</div>`
+      : '';
+    if (info) {
+      box.innerHTML = `${noteHtml}<div class="eq-detail-body">${info.icon ? `<img class="detail-icon" src="${info.icon}" alt="">` : '<span class="detail-icon empty-icon"></span>'}<div class="detail-text"><div class="detail-name">${esc(info.title)}</div><div class="detail-desc">${esc(info.desc)}</div></div></div>`;
+    } else {
+      box.innerHTML = `${noteHtml}<div class="detail-hint">アイテムをタップすると、説明と操作が出る。空いた装備の欄をタップすると、装備できる物が分かる。</div>`;
+    }
+    footEl.appendChild(box);
+    if (info?.cmds.length) {
+      const actions = document.createElement('div');
+      actions.className = 'foot-cmds eq-actions';
+      for (const cmd of info.cmds) actions.appendChild(cmdButton(cmd));
+      box.appendChild(actions);
+    }
+    cmdsEl.innerHTML = '';
+    cmdsEl.className = 'cmds list';
+  };
+
+  /** 物置で選んだもの（リストの形のまま） */
+  const renderPicked = (): void => {
+    const info = pickedInfo();
+    const back: Cmd = { label: 'やめる', primary: true, run: () => ((picked = null), render()) };
+    if (!info) return back.run();
     const t = document.createElement('div');
     t.className = 'picked card';
-    t.textContent = title;
+    t.textContent = `${info.title}：${info.desc}`;
     infoEl.appendChild(t);
-    renderCmds([...cmds, back], 'list');
+    renderCmds([...info.cmds.map((x) => ({ ...x, primary: false })), back], 'list');
   };
 
   const renderStorage = (): void => {
@@ -1604,10 +1734,11 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 全体
   /** 画面の種類。戦闘と都市マップは専用のレイアウトに切り替える */
-  type View = 'explore' | 'combat' | 'map';
+  type View = 'explore' | 'combat' | 'map' | 'equip';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
     if (panel === 'map') return 'map';
+    if (panel === 'equip') return 'equip';
     if (panel === null && state.phase === 'combat' && state.combat) return 'combat';
     return 'explore';
   };
@@ -1619,7 +1750,7 @@ export function mountGame(
     const y = window.scrollY;
     const buttonsBefore = cmdButtons();
     const activeIdx = buttonsBefore.indexOf(document.activeElement as HTMLButtonElement);
-    const activeLabel = activeIdx >= 0 ? (buttonsBefore[activeIdx]?.querySelector('.cmd-label')?.textContent ?? null) : null;
+    const activeLabel = activeIdx >= 0 ? buttonKey(buttonsBefore[activeIdx]) : null;
     const viewBefore = screenEl.dataset.view;
     // 同じ画面にいる間は、コマンド欄の高さを縮めない。
     // 縮むとページの下端が上がって、画面が勝手に上へ動いてしまうため。
@@ -1638,7 +1769,7 @@ export function mountGame(
     else window.scrollTo(0, keyAfter === key ? y : Math.min(y, window.scrollY));
     if (activeIdx >= 0) {
       const after = cmdButtons();
-      const same = after.find((b) => b.querySelector('.cmd-label')?.textContent === activeLabel && !b.disabled) ?? after[Math.min(activeIdx, after.length - 1)];
+      const same = after.find((b) => buttonKey(b) === activeLabel && !b.disabled) ?? after[Math.min(activeIdx, after.length - 1)];
       (same && !same.disabled ? same : after.find((b) => !b.disabled))?.focus({ preventScroll: true });
     }
   };
@@ -1649,6 +1780,8 @@ export function mountGame(
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
     screenEl.dataset.view = view;
+    // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
+    if (view === 'map' || view === 'equip') skipTyping();
     renderHud();
     labelEl.textContent = state.phase === 'prologue' ? '灰見市' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
     rightEl.textContent = state.phase === 'combat' ? '' : periodOf(state.clock);
@@ -1661,6 +1794,10 @@ export function mountGame(
       cbStatusEl.innerHTML = '';
     }
     if (view !== 'map') mapHeadEl.innerHTML = '';
+    if (view !== 'equip') {
+      eqHeadEl.innerHTML = '';
+      equipNote = null;
+    }
     infoEl.innerHTML = '';
     if (saveFailed) renderSaveFailed();
     else if (panel === 'map') renderMap();
@@ -1727,6 +1864,41 @@ export function mountGame(
       next?.focus();
       sfx.move();
     };
+    // 装備画面：矢印で、見た目の上下左右にあるマスやボタンへ動く
+    const dir: Record<string, [number, number]> = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
+    const d2 = dir[e.key];
+    if (d2 && screenEl.dataset.view === 'equip') {
+      e.preventDefault();
+      const cur = document.activeElement;
+      if (!(cur instanceof HTMLButtonElement) || !buttons.includes(cur)) {
+        buttons[0]?.focus();
+        return;
+      }
+      const center = (el: Element): [number, number] => {
+        const r = el.getBoundingClientRect();
+        return [r.left + r.width / 2, r.top + r.height / 2];
+      };
+      const [cx, cy] = center(cur);
+      let best: HTMLButtonElement | null = null;
+      let bestScore = Infinity;
+      for (const b of buttons) {
+        if (b === cur) continue;
+        const [bx, by] = center(b);
+        const along = d2[0] ? (bx - cx) * d2[0] : (by - cy) * d2[1];
+        if (along <= 4) continue;
+        const score = along + 2 * (d2[0] ? Math.abs(by - cy) : Math.abs(bx - cx));
+        if (score < bestScore) {
+          bestScore = score;
+          best = b;
+        }
+      }
+      if (best) {
+        best.focus({ preventScroll: true });
+        best.scrollIntoView({ block: 'nearest' });
+        sfx.move();
+      }
+      return;
+    }
     // 数字キーで番号付きの選択肢を選ぶ
     if (/^[1-9]$/.test(e.key) && cmdsEl.classList.contains('numbered')) {
       const all = Array.from(cmdsEl.querySelectorAll<HTMLButtonElement>('button.cmd'));
