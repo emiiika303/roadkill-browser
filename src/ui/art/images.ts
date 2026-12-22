@@ -118,7 +118,7 @@ export function bustUrl(id: string): string {
 }
 
 /** セーフハウスは1番の部屋（居間）の絵を使う */
-const SCENE_FILE: Record<string, string> = { safehouse: 'safehouse_01' };
+const SCENE_FILE: Record<string, string> = { safehouse: 'safehouse_01', safehouse_night: 'safehouse_01_night' };
 /** 場面の絵（まだ読めていない・用意されていなければ null。そのときはコードで描いた場面を使う） */
 export function sceneImage(sceneId: string): HTMLImageElement | null {
   return loadNow(sceneUrls.get(SCENE_FILE[sceneId] ?? sceneId));

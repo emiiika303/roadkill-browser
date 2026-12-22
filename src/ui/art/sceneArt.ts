@@ -82,7 +82,7 @@ export function skyBottom(cells: Cells, w: number, x: number, limit: number): nu
 export const FIRE_AT: Record<string, [x: number, y: number, scale?: number]> = {
   residential: [290, 150],
   station: [400, 118],
-  highway: [330, 112],
+  highway: [165, 84, 0.3],
   industrial: [110, 105],
   school: [330, 112],
   river: [330, 92],
@@ -99,16 +99,53 @@ export const FIRE_AT: Record<string, [x: number, y: number, scale?: number]> = {
   city_panorama: [215, 152, 0.25],
 };
 
+type Box = readonly [x: number, y: number, w: number, h: number];
 /** 太陽と月の範囲（x・y・幅・高さ）。雨の回は空の色で塗って消す。夜の絵は月 */
-export const SKY_BODY: Record<string, [x: number, y: number, w: number, h: number]> = {
+export const SKY_BODY: Record<string, Box> = {
   hospital: [100, 27, 26, 27],
   hospital_night: [102, 32, 17, 20],
+  bus_night: [43, 2, 22, 26],
+  city_panorama_night: [375, 7, 18, 23],
+  escape_road_night: [337, 7, 22, 31],
+  farm_night: [381, 4, 15, 26],
+  industrial_night: [440, 11, 11, 22],
+  oldhouse_night: [266, 4, 21, 23],
+  platform_night: [424, 11, 11, 17],
+  residential_night: [119, 20, 19, 25],
+  school_night: [417, 12, 22, 26],
   escape_road: [300, 80, 17, 13],
 };
 export function hideSkyBody(cells: Cells, w: number, sceneId: string, sky: 0 | 1): void {
-  const box = SKY_BODY[sceneId];
+  fillBox(cells, w, SKY_BODY[sceneId], sky);
+}
+function fillBox(cells: Cells, w: number, box: Box | undefined, sky: 0 | 1): void {
   if (!box) return;
   for (let y = box[1]; y < box[1] + box[3]; y++) cells.fill(sky, y * w + box[0], y * w + box[0] + box[2]);
+}
+
+/** 停電でも明かりが残る夜の絵（病院の非常灯と、地下の非常用電源室） */
+const OWN_POWER: ReadonlySet<string> = new Set(['hospital_night', 'powerroom_night']);
+
+/** 停電でも消さない明かり：駅ビルの、発電機でともる窓（場所の説明文とそろえる） */
+const KEEP_LIT: Record<string, Box> = { station_night: [93, 128, 54, 52] };
+/** 電灯のまわりに粒で描かれた光の範囲（停電の夜は塗りつぶす） */
+const GLOW: Record<string, Box> = { safehouse_03_night: [260, 47, 57, 44] };
+
+/**
+ * 停電の夜：夜の絵から明かりを消す。白く塗られた面（窓・自動販売機・電灯）の内側を黒くし、輪郭の線は残す。
+ * keep の範囲（月と、発電機でともる窓）は消さない。
+ */
+export function lightsOut(cells: Cells, w: number, h: number, keep: readonly Box[] = []): Cells {
+  const out = cells.slice();
+  for (let y = 1; y < h - 1; y++) {
+    for (let x = 1; x < w - 1; x++) {
+      if (keep.some((b) => x >= b[0] && x < b[0] + b[2] && y >= b[1] && y < b[1] + b[3])) continue;
+      let lit = true;
+      for (let dy = -1; dy <= 1 && lit; dy++) for (let dx = -1; dx <= 1; dx++) if (cells[(y + dy) * w + x + dx] !== 0) lit = false;
+      if (lit) out[y * w + x] = 1;
+    }
+  }
+  return out;
 }
 
 function pixels(img: HTMLImageElement, w: number, h: number): Uint8ClampedArray | null {
@@ -131,16 +168,22 @@ function cellAt(d: Uint8ClampedArray, i: number): 0 | 1 | 2 | null {
   return 0.299 * r + 0.587 * g + 0.114 * b > 128 ? 0 : 1;
 }
 
+function toCells(d: Uint8ClampedArray): Cells {
+  const cells: Cells = new Uint8Array(ART_W * ART_H);
+  for (let i = 0; i < cells.length; i++) cells[i] = cellAt(d, i * 4) ?? 0;
+  return cells;
+}
+
 /** 重ね絵の中身が入っている範囲（炎の絵は、上下左右に余白がある） */
-const FIRE_BOX = { x: 20, y: 0, w: 488, h: 214 };
+const FIRE_BOX = { x: 20, w: 488, h: 214 };
 
 function addFire(out: Cells, base: Cells, free: boolean, at: [x: number, y: number, scale?: number], img: HTMLImageElement): void {
   const k = at[2] ?? 0.5;
-  const w = ART_W * k;
-  const h = ART_H * k;
+  const w = Math.round(ART_W * k);
+  const h = Math.round(ART_H * k);
   const d = pixels(img, w, h);
   if (!d) return;
-  const box = { x: FIRE_BOX.x * k, y: FIRE_BOX.y * k, w: FIRE_BOX.w * k, h: FIRE_BOX.h * k };
+  const box = { x: Math.round(FIRE_BOX.x * k), w: Math.floor(FIRE_BOX.w * k), h: Math.floor(FIRE_BOX.h * k) };
   const left = at[0] - box.w / 2;
   const top = at[1] - box.h;
   for (let x = 0; x < box.w; x++) {
@@ -151,7 +194,7 @@ function addFire(out: Cells, base: Cells, free: boolean, at: [x: number, y: numb
     for (let y = 0; y < box.h; y++) {
       const Y = Math.round(top + y);
       if (Y < 0 || Y >= limit) continue;
-      const v = cellAt(d, ((y + box.y) * w + x + box.x) * 4);
+      const v = cellAt(d, (y * w + x + box.x) * 4);
       if (v !== null) out[Y * ART_W + X] = v;
     }
   }
@@ -175,11 +218,14 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   const sceneId = o.period === '夜' && hasScene(`${scene}_night`) ? `${scene}_night` : scene;
   const img = sceneImage(sceneId);
   if (!img) return null;
-  const fireAt = o.fire ? FIRE_AT[sceneId] : undefined;
-  const fire = fireAt ? overlayImage('fire') : null;
+  const fireAt = o.fire ? (FIRE_AT[sceneId] ?? FIRE_AT[scene]) : undefined;
+  // 昼と同じ構図の夜の絵では、昼の絵で空の範囲を調べて、炎を山や建物の向こうに出す
+  const clip = fireAt && sceneId !== scene && !FIRE_AT[sceneId] ? sceneImage(scene) : null;
+  const fire = fireAt && (clip || FIRE_AT[sceneId]) ? overlayImage('fire') : null;
+  const unlit = o.blackout && sceneId !== scene && !OWN_POWER.has(sceneId);
   const block = o.blockade ? overlayImage('blockade') : null;
   const tone = toneFor(sceneId, o.period, o.blackout);
-  const key = [sceneId, tone ? `${tone.top}-${tone.bottom}` : '', fire ? 'f' : '', block ? 'b' : '', o.rainy && SKY_BODY[sceneId] ? 'r' : ''].join('|');
+  const key = [sceneId, tone ? `${tone.top}-${tone.bottom}` : '', fire ? 'f' : '', block ? 'b' : '', o.rainy && SKY_BODY[sceneId] ? 'r' : '', unlit ? 'd' : ''].join('|');
   const hit = cache.get(key);
   if (hit) return hit;
   const d = pixels(img, ART_W, ART_H);
@@ -188,12 +234,16 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   cv.height = ART_H;
   const g = cv.getContext('2d');
   if (!d || !g) return null;
-  const base: Cells = new Uint8Array(ART_W * ART_H);
-  for (let i = 0; i < base.length; i++) base[i] = cellAt(d, i * 4) ?? 0;
+  let base = toCells(d);
   const dark = isDark(base);
   if (o.rainy) hideSkyBody(base, ART_W, sceneId, dark ? 1 : 0);
+  if (unlit) {
+    base = lightsOut(base, ART_W, ART_H, [o.rainy ? undefined : SKY_BODY[sceneId], KEEP_LIT[sceneId]].filter((b) => b !== undefined));
+    fillBox(base, ART_W, GLOW[sceneId], 1);
+  }
   const out = (dark ? base : applyTone(base, ART_W, ART_H, tone)).slice();
-  if (fire && fireAt) addFire(out, base, dark || sceneId === 'city_panorama', fireAt, fire);
+  const day = clip ? pixels(clip, ART_W, ART_H) : null;
+  if (fire && fireAt) addFire(out, day ? toCells(day) : base, (dark && !day) || scene === 'city_panorama', fireAt, fire);
   if (block) {
     const bd = pixels(block, ART_W, ART_H);
     if (bd)

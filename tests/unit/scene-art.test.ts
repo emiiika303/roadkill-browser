@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { INDOOR_SCENES } from '../../src/core/scenes';
-import { applyTone, FIRE_AT, hideSkyBody, isDark, SKY_BODY, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
+import { applyTone, FIRE_AT, hideSkyBody, isDark, lightsOut, SKY_BODY, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
 
 describe('用意された場面の絵の組み立て', () => {
   it('夜は夕方より暗く、停電の夜はもっと暗い。昼と、明かりのついた屋内は暗くしない', () => {
@@ -54,5 +54,19 @@ describe('用意された場面の絵の組み立て', () => {
     expect(cells[(y + bh - 1) * w + x + bw - 1]).toBe(0);
     expect(cells[y * w + x - 1]).toBe(1);
     expect(cells.reduce((n, v) => n + (v === 0 ? 1 : 0), 0)).toBe(bw * bh);
+  });
+
+  it('停電の夜は、白く塗られた面の内側だけを黒くする。細い線と、月の範囲は残す', () => {
+    const w = 32;
+    const cells = new Uint8Array(w * w).fill(1);
+    for (let y = 4; y < 12; y++) for (let x = 4; x < 12; x++) cells[y * w + x] = 0; // 窓
+    for (let y = 4; y < 12; y++) for (let x = 20; x < 28; x++) cells[y * w + x] = 0; // 月
+    for (let x = 0; x < w; x++) cells[20 * w + x] = 0; // 線
+    const out = lightsOut(cells, w, w, [[19, 3, 10, 10]]);
+    expect(out[8 * w + 8]).toBe(1);
+    expect(out[4 * w + 8]).toBe(0);
+    expect(out[8 * w + 24]).toBe(0);
+    expect(out[20 * w + 10]).toBe(0);
+    expect(cells[8 * w + 8]).toBe(0);
   });
 });
