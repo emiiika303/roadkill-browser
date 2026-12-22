@@ -71,21 +71,25 @@ import {
   type RunState,
   type Stat,
   STATS,
+  type PageDef,
 } from '../core/types';
+import { areaText, epilogueOf, type PageView, pageView } from '../core/story';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl } from './art/images';
 import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
+import { BLOOD_H, BLOOD_W, drawBlood } from './art/blood';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
 import { setRain } from './audio/ambience';
 import { chooseMusic, chooseRain, isRainy } from './audio/choose';
-import { soundCues } from './audio/cues';
+import { type Cue, soundCues } from './audio/cues';
 import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './rooms';
+import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
-import { playCue, sfx } from './audio/sound';
+import { playCue, playSound, sfx } from './audio/sound';
 
 const c = CONTENT;
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
@@ -162,6 +166,18 @@ export function mountGame(
   const unlockedNow: string[] = onProgress(initial);
   let panel: Panel = null;
   let proPage = 0;
+  /** 場面のページ（画面だけの状態。開き直すと、その場面の1枚目から） */
+  let pageKey: string | null = null;
+  let pageAt = 0;
+  /** 絵・音楽・血しぶき（ページのない場面では null） */
+  let page: PageView | null = null;
+  /** 効果音と演出を出し終えたページ（描き直してもくり返さない） */
+  let pagePlayed = -1;
+  /** 驚かせるページの前に、画面を暗くして待っているあいだのタイマー */
+  let jumpWait: number | undefined;
+  /** 後日談のあとの知らせで鳴らす音 */
+  const END_CUES: ReadonlySet<Cue> = new Set<Cue>(['questDone', 'itemGet', 'found', 'levelUp']);
+  let heldCues: Cue[] = [];
   let queue: CombatAction[] = [];
   let target: number | null = null;
   /** 戦闘：残響の詳しい欄を開いているか */
@@ -213,7 +229,7 @@ export function mountGame(
       <section class="eq-head" aria-label="装備"></section>
       <section class="card scene-card">
         <div class="scene-head"><span class="scene-label"></span><button type="button" class="quest-mark" hidden></button><span class="scene-right"></span></div>
-        <div class="scene-frame"><canvas class="scene" aria-hidden="true"></canvas><img class="act-mate" alt="" hidden></div>
+        <div class="scene-frame"><canvas class="scene" aria-hidden="true"></canvas><canvas class="blood" aria-hidden="true" hidden></canvas><img class="act-mate" alt="" hidden></div>
       </section>
       <section class="cb-enemies" aria-label="敵"></section>
       <section class="cb-status" aria-label="騒音と状態"></section>
@@ -264,6 +280,9 @@ export function mountGame(
   const portrait = q<HTMLImageElement>('img.portrait');
   const frameEl = q<HTMLDivElement>('.scene-frame');
   const canvas = q<HTMLCanvasElement>('canvas.scene');
+  const bloodEl = q<HTMLCanvasElement>('canvas.blood');
+  bloodEl.width = BLOOD_W;
+  bloodEl.height = BLOOD_H;
   const mateEl = q<HTMLImageElement>('img.act-mate');
   const labelEl = q<HTMLElement>('.scene-label');
   const rightEl = q<HTMLElement>('.scene-right');
@@ -398,7 +417,7 @@ export function mountGame(
       voiceSeen.add(key);
       const type = fresh && !settings.fastText && settings.fx !== 'off';
       voiceAt = type ? 1 : Infinity;
-      voiceShakeEnd = fresh && settings.fx !== 'off' && voiceShakes(text, enraged) ? performance.now() + 250 : 0;
+      voiceShakeEnd = fresh && settings.fx !== 'off' && settings.shake && voiceShakes(text, enraged) ? performance.now() + 250 : 0;
       if (type) {
         voiceTimer = window.setInterval(
           () => {
@@ -419,12 +438,12 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 演出
   const playFx = (fx: string): void => {
-    if (settings.fx === 'off') return;
-    const cls = `fx-${fx}${settings.fx === 'weak' ? '-weak' : ''}`;
-    frameEl.classList.remove(cls);
+    const cls = fxClasses(fx, settings);
+    if (!cls.length) return;
+    frameEl.classList.remove(...cls);
     void frameEl.offsetWidth;
-    frameEl.classList.add(cls);
-    window.setTimeout(() => frameEl.classList.remove(cls), 600);
+    frameEl.classList.add(...cls);
+    window.setTimeout(() => frameEl.classList.remove(...cls), 600);
   };
 
   // ---------------------------------------------------------------- 保存（GDD 16.3）
@@ -475,7 +494,13 @@ export function mountGame(
       const fx = state.event.result.fx;
       playFx(fx === 'sfx' ? 'flash' : fx);
     }
-    for (const cue of soundCues(before, state, cmd, c)) playCue(cue);
+    const cues = soundCues(before, state, cmd, c);
+    // クエストの後日談は静かに読ませて、達成の音は、そのあとの知らせで鳴らす
+    const hold = epilogueOf(state, c) !== null;
+    for (const cue of cues) {
+      if (hold && END_CUES.has(cue)) heldCues.push(cue);
+      else playCue(cue);
+    }
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
@@ -606,6 +631,7 @@ export function mountGame(
     if (state.phase === 'prologue' || screenEl.dataset.view === 'record') return 'city_panorama';
     const special = actView?.art ?? (panel === 'craft' ? 'act_workbench' : panel === 'modify' ? 'act_repair' : panel === 'storage' ? 'act_storage' : null);
     if (special && hasScene(special)) return special;
+    if (page?.art && !page.art.startsWith('enemy:')) return page.art;
     const id = sceneId();
     return id === 'safehouse' && !state.event ? ROOM_ART[artRoom()] : id;
   };
@@ -642,6 +668,17 @@ export function mountGame(
     return true;
   };
 
+  /** 顔の大写し：用意された敵の絵（256×384）の、上のほうだけを画面いっぱいに */
+  const CLOSE_TOP = 6;
+  const drawCloseUp = (spriteId: string): boolean => {
+    const img = enemySprite(spriteId);
+    if (!img) return false;
+    big.fillStyle = INK.ink;
+    big.fillRect(0, 0, canvas.width, canvas.height);
+    big.drawImage(img, 0, CLOSE_TOP, SCENE_W, SCENE_H, 0, 0, canvas.width, canvas.height);
+    return true;
+  };
+
   let frame = 0;
   const drawFrame = (): void => {
     const s = state;
@@ -652,6 +689,12 @@ export function mountGame(
     }
     if (screenEl.dataset.view === 'after' && drawAfterArt()) return;
     afterKey = '';
+    if (jumpWait !== undefined) {
+      big.fillStyle = INK.ink;
+      big.fillRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    if (screenEl.dataset.view === 'explore' && page?.art?.startsWith('enemy:') && drawCloseUp(page.art.slice(6))) return;
     const id = artId();
     const period = periodOf(s.clock);
     const blackout = s.worldChanges.some((x) => byId(c.worldChanges, x).effects.blackout);
@@ -661,7 +704,7 @@ export function mountGame(
       fire: s.worldChanges.includes('WC07'),
       rainy: isRainy(s),
       // ふさがれた道のある場所（イベント中は別の場所にいるので出さない）
-      blockade: id !== 'city_panorama' && !s.event && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
+      blockade: id !== 'city_panorama' && !s.event && !page?.art && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
     });
     if (art) {
       big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
@@ -669,7 +712,7 @@ export function mountGame(
       return;
     }
     // 用意された絵がまだ読めていないあいだは、コードで描いた場面を出す
-    drawScene(g, s.phase === 'prologue' ? 'residential' : sceneId(), { period, blackout, rain: isRainy(s), frame });
+    drawScene(g, s.phase === 'prologue' ? 'residential' : (page?.art?.startsWith('enemy:') ? null : page?.art) ?? sceneId(), { period, blackout, rain: isRainy(s), frame });
     inkify(g, SCENE_W, SCENE_H, { lo: 0.06, hi: 0.42 });
     big.drawImage(small, 0, 0, canvas.width, canvas.height);
   };
@@ -794,9 +837,94 @@ export function mountGame(
     ]);
   };
 
+  // ---------------------------------------------------------------- 場面のページ（めくるだけで、ゲームの状態は変えない）
+  /** いまの場面のページ。なければ null */
+  const currentPages = (): { key: string; title: string; pages: PageDef[] } | null => {
+    const ae = state.phase === 'event' ? state.event : null;
+    if (ae && !ae.result) {
+      const ev = byId(c.events, ae.eventId);
+      const pages = ev.nodes[ae.nodeId]?.pages;
+      return pages?.length ? { key: `${ev.id}/${ae.nodeId}`, title: ev.title, pages } : null;
+    }
+    const ep = state.phase === 'notice' ? epilogueOf(state, c) : null;
+    return ep ? { key: `${ep.questId}/epilogue`, title: ep.title, pages: ep.pages } : null;
+  };
+  /** 描く前に、いまのページの絵・音楽・血しぶきを決め、はじめて開いたページなら効果音と演出を出す */
+  const updatePage = (): void => {
+    const cur = currentPages();
+    if ((cur?.key ?? null) !== pageKey) {
+      pageKey = cur?.key ?? null;
+      pageAt = 0;
+      pagePlayed = -1;
+    }
+    const p = cur?.pages[pageAt];
+    const jumpKey = `${pageKey ?? ''}/${pageAt}`;
+    const fresh = !!p && pagePlayed !== pageAt;
+    // 見せたことのある「驚かせる演出」は、文章だけにする（いま開いているページは、描き直しても消さない）
+    if (fresh || !p) jumpNow = p?.fx === 'jump' ? jumpLevel(settings, jumpSeen(state.runId, jumpKey)) : 'full';
+    page = cur ? pageView(cur.pages, pageAt, jumpNow !== 'off') : null;
+    if (page?.blood && settings.fx !== 'off') {
+      if (bloodKey !== pageKey) drawBlood(bloodCtx, seedOf(pageKey ?? ''), settings.fx === 'weak', INK.accent);
+      bloodKey = pageKey;
+    } else bloodKey = null;
+    bloodEl.hidden = bloodKey === null || screenEl.dataset.view !== 'explore';
+    if (heldCues.length && (cur ? pageAt >= cur.pages.length : !epilogueOf(state, c))) {
+      for (const cue of heldCues) playCue(cue);
+      heldCues = [];
+    }
+    if (!p || !fresh) return;
+    pagePlayed = pageAt;
+    if (p.fx !== 'jump') {
+      if (p.sfx) playSound(p.sfx);
+      if (p.fx) playFx(p.fx);
+      return;
+    }
+    if (jumpNow === 'off') return;
+    markJump(state.runId, jumpKey);
+    if (jumpNow === 'weak') {
+      playSound('heartbeat');
+      return;
+    }
+    // 一拍、画面を暗くしてから、大写しと音を同時に出す
+    jumpWait = window.setTimeout(() => {
+      jumpWait = undefined;
+      if (signal.aborted) return;
+      render();
+      focusFirst();
+      if (p.sfx) playSound(p.sfx);
+      playFx('jump');
+    }, JUMP_WAIT_MS);
+  };
+  const JUMP_WAIT_MS = 420;
+  let jumpNow: 'full' | 'weak' | 'off' = 'full';
+  let bloodKey: string | null = null;
+  const bloodCtx = bloodEl.getContext('2d') as CanvasRenderingContext2D;
+  /** 文字から決まる数（同じ場面では同じ形の血しぶきになる） */
+  const seedOf = (text: string): number => [...text].reduce((n, ch) => (Math.imul(n, 31) + ch.charCodeAt(0)) >>> 0, 7);
+  /** ページを出す。最後まで読み終わっていたら false（選択肢や知らせを出す） */
+  const renderPage = (): boolean => {
+    const cur = currentPages();
+    const p = cur?.pages[pageAt];
+    if (!cur || !p) return false;
+    typeText(cur.title, jumpWait === undefined ? p.text : '', []);
+    renderCmds([
+      {
+        label: '次へ ▶',
+        primary: true,
+        run: () => {
+          if (jumpWait !== undefined || skipTyping()) return;
+          pageAt++;
+          render();
+          focusFirst();
+        },
+      },
+    ]);
+    return true;
+  };
+
   const renderNotice = (): void => {
     const n = state.notices[0];
-    if (!n) return;
+    if (!n || renderPage()) return;
     typeText(n.title, n.text, n.changes);
     renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'ackNotice' })) }]);
   };
@@ -1036,7 +1164,7 @@ export function mountGame(
       return;
     }
     const loc = byId(c.locations, state.locationId);
-    showResultOr(loc.name, loc.description, state.lastResult);
+    showResultOr(loc.name, areaText(state, c, loc), state.lastResult);
     const home = travelCost(state, c, 'base');
     const stages = availableQuestStages(state, c);
     const hereStages = stages.filter((st) => st.stage.area === state.locationId);
@@ -1091,6 +1219,7 @@ export function mountGame(
       renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) }]);
       return;
     }
+    if (renderPage()) return;
     const node = ev.nodes[ae.nodeId];
     typeText(ev.title, node?.text ?? '', []);
     const cmds: Cmd[] = visibleChoices(state, c).map((ch) => {
@@ -2415,11 +2544,12 @@ export function mountGame(
     screenEl.classList.toggle('in-garage', room === 'garage');
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
     if (view === 'map' || view === 'equip' || view === 'person' || view === 'record' || view === 'combat') skipTyping();
+    updatePage();
     renderHud();
     labelEl.textContent = state.phase === 'prologue' ? '灰見市' : view === 'after' ? '戦闘終了' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
     rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' ? '' : periodOf(state.clock);
     renderQuestMark();
-    cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off');
+    cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off' && settings.shake);
     footEl.innerHTML = '';
     if (view !== 'combat') {
       cbHeadEl.innerHTML = '';
@@ -2487,8 +2617,12 @@ export function mountGame(
     }
     renderTabs();
     drawFrame();
-    applyMusic(chooseMusic(state, c, state.phase === 'prologue' ? 'residential' : sceneId()));
-    setRain(chooseRain(state, state.phase === 'prologue' ? 'residential' : sceneId()));
+    // 大写しのあいだは、もとの場所の音のまま
+    const place = state.phase === 'prologue' ? 'residential' : page?.art && !page.art.startsWith('enemy:') ? page.art : sceneId();
+    const music = chooseMusic(state, c, place);
+    if (page?.music === 'stop') applyMusic({ ...music, id: null, heartbeat: 0 });
+    else applyMusic(page?.music ? { ...music, id: page.music } : music);
+    setRain(chooseRain(state, place));
   };
 
   const focusFirst = (): void => {

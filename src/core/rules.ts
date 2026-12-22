@@ -532,6 +532,10 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
     }
     case 'infected':
       return (s.player.infection !== null) === cond.value;
+    case 'questState': {
+      const q = s.quests.find((x) => x.questId === cond.questId);
+      return !!q && (cond.state === 'open' ? !q.done : q.endingId === cond.state);
+    }
   }
 }
 

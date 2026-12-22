@@ -272,6 +272,10 @@ export function validate(root) {
     if (cond.type === 'hasItem') ref('item', cond.itemId, where);
     if (cond.type === 'decoded') ref('enemy', cond.enemyId, where);
     if (cond.type === 'worldChange') ref('worldChange', cond.id, where);
+    if (cond.type === 'questState') {
+      ref('quest', cond.questId, where);
+      if (!['open', 'normal', 'special', 'cost'].includes(cond.state)) errors.push(`${where}: クエストのようす（state）は open・normal・special・cost`);
+    }
     if (cond.type === 'calamity') ref('calamity', cond.id, where);
     if (cond.type === 'companionWith' && cond.id !== undefined) ref('companion', cond.id, where);
     if (cond.type === 'hasVehicleUpgrade') {
@@ -283,7 +287,25 @@ export function validate(root) {
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
   const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState'];
+  const PAGE_FX = ['flash', 'noise', 'shake', 'dark', 'warp', 'blood', 'jump'];
+  /** 本文の枠に、スクロールせずに入るか（スマホで幅320のスマホで1行19文字・4行まで） */
+  const rowsOf = (text) => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
+  const checkRows = (text, where) => {
+    if (rowsOf(text) > 4) errors.push(`${where}: 長すぎる（19文字×4行まで。今は${rowsOf(text)}行）：${text.slice(0, 20)}`);
+  };
+  /** 場面のページ（読むだけの1枚）。絵・曲・効果音のidは tests/unit/story.test.ts で確かめる */
+  const checkPages = (pages, where) => {
+    if (pages === undefined) return;
+    if (!Array.isArray(pages) || !pages.length) return void errors.push(`${where}: ページ（pages）は1枚以上`);
+    pages.forEach((p, i) => {
+      const w = `${where} ${i + 1}枚目`;
+      for (const k of Object.keys(p)) if (!['text', 'art', 'music', 'sfx', 'fx'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
+      if (typeof p.text !== 'string' || !p.text.trim()) errors.push(`${w}: 文章がない`);
+      else checkRows(p.text, w);
+      if (p.fx !== undefined && !PAGE_FX.includes(p.fx)) errors.push(`${w}: 知らない演出 "${p.fx}"`);
+    });
+  };
   const usedFragments = new Set();
   const checkEffectRefs = (e, ew) => {
     if (e.type === 'fragment') {
@@ -327,6 +349,8 @@ export function validate(root) {
     for (const [nodeId, node] of Object.entries(ev.nodes ?? {})) {
       const w = `${where}/${nodeId}`;
       const outs = [];
+      checkPages(node.pages, w);
+      if (node.pages) checkRows(node.text, w);
       if (node.choices.length < 2 || node.choices.length > 3) errors.push(`${w}: 選択肢は2〜3個（今は${node.choices.length}個）`);
       if (!node.choices.some((c) => c.kind === 'auto')) errors.push(`${w}: 判定なしの選択肢が最低1つ必要`);
       for (const ch of node.choices) {
@@ -416,6 +440,17 @@ export function validate(root) {
     for (const [c, cw] of allConds) if (c && !KNOWN_CONDS.includes(c.type)) errors.push(`${cw}: 知らない条件 "${c.type}"`);
   }
 
+  for (const l of locFile.locations) {
+    for (const x of l.lines ?? []) {
+      const w = `location ${l.id} の描写「${x.text}」`;
+      if (!x.slot || !x.text) errors.push(`${w}: 枠（slot）と文章が必要`);
+      for (const cond of x.if ?? []) {
+        if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}: 知らない条件 "${cond.type}"`);
+        checkCondition(cond, w);
+      }
+    }
+  }
+
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
     const stageIds = [...q.stages, ...q.sub.stages].map((s) => s.id);
@@ -438,6 +473,8 @@ export function validate(root) {
     }
     if (q.sub.rewardItemId) ref('item', q.sub.rewardItemId, `quest ${q.id}`);
     for (const e of q.endings) {
+      checkPages(e.epilogue, `quest ${q.id}/${e.id} の後日談`);
+      if (e.epilogue) checkRows(e.text, `quest ${q.id}/${e.id}`);
       for (const x of e.effects ?? []) {
         checkEffectRefs(x, `quest ${q.id}/${e.id}`);
         if (!KNOWN_EFFECTS.includes(x.type)) errors.push(`quest ${q.id}/${e.id}: 知らない効果 "${x.type}"`);

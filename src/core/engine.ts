@@ -60,6 +60,7 @@ import {
   learnRecipe,
 } from './rules';
 import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
+import { endingTitle } from './story';
 import { CONTENT_VERSION } from './version';
 import type {
   BaseActionId,
@@ -998,7 +999,7 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
   for (const e of ending?.effects ?? []) applyEffect(ctx, e);
   // 仲間：結末で信頼・恐怖が動く。「仲間と話す」がまた使える
   onQuestComplete(ctx, ending?.route);
-  s.notices.push({ title: `結末（${ending?.route ?? ''}ルート）：${ending?.title ?? ''}`, text: ending?.text ?? '', changes: ctx.changes });
+  s.notices.push({ title: ending ? endingTitle(ending) : '', text: ending?.text ?? '', changes: ctx.changes });
 
   // 街の崩壊（前もって決めておいた1件）
   ctx.changes = [];

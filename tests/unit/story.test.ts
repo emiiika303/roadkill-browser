@@ -1,0 +1,158 @@
+/** 物語・ホラー演出（見本）：ページ、後日談、状況で変わる場所の描写、演出の設定 */
+import { describe, expect, it } from 'vitest';
+import { CONTENT as c } from '../../src/core/content';
+import { applyEffect, newRun, step } from '../../src/core/engine';
+import { Rng } from '../../src/core/rng';
+import { wrapRun, parseSave } from '../../src/core/save';
+import { AREA_LINES_MAX, areaText, epilogueOf, pageView } from '../../src/core/story';
+import type { PageDef, RunState } from '../../src/core/types';
+import { BGM } from '../../src/sound/data/bgm';
+import { SFX } from '../../src/sound/data/sfx';
+import { bloodCells } from '../../src/ui/art/blood';
+import { fxClasses, jumpLevel } from '../../src/ui/pages';
+
+/** 用意された絵のファイル名 */
+const FILES = new Set(Object.keys({ ...import.meta.glob('../../assets/scenes/*.png'), ...import.meta.glob('../../assets/enemies/*.png') }).map((x) => x.split('/').pop()));
+
+const ALL: { where: string; pages: PageDef[] }[] = [
+  ...c.events.flatMap((e) => Object.entries(e.nodes).flatMap(([id, n]) => (n.pages ? [{ where: `${e.id}/${id}`, pages: n.pages }] : []))),
+  ...c.quests.flatMap((q) => q.endings.flatMap((e) => (e.epilogue ? [{ where: `${q.id}/${e.id}`, pages: e.epilogue }] : []))),
+];
+
+describe('ページのデータ', () => {
+  it('絵・曲・効果音は、用意されたものだけを使う', () => {
+    expect(ALL.length).toBeGreaterThan(0);
+    for (const { where, pages } of ALL)
+      for (const p of pages) {
+        if (p.sfx) expect(SFX[p.sfx], `${where} ${p.sfx}`).toBeDefined();
+        if (p.music && !['stop', 'scene'].includes(p.music)) expect(BGM[p.music], `${where} ${p.music}`).toBeDefined();
+        if (!p.art || p.art === 'scene') continue;
+        const file = p.art.startsWith('enemy:') ? `enemy_${p.art.slice(6)}.png` : `scene_${p.art}.png`;
+        expect(FILES.has(file), `${where} ${file}`).toBe(true);
+      }
+  });
+
+  it('驚かせるページの前は静かにする。文章だけでも何が起きたか分かる', () => {
+    let n = 0;
+    for (const { where, pages } of ALL)
+      pages.forEach((p, i) => {
+        if (p.fx !== 'jump') return;
+        n++;
+        expect(i, where).toBeGreaterThan(0);
+        expect(pageView(pages, i - 1).music, where).toBe('stop');
+        expect(p.text.length, where).toBeGreaterThan(8);
+      });
+    expect(n).toBe(1);
+  });
+
+  it('ガレージの後日談は、3つの結末すべてに150〜400文字', () => {
+    for (const e of c.quests.find((q) => q.id === 'q_garage')!.endings) {
+      const len = [...(e.epilogue ?? []).map((p) => p.text), e.text].join('').replaceAll('\n', '').length;
+      expect(len, e.id).toBeGreaterThanOrEqual(150);
+      expect(len, e.id).toBeLessThanOrEqual(400);
+    }
+  });
+});
+
+describe('ページの進み方', () => {
+  const pages: PageDef[] = [{ text: 'a', music: 'stop' }, { text: 'b', art: 'garage' }, { text: 'c', art: 'enemy:oldman', fx: 'jump' }, { text: 'd', art: 'scene', fx: 'blood' }];
+  it('絵・音楽・血しぶきは、次に変えるまで続く', () => {
+    expect(pageView(pages, 0)).toEqual({ art: null, music: 'stop', blood: false });
+    expect(pageView(pages, 2)).toEqual({ art: 'enemy:oldman', music: 'stop', blood: false });
+    expect(pageView(pages, 4)).toEqual({ art: null, music: 'stop', blood: true });
+  });
+  it('驚かせる演出を切ると、大写しの絵は出さず、前の絵のまま', () => {
+    expect(pageView(pages, 2, false).art).toBe('garage');
+  });
+});
+
+const garageDone = (ending: 'normal' | 'special' | 'cost'): RunState => {
+  const s = step(newRun(c, 'aoi', c.characters.find((x) => x.id === 'aoi')!.traitSets[0]!.id, 7), { type: 'begin' }, c);
+  if (!s.quests.some((q) => q.questId === 'q_garage')) {
+    const at = s.quests.findIndex((q) => c.quests.find((x) => x.id === q.questId)!.partId === 'belt');
+    s.quests[at] = { ...s.quests[at]!, questId: 'q_garage', stageId: 'g1' };
+  }
+  s.currentQuestId = 'q_garage';
+  s.notices = [];
+  applyEffect({ s, c, rng: new Rng(1), changes: [] }, { type: 'quest', action: 'complete', ending });
+  s.phase = 'notice';
+  return s;
+};
+
+describe('後日談', () => {
+  it('たどり着いた結末の後日談が出て、知らせを閉じると消える。セーブしても続きから読める', () => {
+    for (const id of ['normal', 'special', 'cost'] as const) {
+      const s = garageDone(id);
+      expect(epilogueOf(s, c)?.pages).toEqual(c.quests.find((q) => q.id === 'q_garage')!.endings.find((e) => e.id === id)!.epilogue);
+      const back = parseSave(JSON.parse(JSON.stringify(wrapRun(s))), c);
+      expect(back.ok && epilogueOf(back.save.run, c)?.questId).toBe('q_garage');
+      expect(epilogueOf(step(s, { type: 'ackNotice' }, c), c)).toBeNull();
+    }
+  });
+});
+
+describe('住宅街の描写', () => {
+  const loc = c.locations.find((l) => l.id === 'residential')!;
+  it('どんな状況の組み合わせでも、短く、食いちがう文が出ない', () => {
+    const base = garageDone('normal');
+    const wc = c.worldChanges.map((w) => w.id);
+    const seen = new Set<string>();
+    for (let bits = 0; bits < 1 << wc.length; bits++)
+      for (const hour of [6, 12, 18, 23])
+        for (const despair of [10, 60, 84, 85, 100])
+          for (const q of [null, 'normal', 'special', 'cost'] as const) {
+            const s: RunState = {
+              ...base,
+              clock: hour * 60,
+              despair,
+              worldChanges: wc.filter((_, i) => bits & (1 << i)),
+              quests: base.quests.map((x) => (x.questId === 'q_garage' ? { ...x, done: q !== null, endingId: q } : x)),
+            };
+            const text = areaText(s, c, loc);
+            seen.add(text);
+            expect(text.split('\n').length).toBeLessThanOrEqual(AREA_LINES_MAX + 1);
+            // スマホの本文の枠（幅320のスマホで1行19文字・4行）に、スクロールせずに入る
+            expect(text.split('\n').reduce((n, l) => n + Math.ceil(l.length / 19), 0)).toBeLessThanOrEqual(4);
+            if (s.worldChanges.includes('WC01')) expect(text).not.toMatch(/明かりのついた|街灯が|テレビ/);
+            expect(text).not.toMatch(/星|月明かり|日差し|夕焼け|青空/);
+          }
+    expect(seen.size).toBeGreaterThan(50);
+  });
+  it('描写を用意していない場所は、これまでの説明のまま', () => {
+    const shop = c.locations.find((l) => l.id === 'shopping')!;
+    expect(areaText(garageDone('normal'), c, shop)).toBe(shop.description);
+  });
+  it('描写を読んでも、状態は変わらない', () => {
+    const s = garageDone('normal');
+    const was = JSON.stringify(s);
+    areaText(s, c, loc);
+    epilogueOf(s, c);
+    expect(JSON.stringify(s)).toBe(was);
+  });
+});
+
+describe('演出の設定', () => {
+  const on = { fx: 'full', jump: 'full', shake: true, blink: true } as const;
+  it('揺れ・点滅を切ると、その演出だけが止まる', () => {
+    expect(fxClasses('jump', on)).toEqual(['fx-invert', 'fx-shake']);
+    expect(fxClasses('jump', { ...on, blink: false })).toEqual(['fx-shake']);
+    expect(fxClasses('shake', { ...on, shake: false })).toEqual([]);
+    expect(fxClasses('flash', { ...on, blink: false })).toEqual([]);
+    expect(fxClasses('dark', { ...on, fx: 'weak' })).toEqual(['fx-dark-weak']);
+    expect(fxClasses('dark', { ...on, fx: 'off' })).toEqual([]);
+  });
+  it('驚かせる演出は、一度見せたらくり返さない。演出「弱め」では軽減する', () => {
+    expect(jumpLevel(on, false)).toBe('full');
+    expect(jumpLevel(on, true)).toBe('off');
+    expect(jumpLevel({ ...on, fx: 'weak' }, false)).toBe('weak');
+    expect(jumpLevel({ ...on, jump: 'off' }, false)).toBe('off');
+    expect(jumpLevel({ ...on, fx: 'off' }, false)).toBe('off');
+  });
+  it('血しぶきは決まった形で、まん中をふさがない', () => {
+    const a = bloodCells(5);
+    expect(bloodCells(5)).toEqual(a);
+    const mid = a.filter((v, i) => v && i % 512 > 180 && i % 512 < 340 && Math.floor(i / 512) > 90).length;
+    expect(mid / (160 * 198)).toBeLessThan(0.05);
+    expect(a.filter(Boolean).length).toBeGreaterThan(bloodCells(5, true).filter(Boolean).length);
+  });
+});

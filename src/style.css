@@ -568,6 +568,30 @@ table.stats td {
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 4px);
   animation: fx-fade 0.4s steps(2) forwards;
 }
+/* 白黒が入れかわる一瞬（1回だけ。くり返して点滅させない） */
+.fx-invert > .scene {
+  animation: fx-invert 0.22s steps(1) 1;
+}
+.fx-invert-weak > .scene {
+  animation: none;
+}
+@keyframes fx-invert {
+  0% { filter: invert(1); }
+  60%, 100% { filter: none; }
+}
+/* 血しぶき：場面の絵に重ねる（操作のじゃまをしない） */
+.blood {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  pointer-events: none;
+}
+.blood[hidden] {
+  display: none;
+}
 .fx-warp,
 .fx-warp-weak {
   filter: blur(0.5px) hue-rotate(20deg);

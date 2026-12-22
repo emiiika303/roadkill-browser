@@ -18,6 +18,11 @@ export const sfx = {
   denied: (): void => player.playSfx('denied'),
 };
 
+/** ページの効果音（data/ のidをそのまま鳴らす。idは validate:data で確かめる） */
+export function playSound(id: string): void {
+  player.playSfx(id);
+}
+
 /** ゲームの出来事の音（ラジオだけは雨音と同じ環境音） */
 export function playCue(cue: Cue): void {
   if (cue === 'radio') playRadio();

@@ -400,7 +400,9 @@ export type Condition =
   /** 同行の空きがあるか */
   | { type: 'seatFree'; value: boolean }
   /** 感染しているか */
-  | { type: 'infected'; value: boolean };
+  | { type: 'infected'; value: boolean }
+  /** このランのクエストのようす：open＝まだ終わっていない、ほかは、たどり着いた結末 */
+  | { type: 'questState'; questId: string; state: 'open' | QuestEndingId };
 
 export type NextRef = string | { byHidden: string; map: Record<string, string> };
 
@@ -423,7 +425,27 @@ export interface ChoiceDef {
   failure?: OutcomeDef;
 }
 
+/** ページの演出。決まった名前のものだけを使う（描き方は src/ui/game.ts） */
+export type PageFx = Fx | 'blood' | 'jump';
+
+/**
+ * 場面の「ページ」。読むだけで、ゲームの状態は変えない。めくった位置は画面だけが覚えている（セーブしない）。
+ * 絵・音楽は、次に変えるまで続く。効果音と演出は、そのページで1回だけ。
+ */
+export interface PageDef {
+  text: string;
+  /** 絵：場面のid、'enemy:（敵の絵のid）'＝顔の大写し、'scene'＝もとの場面に戻す */
+  art?: string;
+  /** 音楽：曲のid、'stop'＝止める、'scene'＝もとの曲に戻す */
+  music?: string;
+  /** 効果音のid（src/sound/data/sfx.ts） */
+  sfx?: string;
+  fx?: PageFx;
+}
+
 export interface EventNodeDef {
+  /** text と選択肢の前に、1枚ずつ読むページ */
+  pages?: PageDef[];
   text: string;
   choices: ChoiceDef[];
 }
@@ -471,6 +493,8 @@ export interface QuestEndingDef {
   route: 'A' | 'B' | 'C';
   /** このルートでクリアしたときの経験値（A50・B30・C20） */
   xp: number;
+  /** 後日談。結末の知らせ（text と手に入れたもの）の前に、1枚ずつ読む */
+  epilogue?: PageDef[];
   text: string;
   effects: Effect[];
 }
@@ -504,6 +528,13 @@ export interface PartDef {
 
 // ---------------------------------------------------------------- 世界
 
+/** 場所の描写の1つ。同じ枠（slot）のうち、条件に合う最初の1つだけを使う */
+export interface AreaLine {
+  slot: string;
+  if?: Condition[];
+  text: string;
+}
+
 export interface LocationDef {
   id: string;
   name: string;
@@ -515,6 +546,8 @@ export interface LocationDef {
   edges: string[];
   sceneId: string;
   description: string;
+  /** 状況で変わる描写（なければ description）。並んだ順に枠を見て、3つまでつなげる */
+  lines?: AreaLine[];
   encounterPool: { enemyId: string; weight: number }[];
   lootPool: string;
 }
