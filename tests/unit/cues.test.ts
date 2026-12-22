@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../../src/core/content';
 import { newRun } from '../../src/core/engine';
 import type { CombatState, Command, EnemyState, RunState } from '../../src/core/types';
-import { chooseRain } from '../../src/ui/audio/choose';
+import { chooseRain, isRainy } from '../../src/ui/audio/choose';
 import { type Cue, soundCues } from '../../src/ui/audio/cues';
 import { SFX } from '../../src/sound/data/sfx';
 import { renderRadio, renderRain } from '../../src/ui/audio/noise';
@@ -155,7 +155,9 @@ describe('雨音', () => {
     expect(chooseRain(s, 'safehouse')).toBe('indoor');
     s.calamityId = 'OTHER';
     expect(chooseRain(s, 'residential')).toBe('off');
+    expect(isRainy(s)).toBe(false);
     s.calamityId = 'CA01';
+    expect(isRainy(s)).toBe(true);
     s.outcome = { kind: 'defeat', endingId: 'X' };
     expect(chooseRain(s, 'residential')).toBe('off');
   });

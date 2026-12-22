@@ -76,7 +76,7 @@ import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
 import { setRain } from './audio/ambience';
-import { chooseMusic, chooseRain } from './audio/choose';
+import { chooseMusic, chooseRain, isRainy } from './audio/choose';
 import { soundCues } from './audio/cues';
 import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './rooms';
@@ -551,11 +551,11 @@ export function mountGame(
     });
     if (art) {
       big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
-      drawArtRain(big, id, frame, canvas.width / ART_W);
+      if (isRainy(s)) drawArtRain(big, id, frame, canvas.width / ART_W);
       return;
     }
     // 用意された絵がまだ読めていないあいだは、コードで描いた場面を出す
-    drawScene(g, s.phase === 'prologue' ? 'residential' : sceneId(), { period, blackout, rain: true, frame });
+    drawScene(g, s.phase === 'prologue' ? 'residential' : sceneId(), { period, blackout, rain: isRainy(s), frame });
     inkify(g, SCENE_W, SCENE_H, { lo: 0.06, hi: 0.42 });
     big.drawImage(small, 0, 0, canvas.width, canvas.height);
   };
