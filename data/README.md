@@ -37,4 +37,17 @@ calamities/ vehicles/ dialogue/ broadcasts/ schemas/
 - 絵・音楽・血しぶきは、次に変えるまで続く。`sfx` と `fx` はそのページで1回だけ。
 - ページのある場面の文章は、幅320のスマホで1行19文字・4行まで（`validate:data` が確かめる）。
 - `jump` の前のページでは音楽を止めておく。文章だけで何が起きたか分かるように書く（テストで確かめる）。
+- ページにも条件（`if`）を書ける。合わないページは飛ばす。
 - **場所の描写**：`locations.json` の `lines`。枠（`slot`）ごとに、条件（`if`）に合う最初の1つを使い、並んだ順に3つまでつなげる。`lines` がなければ `description` を出す。
+
+## 謎を解く依頼（アドベンチャー形式）
+
+いまは `quests/q_garage.json` だけ。クエストに `mystery` を書くと、周回ごとに真相が1つ選ばれる（シードから決まる）。
+
+- `truths`：真相。`itemId`＝届けるもの、`stageId`＝それが手に入る寄り道の段階、`answer`＝向き合う場面で正しい選択肢のid。
+- `clues`：手がかり。`texts` に**すべての真相の文**を書く（1つだけ変えて、つじつまが合わなくなるのを防ぐ）。`spot`＝調べる場面の場所、`keyFor`＝決め手になる真相。
+- `offerSpots`・`alwaysSpots`・`searchLimit`：出す場所の数、必ず出す場所、調べられる回数。`keyDespair`：はじめて決め手を見つけたときの絶望値。
+- 段階の `side`：その段階のあいだ、いっしょに選べる寄り道。寄り道の段階には、選べる条件（`if`）を書く。
+- 効果 `clue`：手がかりをメモに残す。条件：`truth`・`clue`・`spot`・`searchLeft`・`character`、`hasItem` の `value: false`。
+- `next` に `{ "cases": [{ "if": [条件], "next": "場面" }], "else": "場面" }` と書くと、条件で次の場面が変わる。
+- 選択肢は5個まで。サブクエストは、なくてもよい。

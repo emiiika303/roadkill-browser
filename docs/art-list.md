@@ -213,6 +213,8 @@
 | item_c_water.png | 水 | 食べ物 |
 | item_c_food.png | 食料 | 食べ物 |
 | item_k_letter.png | 妻の手紙 | 大事な物 |
+| item_k_bundle.png | 風呂敷包み（**まだない**。なくても仮の絵が出る） | 大事な物 |
+| item_k_couple_photo.png | 退院祝いの写真（老人と妻が並んだ、台紙つきの写真。**まだない**） | 大事な物 |
 | item_k_parcel.png | 宛先のない小包 | 大事な物 |
 | item_w_wrench.png | レンチ | 武器 |
 | item_t_toolbox.png | 工具箱 | 道具 |

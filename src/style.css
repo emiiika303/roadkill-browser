@@ -1233,6 +1233,23 @@ button.chip.alert:focus-visible {
   margin-top: 8px;
   padding: 8px 10px;
 }
+/* 手がかりのメモ（謎を解く依頼） */
+.foot-cmds.clue-foot {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 16px;
+}
+.clues {
+  margin: 6px 0 0;
+}
+.clues dt {
+  font-weight: bold;
+}
+.clues dt .chip {
+  margin-left: 8px;
+}
+.clues dd {
+  margin: 0 0 8px;
+}
 .plan-row {
   display: flex;
   gap: 8px;
@@ -1874,10 +1891,10 @@ details.plan > summary:focus-visible {
 }
 
 /* ---- 狭い画面（320px前後）：顔を小さくして、バーの幅を確保する ---- */
-/* スマホでは本文の枠を少し低くして、コマンドを画面に入れやすくする（長い文は枠の中でスクロール） */
+/* スマホでも、見出しと4行がスクロールなしで入る高さにする（文章ガイド16章） */
 @media (max-width: 480px) {
   .game-screen[data-view='explore'] .text-window {
-    height: 10em;
+    height: 11.5em;
   }
 }
 

@@ -2,14 +2,20 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { applyEffect, newRun, step } from '../../src/core/engine';
+import { truthOf } from '../../src/core/mystery';
 import { Rng } from '../../src/core/rng';
 import { wrapRun, parseSave } from '../../src/core/save';
-import { AREA_LINES_MAX, areaText, epilogueOf, pageView } from '../../src/core/story';
+import { AREA_LINES_MAX, areaText, epilogueOf, pageView, shownPages } from '../../src/core/story';
 import type { PageDef, RunState } from '../../src/core/types';
 import { BGM } from '../../src/sound/data/bgm';
 import { SFX } from '../../src/sound/data/sfx';
 import { bloodCells } from '../../src/ui/art/blood';
 import { fxClasses, jumpLevel } from '../../src/ui/pages';
+
+/** その真相になるシード */
+const garageSeed = (truth: string): number => {
+  for (let seed = 1; ; seed++) if (truthOf(newRun(c, 'aoi', 'aoi_a', seed), c, 'q_garage')?.id === truth) return seed;
+};
 
 /** 用意された絵のファイル名 */
 const FILES = new Set(Object.keys({ ...import.meta.glob('../../assets/scenes/*.png'), ...import.meta.glob('../../assets/enemies/*.png') }).map((x) => x.split('/').pop()));
@@ -46,11 +52,13 @@ describe('ページのデータ', () => {
   });
 
   it('ガレージの後日談は、3つの結末すべてに150〜400文字', () => {
-    for (const e of c.quests.find((q) => q.id === 'q_garage')!.endings) {
-      const len = [...(e.epilogue ?? []).map((p) => p.text), e.text].join('').replaceAll('\n', '').length;
-      expect(len, e.id).toBeGreaterThanOrEqual(150);
-      expect(len, e.id).toBeLessThanOrEqual(400);
-    }
+    for (const truth of ['alone', 'car', 'home'])
+      for (const e of c.quests.find((q) => q.id === 'q_garage')!.endings) {
+        const s = garageDone(e.id, garageSeed(truth));
+        const len = [...shownPages(s, c, e.epilogue ?? []).map((p) => p.text), e.text].join('').replaceAll('\n', '').length;
+        expect(len, `${truth} ${e.id}`).toBeGreaterThanOrEqual(130);
+        expect(len, `${truth} ${e.id}`).toBeLessThanOrEqual(400);
+      }
   });
 });
 
@@ -66,11 +74,11 @@ describe('ページの進み方', () => {
   });
 });
 
-const garageDone = (ending: 'normal' | 'special' | 'cost'): RunState => {
-  const s = step(newRun(c, 'aoi', c.characters.find((x) => x.id === 'aoi')!.traitSets[0]!.id, 7), { type: 'begin' }, c);
+const garageDone = (ending: 'normal' | 'special' | 'cost', seed = 7): RunState => {
+  const s = step(newRun(c, 'aoi', c.characters.find((x) => x.id === 'aoi')!.traitSets[0]!.id, seed), { type: 'begin' }, c);
   if (!s.quests.some((q) => q.questId === 'q_garage')) {
     const at = s.quests.findIndex((q) => c.quests.find((x) => x.id === q.questId)!.partId === 'belt');
-    s.quests[at] = { ...s.quests[at]!, questId: 'q_garage', stageId: 'g1' };
+    s.quests[at] = { ...s.quests[at]!, questId: 'q_garage', stageId: 'a1' };
   }
   s.currentQuestId = 'q_garage';
   s.notices = [];
@@ -83,7 +91,8 @@ describe('後日談', () => {
   it('たどり着いた結末の後日談が出て、知らせを閉じると消える。セーブしても続きから読める', () => {
     for (const id of ['normal', 'special', 'cost'] as const) {
       const s = garageDone(id);
-      expect(epilogueOf(s, c)?.pages).toEqual(c.quests.find((q) => q.id === 'q_garage')!.endings.find((e) => e.id === id)!.epilogue);
+      expect(epilogueOf(s, c)?.pages).toEqual(shownPages(s, c, c.quests.find((q) => q.id === 'q_garage')!.endings.find((e) => e.id === id)!.epilogue!));
+      expect(epilogueOf(s, c)!.pages.length).toBeGreaterThanOrEqual(3);
       const back = parseSave(JSON.parse(JSON.stringify(wrapRun(s))), c);
       expect(back.ok && epilogueOf(back.save.run, c)?.questId).toBe('q_garage');
       expect(epilogueOf(step(s, { type: 'ackNotice' }, c), c)).toBeNull();

@@ -361,10 +361,11 @@ describe('クエスト（T02・T06・T17）', () => {
 
   it('ボス戦を始めると、そのクエストの未達成のサブクエストは消える', () => {
     const s = inHub();
-    const q = garage(s);
+    s.currentQuestId = 'q_hospital';
+    const q = questState(s, 'q_hospital');
     q.sub = 'active';
     q.subStageId = 's1';
-    const other = s.quests.find((x) => x.questId !== 'q_garage')!;
+    const other = s.quests.find((x) => x.questId === 'q_bus')!;
     other.sub = 'active';
     applyEffect(ctxOf(s), { type: 'combat', enemies: ['BOSS_OLDMAN'], start: 'normal' });
     expect(q.sub).toBe('expired');
@@ -376,22 +377,22 @@ describe('クエスト（T02・T06・T17）', () => {
     const first = availableQuestStages(s, c);
     expect(first.filter((x) => x.sub)).toHaveLength(0);
     expect(new Set(first.map((x) => x.questId)).size).toBe(c.parts.length);
-    const q = questState(s, 'q_garage');
+    const q = questState(s, 'q_delivery');
     q.sub = 'active';
     q.subStageId = 's1';
-    expect(availableQuestStages(s, c).some((x) => x.questId === 'q_garage' && x.sub && x.stage.id === 's1')).toBe(true);
+    expect(availableQuestStages(s, c).some((x) => x.questId === 'q_delivery' && x.sub && x.stage.id === 's1')).toBe(true);
     s.player.hp = 999;
     s.player.hpMax = 999;
-    s = step(s, { type: 'questDepart', questId: 'q_garage', stageId: 's1' }, c);
-    expect(s.locationId).toBe('shopping');
+    s = step(s, { type: 'questDepart', questId: 'q_delivery', stageId: 's1' }, c);
+    expect(s.locationId).toBe('residential');
     // 途中で遭遇しても、戦闘のあとで場面が始まる
     if (s.phase === 'combat') {
       s.combat!.over = 'fled';
       s = step(s, { type: 'continue' }, c);
     }
     expect(s.phase).toBe('event');
-    expect(s.event?.eventId).toBe('ev_q_garage_s1');
-    expect(s.currentQuestId).toBe('q_garage');
+    expect(s.event?.eventId).toBe('ev_q_deliv_s1');
+    expect(s.currentQuestId).toBe('q_delivery');
   });
 
   it('エリアにいるときも依頼へ直接向かえる。その場所にいれば移動せずに始まる', () => {

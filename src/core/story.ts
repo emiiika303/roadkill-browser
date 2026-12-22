@@ -8,6 +8,9 @@ import type { Content, LocationDef, PageDef, QuestEndingDef, RunState } from './
 /** 結末の知らせの見出し */
 export const endingTitle = (e: QuestEndingDef): string => `結末（${e.route}ルート）：${e.title}`;
 
+/** いまの状態で出すページ（条件に合わないページは飛ばす） */
+export const shownPages = (s: RunState, c: Content, pages: readonly PageDef[]): PageDef[] => pages.filter((p) => (p.if ?? []).every((x) => evalCondition(s, c, x)));
+
 /** 次に出る知らせがクエストの結末で、後日談があれば返す（セーブに新しい項目を足さず、見出しから探す） */
 export function epilogueOf(s: RunState, c: Content): { questId: string; title: string; pages: PageDef[] } | null {
   const n = s.notices[0];
@@ -15,7 +18,7 @@ export function epilogueOf(s: RunState, c: Content): { questId: string; title: s
   for (const q of s.quests) {
     const def = q.done ? c.quests.find((x) => x.id === q.questId) : undefined;
     const e = def?.endings.find((x) => x.id === q.endingId);
-    if (def && e?.epilogue?.length && endingTitle(e) === n.title) return { questId: def.id, title: def.title, pages: e.epilogue };
+    if (def && e?.epilogue?.length && endingTitle(e) === n.title) return { questId: def.id, title: def.title, pages: shownPages(s, c, e.epilogue) };
   }
   return null;
 }

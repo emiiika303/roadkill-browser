@@ -277,6 +277,15 @@ export function validate(root) {
       if (!['open', 'normal', 'special', 'cost'].includes(cond.state)) errors.push(`${where}: クエストのようす（state）は open・normal・special・cost`);
     }
     if (cond.type === 'calamity') ref('calamity', cond.id, where);
+    if (cond.type === 'character') ref('character', cond.id, where);
+    if (['truth', 'clue', 'spot', 'searchLeft'].includes(cond.type)) {
+      const m = quests.find((q) => q.id === cond.questId)?.mystery;
+      if (!m) errors.push(`${where}: "${cond.questId}" は謎を解く依頼ではありません`);
+      else if (cond.type === 'truth' && !m.truths.some((t) => t.id === cond.id)) errors.push(`${where}: 真相 "${cond.id}" がありません`);
+      else if (cond.type === 'clue' && !m.clues.some((x) => x.id === cond.id)) errors.push(`${where}: 手がかり "${cond.id}" がありません`);
+      else if (cond.type === 'spot' && !m.clues.some((x) => x.id === cond.id && x.spot)) errors.push(`${where}: 調べる場所 "${cond.id}" がありません`);
+      if (['clue', 'searchLeft'].includes(cond.type) && typeof cond.value !== 'boolean') errors.push(`${where}: ${cond.type} には value（true・false）が必要`);
+    }
     if (cond.type === 'companionWith' && cond.id !== undefined) ref('companion', cond.id, where);
     if (cond.type === 'hasVehicleUpgrade') {
       ref('item', cond.id, where);
@@ -286,8 +295,8 @@ export function validate(root) {
   // クエストの段階は、そのクエストの中で一意（setStage はイベントの属するクエストの段階を指す）
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
-  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState'];
+  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe', 'clue'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'spot', 'searchLeft'];
   const PAGE_FX = ['flash', 'noise', 'shake', 'dark', 'warp', 'blood', 'jump'];
   /** 本文の枠に、スクロールせずに入るか（スマホで幅320のスマホで1行19文字・4行まで） */
   const rowsOf = (text) => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
@@ -300,9 +309,13 @@ export function validate(root) {
     if (!Array.isArray(pages) || !pages.length) return void errors.push(`${where}: ページ（pages）は1枚以上`);
     pages.forEach((p, i) => {
       const w = `${where} ${i + 1}枚目`;
-      for (const k of Object.keys(p)) if (!['text', 'art', 'music', 'sfx', 'fx'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
+      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'music', 'sfx', 'fx'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
       if (typeof p.text !== 'string' || !p.text.trim()) errors.push(`${w}: 文章がない`);
       else checkRows(p.text, w);
+      for (const cond of p.if ?? []) {
+        if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}: 知らない条件 "${cond.type}"`);
+        checkCondition(cond, w);
+      }
       if (p.fx !== undefined && !PAGE_FX.includes(p.fx)) errors.push(`${w}: 知らない演出 "${p.fx}"`);
     });
   };
@@ -342,6 +355,7 @@ export function validate(root) {
     if (ev.fragment !== undefined && !evEffects.some((e) => e.type === 'fragment' && e.id === ev.fragment)) errors.push(`${where}: 断片 ${ev.fragment} を見つける選択肢がない`);
     if (ev.companion !== undefined && !evEffects.some((e) => e.type === 'recruit' && e.companionId === ev.companion)) errors.push(`${where}: 仲間 ${ev.companion} が加わる選択肢がない`);
     for (const e of evEffects) if (e.type === 'recruit' && ev.companion !== e.companionId) errors.push(`${where}: 仲間が加わる効果は、その仲間の加入イベント（companion）でだけ使う`);
+    const mystery = stageOwner.get(ev.id)?.mystery;
     let hasEscape = false;
     const allConds = [];
     const reach = new Set([ev.entryNode]);
@@ -351,7 +365,15 @@ export function validate(root) {
       const outs = [];
       checkPages(node.pages, w);
       if (node.pages) checkRows(node.text, w);
-      if (node.choices.length < 2 || node.choices.length > 3) errors.push(`${w}: 選択肢は2〜3個（今は${node.choices.length}個）`);
+      // 選択肢は2〜3個。謎を解く依頼だけは5個まで（真相で出し分ける選択肢は、真相ごとに数える）
+      if (mystery) {
+        for (const t of mystery.truths) {
+          const shown = node.choices.filter((ch) => (ch.visibleIf ?? []).every((x) => x.type !== 'truth' || x.id === t.id));
+          const spots = shown.filter((ch) => (ch.visibleIf ?? []).some((x) => x.type === 'spot')).length;
+          const n = shown.length - spots + Math.min(spots, mystery.offerSpots);
+          if (n < 2 || n > 5) errors.push(`${w}: 選択肢は2〜5個（真相 ${t.id} のとき${n}個）`);
+        }
+      } else if (node.choices.length < 2 || node.choices.length > 3) errors.push(`${w}: 選択肢は2〜3個（今は${node.choices.length}個）`);
       if (!node.choices.some((c) => c.kind === 'auto')) errors.push(`${w}: 判定なしの選択肢が最低1つ必要`);
       for (const ch of node.choices) {
         const cw = `${w}/${ch.id}`;
@@ -369,7 +391,9 @@ export function validate(root) {
         for (const [label, out] of [['成功', ch.success], ['失敗', ch.failure]]) {
           if (!out) continue;
           const effects = out.effects ?? [];
-          if (effects.length > 2) errors.push(`${cw}(${label}): 効果は2つまで`);
+          // メモに残すだけの「手がかり（clue）」は数えない
+          if (effects.filter((e) => e.type !== 'clue').length > 2) errors.push(`${cw}(${label}): 効果は2つまで`);
+          if (mystery && out.text) checkRows(out.text, `${cw}(${label})`);
           for (const e of effects) {
             const ew = `${cw}(${label})`;
             if (!KNOWN_EFFECTS.includes(e.type)) errors.push(`${ew}: 知らない効果 "${e.type}"`);
@@ -385,6 +409,10 @@ export function validate(root) {
               if (q) (q.__usedEndings ??= new Set()).add(e.ending);
             }
             checkEffectRefs(e, ew);
+            if (e.type === 'clue') {
+              if (!mystery?.clues.some((x) => x.id === e.id)) errors.push(`${ew}: 手がかり "${e.id}" がありません`);
+              else (mystery.__found ??= new Set()).add(e.id);
+            }
             if (e.type === 'item') ref('item', e.itemId, ew);
             if (e.type === 'material') ref('material', e.materialId, ew);
             if (e.type === 'loot') ref('lootPool', e.pool, ew);
@@ -413,13 +441,19 @@ export function validate(root) {
           }
           const nexts = [];
           if (typeof out.next === 'string') nexts.push(out.next);
-          else if (out.next) nexts.push(...Object.values(out.next.map));
+          else if (out.next?.cases) {
+            nexts.push(...out.next.cases.map((x) => x.next), out.next.else);
+            for (const x of out.next.cases) for (const cond of x.if) {
+              checkCondition(cond, cw);
+              allConds.push([cond, cw]);
+            }
+          } else if (out.next) nexts.push(...Object.values(out.next.map));
           for (const n of nexts) {
             if (n === '@quest') continue;
             if (!ev.nodes[n]) errors.push(`${cw}(${label}): 次の場面 "${n}" がありません`);
             outs.push(n);
           }
-          if (out.next && typeof out.next === 'object' && ev.hiddenStateRoll?.key !== out.next.byHidden)
+          if (out.next && typeof out.next === 'object' && !out.next.cases && ev.hiddenStateRoll?.key !== out.next.byHidden)
             errors.push(`${cw}(${label}): 隠し状態 "${out.next.byHidden}" が抽選されません`);
         }
       }
@@ -451,19 +485,55 @@ export function validate(root) {
     }
   }
 
+  /** 謎を解く依頼：どの真相でも、手がかりがそろい、届けるものが手に入り、答えの選択肢がある */
+  const checkMystery = (q) => {
+    const m = q.mystery;
+    const w = `quest ${q.id} の謎`;
+    const evs = questEventsOf.get(q.id) ?? [];
+    const sideIds = new Set(q.stages.flatMap((st) => st.side ?? []));
+    const spots = m.clues.filter((x) => x.spot).map((x) => x.id);
+    if (!(m.truths.length >= 2)) errors.push(`${w}: 真相は2つ以上`);
+    if (!(m.searchLimit >= 1 && m.searchLimit < m.offerSpots && m.offerSpots <= spots.length)) errors.push(`${w}: 調べられる回数＜出す場所の数≦場所の数 にする`);
+    for (const id of m.alwaysSpots) if (!spots.includes(id)) errors.push(`${w}: 必ず出す場所 "${id}" がありません`);
+    if (!(m.keyDespair >= -5 && m.keyDespair <= 0)) errors.push(`${w}: 決め手の絶望値（keyDespair）は−5〜0`);
+    for (const t of m.truths) {
+      const tw = `${w}/${t.id}`;
+      if (!(t.weight > 0)) errors.push(`${tw}: weight は0より大きく`);
+      ref('item', t.itemId, tw);
+      if (items.find((x) => x.id === t.itemId)?.category !== 'key') errors.push(`${tw}: 届けるものは大事な物（key）にする`);
+      const st = q.stages.find((x) => x.id === t.stageId);
+      if (!st || !sideIds.has(t.stageId)) errors.push(`${tw}: 届けるものの場所（stageId）は寄り道の段階にする`);
+      const effectsIn = (list) => list.flatMap((e) => Object.values(e.nodes).flatMap((n) => n.choices.flatMap((ch) => [...(ch.success.effects ?? []), ...(ch.failure?.effects ?? [])])));
+      if (!effectsIn(evs.filter((e) => e.id === st?.eventId)).some((e) => e.type === 'item' && e.itemId === t.itemId && e.qty > 0)) errors.push(`${tw}: 寄り道で ${t.itemId} が手に入らない`);
+      if (!evs.some((e) => Object.values(e.nodes).some((n) => n.choices.some((ch) => ch.id === t.answer)))) errors.push(`${tw}: 答えの選択肢 "${t.answer}" がありません`);
+      if (!m.clues.some((x) => (x.keyFor ?? []).includes(t.id))) errors.push(`${tw}: 決め手になる手がかりがない`);
+    }
+    for (const x of m.clues) {
+      for (const t of m.truths) if (!x.texts?.[t.id]) errors.push(`${w}/${x.id}: 真相 ${t.id} のときの文がない`);
+      for (const id of x.keyFor ?? []) if (!m.truths.some((t) => t.id === id)) errors.push(`${w}/${x.id}: 真相 "${id}" がありません`);
+      if (!m.__found?.has(x.id)) errors.push(`${w}/${x.id}: 見つける場面がない`);
+    }
+  };
+  for (const p of world.parts) if (quests.filter((q) => q.partId === p.id && q.sample).length > 1) errors.push(`part ${p.id}: 見本（sample）の依頼は1本まで`);
+
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
-    const stageIds = [...q.stages, ...q.sub.stages].map((s) => s.id);
+    const subStages = q.sub?.stages ?? [];
+    const stageIds = [...q.stages, ...subStages].map((s) => s.id);
     if (new Set(stageIds).size !== stageIds.length) errors.push(`quest ${q.id}: 段階のidが重なっている`);
     for (const id of ['normal', 'special', 'cost']) {
       if (q.endings.some((e) => e.id === id) && !(q.__usedEndings ?? new Set()).has(id)) errors.push(`quest ${q.id}: 結末 ${id} にたどり着くイベントがない`);
     }
     if (q.calamity) ref('calamity', q.calamity, `quest ${q.id}`);
-    for (const st of [...q.stages, ...q.sub.stages]) {
+    for (const st of [...q.stages, ...subStages]) {
+      for (const id of st.side ?? []) if (!q.stages.some((x) => x.id === id)) errors.push(`quest ${q.id}/${st.id}: 寄り道の段階 "${id}" がありません`);
+      for (const cond of st.if ?? []) checkCondition(cond, `quest ${q.id}/${st.id}`);
       ref('event', st.eventId, `quest ${q.id}/${st.id}`);
       ref('location', st.area, `quest ${q.id}/${st.id}`);
     }
-    if (!q.sub?.stages?.length) errors.push(`quest ${q.id}: サブクエストが必要です`);
+    // 謎を解く依頼では、寄り道がサブの代わりになる
+    if (!q.mystery && !subStages.length) errors.push(`quest ${q.id}: サブクエストが必要です`);
+    if (q.mystery) checkMystery(q);
     for (const id of ['normal', 'special', 'cost']) if (!q.endings.some((e) => e.id === id)) errors.push(`quest ${q.id}: 結末 ${id} がありません`);
     // ルートと経験値：A（special）50・B（normal）30・C（cost）20
     const ROUTE_XP = { special: ['A', 50], normal: ['B', 30], cost: ['C', 20] };
@@ -471,7 +541,7 @@ export function validate(root) {
       const want = ROUTE_XP[e.id];
       if (want && (e.route !== want[0] || e.xp !== want[1])) errors.push(`quest ${q.id}: 結末 ${e.id} は ${want[0]}ルート・経験値${want[1]} にしてください`);
     }
-    if (q.sub.rewardItemId) ref('item', q.sub.rewardItemId, `quest ${q.id}`);
+    if (q.sub?.rewardItemId) ref('item', q.sub.rewardItemId, `quest ${q.id}`);
     for (const e of q.endings) {
       checkPages(e.epilogue, `quest ${q.id}/${e.id} の後日談`);
       if (e.epilogue) checkRows(e.text, `quest ${q.id}/${e.id}`);

@@ -113,6 +113,38 @@
               "type": "questState",
               "questId": "q_garage",
               "state": "special"
+            },
+            {
+              "type": "truth",
+              "questId": "q_garage",
+              "id": "car"
+            }
+          ],
+          "text": "外れの家の門が、開いたままだ。"
+        },
+        {
+          "slot": "garage",
+          "if": [
+            {
+              "type": "questState",
+              "questId": "q_garage",
+              "state": "special"
+            },
+            {
+              "type": "truth",
+              "questId": "q_garage",
+              "id": "home"
+            }
+          ],
+          "text": "外れの家の車に、影がふたつある。"
+        },
+        {
+          "slot": "garage",
+          "if": [
+            {
+              "type": "questState",
+              "questId": "q_garage",
+              "state": "special"
             }
           ],
           "text": "外れの家からは、もう何も聞こえない。"
