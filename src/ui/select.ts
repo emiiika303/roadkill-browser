@@ -95,7 +95,7 @@ export function mountSelect(
     setsEl.innerHTML = '<h3>特性セット（どちらか1つ）</h3>';
     ch.traitSets.forEach((set, i) => {
       const b = button('', `cmd set${i === si ? ' selected' : ''}`, () => ((si = i), render()), i === si);
-      b.innerHTML = `<span class="cmd-label">${i === si ? '▶ ' : ''}［${set.name}］</span><span class="cmd-sub"></span>`;
+      b.innerHTML = `<span class="cmd-label set-name">${i === si ? '▶ ' : ''}［${set.name}］</span><span class="cmd-sub"></span>`;
       (b.querySelector('.cmd-sub') as HTMLElement).textContent = set.description;
       setsEl.appendChild(b);
     });

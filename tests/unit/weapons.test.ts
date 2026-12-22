@@ -78,7 +78,7 @@ describe('武器の重さでAPが変わる（P4）', () => {
     const t = s.combat!.enemies[0]!.uid;
     expect(fits(s, [{ action: 'aim' }, { action: 'strong', target: t }])).toBe(true);
     expect(fits(s, [{ action: 'guard' }, { action: 'attack', target: t }])).toBe(false);
-    // 葵［訓練された呼吸］（11AP）なら組める
+    // 葵［山で鍛えた体］（11AP）なら組める
     const aoi = fight('w_iron_pipe', 'aoi', 'aoi_a');
     expect(apMax(aoi, c)).toBe(11);
     expect(fits(aoi, [{ action: 'guard' }, { action: 'attack', target: aoi.combat!.enemies[0]!.uid }])).toBe(true);

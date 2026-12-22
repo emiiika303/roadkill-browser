@@ -213,7 +213,7 @@ describe('戦闘（T03・T04）', () => {
     expect(t.player.hp).toBe(hp);
   });
 
-  it('不意打ち：始まった瞬間に敵が1回攻撃してくる。［配信者の勘］なら防げる', () => {
+  it('不意打ち：始まった瞬間に敵が1回攻撃してくる。［サバイバーの勘］なら防げる', () => {
     const s = inCombat(['EN01'], 'ambush');
     expect(s.combat!.opening).toBe('ambush');
     expect(s.player.hp).toBeLessThan(20);

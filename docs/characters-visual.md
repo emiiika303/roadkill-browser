@@ -8,7 +8,7 @@
 
 ## 共通の注意
 
-- **舞台**：灰見市。山に囲まれた盆地の地方都市（人口約8万）。3日前から雨が止まない。現代の日本、秋〜冬ごろの服装。
+- **舞台**：灰見市。山に囲まれた盆地の地方都市（人口約8万）。3日前から雨が止まない。**1989年の日本**、秋〜冬ごろの服装。携帯電話や小さなカメラなど、新しい機械は描かない。
 - **状況**：昨日、街で人々が急に「エコーズ」になった。5人とも着の身着のまま逃げてきたので、**服は少し汚れ、雨に濡れている**。
 - **表示**：ゲームの中では**紙とインクの白黒**（網点）に変換して出す。**はっきりした赤だけ**が差し色で残る。
   - 服や小物に**赤を使わない**（使うと、そこだけ赤く残る）。
@@ -20,18 +20,18 @@
 ## 早瀬 葵（はやせ あおい）
 
 **決まっていること**
-- 28歳。女性。元陸上自衛官で、今はサバイバル配信者。
+- 28歳。女性。山岳ガイド。
 - 性格：落ち着いて状況を読むが、人に頼るのが苦手。
 - 能力：筋力・敏捷・感覚・意志が高い（7）、魅力が低い（3）。
-- 特性：「訓練された呼吸」（戦闘のAP+1）／「配信者の勘」（気配が数値で見える、不意打ちを受けない）。
+- 特性：「山で鍛えた体」（戦闘のAP+1）／「サバイバーの勘」（気配が数値で見える、不意打ちを受けない）。
 - 持ち物：頑丈な工具（柄の長いバール）、懐中電灯。
 - 台詞の例：「今は戦わなくていい。別の道を探そう」
 - 今の顔の絵：短い黒髪、無表情。
 
 **見た目の案**
 - 短い黒髪（耳が出るくらい）。日焼けした肌、まっすぐな眉、静かで鋭い目。口は結んでいる。
-- オリーブ色のミリタリー風ジャケット（市販品）に、黒いTシャツ。
-- 胸のストラップに、配信用の小さなアクションカメラ。肩にバックパックのベルト。
+- オリーブ色の丈夫な上着（登山用）に、黒いTシャツ。
+- 胸のストラップに、小さな無線機。肩にバックパックのベルト。
 - 姿勢がよく、隙のない感じ。笑っていない。
 
 ## 高梨 美穂（たかなし みほ）
@@ -67,18 +67,18 @@
 ## 白石 七海（しらいし ななみ）
 
 **決まっていること**
-- 26歳。灰見総合病院の看護師。夜勤明けに街が壊れた。
+- 26歳。灰見総合病院の看護婦。夜勤明けに街が壊れた。
 - 性格：怖がりだが、手当ての手つきだけは迷わない。
 - 能力：知力・意志・魅力が高い（7）、筋力が低い（3）。
 - 特性：「処置の手順」（治療の効果+50%）／「夜勤明け」（夜の不利がない）。
 - 持ち物：医療キット、包帯、懐中電灯。
-- 今の顔の絵：マスク、片側に流した髪、看護師の服の襟。
+- 今の顔の絵：マスク、片側に流した髪、看護婦の服の襟。
 
 **見た目の案**
 - 黒髪を後ろで1つにまとめ、前髪が片側に流れている。
 - 白い不織布マスクをあごまで下げている（口元が見える）。
 - 夜勤明けで、目の下にくま。おびえた目だが、まっすぐこちらを見ている。
-- 紺色のスクラブ（看護師の上下）の上に、灰色のパーカーをはおっている。首からIDカードのストラップ（カードは無地）。
+- 白い看護服（ワンピース型、襟つき）の上に、紺色のカーディガンをはおっている。胸に無地の名札。（今の絵は紺のスクラブと灰色のパーカー、首からIDカード。1989年に合わせるなら、描き直すときにこの服にする）
 
 ## 三枝 透子（さえぐさ とうこ）
 
@@ -104,15 +104,15 @@
 **共通の部分**
 
 ```
-pixel art portrait, retro 8-bit Japanese adventure game style, bust shot, facing the viewer, plain light background, high contrast, black and white with grey shades only, no red, simple shapes, rainy night survival horror mood, modern Japan, clothes slightly wet and dirty
+pixel art portrait, retro 8-bit Japanese adventure game style, bust shot, facing the viewer, plain light background, high contrast, black and white with grey shades only, no red, simple shapes, rainy night survival horror mood, Japan in 1989, clothes slightly wet and dirty
 ```
 
 **人物ごとの部分**
 
-- 葵：`a 28-year-old Japanese woman, former soldier, survival streamer, short black hair, tanned skin, calm sharp eyes, olive military-style jacket over a black t-shirt, small action camera on a chest strap, backpack straps, serious expression`
+- 葵：`a 28-year-old Japanese woman, mountain guide, short black hair, tanned skin, calm sharp eyes, olive mountain jacket over a black t-shirt, small walkie-talkie on a chest strap, backpack straps, serious expression`
 - 美穂：`a 39-year-old Japanese woman, black hair tied in a bun on top of her head with loose strands, kind but tired eyes, beige cardigan, towel around her neck, large tote bag on her shoulder, forcing a small smile`
 - 拓也：`a 34-year-old Japanese man, black square-framed glasses, short messy black hair, stubble, navy mechanic coveralls with oil stains, pen and screwdriver in chest pocket, quiet tight-lipped expression`
-- 七海：`a 26-year-old Japanese woman, nurse, black hair tied back with side-swept bangs, white surgical mask pulled down to her chin, dark circles under her eyes, navy scrubs under a grey hoodie, lanyard with a blank ID card, frightened but steady eyes`
+- 七海：`a 26-year-old Japanese woman, nurse, black hair tied back with side-swept bangs, white surgical mask pulled down to her chin, dark circles under her eyes, white 1980s nurse uniform dress with collar under a navy cardigan, blank name tag on the chest, frightened but steady eyes`
 - 透子：`a 41-year-old Japanese woman, journalist, chin-length black bob, thin-framed glasses, worn grey trench coat over a white shirt, blank press badge on a lanyard, skeptical sharp eyes, firm mouth`
 
 **入れないほうがよい言葉の例**（使えるAIなら「除外」の欄に入れる）
