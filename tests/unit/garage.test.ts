@@ -195,7 +195,7 @@ describe('文章', () => {
       const own = shownPages(s, c, pages).filter((p) => p.if?.some((x) => x.type === 'character'));
       expect(own, ch.id).toHaveLength(1);
       seen.add(own[0]!.text);
-      expect(shownPages(s, c, pages)).toHaveLength(4);
+      expect(shownPages(s, c, pages)).toHaveLength(6); // 続けてめくるのは6ページまで（文章ガイド8章）
     }
     expect(seen.size).toBe(c.characters.length);
   });
