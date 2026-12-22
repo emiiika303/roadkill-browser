@@ -452,11 +452,15 @@ export interface PageDef {
   if?: Condition[];
   /** 絵：場面のid、'enemy:（敵の絵のid）'＝顔の大写し、'scene'＝もとの場面に戻す */
   art?: string;
+  /** 挿絵：このページのあいだだけ、場面の絵の代わりに出す（assets/scenes/scene_ev_（id）.png）。まだ絵がなければ、場面の絵のまま */
+  illust?: string;
   /** 音楽：曲のid、'stop'＝止める、'scene'＝もとの曲に戻す */
   music?: string;
   /** 効果音のid（src/sound/data/sfx.ts） */
   sfx?: string;
   fx?: PageFx;
+  /** めくるボタンの文字（「振り返る」など、主人公の動作）。なければ「次へ」 */
+  next?: string;
 }
 
 export interface EventNodeDef {

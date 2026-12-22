@@ -38,6 +38,12 @@ describe('ページのデータ', () => {
       }
   });
 
+  it('挿絵は、一覧（docs/garage-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
+    const used = new Set(ALL.flatMap(({ pages }) => pages.flatMap((p) => (p.illust ? [`scene_ev_${p.illust}.png`] : []))));
+    const listed = Object.values(import.meta.glob<string>('../../docs/garage-illustrations.md', { eager: true, query: '?raw', import: 'default' })).join('');
+    for (const f of used) expect(listed, f).toContain(f);
+    for (const f of FILES) if (f?.startsWith('scene_ev_')) expect(used.has(f), f).toBe(true);
+  });
   it('驚かせるページの前は静かにする。文章だけでも何が起きたか分かる', () => {
     let n = 0;
     for (const { where, pages } of ALL)
@@ -65,9 +71,14 @@ describe('ページのデータ', () => {
 describe('ページの進み方', () => {
   const pages: PageDef[] = [{ text: 'a', music: 'stop' }, { text: 'b', art: 'garage' }, { text: 'c', art: 'enemy:oldman', fx: 'jump' }, { text: 'd', art: 'scene', fx: 'blood' }];
   it('絵・音楽・血しぶきは、次に変えるまで続く', () => {
-    expect(pageView(pages, 0)).toEqual({ art: null, music: 'stop', blood: false });
-    expect(pageView(pages, 2)).toEqual({ art: 'enemy:oldman', music: 'stop', blood: false });
-    expect(pageView(pages, 4)).toEqual({ art: null, music: 'stop', blood: true });
+    expect(pageView(pages, 0)).toEqual({ art: null, illust: null, music: 'stop', blood: false });
+    expect(pageView(pages, 2)).toEqual({ art: 'enemy:oldman', illust: null, music: 'stop', blood: false });
+    expect(pageView(pages, 4)).toEqual({ art: null, illust: null, music: 'stop', blood: true });
+  });
+  it('挿絵は、そのページだけ。もとの場面の絵は変えない', () => {
+    const ps: PageDef[] = [{ text: 'a', art: 'garage' }, { text: 'b', illust: 'x' }, { text: 'c' }];
+    expect([0, 1, 2, 3].map((i) => pageView(ps, i).illust)).toEqual([null, 'x', null, null]);
+    expect([0, 1, 2, 3].map((i) => pageView(ps, i).art)).toEqual(['garage', 'garage', 'garage', 'garage']);
   });
   it('驚かせる演出を切ると、大写しの絵は出さず、前の絵のまま', () => {
     expect(pageView(pages, 2, false).art).toBe('garage');

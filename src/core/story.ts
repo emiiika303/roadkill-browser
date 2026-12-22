@@ -26,6 +26,8 @@ export function epilogueOf(s: RunState, c: Content): { questId: string; title: s
 export interface PageView {
   /** null＝もとの場面の絵 */
   art: string | null;
+  /** このページだけの挿絵。null＝なし */
+  illust: string | null;
   /** null＝もとの曲 */
   music: string | null;
   /** 血しぶきが残っているか */
@@ -38,7 +40,7 @@ export interface PageView {
  * jump が false なら、驚かせるページの絵は出さない（文章だけで分かるようにしてある）。
  */
 export function pageView(pages: readonly PageDef[], at: number, jump = true): PageView {
-  const v: PageView = { art: null, music: null, blood: false };
+  const v: PageView = { art: null, illust: pages[at]?.illust ?? null, music: null, blood: false };
   for (const p of pages.slice(0, at + 1)) {
     if (p.art !== undefined && (jump || p.fx !== 'jump')) v.art = p.art === 'scene' ? null : p.art;
     if (p.music !== undefined) v.music = p.music === 'scene' ? null : p.music;
