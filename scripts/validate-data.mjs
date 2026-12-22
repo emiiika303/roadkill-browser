@@ -156,6 +156,9 @@ export function validate(root) {
 
   for (const ch of characters) {
     if (!Number.isInteger(ch.age) || ch.age < 1) errors.push(`character ${ch.id}: 年齢（age）は1以上の整数`);
+    if (!/^[ァ-ヶー]+ [ァ-ヶー]+$/.test(ch.kana ?? '')) errors.push(`character ${ch.id}: フリガナ（kana）はカタカナで、姓と名の間に空白を1つ`);
+    if (!Array.isArray(ch.quote) || !ch.quote.length || ch.quote.some((t) => typeof t !== 'string' || !t || t.length > 7 || /[「」|]/.test(t)) || ch.quote.join('').length > 30) errors.push(`character ${ch.id}: ひと言（quote）は改行してよい所で区切る（1つ7文字、全部で30文字まで。「」は付けない）`);
+    if (typeof ch.profile !== 'string' || ch.profile.length < 80 || ch.profile.length > 200) errors.push(`character ${ch.id}: プロフィール（profile）は80〜200文字`);
     if (typeof ch.job !== 'string' || !ch.job) errors.push(`character ${ch.id}: 職業（job）がない`);
     for (const s of STATS) if (typeof ch.stats?.[s] !== 'number' || ch.stats[s] < 1 || ch.stats[s] > 10) errors.push(`character ${ch.id}: ${s} は1〜10`);
     if (!Array.isArray(ch.traitSets) || ch.traitSets.length !== 2) errors.push(`character ${ch.id}: 特性セットは2つ`);

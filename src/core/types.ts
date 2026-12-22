@@ -109,10 +109,14 @@ export interface TraitSetDef {
 export interface CharacterDef {
   id: string;
   name: string;
+  /** フリガナ（カタカナ）。画面では名前の下の行に出す */
   kana: string;
-  /** 人物画面に出す年齢と職業（プロフィールの文と同じ内容） */
+  /** 名前の下に出す年齢と職業（プロフィールの文では繰り返さない） */
   age: number;
   job: string;
+  /** その人らしさが出るひと言（「」は画面で付ける）。改行してよい所で区切って並べる */
+  quote: string[];
+  /** 背景。改行で段落を分ける */
   profile: string;
   stats: Record<Stat, number>;
   traitSets: [TraitSetDef, TraitSetDef];

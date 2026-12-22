@@ -76,6 +76,7 @@ import {
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
 import { areaText, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
+import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
@@ -2025,6 +2026,7 @@ export function mountGame(
     prof.className = 'pv-profile card';
     prof.innerHTML = `<div class="pv-top">${face ? `<img class="pv-face" src="${face}" alt="${esc(ch.name)}" width="96" height="96">` : ''}<div class="pv-id">
         <div class="pv-name">${esc(ch.name)}</div>
+        ${kanaHtml(ch)}
         <div class="pv-job">${ch.age}歳／${esc(ch.job)}</div>
         <div class="pv-lv">Lv <b>${p.level}</b>${p.pendingLevelUps ? '<span class="pv-up">↑ 特性を選べる</span>' : ''}</div>
         <div class="pv-xp">経験値 ${p.xp}/${next}</div>
@@ -2105,7 +2107,7 @@ export function mountGame(
     if (p.mind <= 5) now.push('動揺 −1');
     if (infectionCheckMod(s)) now.push(`感染 ${signed(infectionCheckMod(s))}`);
     folds.innerHTML =
-      foldHtml('profile', '人物プロフィール', `<p><b>${esc(ch.name)}</b><span class="dim">（${esc(ch.kana)}）</span></p><p>${esc(ch.profile)}</p>`) +
+      foldHtml('profile', '人物プロフィール', quoteHtml(ch) + profileHtml(ch)) +
       foldHtml(
         'rules',
         '判定のしくみ',

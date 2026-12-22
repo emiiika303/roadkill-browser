@@ -7,6 +7,7 @@ import { type MetaState, unlockProgress } from '../core/meta';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { sfx } from './audio/sound';
+import { kanaHtml, profileHtml, quoteHtml } from './profile';
 
 type Tab = 'codex' | 'truth' | 'endings' | 'unlock';
 const TABS: { id: Tab; label: string }[] = [
@@ -90,9 +91,9 @@ export function mountRecords(root: HTMLElement, opts: { meta: MetaState; onBack:
       .map((ch) => {
         const prog = unlockProgress(m, ch);
         const done = m.unlocked.includes(ch.id);
-        return `<div class="info-card"><div class="info-name">${done ? esc(ch.name) : '？？？'}${done ? '（解放ずみ）' : ''}</div>
+        return `<div class="info-card"><div class="info-name">${done ? `${esc(ch.name)}（解放ずみ）` : '？？？'}</div>${done ? `${kanaHtml(ch)}<div>${ch.age}歳／${esc(ch.job)}</div>${quoteHtml(ch)}${profileHtml(ch)}` : ''}
           <div>条件：${esc(ch.unlock?.text ?? '')}</div><div class="dim">いま ${Math.min(prog?.have ?? 0, prog?.need ?? 0)} / ${prog?.need ?? 0}</div>
-          ${done ? `<div class="dim">${esc(ch.profile)}</div>` : ''}</div>`;
+          </div>`;
       });
     return `<h3>解放</h3><p class="dim small">解放しなくても、だれでも脱出できる。</p>${rows.join('')}`;
   };
