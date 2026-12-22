@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1・safehouse_v1）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1・safehouse_v1）、試聴待ちの新しい案（battle_v3）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -385,6 +385,117 @@ const battle: SongData = {
         [$punch:6 $punch:6 $punch:4]8
         [$punch:6 $punch:2 $punch:6 $punch:2]8
         [$punch:4]28 [$punch:2]8`,
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// battle_v3「追いつかれる」：戦闘曲の新しい案（ディレクターの指示、2026-12-22）
+//   指示：短調・覚えやすい旋律・規則的に刻む低音とドラム・4小節単位の展開・低音域と電子音・勇壮さより恐怖と切迫と絶望
+//   イ短調、約150BPM。前奏2小節＋28小節（くり返しは前奏を抜く）
+//   ・A（8小節）：旋律の芯は「ラ・ラ・ド・シ・ラ・ミ」（3＋3＋2の足がもつれるような拍で、最後は必ず落ちる）
+//     4小節で問い（Am Am F E）、次の4小節で答え（Am Dm B♭ E）。B♭（半音上の暗い和音）とソ♯で逃げ場をなくす
+//   ・B（8小節）：4小節で這い上がり、次の4小節で崩れ落ちる。最後はミのまわりを半音でふるえる
+//   ・A2（8小節）：同じ旋律に、パルス2が3度・4度下の声を重ねる（追ってくる足音が増えるように）
+//   ・C（4小節）：旋律が低いうめきだけになり、ラとシ♭（半音）がぶつかってふるえる。低音の刻みは止めない
+//   旋律のいちばん高い音はラ4（前に「旋律が高すぎる」と言われたので低く保つ）
+// ─────────────────────────────────────────────
+const V3_BASS: Record<string, [string, string]> = {
+  Am: ['a2', 'a3'],
+  F: ['f2', 'f3'],
+  E: ['e2', 'e3'],
+  Dm: ['d2', 'd3'],
+  Bb: ['bb2', 'bb3'],
+};
+const V3_ARP: Record<string, [string, string, string]> = {
+  Am: ['e3', 'a3', 'c4'],
+  F: ['f3', 'a3', 'c4'],
+  E: ['e3', 'g#3', 'b3'],
+  Dm: ['f3', 'a3', 'd4'],
+  Bb: ['f3', 'bb3', 'd4'],
+};
+const V3_A = ['Am', 'Am', 'F', 'E', 'Am', 'Dm', 'Bb', 'E'];
+const V3_B = ['Dm', 'Am', 'Bb', 'E', 'Dm', 'F', 'E', 'E'];
+const v3Bass = (list: string[]): string => list.map((c) => drive(...pick(V3_BASS, c))).join(' | ');
+const v3Arp = (list: string[]): string => list.map((c) => `[${arp4(...pick(V3_ARP, c))}]4`).join(' | ');
+/** 旋律A：問い4小節・答え4小節 */
+const V3_MEL_A = `
+  a3:3 a3:3 c4:2 b3:2 a3:2 e3:4 | g#3:2 a3:2 b3:2 c4:2 b3:6 r:2 | c4:3 c4:3 d4:2 c4:2 b3:2 a3:4 | g#3:4 b3:4 e3:8
+  a3:3 a3:3 c4:2 b3:2 a3:2 e3:4 | f3:2 e3:2 f3:2 a3:2 d4:6 r:2 | d4:3 d4:3 f4:2 eb4:2 d4:2 bb3:4 | f3:2 e3:2 d#3:2 e3:2 g#3:4 b3:4`;
+const V3_BAR = '@hat n14:2 n14:2 @snare n10:2 @hat n14:2 n14:2 n14:2 @snare n10:2 @hat n14:2';
+
+const battleV3: SongData = {
+  id: 'battle_v3',
+  title: '追いつかれる',
+  note: '通常戦闘の新しい案（ディレクターの指示：短調・覚えやすい旋律・規則的な低音とドラム・4小節単位・低音域・恐怖と切迫と絶望）。「ラ・ラ・ド・シ・ラ・ミ」の落ちていく旋律、休まない8分の低音、最後は半音でふるえるうめき。約150BPM・前奏2小節＋28小節',
+  speed: 6,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    lead: { vol: hold(14, 14, 13, 12, 12, 11, 11, 10, 10, 9, 9, 8), duty: hold(1) },
+    wail: { vol: hold(...ramp(5, 11, 14), ...ramp(11, 6, 70)), duty: hold(2) },
+    arp: { vol: hold(9, 7, 5, 4, 3, 2, 1, 0), duty: hold(0) },
+    harm: { vol: hold(10, 10, 9, 9, 8, 8, 7, 7, 6), duty: hold(2) },
+    trem: { vol: hold(9, 8, 7, 6), duty: hold(0) },
+    bass: { vol: hold(...stretch([15], 9), 0) },
+    hat: { vol: hold(9, 6, 4, 2, 1, 0) },
+    snare: { vol: hold(13, 11, 9, 7, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -2, -3, -4, -4, -5) },
+    crash: { vol: hold(...ramp(12, 0, 30)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'lead',
+      notes: `
+        r:32
+        v14 ~10,6 ${V3_MEL_A}
+        d4:6 e4:2 f4:4 e4:4 | c4:6 b3:2 a3:4 e4:4 | f4:6 eb4:2 d4:4 bb3:4 | g#4:6 a4:2 g#4:4 e4:4
+        a4:3 a4:3 g4:2 f4:2 e4:2 d4:4 | c4:3 c4:3 b3:2 c4:2 a3:2 f3:4 | [f3:2 e3:2 d#3:2 e3:2]2 | ~40,5 e3:16
+        ~10,6 ${V3_MEL_A}
+        @wail v13 ~38,4 e3:16 | f3:8 e3:8 | d#3:16 | @lead ~10,6 e3:4 r:4 g#3:4 b3:4`,
+    },
+    {
+      ch: 'p2',
+      inst: 'trem',
+      notes: `
+        v8 [a3:1 bb3:1]16
+        @arp v11 ${v3Arp(V3_A)}
+        ${v3Arp(V3_B)}
+        @harm v11 ~10,6
+        e3:3 e3:3 a3:2 g#3:2 e3:2 c3:4 | e3:2 e3:2 g#3:2 a3:2 g#3:6 r:2 | a3:3 a3:3 bb3:2 a3:2 g3:2 f3:4 | e3:4 g#3:4 b2:8
+        e3:3 e3:3 a3:2 g#3:2 e3:2 c3:4 | d3:2 c3:2 d3:2 f3:2 a3:6 r:2 | bb3:3 bb3:3 d4:2 c4:2 bb3:2 f3:4 | d3:2 c3:2 b2:2 c3:2 e3:4 g#3:4
+        @trem v9 ~0 [a3:1 bb3:1]16 [g#3:1 a3:1]8 @arp v11 [${arp4('e3', 'g#3', 'b3')}]4`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        [${drive('a2', 'a3')}]2
+        ${v3Bass(V3_A)}
+        ${v3Bass(V3_B)}
+        ${v3Bass(V3_A)}
+        [${drive('a2', 'a3')}]3 ${drive('e2', 'e3')}`,
+    },
+    {
+      ch: 'noise',
+      inst: 'hat',
+      notes: `
+        v11 [n14:2]8 @hat n14:2 n14:2 n14:2 n14:2 @snare n10:1 n10:1 n10:1 n10:1 n9:1 n9:1 n8:1 n8:1
+        ${NB_CRASH} [${V3_BAR}]6 ${V3_BAR}
+        v12 ${NB_CRASH} [${NB_BAR}]6 ${N_FILL}
+        ${NB_CRASH} [${NB_BAR}]7
+        v11 @crash n12:16 @hat [n14:2]8 [n14:2]8 ${N_FILL}`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        [$punch:4]4 [$punch:4]4
+        [$punch:8 $punch:6 $punch:2]8
+        [$punch:4]32
+        [$punch:4 $punch:4 $punch:2 $punch:2 $punch:4]8
+        [$punch:8 $punch:8]3 [$punch:4]4`,
     },
   ],
 };
@@ -950,8 +1061,12 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   battle_v1: battleV1,
+  battle_v3: battleV3,
   safehouse_v1: safehouseV1,
 };
+
+/** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'battle_v3', use: '通常戦闘の新しい案' }];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
 export const BGM_EARLIER: readonly string[] = ['battle_v1', 'safehouse_v1'];
