@@ -100,7 +100,7 @@
 | overlay_fire.png | 大規模火災：遠くの炎と煙（赤を使ってよい） |
 | overlay_blockade.png | 道路の封鎖：手前の車止め・バリケード |
 
-### 依頼の挿絵 512×288 — 見本の3枚から制作中（2026-12-22）
+### 依頼の挿絵 512×288 — 18枚（組み込み済み、2026-12-23）
 
 物語の要所で、ページに合わせて出す絵。まず「閉ざされたガレージ」の18枚。場面・絵の内容・AIへの頼み方は `docs/garage-illustrations.md`。
 
@@ -218,7 +218,7 @@
 | item_c_food.png | 食料 | 食べ物 |
 | item_k_letter.png | 妻の手紙 | 大事な物 |
 | item_k_bundle.png | 風呂敷包み（**まだない**。なくても仮の絵が出る） | 大事な物 |
-| item_k_couple_photo.png | 退院祝いの写真（老人と妻が並んだ、台紙つきの写真。**まだない**） | 大事な物 |
+| item_k_couple_photo.png | 退院祝いの写真（老人と妻が並んだ、台紙つきの写真。挿絵から作った） | 大事な物 |
 | item_k_parcel.png | 宛先のない小包 | 大事な物 |
 | item_w_wrench.png | レンチ | 武器 |
 | item_t_toolbox.png | 工具箱 | 道具 |

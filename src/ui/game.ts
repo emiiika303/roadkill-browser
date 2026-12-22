@@ -670,9 +670,9 @@ export function mountGame(
     return true;
   };
 
-  /** 物語の挿絵のファイル名の頭（scene_ev_○○.png） */
+  /** 物語の挿絵のファイル名の頭（scene_ev_○○.png）。どの回でも同じ見せ方にする（雨の絵の月だけは隠す） */
   const ILLUST = 'ev_';
-  const ILLUST_OPTS: ArtOpts = { period: '昼', blackout: false, fire: false, blockade: false, rainy: false };
+  const ILLUST_OPTS: ArtOpts = { period: '昼', blackout: false, fire: false, blockade: false, rainy: true };
   /** 顔の大写し：用意された敵の絵（256×384）の、上のほうだけを画面いっぱいに */
   const CLOSE_TOP = 6;
   const drawCloseUp = (spriteId: string): boolean => {

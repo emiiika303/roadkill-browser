@@ -114,6 +114,7 @@ export const SKY_BODY: Record<string, Box> = {
   residential_night: [119, 20, 19, 25],
   school_night: [417, 12, 22, 26],
   escape_road: [300, 80, 17, 13],
+  ev_garage_end_car: [134, 13, 14, 19],
 };
 export function hideSkyBody(cells: Cells, w: number, sceneId: string, sky: 0 | 1): void {
   fillBox(cells, w, SKY_BODY[sceneId], sky);
