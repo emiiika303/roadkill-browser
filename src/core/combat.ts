@@ -455,11 +455,20 @@ function wearWeapon(ctx: Ctx, log: string[]): void {
   }
 }
 
+/** 掴んでいた敵がいなくなったら、腕が離れる */
+function releaseGrab(ctx: Ctx, e: EnemyState, log: string[]): void {
+  const cs = ctx.s.combat;
+  if (!cs || !cs.restrained || cs.grabber !== e.uid) return;
+  cs.restrained = false;
+  log.push('掴んでいた腕が離れた。');
+}
+
 function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
   e.dead = true;
   e.intent = 'left';
   ctx.s.stats.kills++;
   log.push(`${enemyName(ctx, e)}は動かなくなった。`);
+  releaseGrab(ctx, e, log);
   // 人を殺した重さ（P4後半③）
   if (byId(ctx.c.enemies, e.enemyId).human) {
     changeMind(ctx, -HUMAN_KILL_MIND);
@@ -475,6 +484,7 @@ function humanLeaves(ctx: Ctx, e: EnemyState, text: string, log: string[]): void
   e.gone = true;
   e.intent = 'left';
   log.push(text);
+  releaseGrab(ctx, e, log);
   if (byId(ctx.c.enemies, e.enemyId).isBoss) ctx.s.flags[`talked_${e.enemyId}`] = true;
 }
 
@@ -836,6 +846,7 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
       if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + (cs.guard ? 3 : 0), GRAB_RESIST_TARGET)) log.push(`${def.name}の腕を払いのけた。`);
       else {
         cs.restrained = true;
+        cs.grabber = e.uid;
         log.push(`${def.name}に掴まれた！（逃げる・突き飛ばすができない）`);
         // 略奪者は、掴んだすきに素材を1つ奪っていく
         if (h?.robs) {

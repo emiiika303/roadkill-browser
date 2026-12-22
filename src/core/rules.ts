@@ -4,7 +4,7 @@
  */
 import { byId } from './content';
 import type { Rng } from './rng';
-import type { CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, RunState, Stat, TraitEffect } from './types';
+import type { CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -350,7 +350,17 @@ export function countItem(s: RunState, itemId: string): number {
   return n;
 }
 
-/** 入れられた数を返す。入りきらない分は置いていく */
+/** 一度しか手に入らない大事な物か（依頼の鍵になる物・依頼の報酬・仲間の遺品） */
+export function isPrecious(def: ItemDef): boolean {
+  return def.category === 'key' || !!def.noTrade;
+}
+
+/** まだ終わっていない依頼で使う物か（サブの報酬で、本編の鍵になる物）。終わるまでは捨てられない */
+export function neededForQuest(s: RunState, c: Content, itemId: string): boolean {
+  return s.quests.some((q) => !q.done && byId(c.quests, q.questId).sub.rewardItemId === itemId);
+}
+
+/** 入れられた数を返す。入りきらない分は置いていく。大事な物だけは、いっぱいでも必ず持つ（取り直せないため） */
 export function addItem(ctx: Ctx, itemId: string, qty: number): number {
   const { s, c } = ctx;
   const def = byId(c.items, itemId);
@@ -363,7 +373,7 @@ export function addItem(ctx: Ctx, itemId: string, qty: number): number {
     e.qty += put;
     left -= put;
   }
-  while (left > 0 && s.inventory.length < INVENTORY_SLOTS) {
+  while (left > 0 && (s.inventory.length < INVENTORY_SLOTS || isPrecious(def))) {
     const put = Math.min(def.stackLimit, left);
     const entry: InvEntry = { itemId, qty: put };
     if (def.durability !== undefined) entry.durability = def.durability;
@@ -372,6 +382,7 @@ export function addItem(ctx: Ctx, itemId: string, qty: number): number {
   }
   const added = qty - left;
   if (added > 0) ctx.changes.push(`${def.name} +${added}`);
+  if (s.inventory.length > INVENTORY_SLOTS && added > 0 && isPrecious(def)) ctx.changes.push('持ち物がいっぱいだが、なんとか抱えた');
   if (left > 0) ctx.changes.push(`${def.name}は持ちきれず、置いていった`);
   return added;
 }
