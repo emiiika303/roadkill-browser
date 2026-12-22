@@ -1891,10 +1891,10 @@ details.plan > summary:focus-visible {
 }
 
 /* ---- 狭い画面（320px前後）：顔を小さくして、バーの幅を確保する ---- */
-/* スマホでは本文の枠を少し低くして、コマンドを画面に入れやすくする（長い文は枠の中でスクロール） */
+/* スマホでも、見出しと4行がスクロールなしで入る高さにする（文章ガイド16章） */
 @media (max-width: 480px) {
   .game-screen[data-view='explore'] .text-window {
-    height: 10em;
+    height: 11.5em;
   }
 }
 
