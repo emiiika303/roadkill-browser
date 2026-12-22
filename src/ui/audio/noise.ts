@@ -1,5 +1,5 @@
 /**
- * 環境音（雨・ラジオのノイズ）と、効果音のノイズの波形（純粋な関数）。
+ * 環境音（雨・ラジオのノイズ）の波形（純粋な関数）。
  * 乱数は固定シードの Rng だけを使う（同じ引数なら同じ音）。
  */
 import { Rng } from '../../core/rng';
@@ -135,9 +135,4 @@ export function renderRadio(sr: number, seconds = 3.5, seed = 1994): Float32Arra
   normalizeRms(out, 0.2);
   for (let i = 0; i < n; i++) out[i] = Math.max(-0.95, Math.min(0.95, out[i] ?? 0));
   return out;
-}
-
-/** 効果音用の白いノイズ（1秒） */
-export function whiteNoise(sr: number, seed = 77): Float32Array<ArrayBuffer> {
-  return white(sr, new Rng(seed));
 }

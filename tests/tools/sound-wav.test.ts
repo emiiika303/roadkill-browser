@@ -1,5 +1,5 @@
 /**
- * 新しい音源（src/sound/）の試作を、試聴用のWAVに書き出す（npm run sound:wav）。out/sound/ に置く。
+ * 曲・効果音（src/sound/）と環境音（雨・ラジオ）を、試聴用のWAVに書き出す（npm run sound:wav）。out/sound/ に置く。
  * くり返す曲は、全体のあとにくり返し部分の頭8秒をつなげ（継ぎ目を聴けるように）、小さくしながら終える。
  */
 import { it } from 'vitest';
@@ -7,6 +7,7 @@ import { BGM } from '../../src/sound/data/bgm';
 import { SFX } from '../../src/sound/data/sfx';
 import { renderSfx, renderSong, withLoopPreview } from '../../src/sound/render';
 import { encodeWav } from '../../src/sound/wav';
+import { renderRadio, renderRain } from '../../src/ui/audio/noise';
 
 const SR = 44100;
 const OUT = 'out/sound';
@@ -46,4 +47,13 @@ it.runIf(import.meta.env['SOUND_WAV'] === '1')('試作の音をWAVに書き出�
     writeFileSync(`${OUT}/${name}`, encodeWav(s, SR));
     console.log(`${name}  ${(s.length / SR).toFixed(2)}秒`);
   }
+  // 環境音：雨音は2周（継ぎ目を聴けるように）、ラジオは1回
+  mkdirSync(`${OUT}/ambience`, { recursive: true });
+  const rain = renderRain(SR);
+  const twice = new Float32Array(rain.length * 2);
+  twice.set(rain);
+  twice.set(rain, rain.length);
+  writeFileSync(`${OUT}/ambience/rain_雨音.wav`, encodeWav(twice, SR));
+  writeFileSync(`${OUT}/ambience/radio_ラジオ.wav`, encodeWav(renderRadio(SR), SR));
+  console.log('ambience/rain_雨音.wav / ambience/radio_ラジオ.wav');
 }, 120_000);
