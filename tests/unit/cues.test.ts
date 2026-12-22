@@ -3,7 +3,7 @@ import { CONTENT } from '../../src/core/content';
 import { newRun } from '../../src/core/engine';
 import type { CombatState, Command, EnemyState, RunState } from '../../src/core/types';
 import { chooseRain, isRainy } from '../../src/ui/audio/choose';
-import { type Cue, soundCues } from '../../src/ui/audio/cues';
+import { type Cue, cueTimeline, soundCues } from '../../src/ui/audio/cues';
 import { SFX } from '../../src/sound/data/sfx';
 import { renderRadio, renderRain } from '../../src/ui/audio/noise';
 
@@ -153,6 +153,27 @@ describe('効果音のきっかけ（新しい音源の効果音）', () => {
   it('鳴らす音はどれも新しい音源にある（ラジオは環境音）', () => {
     const ids: Cue[] = ['punch', 'blade', 'blunt', 'hit', 'miss', 'critical', 'damage', 'dodge', 'appear', 'scream', 'kill', 'lastFall', 'battleEnd', 'molotov', 'step', 'door', 'found', 'itemGet', 'itemUse', 'warning', 'infection', 'despairUp', 'questDone', 'death', 'levelUp', 'recruit', 'companionLost'];
     for (const id of ids) expect(SFX[id]).toBeDefined();
+  });
+});
+
+describe('音を鳴らす順番', () => {
+  const order = (cues: Cue[]): Cue[] => cueTimeline(cues).map((x) => x.cue);
+
+  it('武器 → 当たった音 → 反撃 の順に、間をあけて鳴らす。とどめは最後', () => {
+    const line = cueTimeline(['blunt', 'critical', 'lastFall', 'damage']);
+    expect(line.map((x) => x.cue)).toEqual(['blunt', 'critical', 'damage', 'lastFall']);
+    expect(line[0]?.at).toBe(0);
+    for (let i = 1; i < line.length; i++) expect(line[i]!.at - line[i - 1]!.at).toBeGreaterThanOrEqual(150);
+    // 反撃の音は、ふつうの攻撃なら半秒以内に鳴る
+    expect(cueTimeline(['blade', 'hit', 'damage'])[2]!.at).toBeLessThan(500);
+  });
+
+  it('外れたら打撃の音は鳴らさず、倒れたら最後の一撃と倒れる音だけ。1つだけならすぐ鳴る', () => {
+    expect(order(['blunt', 'miss', 'damage'])).toEqual(['miss', 'damage']);
+    expect(order(['blunt', 'hit', 'damage', 'infection', 'death'])).toEqual(['damage', 'death']);
+    expect(cueTimeline(['found'])).toEqual([{ cue: 'found', at: 0 }]);
+    expect(cueTimeline(['radio', 'despairUp']).every((x) => x.at === 0)).toBe(true);
+    expect(cueTimeline([])).toEqual([]);
   });
 });
 

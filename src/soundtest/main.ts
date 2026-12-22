@@ -7,7 +7,7 @@ import './font';
 import './style.css';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
 import { SFX, SFX_PLAN } from '../sound/data/sfx';
-import { HORROR_PREFIX, SFX_HORROR } from '../sound/data/sfx-horror';
+import { EARLIER_PREFIX, SFX_EARLIER } from '../sound/data/sfx-v1';
 import { CHANNELS, type ChannelId, type SfxData } from '../sound/driver';
 import { LEVEL_MAX, SoundPlayer } from '../sound/player';
 import { renderSfx, renderSong, withLoopPreview } from '../sound/render';
@@ -33,8 +33,8 @@ const HEART_LABEL = ['なし', 'ゆっくり', '速い'];
 
 let selected = BGM_CANDIDATES[0]?.id ?? 'title';
 let lastSfx: string | null = null;
-/** 試聴する効果音の組：作り直した音（ゲームには未使用）か、ゲームで鳴っている音か */
-let horror = true;
+/** 試聴する効果音の組：前の音（聴き比べ用）か、ゲームの音か */
+let earlier = false;
 let heartIndex = 0;
 let meter: MeterMsg | null = null;
 
@@ -106,8 +106,8 @@ root.innerHTML = `
       <section class="win" aria-labelledby="h-sfx">
         <h2 id="h-sfx">効果音</h2>
         <div class="row" role="group" aria-label="聴く効果音の組">
-          <button class="btn" id="set-new" aria-pressed="true">新しい音（試聴待ち）</button>
-          <button class="btn" id="set-old" aria-pressed="false">今のゲームの音</button>
+          <button class="btn" id="set-game" aria-pressed="true">ゲームの音</button>
+          <button class="btn" id="set-earlier" aria-pressed="false">前の音</button>
         </div>
         <p class="note">組を切りかえると、最後に押した音をその組で鳴らす（聴き比べ用）。</p>
         ${SFX_PLAN.map(
@@ -296,14 +296,14 @@ $('mute').addEventListener('click', () => {
   renderVolumes();
 });
 
-const sfxData = (id: string): SfxData | undefined => (horror ? SFX_HORROR : SFX)[id];
+const sfxData = (id: string): SfxData | undefined => (earlier ? SFX_EARLIER : SFX)[id];
 /** 選んだ組の効果音を鳴らすときのid */
-const sfxKey = (id: string): string => (horror ? `${HORROR_PREFIX}${id}` : id);
+const sfxKey = (id: string): string => (earlier ? `${EARLIER_PREFIX}${id}` : id);
 
 function playSfx(id: string): void {
   lastSfx = id;
   const data = sfxData(id);
-  const set = horror ? '新しい音' : '今の音';
+  const set = earlier ? '前の音' : 'ゲームの音';
   $('sfx-now').textContent = data ? `【${set}】${data.id}「${data.title}」 使うチャンネル：${data.tracks.map((t) => CH_LABEL[t.ch]).join('・')}` : id;
   $('sfx-note').textContent = data?.note ?? '';
   $<HTMLButtonElement>('wav-sfx').disabled = !data;
@@ -313,13 +313,13 @@ function playSfx(id: string): void {
 document.querySelectorAll<HTMLButtonElement>('[data-sfx]').forEach((b) => b.addEventListener('click', () => playSfx(b.dataset['sfx'] ?? '')));
 
 function chooseSet(next: boolean): void {
-  horror = next;
-  $('set-new').setAttribute('aria-pressed', String(horror));
-  $('set-old').setAttribute('aria-pressed', String(!horror));
+  earlier = next;
+  $('set-game').setAttribute('aria-pressed', String(!earlier));
+  $('set-earlier').setAttribute('aria-pressed', String(earlier));
   if (lastSfx) playSfx(lastSfx);
 }
-$('set-new').addEventListener('click', () => chooseSet(true));
-$('set-old').addEventListener('click', () => chooseSet(false));
+$('set-game').addEventListener('click', () => chooseSet(false));
+$('set-earlier').addEventListener('click', () => chooseSet(true));
 
 const SR = 44100;
 function offerWav(name: string, samples: Float32Array): void {
@@ -365,7 +365,7 @@ $('wav-bgm').addEventListener('click', () => {
 $('wav-sfx').addEventListener('click', () => {
   const data = lastSfx ? sfxData(lastSfx) : undefined;
   if (!data) return;
-  exportLater(`効果音「${data.title}」`, () => offerWav(`${data.id}${horror ? '_new' : ''}.wav`, renderSfx(data, SR)));
+  exportLater(`効果音「${data.title}」`, () => offerWav(`${data.id}${earlier ? '_v1' : ''}.wav`, renderSfx(data, SR)));
 });
 
 document.addEventListener('keydown', (e) => {

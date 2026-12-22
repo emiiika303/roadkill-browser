@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
 import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
-import { SFX_HORROR } from '../../src/sound/data/sfx-horror';
+import { SFX_EARLIER } from '../../src/sound/data/sfx-v1';
+import { CUE_ORDER, cueTimeline } from '../../src/ui/audio/cues';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
 import { parseTrack } from '../../src/sound/mml';
@@ -124,11 +125,10 @@ describe('曲と効果音のデータ', () => {
   });
 });
 
-describe('作り直した効果音（ホラー調）', () => {
-  it('今の効果音と同じ40種がそろい、旋律と低音を奪わず、短く、割れない', () => {
-    expect(Object.keys(SFX_HORROR).sort()).toEqual(Object.keys(SFX).sort());
-    for (const s of Object.values(SFX_HORROR)) {
-      for (const t of s.tracks) expect(['p2', 'noise', 'dpcm']).toContain(t.ch);
+describe('効果音の音色（ホラー調）', () => {
+  it('前の効果音と同じ40種がそろい、どれも聞こえる大きさで鳴る', () => {
+    expect(Object.keys(SFX).sort()).toEqual(Object.keys(SFX_EARLIER).sort());
+    for (const s of Object.values(SFX)) {
       const w = renderSfx(s, SR);
       let peak = 0;
       for (const v of w) peak = Math.max(peak, Math.abs(v));
@@ -139,7 +139,7 @@ describe('作り直した効果音（ホラー調）', () => {
   });
 
   it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない）', () => {
-    for (const s of Object.values(SFX_HORROR)) {
+    for (const s of Object.values(SFX)) {
       for (const [ch, t] of compile(s).tracks) {
         for (const ev of t.events) {
           if (ev.kind !== 'note' || ch === 'dpcm') continue;
@@ -274,6 +274,28 @@ describe('ドライバ（BGMと効果音のチャンネルの取り合い）', (
       big = Math.max(big, Math.abs(despairCents('p1', f, 1)));
     }
     expect(big).toBeGreaterThan(small * 3);
+  });
+});
+
+describe('続けて起きた音の鳴らし方', () => {
+  it('どの2つが続けて起きても、あとの音が前の音に負けずに鳴る', () => {
+    const played = CUE_ORDER.filter((x) => x !== 'radio');
+    // 同時には起きない組（武器は1つ、当たりは1とおり、とどめは最後の1体だけ、出入りはどちらか）
+    const never = [['punch', 'blade', 'blunt'], ['hit', 'critical', 'miss'], ['kill', 'lastFall', 'battleEnd'], ['damage', 'dodge'], ['door', 'step']];
+    const lost: string[] = [];
+    for (const a of played) {
+      for (const b of played) {
+        const line = cueTimeline([a, b]);
+        if (a === b || line.length < 2 || never.some((g) => g.includes(a) && g.includes(b))) continue;
+        const d = new Driver(new Apu(SR));
+        let frame = 0;
+        for (const { cue, at } of line) {
+          for (; frame < Math.floor((at / 1000) * 60) - 1; frame++) d.frame();
+          if (!d.playSfx(compile(SFX[cue]!))) lost.push(line.map((x) => x.cue).join(' → '));
+        }
+      }
+    }
+    expect([...new Set(lost)]).toEqual([]);
   });
 });
 
