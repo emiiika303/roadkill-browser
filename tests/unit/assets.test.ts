@@ -68,6 +68,8 @@ describe('アイテムの仮の絵', () => {
     used.delete('*');
     used.delete('safehouse');
     for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03', ...ACT_ART]) expect(files.has(`scene_${id}.png`), id).toBe(true);
+    // 夜の絵には、昼の絵もある
+    for (const f of files.keys()) if (f.endsWith('_night.png')) expect(files.has(f.replace('_night', '')), f).toBe(true);
     for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
   });
 

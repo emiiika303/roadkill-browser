@@ -11,7 +11,7 @@
         "school"
       ],
       "sceneId": "safehouse",
-      "description": "住宅街と商店街の間にある、ガレージ付きの古い一軒家。\nガレージには、ベルトの切れたワゴン車が眠っている。",
+      "description": "住宅街と商店街の間にある、ガレージ付きの古い一軒家。\nガレージには、ベルトの切れたハッチバックが眠っている。",
       "encounterPool": [],
       "lootPool": "none",
       "map": {

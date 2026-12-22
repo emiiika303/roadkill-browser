@@ -5,6 +5,7 @@
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
  * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
  * - 場面：assets/scenes/scene_（場面のid）.png（512×288、16:9）と、重ね絵 overlay_（名前）.png
+ *   夜の絵 scene_○○_night.png があれば、夜はそちらを使う
  *   拠点のコマンドの画面は scene_act_○○.png（なければ部屋の絵で代わりにする）
  * - 仲間：assets/companions/comp_（人物のid）.png（256×288、背景は透明。なければ顔の絵で代わりにする）
  *   組み立ては sceneArt.ts（場面の絵だけは網点に変えず、白黒の線のまま使う）

@@ -35,7 +35,7 @@ function ackAll(s: RunState): RunState {
 }
 
 describe('仲間（GDD 12章）', () => {
-  it('加わると同行し、同行は車の席の数（ワゴン2人）まで', () => {
+  it('加わると同行し、同行は車の席の数（ハッチバック2人）まで', () => {
     const s = inHub();
     withCompanion(s, 'sayuri');
     withCompanion(s, 'gen');

@@ -5,7 +5,7 @@
  */
 import { Rng } from '../../core/rng';
 import { INDOOR_SCENES } from '../../core/scenes';
-import { overlayImage, sceneImage } from './images';
+import { hasScene, overlayImage, sceneImage } from './images';
 import { INK } from './ink';
 import type { SceneOpts } from './scenes';
 
@@ -92,7 +92,8 @@ export const FIRE_AT: Record<string, [x: number, y: number, scale?: number]> = {
   oldhouse: [130, 100],
   koban: [430, 95],
   platform: [400, 105],
-  hospital: [400, 170],
+  hospital: [130, 132],
+  hospital_night: [400, 170],
   escape_road: [250, 140],
   escape_bridge: [300, 85],
   city_panorama: [215, 152, 0.25],
@@ -155,7 +156,9 @@ const cache = new Map<string, { cv: HTMLCanvasElement; dark: boolean }>();
 const CACHE_MAX = 8;
 
 /** 組み立てた場面の絵（512×288）。絵がない・まだ読めていなければ null */
-export function sceneArt(sceneId: string, o: ArtOpts): { cv: HTMLCanvasElement; dark: boolean } | null {
+export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; dark: boolean } | null {
+  // 夜の絵（○○_night）が用意されていれば、夜はそちらを使う
+  const sceneId = o.period === '夜' && hasScene(`${scene}_night`) ? `${scene}_night` : scene;
   const img = sceneImage(sceneId);
   if (!img) return null;
   const fireAt = o.fire ? FIRE_AT[sceneId] : undefined;
