@@ -911,7 +911,7 @@ export function mountGame(
     typeText(cur.title, jumpWait === undefined ? p.text : '', []);
     renderCmds([
       {
-        label: '次へ ▶',
+        label: `${p.next ?? '次へ'} ▶`,
         primary: true,
         run: () => {
           if (jumpWait !== undefined || skipTyping()) return;

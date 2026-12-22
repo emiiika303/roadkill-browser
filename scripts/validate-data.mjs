@@ -309,13 +309,14 @@ export function validate(root) {
     if (!Array.isArray(pages) || !pages.length) return void errors.push(`${where}: ページ（pages）は1枚以上`);
     pages.forEach((p, i) => {
       const w = `${where} ${i + 1}枚目`;
-      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'music', 'sfx', 'fx'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
+      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'music', 'sfx', 'fx', 'next'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
       if (typeof p.text !== 'string' || !p.text.trim()) errors.push(`${w}: 文章がない`);
       else checkRows(p.text, w);
       for (const cond of p.if ?? []) {
         if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}: 知らない条件 "${cond.type}"`);
         checkCondition(cond, w);
       }
+      if (p.next !== undefined && (typeof p.next !== 'string' || !p.next.trim() || p.next.length > 10)) errors.push(`${w}: めくるボタン（next）は1〜10文字`);
       if (p.fx !== undefined && !PAGE_FX.includes(p.fx)) errors.push(`${w}: 知らない演出 "${p.fx}"`);
     });
   };

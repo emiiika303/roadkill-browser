@@ -457,6 +457,8 @@ export interface PageDef {
   /** 効果音のid（src/sound/data/sfx.ts） */
   sfx?: string;
   fx?: PageFx;
+  /** めくるボタンの文字（「振り返る」など、主人公の動作）。なければ「次へ」 */
+  next?: string;
 }
 
 export interface EventNodeDef {

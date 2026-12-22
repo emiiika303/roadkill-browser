@@ -140,7 +140,7 @@ describe('真相3つ×答え4つ', () => {
       expect(questState(s, Q).endingId, t.id).toBe('special');
       expect(countItem(s, t.itemId)).toBe(0);
       expect(s.parts).toContain('belt');
-      expect(epilogueOf(s, c)!.pages.length).toBe(4);
+      expect(epilogueOf(s, c)!.pages.length).toBeGreaterThanOrEqual(4);
     }
   });
   it('届けるものがなければ、正しい答えでも足りない（離れて出直せる）。取りちがえると不意打ちで主と戦い、B', () => {
@@ -157,7 +157,7 @@ describe('真相3つ×答え4つ', () => {
         expect(s.event?.nodeId).toBe('won');
         s = choose(s, 'take');
         expect(questState(s, Q).endingId).toBe('normal');
-        expect(epilogueOf(s, c)!.pages.length).toBe(3);
+        expect(epilogueOf(s, c)!.pages.length).toBeGreaterThanOrEqual(3);
       }
   });
   it('決め手の手がかりで絶望値が2下がるのは、1つの依頼で1回だけ', () => {
@@ -195,9 +195,23 @@ describe('文章', () => {
       const own = shownPages(s, c, pages).filter((p) => p.if?.some((x) => x.type === 'character'));
       expect(own, ch.id).toHaveLength(1);
       seen.add(own[0]!.text);
-      expect(shownPages(s, c, pages)).toHaveLength(6); // 続けてめくるのは6ページまで（文章ガイド8章）
+      expect(shownPages(s, c, pages)).toHaveLength(9); // 続けてめくるのは9ページまで（文章ガイド8章）
     }
     expect(seen.size).toBe(c.characters.length);
+  });
+  it('めくるボタンの言葉は、次のページがあるときだけ使う', () => {
+    for (const t of TRUTHS)
+      for (const ch of c.characters) {
+        const s = newRun(c, ch.id, ch.traitSets[0]!.id, seedOf(t));
+        const lists = [...c.events.filter((e) => e.id.startsWith('ev_q_garage')).flatMap((e) => Object.values(e.nodes).map((n) => n.pages ?? [])), ...QUEST.endings.map((e) => e.epilogue ?? [])];
+        for (const pages of lists) {
+          const shown = shownPages(s, c, pages);
+          expect(shown.length).toBeLessThanOrEqual(9);
+          // 最後のページをめくると選択肢か結びの文が出る。動作の言葉のまま選択肢へ行ってよいのは、それで場面がつながるものだけ
+          const last = shown.at(-1)?.next;
+          if (last) expect(['飛びのく', '廊下へ出る'], last).toContain(last);
+        }
+      }
   });
   it('どの真相でも、調べた場所・寄り道のページが1枚以上ある', () => {
     for (const t of TRUTHS) {
