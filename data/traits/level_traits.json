@@ -10,8 +10,8 @@
   { "id": "lt_sound_sleep", "name": "寝つきの良さ", "description": "休むと、体力と精神力が2多く回復する。", "effects": [{ "type": "restBonus", "value": 2 }] },
   { "id": "lt_easygoing", "name": "打ち解け上手", "description": "仲間と話すと、信頼が2多く上がる。", "effects": [{ "type": "talkBonus", "trust": 2, "fear": 0 }] },
 
-  { "id": "lt_aoi_grapple", "characterId": "aoi", "name": "格闘訓練", "description": "突き飛ばすの判定+2。", "effects": [{ "type": "pushBonus", "value": 2 }] },
-  { "id": "lt_aoi_march", "characterId": "aoi", "name": "行軍", "description": "移動の時間−10分（1区間20分より短くはならない）。", "effects": [{ "type": "moveMinutes", "value": 10 }] },
+  { "id": "lt_aoi_grapple", "characterId": "aoi", "name": "踏んばり", "description": "突き飛ばすの判定+2。", "effects": [{ "type": "pushBonus", "value": 2 }] },
+  { "id": "lt_aoi_march", "characterId": "aoi", "name": "健脚", "description": "移動の時間−10分（1区間20分より短くはならない）。", "effects": [{ "type": "moveMinutes", "value": 10 }] },
   { "id": "lt_aoi_foresight", "characterId": "aoi", "name": "先読み", "description": "戦闘で先制しやすくなる（+10%）。", "effects": [{ "type": "firstStrike", "value": 10 }] },
 
   { "id": "lt_miho_shopper", "characterId": "miho", "name": "買い出し上手", "description": "商店街の探索で物を見つけたとき、50%で食料も見つける。", "effects": [{ "type": "findExtra", "area": "shopping", "kind": "item", "id": "c_food", "chance": 0.5 }] },

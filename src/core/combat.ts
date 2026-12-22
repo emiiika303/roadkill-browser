@@ -248,7 +248,7 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
         { value: 'ambush', weight: Math.max(0, (careful ? 10 : 20) + (ambushUp ? 10 : 0) - late) },
       ]) ?? 'normal';
   } else opening = start;
-  // ［配信者の勘］・大塚の「修羅場慣れ」：不意打ちを防ぐ
+  // ［サバイバーの勘］・大塚の「修羅場慣れ」：不意打ちを防ぐ
   if (opening === 'ambush' && (hasTrait(s, c, 'dangerSense') || activeSkill(s, c, 'noAmbush'))) opening = 'normal';
   return opening;
 }

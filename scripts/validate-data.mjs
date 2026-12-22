@@ -32,6 +32,14 @@ function checkSpeech(e, errors) {
   }
 }
 
+/** 舞台は1989年（GDD 13.1）。この年にまだない・当時は使わない言葉を、画面に出る文章に入れない */
+const TOO_NEW = ['スマホ', 'スマートフォン', '携帯電話', 'メール', 'インターネット', 'SNS', '動画', '配信', 'カーナビ', 'ドライブレコーダー', 'LED', 'ペットボトル', 'ポイントカード', '看護師', '保育士'];
+function checkEra(value, file, errors) {
+  if (typeof value === 'string') {
+    for (const w of TOO_NEW) if (value.includes(w)) errors.push(`${file}: 1989年に合わない言葉「${w}」：${value.slice(0, 40)}`);
+  } else if (value && typeof value === 'object') for (const v of Object.values(value)) checkEra(v, file, errors);
+}
+
 const STATS = ['STR', 'AGI', 'INT', 'PER', 'WIL', 'CHA'];
 
 export function validate(root) {
@@ -57,6 +65,7 @@ export function validate(root) {
   };
   walk(root);
   if (errors.length) return { errors, count, idCount: 0 };
+  for (const [file, data] of Object.entries(files)) checkEra(data, file, errors);
 
   const get = (rel) => {
     if (!(rel in files)) {

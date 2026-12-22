@@ -460,7 +460,7 @@ export function travelCost(s: RunState, c: Content, to: string): { path: string[
   // 源さん：移動の絶望値が半分（2回に1回）、裏道で時間−10分
   const gen = presentCompanions(s).find((x) => companionDef(c, x.id).buff.type === 'moveDespairHalf');
   const despair = gen && companionBuffs(s, c, 'moveDespairHalf').length > 0 ? (gen.uses % 2 === 1 ? 1 : 0) : 1;
-  // 源さんの裏道、［行軍］：1回の移動で時間が減る（1区間20分より短くはならない）
+  // 源さんの裏道、［健脚］：1回の移動で時間が減る（1区間20分より短くはならない）
   const back = activeSkill(s, c, 'backstreet');
   const cut = (back ? back.skill.minutes : 0) + traitSum(s, c, 'moveMinutes');
   if (cut > 0) minutes = Math.max(legs * 20, minutes - cut);

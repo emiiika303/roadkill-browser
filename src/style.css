@@ -3195,3 +3195,9 @@ span.detail-icon.empty-icon {
 .af-extra dd.bad {
   color: var(--accent);
 }
+
+/* キャラ選択の特性の名前：途中で折り返さない（説明のほうを折り返す） */
+.set-name {
+  flex: none;
+  white-space: nowrap;
+}
