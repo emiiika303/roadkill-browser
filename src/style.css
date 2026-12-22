@@ -2307,6 +2307,8 @@ span.detail-icon.empty-icon {
 }
 .pv-face {
   flex: none;
+  /* 枠は外側に付ける（絵が半端な大きさに縮んで、網点がむらにならないように） */
+  box-sizing: content-box;
   width: 144px;
   height: 144px;
   border: 2px solid var(--ink);
@@ -2549,6 +2551,8 @@ span.detail-icon.empty-icon {
 }
 .pv-mate-face {
   flex: none;
+  /* 枠は外側に付ける（絵が半端な大きさに縮んで、網点がむらにならないように） */
+  box-sizing: content-box;
   width: 96px;
   height: 96px;
   border: 2px solid var(--ink);
@@ -2621,8 +2625,8 @@ span.detail-icon.empty-icon {
 }
 @media (max-width: 359px) {
   .pv-face {
-    width: 112px;
-    height: 112px;
+    width: 96px;
+    height: 96px;
   }
   .pv-mate-face {
     width: 72px;
