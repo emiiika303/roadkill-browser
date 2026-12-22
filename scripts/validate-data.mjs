@@ -7,6 +7,31 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/**
+ * エコーズの台詞（GDD 13.3）：漢字とカタカナだけ。正しく応えられたとき（right）だけ、ひらがなに戻る。
+ * 記号・文字化けは1つに3文字まで、長さは22文字まで（スマホで2行）。{player} は2文字と数える
+ */
+const SPEECH_KINDS = { meet: 1, murmur: 2, rage: 1, fall: 1, fallCalm: 1, right: 1 };
+const SPEECH_OPTIONAL = ['hurt', 'wrong'];
+function checkSpeech(e, errors) {
+  const sp = e.echo?.speech;
+  if (!sp) return void errors.push(`enemy ${e.id}: 残響の台詞（echo.speech）がありません`);
+  for (const [k, min] of Object.entries(SPEECH_KINDS)) if (!(sp[k]?.length >= min)) errors.push(`enemy ${e.id}: 台詞 ${k} は${min}つ以上`);
+  const seen = new Set();
+  for (const [k, lines] of Object.entries(sp)) {
+    if (!(k in SPEECH_KINDS) && !SPEECH_OPTIONAL.includes(k)) errors.push(`enemy ${e.id}: 知らない台詞の種類 "${k}"`);
+    for (const line of lines) {
+      const where = `enemy ${e.id}: 台詞「${line}」`;
+      const text = line.replaceAll('{player}', '名前');
+      if (/[ぁ-ゖ]/.test(text) !== (k === 'right')) errors.push(`${where}は、${k === 'right' ? 'ひらがなに戻す' : 'ひらがなを使わない'}`);
+      if ((text.match(/[■□※〒×#縺繧譁謇]/g) ?? []).length > 3) errors.push(`${where}の記号が多い（3文字まで）`);
+      if (text.length > 22) errors.push(`${where}が長い（22文字まで）`);
+      if (seen.has(line)) errors.push(`${where}が重なっている`);
+      seen.add(line);
+    }
+  }
+}
+
 const STATS = ['STR', 'AGI', 'INT', 'PER', 'WIL', 'CHA'];
 
 export function validate(root) {
@@ -200,7 +225,7 @@ export function validate(root) {
       continue;
     }
     if (e.human) errors.push(`enemy ${e.id}: human は人間の敵（lineage human）だけ`);
-    if (!e.echo?.lines?.length) errors.push(`enemy ${e.id}: 残響の台詞がありません`);
+    checkSpeech(e, errors);
     if (![7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17].includes(e.echo?.decodeDifficulty)) errors.push(`enemy ${e.id}: 解読の目標値は7〜17（10面サイコロ）`);
     const ans = e.echo?.answer;
     if (!ans) errors.push(`enemy ${e.id}: 応え方（echo.answer）がありません`);

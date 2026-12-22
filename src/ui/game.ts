@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLines, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
@@ -72,7 +72,7 @@ import {
   type Stat,
   STATS,
 } from '../core/types';
-import { logParts, resultExtra, resultMain, type ResultRow, resultText } from './combatLog';
+import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl } from './art/images';
 import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
@@ -355,6 +355,67 @@ export function mountGame(
     return true;
   };
   textWin.addEventListener('click', skipTyping);
+
+  // ---------------------------------------------------------------- 敵の欄の台詞（一文字ずつ・激昂の差し色・叫びの短い揺れ）
+  // 出しているあいだも操作は止めない。欄を作り直しても、続きから出す
+  let voiceKey = '';
+  let voiceAt = 0;
+  let voiceTimer: number | undefined;
+  let voiceShakeEnd = 0;
+  let voicePaint = (): void => undefined;
+  const voiceSeen = new Set<string>();
+  const stopVoice = (): void => {
+    window.clearInterval(voiceTimer);
+    voiceTimer = undefined;
+  };
+  const skipVoice = (): void => {
+    if (voiceTimer === undefined) return;
+    stopVoice();
+    voiceAt = Infinity;
+    voicePaint();
+  };
+  const showVoice = (el: HTMLElement, key: string, text: string, enraged: boolean): void => {
+    const line = `「${text}」`;
+    const parts = voiceParts(line.slice(0, -1), enraged);
+    const last = parts[parts.length - 1];
+    if (last) last.text += '」';
+    // まだ出していない文字も場所だけ取っておく（枠の高さと行の分かれ方が動かないように）
+    voicePaint = () => {
+      let left = voiceAt;
+      const html = parts.map((p) => {
+        const on = p.text.slice(0, Math.max(0, left));
+        const off = p.text.slice(on.length);
+        left -= p.text.length;
+        const wrap = (t: string): string => esc(t).replaceAll('……', '……<wbr>');
+        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
+      });
+      el.innerHTML = `<span class="visually-hidden">${esc(line)}</span><span aria-hidden="true">${html.join('')}</span>`;
+    };
+    if (key !== voiceKey) {
+      stopVoice();
+      voiceKey = key;
+      const fresh = !voiceSeen.has(key);
+      voiceSeen.add(key);
+      const type = fresh && !settings.fastText && settings.fx !== 'off';
+      voiceAt = type ? 1 : Infinity;
+      voiceShakeEnd = fresh && settings.fx !== 'off' && voiceShakes(text, enraged) ? performance.now() + 250 : 0;
+      if (type) {
+        voiceTimer = window.setInterval(
+          () => {
+            voiceAt++;
+            voicePaint();
+            if (voiceAt >= line.length) stopVoice();
+          },
+          enraged ? 22 : 45,
+        );
+      }
+    }
+    // 揺れているあいだに欄を作り直しても、揺れを付けなおす
+    if (performance.now() < voiceShakeEnd) el.classList.add(settings.fx === 'weak' ? 'voice-shake-weak' : 'voice-shake');
+    voicePaint();
+  };
+  cbEnemiesEl.addEventListener('click', skipVoice);
+  signal.addEventListener('abort', stopVoice);
 
   // ---------------------------------------------------------------- 演出
   const playFx = (fx: string): void => {
@@ -1182,7 +1243,7 @@ export function mountGame(
     const def = byId(c.enemies, sel.enemyId);
     const intent = intentLabel(c, sel);
     const danger = sel.intent === 'bite' || sel.intent === 'grab';
-    const line = def.human ? (enemyLines(def)[0] ?? '……') : echoText(state, c, enemyLines(def)[0] ?? '……');
+    const voice = enemyLine(state, c, sel);
     const short = def.human ? '' : echoShort(sel);
     const panel = document.createElement('div');
     panel.className = 'cb-panel card';
@@ -1192,7 +1253,7 @@ export function mountGame(
         <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
         <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
         ${sel.rage || def.screamNoise ? `<div class="cbp-row">${sel.rage ? `<span class="bad">激昂 攻撃+${sel.rage}</span>` : ''}${def.screamNoise ? (sel.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</div>` : ''}
-        <div class="cbp-line">「${esc(line)}」</div>
+        <div class="cbp-line${def.human ? '' : ' voice'}"></div>
         ${
           def.human
             ? `<div class="cbp-echo-static">${esc(echoStatus(sel))}</div>`
@@ -1203,6 +1264,9 @@ export function mountGame(
         ${noiseHtml(cs.noise)}
       </div>${short && echoOpen ? `<div class="cbp-echo-body">${echoDetail(sel)}</div>` : ''}`;
     (panel.querySelector('.cbp-art') as HTMLElement).appendChild(enemyCanvas);
+    const lineEl = panel.querySelector<HTMLElement>('.cbp-line');
+    if (lineEl && def.human) lineEl.textContent = `「${voice.text}」`;
+    else if (lineEl) showVoice(lineEl, `${sel.uid}:${cs.round}:${voice.kind}`, voice.text, voice.kind === 'rage' && sel.rage > 0);
     panel.querySelector('.cbp-echo')?.addEventListener('click', () => {
       echoOpen = !echoOpen;
       sfx.move();
@@ -2242,7 +2306,7 @@ export function mountGame(
               foldHtml(
                 `rec-${e.id}`,
                 esc(e.name),
-                `<p>「${esc(echoText(s, c, e.echo.lines[0] ?? ''))}」</p><p>${esc(e.echo.revealText).replaceAll('\n', '<br>')}</p><p class="dim">${esc(e.echo.lifeRecord)}</p>`,
+                `<p>「${esc(echoText(s, c, e.echo.speech.meet[0] ?? ''))}」</p><p>${esc(e.echo.revealText).replaceAll('\n', '<br>')}</p><p class="dim">${esc(e.echo.lifeRecord)}</p>`,
                 'pv-fold-in',
               ),
             )
@@ -2549,6 +2613,7 @@ export function mountGame(
       case 'z':
       case 'Z':
         e.preventDefault();
+        skipVoice();
         if (skipTyping()) break;
         (idx >= 0 ? buttons[idx] : buttons[0])?.click();
         break;
@@ -2571,6 +2636,7 @@ export function mountGame(
         break;
       case 'Enter':
       case ' ':
+        skipVoice();
         if (!(document.activeElement instanceof HTMLButtonElement)) {
           e.preventDefault();
           if (!skipTyping()) buttons[0]?.click();

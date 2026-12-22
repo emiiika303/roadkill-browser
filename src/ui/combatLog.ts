@@ -25,6 +25,25 @@ export function logParts(line: string): LogPart[] {
   return out;
 }
 
+/**
+ * 敵の欄の台詞を、差し色にする部分とふつうの部分に分ける。つなげると元の文に戻る。
+ * 激昂しているときだけ、最後の叫び（！！で終わる部分。叫びがなければ全部）を差し色にする
+ */
+export function voiceParts(text: string, enraged: boolean): { text: string; hot: boolean }[] {
+  if (!enraged) return [{ text, hot: false }];
+  const at = text.endsWith('！！') ? text.lastIndexOf('！！', text.length - 3) : -1;
+  if (at < 0) return [{ text, hot: true }];
+  return [
+    { text: text.slice(0, at + 2), hot: false },
+    { text: text.slice(at + 2), hot: true },
+  ];
+}
+
+/** 短い揺れを付けるのは、激昂した相手の叫び（！！）だけ */
+export function voiceShakes(text: string, enraged: boolean): boolean {
+  return enraged && text.includes('！！');
+}
+
 export interface ResultRow {
   label: string;
   value: string;
