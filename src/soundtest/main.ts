@@ -7,7 +7,8 @@ import './font';
 import './style.css';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
 import { SFX, SFX_PLAN } from '../sound/data/sfx';
-import { CHANNELS, type ChannelId } from '../sound/driver';
+import { EARLIER_PREFIX, SFX_EARLIER } from '../sound/data/sfx-v1';
+import { CHANNELS, type ChannelId, type SfxData } from '../sound/driver';
 import { LEVEL_MAX, SoundPlayer } from '../sound/player';
 import { renderSfx, renderSong, withLoopPreview } from '../sound/render';
 import { encodeWav } from '../sound/wav';
@@ -32,6 +33,8 @@ const HEART_LABEL = ['なし', 'ゆっくり', '速い'];
 
 let selected = BGM_CANDIDATES[0]?.id ?? 'title';
 let lastSfx: string | null = null;
+/** 試聴する効果音の組：前の音（聴き比べ用）か、ゲームの音か */
+let earlier = false;
 let heartIndex = 0;
 let meter: MeterMsg | null = null;
 
@@ -102,6 +105,11 @@ root.innerHTML = `
 
       <section class="win" aria-labelledby="h-sfx">
         <h2 id="h-sfx">効果音</h2>
+        <div class="row" role="group" aria-label="聴く効果音の組">
+          <button class="btn" id="set-game" aria-pressed="true">ゲームの音</button>
+          <button class="btn" id="set-earlier" aria-pressed="false">前の音</button>
+        </div>
+        <p class="note">組を切りかえると、最後に押した音をその組で鳴らす（聴き比べ用）。</p>
         ${SFX_PLAN.map(
           (g) => `<div class="sfxgroup"><h3>${esc(g.group)}</h3><div class="sfxgrid">
             ${g.items
@@ -281,24 +289,37 @@ volSfx.addEventListener('input', () => {
   renderVolumes();
 });
 volSfx.addEventListener('change', () => {
-  if (lastSfx) player.playSfx(lastSfx);
+  if (lastSfx) player.playSfx(sfxKey(lastSfx));
 });
 $('mute').addEventListener('click', () => {
   player.setSettings({ mute: !player.settings.mute });
   renderVolumes();
 });
 
-document.querySelectorAll<HTMLButtonElement>('[data-sfx]').forEach((b) =>
-  b.addEventListener('click', () => {
-    const id = b.dataset['sfx'] ?? '';
-    lastSfx = id;
-    const data = SFX[id];
-    $('sfx-now').textContent = data ? `${data.id}「${data.title}」 使うチャンネル：${data.tracks.map((t) => CH_LABEL[t.ch]).join('・')}` : id;
-    $('sfx-note').textContent = data?.note ?? '';
-    $<HTMLButtonElement>('wav-sfx').disabled = !data;
-    void ensureStarted().then(() => player.playSfx(id));
-  }),
-);
+const sfxData = (id: string): SfxData | undefined => (earlier ? SFX_EARLIER : SFX)[id];
+/** 選んだ組の効果音を鳴らすときのid */
+const sfxKey = (id: string): string => (earlier ? `${EARLIER_PREFIX}${id}` : id);
+
+function playSfx(id: string): void {
+  lastSfx = id;
+  const data = sfxData(id);
+  const set = earlier ? '前の音' : 'ゲームの音';
+  $('sfx-now').textContent = data ? `【${set}】${data.id}「${data.title}」 使うチャンネル：${data.tracks.map((t) => CH_LABEL[t.ch]).join('・')}` : id;
+  $('sfx-note').textContent = data?.note ?? '';
+  $<HTMLButtonElement>('wav-sfx').disabled = !data;
+  void ensureStarted().then(() => player.playSfx(sfxKey(id)));
+}
+
+document.querySelectorAll<HTMLButtonElement>('[data-sfx]').forEach((b) => b.addEventListener('click', () => playSfx(b.dataset['sfx'] ?? '')));
+
+function chooseSet(next: boolean): void {
+  earlier = next;
+  $('set-game').setAttribute('aria-pressed', String(!earlier));
+  $('set-earlier').setAttribute('aria-pressed', String(earlier));
+  if (lastSfx) playSfx(lastSfx);
+}
+$('set-game').addEventListener('click', () => chooseSet(false));
+$('set-earlier').addEventListener('click', () => chooseSet(true));
 
 const SR = 44100;
 function offerWav(name: string, samples: Float32Array): void {
@@ -342,9 +363,9 @@ $('wav-bgm').addEventListener('click', () => {
   });
 });
 $('wav-sfx').addEventListener('click', () => {
-  const data = lastSfx ? SFX[lastSfx] : undefined;
+  const data = lastSfx ? sfxData(lastSfx) : undefined;
   if (!data) return;
-  exportLater(`効果音「${data.title}」`, () => offerWav(`${data.id}.wav`, renderSfx(data, SR)));
+  exportLater(`効果音「${data.title}」`, () => offerWav(`${data.id}${earlier ? '_v1' : ''}.wav`, renderSfx(data, SR)));
 });
 
 document.addEventListener('keydown', (e) => {

@@ -91,7 +91,7 @@ import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './room
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
-import { playCue, playSound, sfx } from './audio/sound';
+import { playCues, playSound, sfx, stopCues } from './audio/sound';
 
 const c = CONTENT;
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
@@ -180,6 +180,7 @@ export function mountGame(
   /** 後日談のあとの知らせで鳴らす音 */
   const END_CUES: ReadonlySet<Cue> = new Set<Cue>(['questDone', 'itemGet', 'found', 'levelUp']);
   let heldCues: Cue[] = [];
+  signal.addEventListener('abort', stopCues);
   let queue: CombatAction[] = [];
   let target: number | null = null;
   /** 戦闘：残響の詳しい欄を開いているか */
@@ -499,10 +500,8 @@ export function mountGame(
     const cues = soundCues(before, state, cmd, c);
     // クエストの後日談は静かに読ませて、達成の音は、そのあとの知らせで鳴らす
     const hold = epilogueOf(state, c) !== null;
-    for (const cue of cues) {
-      if (hold && END_CUES.has(cue)) heldCues.push(cue);
-      else playCue(cue);
-    }
+    if (hold) heldCues.push(...cues.filter((x) => END_CUES.has(x)));
+    playCues(hold ? cues.filter((x) => !END_CUES.has(x)) : cues);
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
@@ -882,7 +881,7 @@ export function mountGame(
     } else bloodKey = null;
     bloodEl.hidden = bloodKey === null || screenEl.dataset.view !== 'explore';
     if (heldCues.length && (cur ? pageAt >= cur.pages.length : !epilogueOf(state, c))) {
-      for (const cue of heldCues) playCue(cue);
+      playCues(heldCues);
       heldCues = [];
     }
     if (!p || !fresh) return;

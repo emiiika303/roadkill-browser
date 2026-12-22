@@ -1,686 +1,199 @@
 /**
- * 効果音（本作オリジナル）。1行＝1フレーム（1/60秒）で書く。
- * 実機のゲームと同じく、効果音はおもにパルス2・ノイズ・DPCMを使い、旋律（パルス1）と低音（三角波）は奪わない。
- * 優先度：高い効果音が鳴っているあいだ、低い効果音はそのチャンネルを奪えない。
+ * ゲームの効果音（本作オリジナル）。ディレクターの指示（2026-12-22）で、ホラーゲームにふさわしい暗い音色だけで作り直した。
+ * 指示書の33種と、このゲームだけの7種。前の効果音は sfx-v1.ts（聴き比べ用）。
  *
- * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの7種。
+ * 決めごと（テストでも確かめる）：
+ *   ・パルス波はミの4（約330Hz）より上を使わない。高い「ピッ」「キラッ」をなくす
+ *   ・短い周期のノイズ（金属的な高い音）を使わない。ノイズの高さは9まで
+ *   ・上がる長調の音階を使わない。知らせの音も、低い鐘・鉄・息・鼓動で表す
+ *   ・土台は、肉・骨・木のきしみ・息・うめきなどの低い録音（dpcm.ts。コードで作る）
+ *
+ * 旋律（パルス1）と低音（三角波）は奪わない。優先度：高い音が鳴っているあいだ、低い音はそのチャンネルを奪えない。
+ * 続けて起きた音は src/ui/audio/cues.ts の cueTimeline が順番に鳴らす。長さや優先度を変えたら、そこの間も見直す（テストで確かめる）。
  */
-import type { SfxData } from '../driver';
+import type { ChannelId, Instrument, SfxData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
 
-const ONE = 1;
-
-const cursor: SfxData = {
-  id: 'cursor',
-  title: 'カーソル移動',
-  note: 'ごく短い、やわらかい音（50%）',
-  speed: ONE,
-  loop: false,
-  priority: 1,
-  instruments: { blip: { vol: hold(6, 5, 3, 1, 0), duty: hold(2) } },
-  tracks: [{ ch: 'p2', inst: 'blip', notes: 'a5:5' }],
-};
-
-const decide: SfxData = {
-  id: 'decide',
-  title: '決定',
-  note: '短く上がる2音（4度）',
-  speed: ONE,
-  loop: false,
-  priority: 2,
-  instruments: { ok: { vol: hold(9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1) } },
-  tracks: [{ ch: 'p2', inst: 'ok', notes: 'e5:3 a5:10' }],
-};
-
-const cancel: SfxData = {
-  id: 'cancel',
-  title: 'キャンセル',
-  note: '短く下がる2音（4度）',
-  speed: ONE,
-  loop: false,
-  priority: 2,
-  instruments: { back: { vol: hold(8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(2) } },
-  tracks: [{ ch: 'p2', inst: 'back', notes: 'a4:3 e4:9' }],
-};
-
-const itemGet: SfxData = {
-  id: 'itemGet',
-  title: 'アイテム取得',
-  note: '明るすぎない3音（4度と5度だけ。長調にも短調にも寄らない）',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: {
-    chime: { vol: hold(11, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 1, 0), duty: hold(1, 1, 0) },
-  },
-  tracks: [{ ch: 'p2', inst: 'chime', notes: 'e5:4 a5:4 e6:22' }],
-};
-
-const blunt: SfxData = {
-  id: 'blunt',
-  title: '鈍器攻撃',
-  note: '振りかぶる風切り（ノイズの高さが上がる）→ 重い打撃（ノイズの低音とDPCMの胴鳴り）',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    swish: { vol: hold(2, 4, 6, 8, 7, 5), arp: hold(-4, -2, 0, 2, 3, 4) },
-    impact: { vol: hold(15, 13, 11, 9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0), arp: hold(2, 1, 0, -1, -1, -2) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'swish', notes: 'n9:6 @impact n4:20' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:6 $thud:20' },
-  ],
-};
-
-const pistol: SfxData = {
-  id: 'pistol',
-  title: '拳銃',
-  note: '明るい破裂から暗く沈むノイズ ＋ DPCMのざらついた芯',
-  speed: ONE,
-  loop: false,
-  priority: 6,
-  instruments: {
-    shot: {
-      vol: hold(15, 15, 14, 12, 10, 9, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0),
-      arp: hold(3, 1, 0, -1, -2, -3, -4, -5, -6, -7, -8, -8, -9, -9, -10),
-    },
-    core: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'shot', notes: 'n13:26' },
-    { ch: 'dpcm', inst: 'core', notes: '$blast:26' },
-  ],
-};
-
-const damage: SfxData = {
-  id: 'damage',
-  title: '被ダメージ',
-  note: 'パルス波のスイープ（実機の自動の音程下げ）で落ちる音 ＋ 短いノイズの衝撃',
-  speed: ONE,
-  loop: false,
-  priority: 7,
-  instruments: {
-    hurt: { vol: hold(14, 13, 12, 11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(2, 3), sweep: { period: 1, shift: 3, up: false } },
-    crunch: { vol: hold(11, 9, 7, 5, 3, 1, 0), arp: hold(0, -2, -3) },
-  },
-  tracks: [
-    { ch: 'p2', inst: 'hurt', notes: 'a4:18' },
-    { ch: 'noise', inst: 'crunch', notes: 'n7:8 r:10' },
-  ],
-};
-
-const scream: SfxData = {
-  id: 'scream',
-  title: '感染者の叫び',
-  note: 'DPCMの声（コードで作った「アー」）＋ ゆれながら上ずるパルス波 ＋ 短い周期のノイズのかすれ',
-  speed: ONE,
-  loop: false,
-  priority: 8,
-  instruments: {
-    wail: { vol: hold(...ramp(2, 7, 10), ...stretch([7], 20), ...ramp(7, 0, 20)), duty: hold(0) },
-    rasp: { vol: hold(...ramp(1, 5, 8), ...stretch([5], 24), ...ramp(5, 0, 16)), duty: hold(1), arp: looped([0, 1, 0, -1], 0) },
-    voice: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'wail', notes: '~70,11 f4:6 p25 c5:18 p8 a4:24' },
-    { ch: 'noise', inst: 'rasp', notes: 'n8:48' },
-    { ch: 'dpcm', inst: 'voice', notes: '$scream:48' },
-  ],
-};
-
-const heartbeat: SfxData = {
-  id: 'heartbeat',
-  title: '心臓の鼓動',
-  note: 'DPCMの低い2つの音（ドクン）。体力が少ないときにくり返す。BGMの旋律と低音を奪わない',
-  speed: ONE,
-  loop: false,
-  priority: 1,
-  instruments: { beat: {} },
-  tracks: [{ ch: 'dpcm', inst: 'beat', notes: '$heart:26' }],
-};
-
-const glass: SfxData = {
-  id: 'glass',
-  title: 'ガラス破損',
-  note: '短い周期のノイズ（金属的なきらめき）が跳ねる ＋ パルス波の細かい破片',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    shatter: {
-      vol: hold(15, 12, 10, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0),
-      arp: looped([0, 2, -1, 3, 1, -2, 2, 0, -3, 1], 0),
-      duty: hold(0, 0, 1),
-    },
-    tink: { vol: hold(7, 5, 3, 2, 1, 0), duty: hold(0) },
-  },
-  tracks: [
-    { ch: 'noise', inst: 'shatter', notes: 'n13:30' },
-    { ch: 'p2', inst: 'tink', notes: 'r:2 c7:3 g6:3 e7:3 b6:3 f6:4 c7:4 a6:8' },
-  ],
-};
-
-// ─────────────────────────────────────────────
-// ここから残りの23種（指示書の効果音の一覧の残り。どれも本作オリジナル）
-// ─────────────────────────────────────────────
 const fade = (from: number, frames: number): number[] => ramp(from, 0, frames);
+/** ふくらんで消える */
+const swell = (peak: number, up: number, down: number): number[] => [...ramp(1, peak, up), ...fade(peak, down)];
 
-// ── UI ──
-const menuOpen: SfxData = {
-  id: 'menuOpen',
-  title: 'メニュー表示',
-  note: '短く上がる3音（細い12.5%の音。決定より小さく軽い）',
-  speed: ONE,
-  loop: false,
-  priority: 2,
-  instruments: { open: { vol: hold(7, 6, 5, 4, 3, 2, 1, 0), duty: hold(0) } },
-  tracks: [{ ch: 'p2', inst: 'open', notes: 'a4:2 d5:2 a5:8' }],
-};
+/** 1行＝1フレーム（1/60秒）の効果音 */
+function fx(id: string, title: string, priority: number, note: string, instruments: Record<string, Instrument>, parts: Partial<Record<ChannelId, string>>): SfxData {
+  const first = Object.keys(instruments)[0] ?? 'dmc';
+  return {
+    id,
+    title,
+    note,
+    speed: 1,
+    loop: false,
+    priority,
+    instruments: { ...instruments, dmc: {} },
+    tracks: Object.entries(parts).map(([ch, notes]) => ({ ch: ch as ChannelId, inst: ch === 'dpcm' ? 'dmc' : first, notes })),
+  };
+}
 
-const denied: SfxData = {
-  id: 'denied',
-  title: '選択不可',
-  note: '低い「ブッブッ」（同じ低い音を2回。決まらないことが分かる）',
-  speed: ONE,
-  loop: false,
-  priority: 2,
-  instruments: { buzz: { vol: hold(9, 9, 8, 7, 0), duty: hold(2) } },
-  tracks: [{ ch: 'p2', inst: 'buzz', notes: 'c#3:5 r:3 c#3:8' }],
-};
+const LIST: readonly SfxData[] = [
+  // ── UI ──
+  fx('cursor', 'カーソル移動', 1, '爪で木をつつくような、ごく小さな「コッ」', {
+    tap: { vol: hold(11, 7, 4, 2, 0), duty: hold(1), arp: hold(0, -5, -9) },
+  }, { p2: 'd3:5' }),
+  fx('decide', '決定', 2, '重い留め金が落ちる「ゴトッ」（低い2つの音と、こもったノイズ）', {
+    latch: { vol: hold(11, 9, 6, 3, 1, 0), duty: hold(2), arp: hold(0, -2, -5, -7) },
+    drop: { vol: hold(12, 10, 8, 6, 5, 4, 3, 2, 1, 0), duty: hold(2), arp: hold(0, -1, -3, -4) },
+    wood: { vol: hold(9, 5, 2, 0) },
+    wood2: { vol: hold(11, 7, 4, 2, 1, 0) },
+  }, { p2: '@latch e3:4 @drop a2:12', noise: '@wood n6:4 @wood2 n4:12' }),
+  fx('cancel', 'キャンセル', 2, '引き戻すように沈む、鈍い音（半音下がって消える）', {
+    back: { vol: hold(11, 10, 8, 6, 5, 4, 3, 2, 1, 0), duty: hold(1) },
+  }, { p2: 'c3:4 p40 b2:10' }),
+  fx('menuOpen', 'メニュー表示', 2, '布の袋を開く衣ずれと、かすかな低い音', {
+    low: { vol: hold(...swell(6, 4, 9)), duty: hold(2) },
+    cloth: { vol: hold(2, 4, 6, 7, 5, 4, 5, 4, 3, 2, 1, 0), arp: hold(-1, 0, 1, 1, 0, 0, 1, 0, -1) },
+  }, { p2: '@low a2:14', noise: '@cloth n6:14' }),
+  fx('denied', '選択不可', 2, 'のどの奥で鳴るような、低くにごった「グッ、グッ」（半音がぶつかる）', {
+    growl: { vol: hold(12, 12, 10, 7, 0), duty: hold(0), arp: looped([0, 1], 0) },
+  }, { p2: 'a1:5 r:4 a1:9' }),
+  fx('itemGet', 'アイテム取得', 3, '重い鉄の部品を手に取る「ゴトン」と、低く残る不安定な響き', {
+    hum: { vol: hold(...swell(9, 5, 34)), duty: hold(1) },
+  }, { p2: '~14,4 e3:7 g3:33', dpcm: '$iron:40' }),
+  fx('itemUse', 'アイテム使用', 3, '布を2回こすり、こらえた息を吐く', {
+    rub: { vol: hold(2, 5, 8, 7, 5, 3, 1, 0), arp: hold(-1, 0, 1, 1, 0, -1) },
+  }, { noise: 'n6:9 n5:9 r:30', dpcm: 'r:10 $breath:38' }),
 
-const itemUse: SfxData = {
-  id: 'itemUse',
-  title: 'アイテム使用',
-  note: '息のようなノイズと、すべって上がるやわらかい音（包帯を巻く・薬を飲む）',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: {
-    rise: { vol: hold(...ramp(2, 8, 6), ...fade(8, 14)), duty: hold(2) },
-    breath: { vol: hold(...ramp(1, 4, 6), ...fade(4, 10)) },
-  },
-  tracks: [
-    { ch: 'p2', inst: 'rise', notes: 'p30 e4:2 a4:18' },
-    { ch: 'noise', inst: 'breath', notes: 'n11:16 r:4' },
-  ],
-};
+  // ── 戦闘 ──
+  fx('punch', '素手攻撃', 5, '短い風切りのあと、こぶしが肉に沈む音', {
+    air: { vol: hold(2, 5, 6, 4), arp: hold(-2, -1, 0, 1) },
+    thump: { vol: hold(13, 9, 6, 4, 2, 1, 0), arp: hold(0, -1, -2, -3) },
+  }, { noise: '@air n6:4 @thump n4:12', dpcm: 'r:4 $meat:12' }),
+  fx('blade', '刃物攻撃', 5, '低い風切り → 濡れたものに刺さり、引き抜く「ズッ…ズルッ」', {
+    air: { vol: hold(4, 8, 11, 9), arp: hold(-2, 0, 1, 2) },
+    rip: { vol: hold(14, 12, 9, 6, 4, 3, 5, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -1, -2, -3, -4, -4, -2, -2, -3, -4) },
+  }, { noise: '@air n7:4 @rip n8:18', dpcm: 'r:4 $wet:18' }),
+  fx('blunt', '鈍器攻撃', 5, '重い振りかぶり → 打撃と、骨の砕ける音', {
+    air: { vol: hold(2, 4, 6, 7, 6, 4), arp: hold(-3, -2, -1, 0, 1, 1) },
+    slam: { vol: hold(15, 12, 9, 7, 5, 4, 3, 2, 2, 1, 1, 0), arp: hold(1, 0, -1, -2, -3) },
+  }, { noise: '@air n5:6 @slam n3:20', dpcm: 'r:6 $crush:20' }),
+  fx('pistol', '拳銃', 6, '一瞬でつぶれる破裂と、壁にこもって残る低い響き', {
+    shot: { vol: hold(15, 15, 13, 11, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0), arp: hold(0, -1, -2, -3, -4, -5, -5, -6, -6, -7, -7, -8) },
+  }, { noise: 'n9:30', dpcm: '$gun:30' }),
+  fx('shotgun', '散弾銃', 6, '腹に響く長い爆発 → 重い鉄の操作音', {
+    shot: { vol: hold(...stretch([15], 5), ...fade(14, 34)), arp: hold(0, -1, -2, -3, -4, -4, -5, -5, -6, -6, -7, -7, -8) },
+    pump: { vol: hold(9, 6, 3, 1, 0) },
+  }, { noise: '@shot n9:40 @pump n5:7 n4:15', dpcm: '$gun:40 $iron:22' }),
+  fx('hit', '攻撃命中', 5, '湿った打撃（ノイズが不ぞろいにつぶれる）と、低く落ちる手ごたえ', {
+    drop: { vol: hold(12, 10, 7, 4, 2, 0), duty: hold(2), arp: hold(0, -3, -6, -9, -12) },
+    squash: { vol: hold(15, 10, 6, 9, 6, 4, 5, 3, 2, 1, 0), arp: hold(0, -2, -3, -1, -3, -4) },
+  }, { p2: '@drop c3:8 r:4', noise: '@squash n6:12' }),
+  fx('miss', '攻撃失敗', 5, '重いものが空を切る、暗い風の音だけ', {
+    air: { vol: hold(2, 4, 7, 9, 10, 9, 7, 5, 4, 3, 2, 1, 0), arp: hold(-3, -2, -1, 0, 0, 0, -1, -2, -2, -3, -4) },
+  }, { noise: 'n5:18' }),
+  fx('critical', 'クリティカル', 7, '骨が砕ける重い一撃と、低い三全音のうなり', {
+    gnarl: { vol: hold(14, 14, 13, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1), arp: looped([0, 6, 1], 0) },
+    smash: { vol: hold(15, 15, 13, 11, 9, 8, 6, 7, 5, 4, 3, 3, 2, 2, 1, 1, 0), arp: hold(2, 0, -1, -2, -3, -4) },
+  }, { p2: '@gnarl d2:24', noise: '@smash n5:24', dpcm: '$crush:24' }),
+  fx('damage', '被ダメージ', 7, '息がつまるように落ちる、にごった低い音と、肉のつぶれる音', {
+    hurt: { vol: hold(15, 14, 13, 12, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1), arp: hold(0, 1, -1, 0, -2, -1, -4, -3, -6, -5, -8, -7, -10) },
+    crunch: { vol: hold(14, 11, 8, 9, 6, 4, 3, 2, 1, 0), arp: hold(0, -1, -3, -1, -3, -4) },
+  }, { p2: '@hurt d#3:18', noise: '@crunch n6:18' }),
+  fx('dodge', '回避', 5, '衣ずれと、床を踏みしめる足', {
+    foot: { vol: hold(8, 6, 3, 1, 0), duty: hold(2), arp: hold(0, -4, -7) },
+    cloth: { vol: hold(3, 6, 8, 7, 5, 3, 2, 0), arp: hold(-1, 0, 1, 0, -1) },
+    floor: { vol: hold(9, 6, 3, 1, 0) },
+  }, { p2: 'r:8 @foot c3:8', noise: '@cloth n6:8 @floor n3:8' }),
+  fx('appear', '感染者出現', 7, '低いうめきが近づき、半音と三全音の濁った音がふくらむ', {
+    dread: { vol: hold(...ramp(3, 13, 14), ...stretch([12], 6), ...fade(12, 28)), duty: hold(0), arp: looped([0, 1, 6, 1], 0) },
+    dark: { vol: hold(...ramp(1, 6, 16), ...fade(6, 30)) },
+  }, { p2: '@dread ~30,7 a2:48', noise: '@dark n2:48', dpcm: '$groan:48' }),
+  fx('scream', '感染者の叫び', 8, '割れた太い叫び（のどがつぶれた低い声）。金切り声ではない', {
+    wail: { vol: hold(...ramp(2, 9, 8), ...stretch([9], 18), ...fade(9, 24)), duty: hold(0) },
+    rasp: { vol: hold(...ramp(1, 6, 8), ...stretch([6, 4, 6, 3], 5), ...fade(5, 22)), arp: looped([0, -1, 0, 1], 0) },
+  }, { p2: '@wail ~80,9 b2:4 p90 b3:22 p14 b2:24', noise: '@rasp n6:50', dpcm: '$howl:50' }),
+  fx('kill', '敵撃破', 5, '息が抜けるように沈み、ひざと体が床に落ちる', {
+    fall: { vol: hold(...fade(11, 22)), duty: hold(2) },
+    dust: { vol: hold(9, 7, 5, 4, 3, 2, 1, 0), arp: hold(0, -1, -2) },
+  }, { p2: '@fall p45 g3:2 g1:26 r:4', noise: 'r:12 @dust n3:20', dpcm: '$collapse:32' }),
+  fx('lastFall', 'とどめ（最後の敵が倒れる）', 6, '最後の一撃 → 長く下がるうめき → 体が落ちる音。曲が止まったなかに響く', {
+    drop: { vol: hold(...ramp(6, 11, 6), ...fade(11, 26)), duty: hold(1) },
+    blow: { vol: hold(14, 10, 6, 4, 2, 1, 0), arp: hold(0, -1, -2) },
+    dust: { vol: hold(9, 8, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0), arp: hold(0, -1, -2, -3) },
+  }, { p2: 'r:8 @drop ~25,6 p22 c3:3 a1:29 r:26', noise: '@blow n5:8 r:18 @dust n3:14 n2:26', dpcm: '$crush:16 $collapse:50' }),
+  fx('battleEnd', '戦闘終了', 3, '張りつめたものがほどける、低く長い息のような3音', {
+    breath: { vol: hold(...ramp(5, 11, 4), 11, 10, 10, 9, 8, ...fade(8, 34)), duty: hold(1) },
+  }, { p2: '~12,4 e3:10 d3:10 a2:42' }),
 
-// ── 戦闘 ──
-const punch: SfxData = {
-  id: 'punch',
-  title: '素手攻撃',
-  note: '短い風切りと、こもった打撃（DPCMの短い太鼓）',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    swish: { vol: hold(2, 4, 5, 3), arp: hold(-2, 0, 2, 3) },
-    thump: { vol: hold(12, 10, 8, 6, 4, 3, 2, 1, 0), arp: hold(0, -1, -2) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'swish', notes: 'n9:4 @thump n6:10' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:4 $punch:10' },
-  ],
-};
+  // ── 探索・イベント ──
+  fx('door', 'ドア開閉', 3, '古い戸が長くきしみ、重く閉まる', {
+    air: { vol: hold(...swell(3, 16, 20)) },
+    shut: { vol: hold(12, 9, 6, 4, 2, 1, 0), arp: hold(0, -1, -2) },
+  }, { noise: '@air n2:36 @shut n4:22', dpcm: '$creak:36 $slam:22' }),
+  fx('locked', '施錠されたドア', 3, '重い取っ手を2度ゆするが、開かない', {
+    rattle: { vol: hold(11, 7, 4, 2, 0), arp: hold(0, -1, -2) },
+  }, { noise: 'n6:6 n5:12 n6:6 n5:18', dpcm: '$iron:18 $iron:24' }),
+  fx('unlock', '鍵の解除', 3, 'さびた鍵がざらりと回り、鈍く落ちる', {
+    grit: { vol: hold(4, 6, 3, 6, 4, 7, 3, 5, 2, 0), arp: looped([0, 1, -1], 0) },
+    clack: { vol: hold(12, 8, 5, 3, 1, 0), arp: hold(0, -1, -2) },
+    fall: { vol: hold(8, 6, 4, 2, 0), duty: hold(2), arp: hold(0, -3, -6) },
+  }, { p2: 'r:12 @fall d3:14', noise: '@grit n5:12 @clack n6:14', dpcm: 'r:12 $rap:14' }),
+  fx('step', '足音', 2, 'かかと、つま先の順に踏む、砂まじりの低い音', {
+    foot: { vol: hold(15, 11, 7, 3, 2, 6, 9, 6, 3, 1, 0), arp: hold(0, -1, -1, -1, 0, 1, 1, 0) },
+  }, { noise: 'n4:12' }),
+  fx('glass', 'ガラス破損', 5, '厚いガラスが割れて足もとに崩れる。きらめきを抑えた、濁った音', {
+    chip: { vol: hold(6, 4, 2, 0), duty: hold(0) },
+    crash: { vol: hold(15, 12, 8, 11, 7, 9, 5, 7, 4, 6, 3, 5, 3, 4, 2, 3, 2, 2, 1, 1, 1, 0), arp: hold(0, 0, -1, 0, -2, -1, -3, -1, -3, -2, -4, -2, -4, -3, -5, -3) },
+  }, { p2: 'r:3 @chip e4:4 bb3:5 d4:4 g#3:16', noise: '@crash n9:32', dpcm: '$meat:32' }),
+  fx('found', '物資発見', 3, '布や紙をかき分ける音と、手にふれた小さな低い音', {
+    touch: { vol: hold(12, 10, 8, 6, 5, 4, 3, 2, 1, 0), duty: hold(1) },
+    rustle: { vol: hold(3, 6, 4, 7, 5, 3, 5, 3, 2, 1, 0), arp: hold(0, 1, 0, 1, 1, 0, 0, -1) },
+  }, { p2: 'r:10 @touch a2:5 e3:13', noise: '@rustle n6:28' }),
+  fx('warning', '危険警告', 6, '低くゆがむサイレン（三全音を2往復）。遠くの防災放送のよう', {
+    siren: { vol: hold(...ramp(6, 13, 4), 13, 12, 12, 11, 11, 10), duty: hold(1) },
+  }, { p2: '~20,8 bb2:2 p75 e3:10 bb2:12 e3:12 bb2:12 r:2' }),
+  fx('heartbeat', '心臓の鼓動', 1, '胸の内側から聞こえる、重い「ドッ、クン」', {}, { dpcm: '$pulse:26' }),
+  fx('infection', '感染進行', 6, '体の中で泡立つ音と、ゆがんで沈む低い声のような音', {
+    warp: { vol: hold(...ramp(3, 11, 12), ...stretch([11], 14), ...fade(11, 26)), duty: hold(1), arp: looped([0, 0, 1, 1], 0) },
+    rumble: { vol: hold(...swell(7, 14, 36)) },
+  }, { p2: '@warp ~90,5 d3:10 p6 f#2:44', noise: '@rumble n1:54', dpcm: '$gurgle:54' }),
+  fx('despairUp', '絶望値上昇', 4, '半音ずり落ちる低いため息と、床下を抜ける風', {
+    sigh: { vol: hold(...ramp(2, 11, 14), ...stretch([10], 10), ...fade(10, 34)), duty: hold(0) },
+    wind: { vol: hold(...swell(5, 24, 34)), arp: hold(...ramp(0, 2, 24), ...ramp(2, -1, 30)) },
+  }, { p2: '@sigh ~28,3 c3:16 p4 b2:44', noise: '@wind n2:60' }),
+  fx('questDone', 'クエスト達成', 4, '遠くで低い鐘が1つ鳴る。終わったことだけを告げる', {
+    toll: { vol: hold(...ramp(4, 9, 5), 10, 9, 9, 8, ...fade(8, 42)), duty: hold(1) },
+  }, { p2: '~8,3 d3:14 a2:52', dpcm: '$bell:66' }),
+  fx('death', 'プレイヤー死亡', 9, '体が倒れ、長くうめきながら底へ沈んでいく', {
+    sink: { vol: hold(...stretch([13], 14), ...fade(13, 52)), duty: hold(1), arp: looped([0, 0, 0, 1, 1, 1], 0) },
+    dust: { vol: hold(...ramp(11, 5, 12), ...fade(5, 50)), arp: hold(...ramp(0, -3, 40)) },
+  }, { p2: '@sink ~40,4 p14 e3:4 a1:64', noise: 'r:10 @dust n3:58', dpcm: '$collapse:68' }),
 
-const blade: SfxData = {
-  id: 'blade',
-  title: '刃物攻撃',
-  note: '鋭く上がる風切り → 短い周期のノイズの金属的な「シャッ」＋ 細い刃の鳴り',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    swish: { vol: hold(6, 10, 13, 15), arp: hold(-5, -3, -1, 1) },
-    slice: { vol: hold(15, 15, 14, 12, 10, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1), arp: hold(0, 1, 2, 1, 0, -1) },
-    edge: { vol: hold(10, 9, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0), duty: hold(0) },
-  },
-  tracks: [
-    { ch: 'noise', inst: 'swish', notes: 'n8:4 @slice n10:14' },
-    { ch: 'p2', inst: 'edge', notes: 'r:4 a5:3 e5:11' },
-  ],
-};
+  // ── このゲームだけの音 ──
+  fx('molotov', '火炎瓶', 5, '瓶が鈍く割れ、低い轟きとともに火が立ち上がる', {
+    smash: { vol: hold(15, 11, 7, 9, 5, 6, 3, 0), arp: hold(0, -1, -2, 0, -3, -1, -4) },
+    fire: { vol: hold(...ramp(3, 12, 12), ...stretch([11, 12, 9, 11, 8, 10], 3), ...fade(9, 28)), arp: looped([0, 0, 1, 0, -1, 0, 1, 1, 0, -1], 0) },
+  }, { noise: '@smash n9:8 @fire n3:56', dpcm: '$meat:8 $roar:56' }),
+  fx('levelUp', 'レベルアップ', 4, '強い鼓動が1つ打ち、低い音が2段だけ太くなる（生きのびた手ごたえ）', {
+    grow: { vol: hold(...ramp(6, 13, 6), 13, 12, 12, 11, ...fade(11, 30)), duty: hold(0) },
+  }, { p2: 'a1:9 e2:9 a2:36', dpcm: '$pulse:54' }),
+  fx('recruit', '仲間が加わる', 4, '息をつき、低くやわらかな2音が寄りそう。明るさは出さず、わずかな温度だけ', {
+    warm: { vol: hold(...ramp(4, 12, 7), 12, 11, 10, 10, 9, ...fade(9, 38)), duty: hold(2) },
+  }, { p2: '~8,4 d3:12 a3:12 g3:40' }),
+  fx('companionLost', '仲間が去る・亡くなる', 5, '下がりきらない短調の3音と、遠くの低い鐘', {
+    loss: { vol: hold(...ramp(3, 10, 7), ...stretch([10], 6), ...fade(10, 42)), duty: hold(2) },
+  }, { p2: '~16,3 eb3:12 d3:12 a2:42', dpcm: 'r:4 $bell:62' }),
 
-const shotgun: SfxData = {
-  id: 'shotgun',
-  title: '散弾銃',
-  note: '拳銃より長く低い爆発（ノイズが長く沈む）＋ DPCMの破裂 ＋ 最後に弾をこめる「カシャッ」',
-  speed: ONE,
-  loop: false,
-  priority: 6,
-  instruments: {
-    boom: {
-      vol: hold(15, 15, 15, 14, 13, 12, 11, 10, 9, 8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0),
-      arp: hold(2, 0, -1, -2, -3, -4, -5, -6, -7, -8, -8, -9, -9, -10, -10, -11),
-    },
-    click: { vol: hold(8, 5, 2, 0), duty: hold(1) },
-    core: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'boom', notes: 'n12:36 r:6 @click n14:5 r:4 n12:6' },
-    { ch: 'dpcm', inst: 'core', notes: '$blast:20 $thud:37' },
-  ],
-};
+  // ── 物語の場面 ──
+  fx('knock', '戸を叩く音', 4, '厚い戸を、こぶしで同じ間に3回。最後に、返事を待つ間があく', {
+    wood: { vol: hold(9, 5, 2, 0), duty: hold(2), arp: hold(0, -3, -6) },
+    skin: { vol: hold(9, 5, 2, 0), arp: hold(0, -1) },
+  }, { p2: '@wood c3:6 r:17 c3:6 r:17 c3:6 r:8', noise: '@skin n5:6 r:17 n5:6 r:17 n5:6 r:8', dpcm: '$rap:23 $rap:23 $rap:14' }),
+  fx('jump', '驚かせる音', 9, '静けさを破る一撃：床が抜けるような低音、つぶれた叫び、ぶつかり合う低い和音', {
+    stab: { vol: hold(...stretch([15], 14), ...fade(14, 44)), duty: hold(1), arp: looped([0, 1, 6, 7], 0) },
+    burst: { vol: hold(15, 15, 14, 13, 12, 11, 10, ...fade(9, 40)), arp: hold(...ramp(0, -7, 34)) },
+  }, { p2: '@stab a2:16 p8 e2:44', noise: '@burst n9:60', dpcm: '$shock:60' }),
+];
 
-const hit: SfxData = {
-  id: 'hit',
-  title: '攻撃命中',
-  note: '乾いた打撃のノイズ ＋ 一瞬で落ちる低い音（当たった手ごたえ）',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    crack: { vol: hold(14, 11, 8, 6, 4, 3, 2, 1, 0), arp: hold(1, 0, -1, -2) },
-    drop: { vol: hold(10, 8, 6, 4, 2, 0), duty: hold(1), sweep: { period: 0, shift: 2, up: false } },
-  },
-  tracks: [
-    { ch: 'noise', inst: 'crack', notes: 'n8:10' },
-    { ch: 'p2', inst: 'drop', notes: 'a3:8 r:2' },
-  ],
-};
-
-const miss: SfxData = {
-  id: 'miss',
-  title: '攻撃失敗',
-  note: '空を切る、やわらかい風切りだけ（上がってすぐ下がる）',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: { whoosh: { vol: hold(3, 6, 9, 11, 11, 10, 8, 6, 4, 3, 2, 1, 0), arp: hold(-5, -3, -1, 0, 0, -1, -2, -3, -4, -5) } },
-  tracks: [{ ch: 'noise', inst: 'whoosh', notes: 'n10:16' }],
-};
-
-const critical: SfxData = {
-  id: 'critical',
-  title: 'クリティカル',
-  note: '命中より重い打撃（ノイズとDPCMの胴鳴り）＋ 短く鋭い5度の「キン」',
-  speed: ONE,
-  loop: false,
-  priority: 7,
-  instruments: {
-    smash: { vol: hold(15, 14, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0), arp: hold(2, 0, -2, -3, -4, -5) },
-    ring: { vol: hold(11, 10, 9, 8, 7, 6, 5, 4, 3, 3, 2, 2, 1, 1, 0), duty: hold(0) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'smash', notes: 'n6:20' },
-    { ch: 'p2', inst: 'ring', notes: 'e5:2 b5:2 e5:2 b5:14' },
-    { ch: 'dpcm', inst: 'body', notes: '$thud:20' },
-  ],
-};
-
-const dodge: SfxData = {
-  id: 'dodge',
-  title: '回避',
-  note: 'パルス波のスイープですばやく上がる音 ＋ 小さな衣ずれ',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: {
-    zip: { vol: hold(8, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(2), sweep: { period: 0, shift: 3, up: true } },
-    rustle: { vol: hold(2, 3, 2, 1, 0) },
-  },
-  tracks: [
-    { ch: 'p2', inst: 'zip', notes: 'e3:12' },
-    { ch: 'noise', inst: 'rustle', notes: 'n12:8 r:4' },
-  ],
-};
-
-const appear: SfxData = {
-  id: 'appear',
-  title: '感染者出現',
-  note: '短い恐怖の演出（指示書7章）：三全音でぶつかる、ふるえる刺すような音 ＋ ノイズの息 ＋ DPCMの重い音',
-  speed: ONE,
-  loop: false,
-  priority: 7,
-  instruments: {
-    sting: { vol: hold(13, 13, 12, 12, 11, 10, 9, 9, 8, ...ramp(8, 0, 30)), duty: hold(0, 0, 1) },
-    gasp: { vol: hold(...ramp(6, 2, 10), ...fade(2, 20)), arp: hold(...ramp(0, -4, 30)) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'sting', notes: '~60,9 e5:3 bb4:37' },
-    { ch: 'noise', inst: 'gasp', notes: 'n9:30 r:10' },
-    { ch: 'dpcm', inst: 'body', notes: '$thud:40' },
-  ],
-};
-
-const kill: SfxData = {
-  id: 'kill',
-  title: '敵撃破',
-  note: '落ちていく音（パルス波のスイープ）と、倒れる重い音（ノイズとDPCM）',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    fall: { vol: hold(11, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(2), sweep: { period: 2, shift: 3, up: false } },
-    collapse: { vol: hold(10, 9, 8, 7, 6, 5, 4, 3, 2, 2, 1, 1, 0), arp: hold(0, -1, -2, -3, -4) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'fall', notes: 'd4:16 r:8' },
-    { ch: 'noise', inst: 'collapse', notes: 'r:8 n4:16' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:8 $thud:16' },
-  ],
-};
-
-const lastFall: SfxData = {
-  id: 'lastFall',
-  title: 'とどめ（最後の敵が倒れる）',
-  note: '一撃のあと、ゆっくり下がる音と、膝・体の順に落ちる重い音。曲が止まったなかに響く',
-  speed: ONE,
-  loop: false,
-  priority: 6,
-  instruments: {
-    drop: { vol: hold(12, 11, 11, 10, 10, 9, 8, 8, 7, 6, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0), duty: hold(2), sweep: { period: 4, shift: 4, up: false } },
-    dust: { vol: hold(12, 10, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0), arp: hold(0, -1, -2, -3, -4, -5) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'drop', notes: 'r:6 a3:24 r:34' },
-    { ch: 'noise', inst: 'dust', notes: 'n8:6 r:18 n5:18 n3:22' },
-    { ch: 'dpcm', inst: 'body', notes: '$punch:6 r:18 $thud:18 $thud:22' },
-  ],
-};
-
-const battleEnd: SfxData = {
-  id: 'battleEnd',
-  title: '戦闘終了',
-  note: '静かに下がって落ち着く3音（勝ったよろこびではなく、息をつく感じ）',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: { breath: { vol: hold(9, 8, 7, 7, 6, 6, 5, 5, ...ramp(5, 0, 30)), duty: hold(2) } },
-  tracks: [{ ch: 'p2', inst: 'breath', notes: '~10,5 e5:7 b4:7 a4:40' }],
-};
-
-// ── 探索・イベント ──
-const door: SfxData = {
-  id: 'door',
-  title: 'ドア開閉',
-  note: '低いノイズのきしみ（高さがゆっくり動く）→ 閉まる重い音',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: {
-    creak: { vol: hold(...ramp(1, 5, 8), ...stretch([5], 10), ...fade(5, 8)), arp: hold(...ramp(0, 3, 14), ...ramp(3, 1, 12)) },
-    shut: { vol: hold(11, 9, 7, 5, 3, 2, 1, 0) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'creak', notes: 'n2:26 @shut n5:12' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:26 $thud:12' },
-  ],
-};
-
-const locked: SfxData = {
-  id: 'locked',
-  title: '施錠されたドア',
-  note: '取っ手が引っかかる金属のガチャガチャ（短い周期のノイズを4回）',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: { rattle: { vol: hold(15, 11, 7, 3, 0), duty: hold(1) } },
-  tracks: [{ ch: 'noise', inst: 'rattle', notes: 'n11:4 r:2 n12:4 r:4 n11:4 r:2 n12:8' }],
-};
-
-const unlock: SfxData = {
-  id: 'unlock',
-  title: '鍵の解除',
-  note: '金属の「カチッ」→ 少し低い「カチャン」（鍵が回る）',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: {
-    click: { vol: hold(11, 7, 3, 0), duty: hold(1) },
-    clack: { vol: hold(12, 9, 6, 4, 2, 1, 0), duty: hold(1) },
-    tick: { vol: hold(5, 3, 1, 0), duty: hold(0) },
-  },
-  tracks: [
-    { ch: 'noise', inst: 'click', notes: 'n14:6 r:6 @clack n11:10' },
-    { ch: 'p2', inst: 'tick', notes: 'r:12 c5:4 r:6' },
-  ],
-};
-
-const step: SfxData = {
-  id: 'step',
-  title: '足音',
-  note: '低く短いノイズ1つ（くり返して足音にする）',
-  speed: ONE,
-  loop: false,
-  priority: 1,
-  instruments: { foot: { vol: hold(13, 10, 7, 4, 2, 0), arp: hold(0, -1, -1) } },
-  tracks: [{ ch: 'noise', inst: 'foot', notes: 'n4:8' }],
-};
-
-const found: SfxData = {
-  id: 'found',
-  title: '物資発見',
-  note: '小さくきらめく音（5度とオクターブの速い分散和音が消えていく）。アイテム取得より控えめ',
-  speed: ONE,
-  loop: false,
-  priority: 3,
-  instruments: { glint: { vol: hold(8, 8, 7, 7, 6, 6, 5, 5, 4, 4, 3, 3, 3, 2, 2, 2, 1, 1, 1, 0), arp: looped([0, 7, 12], 0), duty: hold(0) } },
-  tracks: [{ ch: 'p2', inst: 'glint', notes: 'd5:24' }],
-};
-
-const warning: SfxData = {
-  id: 'warning',
-  title: '危険警告',
-  note: '低い三全音の2音を2回（サイレンのよう。BGMの危険な曲と同じ音程）',
-  speed: ONE,
-  loop: false,
-  priority: 6,
-  instruments: { alarm: { vol: hold(11, 11, 10, 10, 9, 8, 0), duty: hold(1) } },
-  tracks: [{ ch: 'p2', inst: 'alarm', notes: 'e4:7 bb3:7 e4:7 bb3:10' }],
-};
-
-const infection: SfxData = {
-  id: 'infection',
-  title: '感染進行',
-  note: '大きくゆがんで沈む音（ビブラートとすべり）＋ 低いノイズのうなり ＋ DPCMの鼓動',
-  speed: ONE,
-  loop: false,
-  priority: 6,
-  instruments: {
-    warp: { vol: hold(...ramp(4, 11, 8), ...stretch([11], 16), ...fade(11, 24)), duty: hold(3) },
-    rumble: { vol: hold(...ramp(1, 6, 10), ...fade(6, 34)) },
-    pulse: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'warp', notes: '~90,6 c4:6 p5 g3:42' },
-    { ch: 'noise', inst: 'rumble', notes: 'n2:44 r:4' },
-    { ch: 'dpcm', inst: 'pulse', notes: '$heart:48' },
-  ],
-};
-
-const despairUp: SfxData = {
-  id: 'despairUp',
-  title: '絶望値上昇',
-  note: '半音ずり落ちる、ため息のような低い音 ＋ かすかな風（ゆっくり大きくなって消える）',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: {
-    sigh: { vol: hold(...ramp(3, 10, 10), ...stretch([10], 12), ...fade(10, 26)), duty: hold(0) },
-    wind: { vol: hold(...ramp(0, 3, 16), ...fade(3, 32)) },
-  },
-  tracks: [
-    { ch: 'p2', inst: 'sigh', notes: '~25,4 e4:12 p3 eb4:36' },
-    { ch: 'noise', inst: 'wind', notes: 'n3:48' },
-  ],
-};
-
-const questDone: SfxData = {
-  id: 'questDone',
-  title: 'クエスト達成',
-  note: '短調の分散和音で上がる4音（やりとげたが、明るくはしない）',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: { done: { vol: hold(10, 9, 8, 8, 7, 7, 6, 6, 5, 5, ...ramp(5, 0, 30)), duty: hold(2, 2, 1) } },
-  tracks: [{ ch: 'p2', inst: 'done', notes: 'a4:5 c5:5 e5:5 a5:40' }],
-};
-
-const death: SfxData = {
-  id: 'death',
-  title: 'プレイヤー死亡',
-  note: 'ゆっくり落ちていく長い音（パルス波のスイープ）＋ 重い倒れる音 ＋ 長く消えるノイズ。BGMを止めたあとに鳴らす想定',
-  speed: ONE,
-  loop: false,
-  priority: 9,
-  instruments: {
-    fall: { vol: hold(...stretch([12], 16), ...ramp(12, 0, 48)), duty: hold(2, 2, 2, 3), sweep: { period: 4, shift: 4, up: false } },
-    dust: { vol: hold(12, 10, 9, 8, 7, 6, ...ramp(6, 0, 48)), arp: hold(...ramp(0, -5, 40)) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'fall', notes: '~20,4 a4:64' },
-    { ch: 'noise', inst: 'dust', notes: 'r:8 n4:56' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:8 $thud:56' },
-  ],
-};
-
-// ─────────────────────────────────────────────
-// このゲームだけの音（指示書の33種にない。ゲームに入れる案でディレクター承認）
-// ─────────────────────────────────────────────
-const molotov: SfxData = {
-  id: 'molotov',
-  title: '火炎瓶',
-  note: '瓶が割れる金属的なノイズ → 低く燃え広がる「ゴォッ」（ノイズがふくらんで沈む）',
-  speed: ONE,
-  loop: false,
-  priority: 6,
-  instruments: {
-    smash: { vol: hold(14, 11, 9, 7, 5, 3, 2, 1, 0), duty: hold(1), arp: looped([0, 2, -1, 3], 0) },
-    roar: { vol: hold(...ramp(4, 12, 10), ...stretch([12], 8), ...fade(12, 34)), arp: hold(...ramp(2, -3, 50)) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'noise', inst: 'smash', notes: 'n13:9 @roar n6:52' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:9 $thud:52' },
-  ],
-};
-
-const levelUp: SfxData = {
-  id: 'levelUp',
-  title: 'レベルアップ',
-  note: '4度と5度で上がる4音（強くなったが、はしゃがない）',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: { up: { vol: hold(10, 9, 9, 8, 8, 7, 7, 6, ...ramp(6, 0, 30)), duty: hold(2, 2, 1) } },
-  tracks: [{ ch: 'p2', inst: 'up', notes: 'a4:4 d5:4 e5:4 a5:34' }],
-};
-
-const recruit: SfxData = {
-  id: 'recruit',
-  title: '仲間が加わる',
-  note: 'やわらかい長調の3音（この作品でいちばん温かい音。それでも小さく）',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: { warm: { vol: hold(...ramp(4, 9, 4), 9, 9, 8, 8, 7, ...ramp(7, 0, 40)), duty: hold(2) } },
-  tracks: [{ ch: 'p2', inst: 'warm', notes: '~8,5 e4:7 a4:7 c#5:40' }],
-};
-
-const companionLost: SfxData = {
-  id: 'companionLost',
-  title: '仲間が去る・亡くなる',
-  note: 'ゆっくり下がる短調の3音と、遠い重い音',
-  speed: ONE,
-  loop: false,
-  priority: 5,
-  instruments: {
-    loss: { vol: hold(...ramp(3, 10, 6), ...stretch([10], 8), ...ramp(10, 0, 44)), duty: hold(2) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'loss', notes: '~14,4 c5:10 b4:10 g4:40' },
-    { ch: 'dpcm', inst: 'body', notes: 'r:6 $far:54' },
-  ],
-};
-
-// ── 場面のページ（物語・ホラー演出の見本） ──
-const knock: SfxData = {
-  id: 'knock',
-  title: '戸を叩く音',
-  note: '乾いた短い音を、同じ間で3回（低いパルス波 ＋ こもったノイズ）。返事を待つように、最後に間があく',
-  speed: ONE,
-  loop: false,
-  priority: 4,
-  instruments: { wood: { vol: hold(11, 7, 4, 2, 0), duty: hold(2), arp: hold(0, -3, -5) }, rap: { vol: hold(12, 7, 3, 1, 0), arp: hold(0, -1) } },
-  tracks: [
-    { ch: 'p2', inst: 'wood', notes: 'g3:6 r:17 g3:6 r:17 g3:6 r:8' },
-    { ch: 'noise', inst: 'rap', notes: 'n6:6 r:17 n6:6 r:17 n6:6 r:8' },
-  ],
-};
-
-const jump: SfxData = {
-  id: 'jump',
-  title: '驚かせる音',
-  note: '静けさのあとの一撃：半音でぶつかる高いパルス波が急に落ちる ＋ ノイズの破裂 ＋ DPCMの重い音',
-  speed: ONE,
-  loop: false,
-  priority: 9,
-  instruments: {
-    stab: { vol: hold(...stretch([14], 14), ...ramp(14, 0, 40)), duty: hold(0, 1), arp: looped([0, 1, 6, 1], 0) },
-    burst: { vol: hold(15, 14, 12, 11, 10, 9, 8, ...ramp(8, 0, 32)), arp: hold(...ramp(2, -5, 30)) },
-    body: {},
-  },
-  tracks: [
-    { ch: 'p2', inst: 'stab', notes: 'b5:14 p6 b3:42' },
-    { ch: 'noise', inst: 'burst', notes: 'n11:44 r:12' },
-    { ch: 'dpcm', inst: 'body', notes: '$thud:56' },
-  ],
-};
-
-/** 効果音（指示書の33種と、このゲームだけの5種） */
-export const SFX: Record<string, SfxData> = {
-  cursor,
-  decide,
-  cancel,
-  menuOpen,
-  denied,
-  itemGet,
-  itemUse,
-  punch,
-  blade,
-  blunt,
-  pistol,
-  shotgun,
-  hit,
-  miss,
-  critical,
-  damage,
-  dodge,
-  appear,
-  scream,
-  kill,
-  lastFall,
-  battleEnd,
-  door,
-  locked,
-  unlock,
-  step,
-  glass,
-  found,
-  warning,
-  heartbeat,
-  infection,
-  despairUp,
-  questDone,
-  death,
-  molotov,
-  levelUp,
-  recruit,
-  companionLost,
-  knock,
-  jump,
-};
+/** ゲームの効果音（idごと） */
+export const SFX: Record<string, SfxData> = Object.fromEntries(LIST.map((s) => [s.id, s]));
 
 /** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの7種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [

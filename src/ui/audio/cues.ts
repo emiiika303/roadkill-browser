@@ -134,3 +134,66 @@ export function soundCues(before: RunState, after: RunState, cmd: Command, c: Co
   if (cmd.type === 'baseAction' && cmd.action === 'news') cues.push('radio');
   return [...new Set(cues)];
 }
+
+/**
+ * 次の音を鳴らすまでの間（ミリ秒）。1回の操作で起きた音を同時に鳴らすと、同じチャンネルを取り合って1つしか聞こえないので、
+ * 順番に鳴らす。次の音の優先度が低いことがある音は、鳴り終わるまで待つ（sound.test.ts で確かめている）。
+ */
+const NEXT_MS: Record<Cue, number> = {
+  molotov: 620,
+  punch: 170,
+  blade: 230,
+  blunt: 260,
+  hit: 240,
+  critical: 470,
+  miss: 370,
+  kill: 480,
+  damage: 370,
+  dodge: 340,
+  infection: 970,
+  scream: 910,
+  appear: 870,
+  warning: 910,
+  lastFall: 1170,
+  battleEnd: 1110,
+  levelUp: 970,
+  recruit: 1140,
+  companionLost: 1170,
+  door: 1040,
+  step: 230,
+  itemUse: 870,
+  itemGet: 740,
+  found: 540,
+  despairUp: 1070,
+  questDone: 1170,
+  death: 0,
+  radio: 0,
+};
+
+/** 次の音を重ねてもよい音の、鳴り終わるまでの長さ（ミリ秒）。知らせの音は、ここまで待つ */
+const TAIL_MS: Partial<Record<Cue, number>> = { molotov: 1100, punch: 300, blade: 400, blunt: 470, kill: 570 };
+/** 知らせの音（優先度が低い。戦闘の音が鳴り終わってから鳴らす） */
+const NOTICE: ReadonlySet<Cue> = new Set<Cue>(['battleEnd', 'levelUp', 'recruit', 'companionLost', 'door', 'step', 'itemUse', 'itemGet', 'found', 'despairUp', 'questDone']);
+
+/** 鳴らす順番（攻撃 → 当たったか → 倒れる → 反撃 → 体と心の変化 → 知らせ） */
+export const CUE_ORDER = Object.keys(NEXT_MS) as readonly Cue[];
+
+/** 1回の操作で起きた音を、いつ鳴らすか（ミリ秒）。純粋な関数 */
+export function cueTimeline(cues: readonly Cue[]): { cue: Cue; at: number }[] {
+  let list = [...new Set(cues)];
+  // 外れたときは空を切る音だけ（打撃の音は当たったときの音）
+  if (list.includes('miss')) list = list.filter((x) => x !== 'punch' && x !== 'blade' && x !== 'blunt');
+  // 倒れたときは、最後の一撃と倒れる音だけ（このあとゲームオーバーの曲になる）
+  if (list.includes('death')) list = list.filter((x) => x === 'damage' || x === 'death');
+  list.sort((a, b) => CUE_ORDER.indexOf(a) - CUE_ORDER.indexOf(b));
+  let at = 0;
+  let tail = 0;
+  return list.map((cue) => {
+    // ラジオは別の仕組みで鳴るので、待たせない
+    if (cue === 'radio') return { cue, at: 0 };
+    const now = NOTICE.has(cue) ? Math.max(at, tail) : at;
+    at = now + NEXT_MS[cue];
+    tail = Math.max(tail, now + (TAIL_MS[cue] ?? 0));
+    return { cue, at: now };
+  });
+}
