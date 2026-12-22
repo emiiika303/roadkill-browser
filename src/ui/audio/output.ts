@@ -8,10 +8,8 @@ import { SoundPlayer } from '../../sound/player';
 /** 音量の段階（0〜5）。0は消音 */
 export const LEVEL_MAX = 5;
 const LEVEL_GAIN = [0, 0.12, 0.25, 0.45, 0.7, 1] as const;
-/** BGMは効果音より控えめにする */
+/** 雨音・ラジオの大きさ（曲の音量に従う） */
 const MUSIC_SCALE = 0.55;
-/** 効果音は段階3で、これまでの音量と同じになる */
-const SFX_SCALE = 2.2;
 
 /**
  * 新しい音源の音量の補正（同じ段階で、これまでの音とほぼ同じ大きさに聞こえるように。測った値は docs/sound-8bit.md 15）。
@@ -26,7 +24,6 @@ export const player = new SoundPlayer(null, { bgm: NEW_BGM_TRIM, sfx: NEW_SFX_TR
 
 let ctx: AudioContext | null = null;
 let musicBus: GainNode | null = null;
-let sfxBus: GainNode | null = null;
 let levels = { bgm: 3, sfx: 3 };
 let unlocked = false;
 const onUnlock: (() => void)[] = [];
@@ -57,11 +54,8 @@ function ensure(): AudioContext | null {
       return null;
     }
     musicBus = ctx.createGain();
-    sfxBus = ctx.createGain();
     musicBus.gain.value = gainOf(levels.bgm, MUSIC_SCALE);
-    sfxBus.gain.value = gainOf(levels.sfx, SFX_SCALE);
     musicBus.connect(ctx.destination);
-    sfxBus.connect(ctx.destination);
     void player.start({ ctx, destination: ctx.destination }).catch(() => undefined);
   }
   // 止まっていたら動かす（iPhone では、電話などで止まった「中断」の状態もある）
@@ -73,24 +67,12 @@ export function setLevels(bgm: number, sfx: number): void {
   levels = { bgm: clampLevel(bgm, 3), sfx: clampLevel(sfx, 3) };
   // 新しい音源は0〜10の段階。2倍にしてわたす（1→2 … 5→10）
   player.setSettings({ bgm: levels.bgm * 2, sfx: levels.sfx * 2, mute: false });
-  if (ctx && musicBus && sfxBus) {
+  if (ctx && musicBus) {
     musicBus.gain.setTargetAtTime(gainOf(levels.bgm, MUSIC_SCALE), ctx.currentTime, 0.05);
-    sfxBus.gain.setTargetAtTime(gainOf(levels.sfx, SFX_SCALE), ctx.currentTime, 0.02);
   }
 }
 
-export function musicLevel(): number {
-  return levels.bgm;
-}
-
-/** 効果音の出口（効果音が0なら null） */
-export function sfxOutput(): { ctx: AudioContext; out: AudioNode } | null {
-  if (levels.sfx === 0) return null;
-  const ac = ensure();
-  return ac && sfxBus ? { ctx: ac, out: sfxBus } : null;
-}
-
-/** BGMの出口（まだ操作がなければ null） */
+/** 雨音・ラジオの出口（まだ操作がなければ null） */
 export function musicOutput(): { ctx: AudioContext; out: AudioNode } | null {
   const ac = ensure();
   return ac && musicBus ? { ctx: ac, out: musicBus } : null;
