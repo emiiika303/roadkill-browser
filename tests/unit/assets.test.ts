@@ -85,9 +85,13 @@ describe('アイテムの仮の絵', () => {
     for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
   });
 
-  it('アイテムと素材の絵は64×64で、すべてのアイテム・素材に1枚ずつある', () => {
+  /** ディレクターの絵を待っているもの。それまでは種類ごとの仮の絵が出る */
+  const WAITING = ['item_k_bundle.png', 'item_k_couple_photo.png'];
+  it('アイテムと素材の絵は64×64で、（待っているもののほかは）すべてのアイテム・素材に1枚ずつある', () => {
     const files = Object.keys(ITEM_FILES).map(fileName).sort();
     for (const [p, url] of Object.entries(ITEM_FILES)) expect(pngSize(url), p).toEqual([64, 64]);
-    expect(files).toEqual([...c.items.map((i) => `item_${i.id}.png`), ...c.materials.map((m) => `material_${m.id}.png`)].sort());
+    const want = [...c.items.map((i) => `item_${i.id}.png`), ...c.materials.map((m) => `material_${m.id}.png`)];
+    expect(want).toEqual(expect.arrayContaining([...files, ...WAITING]));
+    expect(files).toEqual(want.filter((x) => files.includes(x) || !WAITING.includes(x)).sort());
   });
 });

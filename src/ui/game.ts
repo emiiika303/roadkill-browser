@@ -20,6 +20,7 @@ import {
   craftCost,
   craftMinutes,
   currentMainStage,
+  currentSideStages,
   currentSubStage,
   escapeRoutes,
   knownFragments,
@@ -73,7 +74,8 @@ import {
   STATS,
   type PageDef,
 } from '../core/types';
-import { areaText, epilogueOf, type PageView, pageView } from '../core/story';
+import { type ClueNote, clueNotes } from '../core/mystery';
+import { areaText, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl } from './art/images';
@@ -120,7 +122,7 @@ const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
 /** 持ち物の枠の数 */
 const INV_SLOTS = 8;
 
-type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape';
+type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues';
 
 interface Cmd {
   label: string;
@@ -843,8 +845,8 @@ export function mountGame(
     const ae = state.phase === 'event' ? state.event : null;
     if (ae && !ae.result) {
       const ev = byId(c.events, ae.eventId);
-      const pages = ev.nodes[ae.nodeId]?.pages;
-      return pages?.length ? { key: `${ev.id}/${ae.nodeId}`, title: ev.title, pages } : null;
+      const pages = shownPages(state, c, ev.nodes[ae.nodeId]?.pages ?? []);
+      return pages.length ? { key: `${ev.id}/${ae.nodeId}`, title: ev.title, pages } : null;
     }
     const ep = state.phase === 'notice' ? epilogueOf(state, c) : null;
     return ep ? { key: `${ep.questId}/epilogue`, title: ep.title, pages: ep.pages } : null;
@@ -1232,6 +1234,23 @@ export function mountGame(
       return { label: ch.label, sub, disabled: !ok, run: () => act({ type: 'choose', choiceId: ch.id }) };
     });
     renderCmds(cmds, 'numbered');
+    const notes = eventClues();
+    if (notes.length) renderFoot([{ label: `手がかりを見る（${notes.length}）`, run: () => openPanel('clues') }]);
+  };
+
+  /** 謎を解く依頼の場面で読み返せる手がかり（選択肢の出ているときだけ） */
+  const eventClues = (): ClueNote[] =>
+    state.phase === 'event' && state.event && !state.event.result && state.currentQuestId ? clueNotes(state, c, state.currentQuestId) : [];
+  const cluesHtml = (notes: ClueNote[]): string =>
+    `<dl class="clues">${notes.map((n) => `<dt>${esc(n.place)}${n.key ? '<span class="chip">決め手</span>' : ''}</dt><dd>${esc(n.text)}</dd>`).join('')}</dl>`;
+  const renderClues = (): void => {
+    typeText('手がかり', '見つけたものを、読み返す。', []);
+    skipTyping();
+    const box = document.createElement('div');
+    box.className = 'panel card';
+    box.innerHTML = cluesHtml(eventClues());
+    infoEl.appendChild(box);
+    renderCmds([{ label: '閉じる', primary: true, run: () => openPanel(null) }], 'list');
   };
 
   // ---------------------------------------------------------------- 戦闘（ENCOUNTER）
@@ -1900,14 +1919,15 @@ export function mountGame(
         const ending = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
         const now = qs.done
           ? `結末：${esc(ending?.title ?? '')}`
-          : `今やること：${main ? `${esc(main.label)}（${esc(byId(c.locations, main.area).name)}）` : '—'}`;
+          : `今やること：${main ? [...currentSideStages(s, c, qs), main].map((st) => `${esc(st.label)}（${esc(byId(c.locations, st.area).name)}）`).join('／') : '—'}`;
+        const notes = qs.done ? [] : clueNotes(s, c, qs.questId);
         const subLine =
-          qs.sub === 'hidden'
+          qs.sub === 'hidden' || !qd.sub
             ? ''
             : `<div class="dim small">サブ「${esc(qd.sub.title)}」：${
                 { active: sub ? `${esc(sub.label)}（${esc(byId(c.locations, sub.area).name)}）／報酬：${esc(qd.sub.rewardText)}` : '進行中', done: '達成', expired: '果たせなかった' }[qs.sub]
               }</div>`;
-        return `<div class="plan-row${qs.done ? ' done' : ''}"><span class="box">${qs.done ? '☑' : '☐'}</span><span><b>${esc(qd.title)}</b><span class="dim">（${esc(part)}）</span><div class="small">${now}</div>${subLine}</span></div>`;
+        return `<div class="plan-row${qs.done ? ' done' : ''}"><span class="box">${qs.done ? '☑' : '☐'}</span><span><b>${esc(qd.title)}</b><span class="dim">（${esc(part)}）</span><div class="small">${now}</div>${subLine}${notes.length ? cluesHtml(notes) : ''}</span></div>`;
       })
       .join('')}`;
     infoEl.appendChild(box);
@@ -2536,6 +2556,7 @@ export function mountGame(
   const renderInner = (): void => {
     if ((panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'escape') && state.phase !== 'hub') panel = null;
     if (panel === 'quest' && !canManage()) panel = null;
+    if (panel === 'clues' && !eventClues().length) panel = null;
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
     screenEl.dataset.view = view;
@@ -2581,6 +2602,7 @@ export function mountGame(
     else if (panel === 'storage') renderStorage();
     else if (panel === 'quest') renderQuest();
     else if (panel === 'escape') renderEscape();
+    else if (panel === 'clues') renderClues();
     else {
       switch (state.phase) {
         case 'prologue':

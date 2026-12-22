@@ -7,6 +7,7 @@ import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
+import { truthOf } from '../core/mystery';
 import { Rng } from '../core/rng';
 import { buyCheck, canEnterShop, shopPrice, shopStock, tradeable } from '../core/shop';
 import { checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
@@ -158,7 +159,10 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         const ordered = [...stages].sort((a, b) => questProgress(s, b.questId) - questProgress(s, a.questId));
         const sub = ordered.find((st) => st.sub);
         if (policy === 'questSub' && sub) return [{ type: 'questDepart', questId: sub.questId, stageId: sub.stage.id }];
-        const main = ordered.find((st) => !st.sub);
+        // 謎を解く依頼：届けるものがある場所へ寄ってから、本編の続きへ
+        const lead = policy === 'questSub' ? ordered.find((st) => st.side && truthOf(s, c, st.questId)?.stageId === st.stage.id) : undefined;
+        if (lead) return [{ type: 'questDepart', questId: lead.questId, stageId: lead.stage.id }];
+        const main = ordered.find((st) => !st.sub && !st.side);
         if (main) return [{ type: 'questDepart', questId: main.questId, stageId: main.stage.id }];
       }
       return out;
@@ -305,6 +309,14 @@ export function pickCommand(s: RunState, c: Content, cmds: Command[], rng: Rng, 
     const ev = s.event ? c.events.find((e) => e.id === s.event?.eventId) : undefined;
     const q = qs ? c.quests.find((x) => x.id === qs.questId) : undefined;
     const inMain = !!q && !!ev && q.stages.some((st) => st.eventId === ev.id);
+    // 謎を解く依頼：questSub は、調べて、届けるものを持って、真相を答える。quest は、調べずに主と戦う
+    if (q?.mystery && inMain) {
+      const t = truthOf(s, c, q.id);
+      const ready = !!t && countItem(s, t.itemId) > 0;
+      const order = policy === 'questSub' ? ['backdoor', 'look', 'phone', 'more', 'go', 'think', ...(ready && t ? [t.answer] : ['unsure'])] : ['fight', 'straight', 'belt'];
+      const pick = order.map((id) => choices.find((x) => x.choiceId === id)).find((x) => x);
+      if (pick) return pick;
+    }
     // サブを先に：サブが進行中なら、本編の場面はいったん離れる
     if (policy === 'questSub' && qs?.sub === 'active' && inMain) {
       const leave = choices.find((x) => x.choiceId === 'leave');

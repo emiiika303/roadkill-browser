@@ -4,41 +4,169 @@
     "title": "閉ざされたガレージ",
     "partId": "belt",
     "area": "residential",
-    "summary": "住宅街の外れ、車好きの老人の家。ガレージに新品のファンベルトがあるはずだ。",
+    "summary": "住宅街の外れ、車好きの老人の家。新品のファンベルトがあるはずだ。だが老人は、家の中から「ただいま」と言い続けている。",
     "completionDespair": 6,
+    "sample": true,
     "stages": [
       {
-        "id": "g1",
+        "id": "a1",
         "area": "residential",
-        "eventId": "ev_q_garage_1",
+        "eventId": "ev_q_garage_a1",
         "label": "老人の家へ向かう"
       },
       {
-        "id": "g2",
+        "id": "a2",
         "area": "residential",
-        "eventId": "ev_q_garage_2",
-        "label": "老人の家の中を進む"
+        "eventId": "ev_q_garage_a2",
+        "label": "老人の家の中を調べる"
       },
       {
-        "id": "g3",
+        "id": "a3",
         "area": "residential",
-        "eventId": "ev_q_garage_3",
-        "label": "ガレージに入る",
-        "boss": true
+        "eventId": "ev_q_garage_a3",
+        "label": "老人と向き合う",
+        "boss": true,
+        "side": [
+          "b1",
+          "b2"
+        ]
+      },
+      {
+        "id": "b1",
+        "area": "hospital",
+        "eventId": "ev_q_garage_b1",
+        "label": "病院の受付を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_garage",
+            "id": "hospital",
+            "value": false
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "area": "shopping",
+        "eventId": "ev_q_garage_b2",
+        "label": "写真館を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_garage",
+            "id": "photo",
+            "value": false
+          }
+        ]
       }
     ],
-    "sub": {
-      "id": "q_garage_sub",
-      "title": "妻の手紙",
-      "summary": "老人の妻は、夫への手紙を商店街の写真館に預けていた。",
-      "rewardText": "ボスの残響が最初から分かり、手紙を読み上げると2ラウンド止まる。特殊な結末（Aルート）になる。",
-      "rewardItemId": "k_letter",
-      "stages": [
+    "mystery": {
+      "truths": [
         {
-          "id": "s1",
-          "area": "shopping",
-          "eventId": "ev_q_garage_s1",
-          "label": "写真館で手紙を受け取る"
+          "id": "alone",
+          "weight": 1,
+          "itemId": "k_letter",
+          "stageId": "b2",
+          "answer": "dead"
+        },
+        {
+          "id": "car",
+          "weight": 1,
+          "itemId": "k_bundle",
+          "stageId": "b1",
+          "answer": "waiting"
+        },
+        {
+          "id": "home",
+          "weight": 1,
+          "itemId": "k_couple_photo",
+          "stageId": "b2",
+          "answer": "here"
+        }
+      ],
+      "offerSpots": 4,
+      "alwaysSpots": [
+        "phone"
+      ],
+      "searchLimit": 3,
+      "keyDespair": -2,
+      "clues": [
+        {
+          "id": "calendar",
+          "place": "壁のカレンダー",
+          "spot": true,
+          "texts": {
+            "alone": "半年前のまま。『退院』の丸が、黒く塗りつぶされている。",
+            "car": "今月の『退院』に丸。次の日から、×印がない。",
+            "home": "今月の『退院』に花の丸。次の日に『写真』。"
+          }
+        },
+        {
+          "id": "table",
+          "place": "食卓",
+          "spot": true,
+          "texts": {
+            "alone": "湯のみがふたつ。片方だけ、ほこりが積もっている。",
+            "car": "ふたり分の食事。どちらも手つかず。",
+            "home": "湯のみがふたつ。片方のふちに、口紅。"
+          }
+        },
+        {
+          "id": "shoes",
+          "place": "玄関の靴",
+          "spot": true,
+          "texts": {
+            "alone": "女物の靴。中に、ほこりがたまっている。",
+            "car": "新しい女物のスリッパ。値札がついたまま。",
+            "home": "女物の靴。底の泥が、まだやわらかい。"
+          }
+        },
+        {
+          "id": "diary",
+          "place": "老人の日記",
+          "spot": true,
+          "texts": {
+            "alone": "ある日から、天気だけになる。",
+            "car": "『ベルト切れ。部品は木曜』。木曜は、騒ぎの次の日。",
+            "home": "『ふみこ、熱。夜、ようすがおかしい』"
+          }
+        },
+        {
+          "id": "phone",
+          "place": "電話のそば",
+          "spot": true,
+          "texts": {
+            "alone": "商店街の写真館の預かり証。『手紙　一通』。預けたのは、ふみこ。",
+            "car": "留守番電話。『あなた、まだ？　玄関にいます』。うしろで、呼び出しの放送。",
+            "home": "留守番電話。『写真館です。お写真ができました』"
+          }
+        },
+        {
+          "id": "hospital",
+          "place": "病院の控え",
+          "keyFor": [
+            "alone",
+            "car",
+            "home"
+          ],
+          "texts": {
+            "alone": "『退院　取り消し』。日付は、半年前。",
+            "car": "『退院　お迎え待ち』。日付は、騒ぎの起きた日。",
+            "home": "『退院　済み』。日付は、騒ぎの三日前。"
+          }
+        },
+        {
+          "id": "photo",
+          "place": "写真館",
+          "keyFor": [
+            "alone",
+            "home"
+          ],
+          "texts": {
+            "alone": "『あなたへ』と書かれた手紙。預けたのは、半年前。",
+            "car": "予約の帳面。『退院の日に、ふたりで』。来店の印はない。",
+            "home": "退院祝いの写真。仕上がりは、騒ぎの前の日。"
+          }
         }
       ]
     },
@@ -50,19 +178,68 @@
         "xp": 30,
         "epilogue": [
           {
-            "text": "箱を裏返すと、鉛筆で書きこみがあった。\n『これを替えたら、海へ。ふみこと』\n日付は、半年前だった。",
+            "text": "箱を裏返すと、鉛筆で書きこみがあった。\n『これを替えたら、海へ。ふみこと』\n同じ字を、何度もなぞってある。",
             "art": "oldhouse",
             "music": "stop"
           },
           {
-            "text": "シャッターを、外から下ろす。\n鍵は、かけなかった。\nもう、閉じこめておくものはない。"
+            "text": "シャッターを、外から下ろす。\n鍵は、かけなかった。"
           },
           {
-            "text": "角を曲がる手前で、音がした。\nコン、コン、コン。\n三回。\nしばらく待ったが、次は鳴らなかった。",
+            "text": "げた箱の上に、写真館の預かり証。\n『手紙　一通』\n受け取りの印は、まだない。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "alone"
+              },
+              {
+                "type": "clue",
+                "questId": "q_garage",
+                "id": "photo",
+                "value": false
+              }
+            ]
+          },
+          {
+            "text": "上着の内側で、封筒が折れていた。\n『あなたへ』\n渡す相手は、もう床の上だ。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "alone"
+              },
+              {
+                "type": "clue",
+                "questId": "q_garage",
+                "id": "photo",
+                "value": true
+              }
+            ]
+          },
+          {
+            "text": "家の中で、電話が鳴りだした。\n六回鳴って、切れる。\n赤い灯が、またひとつ増えた。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "car"
+              }
+            ]
+          },
+          {
+            "text": "コン、コン、コン。\nシャッターの奥で、音がした。\n老人は、床に倒れたままなのに。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "home"
+              }
+            ],
             "sfx": "knock"
           }
         ],
-        "text": "ファンベルトは、新品のまま油紙の中にある。\n老人が、いつか掛けるつもりだったのだろう。",
+        "text": "油紙の中で、ベルトは新品のままだった。\n箱の角だけ、手の脂で丸くなっている。",
         "effects": []
       },
       {
@@ -72,23 +249,140 @@
         "xp": 50,
         "epilogue": [
           {
-            "text": "車の窓ごしに、開いた手紙が読めた。\n『車ばかりみがいていないで、\nたまには乗せてください。\n海でも、山でも、市場でもいいです』",
+            "text": "『車ばかりみがいていないで、\nたまには乗せてください。\n海でも、山でも、市場でもいいです』",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "alone"
+              }
+            ],
             "art": "garage",
             "music": "stop"
           },
           {
-            "text": "『先に行って、待っています。\n帰ってきたら、いちばんに言うからね。\nおかえりなさい、あなた』\n最後の一行だけ、字がすこし大きい。"
+            "text": "『先に行って、待っています。\n帰ってきたら、いちばんに言うからね。\nおかえりなさい、あなた』",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "alone"
+              }
+            ]
           },
           {
-            "text": "外へ出て、シャッターを下ろす。\nあれほど続いていた音が、もうしない。\n叩く人も、返事を待つ人も、いなくなった。",
+            "text": "老人は、運転席に座った。\n帽子を、助手席に置く。\n誰も、もう叩かない。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "alone"
+              }
+            ]
+          },
+          {
+            "text": "外へ出て、シャッターを下ろす。\nばたん、と音がした。\n助手席の側の、ドアだった。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "alone"
+              }
+            ],
+            "art": "oldhouse",
+            "sfx": "door"
+          },
+          {
+            "text": "老人は、包みの結び目をなでた。\nそれから、ファンベルトの箱を取って、\nこちらへ差し出した。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "car"
+              }
+            ],
+            "art": "garage",
+            "music": "stop"
+          },
+          {
+            "text": "車は、もう要らないらしい。\nシャッターを、自分の手で上げる。\nあれほど、中から叩いていたのに。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "car"
+              }
+            ]
+          },
+          {
+            "text": "門を出て、丘のほうへ歩いていく。\n病院まで、あの足なら一時間。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "car"
+              }
+            ],
+            "art": "oldhouse",
+            "sfx": "step"
+          },
+          {
+            "text": "傘を、二本持っていた。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "car"
+              }
+            ]
+          },
+          {
+            "text": "納戸から、女の人が出てきた。\n老人が、助手席のドアを開ける。\n何十年も、そうしてきた手つきで。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "home"
+              }
+            ],
+            "art": "garage",
+            "music": "stop"
+          },
+          {
+            "text": "赤いセダンの前の席に、ふたりが並んだ。\n前を見たまま、どこへも行かない。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "home"
+              }
+            ],
+            "sfx": "door"
+          },
+          {
+            "text": "シャッターを下ろして、通りへ出る。\n角を曲がるところで、振り返った。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "home"
+              }
+            ],
             "art": "oldhouse"
           },
           {
-            "text": "ばたん。\n車のドアが閉まる音だった。\n運転席ではない。助手席の側だ。",
-            "sfx": "door"
+            "text": "コン、コン、コン。\n今度は、車の窓を叩く音だった。\n見送りの、合図のように。",
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_garage",
+                "id": "home"
+              }
+            ],
+            "sfx": "knock"
           }
         ],
-        "text": "箱を抱えなおして、通りへ出る。\n誰かが「ただいま」と言った気がした。\n今度は、返事があった気がした。",
+        "text": "ファンベルトの箱を、抱えなおす。\n油紙の匂いが、しばらく手に残った。",
         "effects": [
           {
             "type": "despair",
@@ -112,11 +406,11 @@
             "music": "stop"
           },
           {
-            "text": "老人は、追ってこなかった。\n帽子をかぶり、自分の家の門の前に立つ。\nコン、コン、コン。門柱を三回たたいた。\n「タダイマ……」",
+            "text": "老人は、追ってこなかった。\n自分の家の門の前に立って、\nコン、コン、コン。\n「タダイマ……」",
             "sfx": "knock"
           },
           {
-            "text": "誰かが、あのシャッターを閉めたのだろう。\n老人が、外で迷わないように。\nもう、閉まらない。"
+            "text": "足もとに、貼り紙が落ちていた。\n『父が中にいます。\n　開けないでください』"
           }
         ],
         "text": "音を聞きつけて、足音が集まってくる。\nファンベルトだけを抱えて、走った。\n荷物の半分は、路地に捨てた。",
@@ -135,7 +429,7 @@
   },
   "events": [
     {
-      "id": "ev_q_garage_1",
+      "id": "ev_q_garage_a1",
       "title": "閉ざされたガレージ",
       "area": "residential",
       "kind": "quest",
@@ -150,15 +444,91 @@
         "start": {
           "pages": [
             {
-              "text": "住宅街の外れ。生け垣に囲まれた、古い一軒家。\n門の表札には、名前がふたつ並んでいる。"
+              "text": "住宅街の外れ。生け垣に囲まれた、古い家。\n門の表札に、名前がふたつ並んでいる。"
             },
             {
-              "text": "コン、コン、コン。\nシャッターが、内側から叩かれている。\n三回。間をおいて、また三回。",
+              "text": "コン、コン、コン。\nシャッターの奥で、誰かが叩いている。\n客が来たのは、こっちなのに。",
               "sfx": "knock",
               "music": "stop"
+            },
+            {
+              "text": "『三回ずつ。\n　山なら、それは返事の合図だ』",
+              "if": [
+                {
+                  "type": "character",
+                  "id": "aoi"
+                }
+              ]
+            },
+            {
+              "text": "『あの叩き方。\n　鍵を忘れた、うちの子だ』",
+              "if": [
+                {
+                  "type": "character",
+                  "id": "miho"
+                }
+              ]
+            },
+            {
+              "text": "『ここの赤いセダン。\n　ベルトが鳴いてたはずだ』",
+              "if": [
+                {
+                  "type": "character",
+                  "id": "takuya"
+                }
+              ]
+            },
+            {
+              "text": "『叩ける力がある。\n　まだ、立ってる』",
+              "if": [
+                {
+                  "type": "character",
+                  "id": "nanami"
+                }
+              ]
+            },
+            {
+              "text": "『中から叩く人の話は、\n　聞いておきたい』",
+              "if": [
+                {
+                  "type": "character",
+                  "id": "toko"
+                }
+              ]
+            },
+            {
+              "text": "音がやんで、かすれた声がした。\n「タダイマ……タダイマ……」\n自分の家の中から、そう言っている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "音がやんで、かすれた声がした。\n「タダイマ……タダイマ……」\n自分の家の中から、そう言っている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "「タダイマ……タダイマ……」\nかすれた声が、家の中から聞こえる。\n声のあいだも、叩く音はやまない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ],
+              "sfx": "knock"
             }
           ],
-          "text": "音がやんで、かすれた声がした。\n「タダイマ……タダイマ……」\n自分の家の中から、そう言っている。",
+          "text": "シャッターの下に、細いすき間がある。\nファンベルトは、この奥のはずだ。",
           "choices": [
             {
               "id": "backdoor",
@@ -170,7 +540,7 @@
                   {
                     "type": "quest",
                     "action": "setStage",
-                    "stageId": "g2"
+                    "stageId": "a2"
                   }
                 ],
                 "next": "@quest"
@@ -185,7 +555,7 @@
                 "difficulty": 14
               },
               "success": {
-                "text": "隙間に棒を差しこみ、力まかせに持ち上げた。\n金属のこすれる音が、通りに響き渡る。",
+                "text": "すき間に棒を差しこみ、力まかせに持ち上げた。\n金属のこすれる音が、通りに響き渡る。",
                 "effects": [
                   {
                     "type": "noise",
@@ -195,7 +565,7 @@
                 "next": "shutter"
               },
               "failure": {
-                "text": "シャッターはびくともしない。腕に嫌な痛みが走った。",
+                "text": "シャッターはびくともしない。\n腕に、嫌な痛みが走った。",
                 "effects": [
                   {
                     "type": "noise",
@@ -237,7 +607,7 @@
               "sfx": "step"
             }
           ],
-          "text": "足は奥の扉へ消えた。\n扉の向こうで「タダイマ」と聞こえる。\n棚の上に、新品のファンベルトの箱。\nいまなら、手が届く。",
+          "text": "足は、奥の扉のほうへ消えた。\n棚の上に、新品のファンベルトの箱。\nいまなら、手が届く。",
           "choices": [
             {
               "id": "grab",
@@ -248,7 +618,7 @@
                 "difficulty": 13
               },
               "success": {
-                "text": "体を滑りこませ、箱をつかんで転がり出る。\n背後で扉が開く音がした。振り返らずに走った。",
+                "text": "体を滑りこませ、箱をつかんで転がり出る。\n背中で、扉の開く音がした。\n振り返らずに走った。",
                 "effects": [
                   {
                     "type": "quest",
@@ -263,7 +633,7 @@
                   {
                     "type": "quest",
                     "action": "setStage",
-                    "stageId": "g3"
+                    "stageId": "a3"
                   }
                 ],
                 "next": "@quest",
@@ -280,7 +650,7 @@
                   {
                     "type": "quest",
                     "action": "setStage",
-                    "stageId": "g3"
+                    "stageId": "a3"
                   }
                 ],
                 "next": "@quest"
@@ -291,7 +661,7 @@
       }
     },
     {
-      "id": "ev_q_garage_2",
+      "id": "ev_q_garage_a2",
       "title": "老人の家",
       "area": "residential",
       "kind": "quest",
@@ -306,55 +676,70 @@
         "start": {
           "pages": [
             {
-              "text": "薄暗い居間。畳に、ほこりが積もっている。\n仏壇とガレージの扉のあいだだけ、\n足の形に、すり切れていた。"
+              "text": "片づいた、静かな居間。\nガレージへの扉の前だけ、\n畳が、足の形に汚れている。"
             },
             {
-              "text": "仏壇に、年配の女性の写真。\n湯のみがふたつ供えてある。片方だけ、ふちが濡れていた。"
+              "text": "コン、コン、コン。\nその扉が、向こうから鳴った。\n「タダイマ……」",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ],
+              "sfx": "knock"
             },
             {
-              "text": "壁のカレンダーは、半年前のまま。\n赤い丸がひとつ。『ふみこ　退院』と書いてある。"
+              "text": "コン、コン、コン。\nその扉が、向こうから鳴った。\n「タダイマ……」",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ],
+              "sfx": "knock"
+            },
+            {
+              "text": "扉のすぐ向こうで、声がした。\n「タダイマ……」\n叩く音は、もっと奥から続いている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ],
+              "sfx": "knock"
             }
           ],
-          "text": "ガレージへの扉が、向こうから鳴った。\n「タダイマ……」\nこの家に、返事をする人はいない。",
+          "text": "返事をする人は、いない。\n足音が、扉の向こうを行き来している。",
           "choices": [
             {
-              "id": "search",
+              "id": "look",
               "label": "居間を調べる",
               "kind": "auto",
               "success": {
-                "text": "仏壇の引き出しに、日記が入っていた。\n最後のページに、別の人の字でこうある。\n『あなたへの手紙は、商店街の写真館に預けました。いつか、受け取りに行ってね　ふみこ』",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subActivate"
-                  },
-                  {
-                    "type": "flag",
-                    "key": "garage_diary",
-                    "value": true
-                  }
-                ],
-                "next": "diary"
+                "next": "search"
               },
               "visibleIf": [
                 {
-                  "type": "flag",
-                  "key": "garage_diary",
-                  "value": false
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
                 }
               ]
             },
             {
-              "id": "garage",
-              "label": "ガレージへの扉を開ける",
+              "id": "straight",
+              "label": "調べずに、ガレージへの扉を開ける",
               "kind": "auto",
               "success": {
-                "text": "扉の向こうは、油と雨の匂いがした。",
+                "text": "扉の向こうは、油の匂いがした。",
                 "effects": [
                   {
                     "type": "quest",
                     "action": "setStage",
-                    "stageId": "g3"
+                    "stageId": "a3"
                   }
                 ],
                 "next": "@quest"
@@ -376,39 +761,652 @@
             }
           ]
         },
-        "diary": {
-          "pages": [
-            {
-              "text": "ほかのページは、天気と、車のことばかりだ。\n『晴。ワックスがけ。ふみこ、よろこぶ』"
-            },
-            {
-              "text": "ある日から、天気だけになる。\n『雨』『雨』『雨』\n終わりのほうは、カタカナになっていた。\n『アメ　フミコ　タダイマ』"
-            }
-          ],
-          "text": "扉の向こうの声は、まだ続いている。\n——写真館は、商店街のアーケードの奥だ。",
+        "search": {
+          "text": "どこを調べる？\n気づかれるまでに、三か所が限りだろう。",
           "choices": [
             {
-              "id": "garage",
-              "label": "このままガレージへ",
+              "id": "calendar",
+              "label": "壁のカレンダー",
               "kind": "auto",
               "success": {
-                "text": "日記を閉じ、扉に手をかけた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "calendar"
+                  }
+                ],
+                "next": "s_calendar"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_garage",
+                  "id": "calendar"
+                }
+              ]
+            },
+            {
+              "id": "table",
+              "label": "食卓の上",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "table"
+                  }
+                ],
+                "next": "s_table"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_garage",
+                  "id": "table"
+                }
+              ]
+            },
+            {
+              "id": "shoes",
+              "label": "玄関の靴",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "shoes"
+                  }
+                ],
+                "next": "s_shoes"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_garage",
+                  "id": "shoes"
+                }
+              ]
+            },
+            {
+              "id": "diary",
+              "label": "引き出しの日記",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "diary"
+                  }
+                ],
+                "next": "s_diary"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_garage",
+                  "id": "diary"
+                }
+              ]
+            },
+            {
+              "id": "phone",
+              "label": "電話のそば",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "phone"
+                  }
+                ],
+                "next": "s_phone"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_garage",
+                  "id": "phone"
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_calendar": {
+          "pages": [
+            {
+              "text": "暦は、半年前のまま。\n『ふみこ　退院』を囲んだ丸が、\n黒く、塗りつぶされている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "今月の暦に、赤い丸。『ふみこ　退院』\nその日まで、毎日×印がついている。\n次の日からは、何もない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "今月の暦に、花の形の丸。『ふみこ　退院』\n次の日の欄には、『写真』\nその先は、めくれないほど破れている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "手がかりに、書きとめた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_table": {
+          "pages": [
+            {
+              "text": "湯のみが、ふたつ。\n片方だけ、内側までほこりが積もっている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "ふたり分の食事に、ふきんが掛けてある。\n煮魚も、赤飯も、手つかずのまま。\n箸は、おろしたてだ。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "湯のみが、ふたつ。\n片方のふちに、口紅がついている。\n茶は、飲みかけだ。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "手がかりに、書きとめた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_shoes": {
+          "pages": [
+            {
+              "text": "女物の靴が、一足。\nつま先を外に向けて、そろえてある。\n中に、ほこりがたまっている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "新しい、女物のスリッパ。\nかかとに、値札がついたまま。\nとなりの靴箱は、一段あけてある。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "女物の靴が、一足。\n底の泥が、まだやわらかい。\n出ていった跡は、どこにもない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "手がかりに、書きとめた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_diary": {
+          "pages": [
+            {
+              "text": "『晴。ワックスがけ。ふみこ、よろこぶ』\nそんな日が、何年も続いている。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "ある日を境に、天気だけになる。\n『雨』『雨』『晴』『雨』\nよろこぶ人は、もう出てこない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "『晴。ワックスがけ。ふみこの部屋に、花』\n字が、はずんでいる。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "『ベルト切れ。部品は木曜』\n木曜は、騒ぎの起きた次の日だ。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "『ふみこ、帰る。茶がうまい』\n一行だけの日が、ふたつ。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            },
+            {
+              "text": "『ふみこ、熱。夜、ようすがおかしい』\n次のページは、字になっていない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "手がかりに、書きとめた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_phone": {
+          "pages": [
+            {
+              "text": "電話の下に、紙が一枚はさんである。\n商店街の写真館の、預かり証だ。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "『手紙　一通』\n預けた人の名前は、『ふみこ』\n受け取りの印は、まだない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "留守番電話の、赤い灯がついている。\n『あなた、まだ？　玄関にいます』\nうしろで、呼び出しの放送が聞こえた。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "同じ声が、あと六件。\n最後の一件は、何も言わずに切れていた。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "留守番電話の、赤い灯がついている。\n『写真館です。お写真ができました』",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            },
+            {
+              "text": "『奥さま、とてもいいお顔ですよ』\n再生した跡は、ない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "手がかりに、書きとめた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "out": {
+          "pages": [
+            {
+              "text": "足音が、扉のすぐ前で止まった。\n引き手が、ゆっくり下がっていく。\n靴を持って、廊下へ出た。",
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": false
+                }
+              ],
+              "sfx": "door",
+              "music": "stop"
+            },
+            {
+              "text": "足音が遠ざかるのを待って、\n静かに廊下へ出た。",
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_garage",
+                  "value": true
+                }
+              ]
+            }
+          ],
+          "text": "げた箱の上に、二枚の紙が重ねてある。\n病院の診察券と、写真館の袋。\nどちらの名前も、『ふみこ』だ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "外へ出る",
+              "kind": "auto",
+              "success": {
+                "text": "勝手口を閉めて、通りへ出た。\n声は、まだ続いている。",
                 "effects": [
                   {
                     "type": "quest",
                     "action": "setStage",
-                    "stageId": "g3"
+                    "stageId": "a3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "straight",
+              "label": "ガレージへの扉を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "引き返して、扉に手をかけた。\n油の匂いがした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "a3"
                   }
                 ],
                 "next": "@quest"
               }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_garage_b1",
+      "title": "灰見総合病院",
+      "area": "hospital",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "ambulance",
+            "weight": 1
+          },
+          {
+            "value": "voice",
+            "weight": 1
+          },
+          {
+            "value": "elevator",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "hospital",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "丘の上の、灰見総合病院。\n車寄せのベンチには、誰もいない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "丘の上の、灰見総合病院。\n車寄せのベンチに、人影がひとつ。\n道のほうを向いたまま、動かない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "丘の上の、灰見総合病院。\n車寄せのベンチには、誰もいない。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "退院の控えは、受付の棚にあるはずだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "玄関へ向かう",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "ambulance": "i_ambulance",
+                    "voice": "i_voice",
+                    "elevator": "i_elevator"
+                  }
+                }
+              }
             },
             {
               "id": "leave",
-              "label": "先に手紙を取りに行く",
+              "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "勝手口から外へ出た。商店街へ向かおう。",
+                "text": "植えこみの陰から、坂道を下りた。",
                 "effects": [
                   {
                     "type": "time",
@@ -418,11 +1416,948 @@
               }
             }
           ]
+        },
+        "i_ambulance": {
+          "text": "玄関の前を、救急車がふさいでいる。\n後ろの扉が、風で開いたり閉じたりする。",
+          "choices": [
+            {
+              "id": "climb",
+              "label": "車の中を通り抜ける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "担架をまたいで、反対側へ出た。\n棚に残っていた物を、ひとつもらう。",
+                "effects": [
+                  {
+                    "type": "loot",
+                    "pool": "ward"
+                  }
+                ],
+                "next": "desk"
+              },
+              "failure": {
+                "text": "担架が、すべり出た。\n金属の音が、玄関じゅうに響く。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "desk",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "around",
+              "label": "植えこみを回りこむ",
+              "kind": "auto",
+              "success": {
+                "text": "枝をかきわけて、玄関にたどり着いた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "desk"
+              }
+            }
+          ]
+        },
+        "i_voice": {
+          "text": "植えこみの陰から、声がする。\n「ねえ、そこの人。中に入るの？」\n毛布をかぶった、入院着の少年だ。",
+          "choices": [
+            {
+              "id": "talk",
+              "label": "足を止めて、話を聞く",
+              "kind": "auto",
+              "success": {
+                "text": "「受付の人ね、寝てるふりには怒らないよ」\n少年は、裏の道を知っていると言って、\n坂を下りていった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN09"
+                  }
+                ],
+                "next": "desk"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "うなずいて、先を急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "少年は、ずっと手を振っていた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "desk"
+              }
+            }
+          ]
+        },
+        "i_elevator": {
+          "text": "ロビーの奥で、エレベーターが開く。\n誰も乗っていない。閉まる。また開く。\n看護婦が、そのたびに頭を下げている。",
+          "choices": [
+            {
+              "id": "sneak",
+              "label": "扉の閉まる音にまぎれて進む",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "三度目の音で、受付の裏へすべりこんだ。\n看護婦は、まだ頭を下げている。",
+                "next": "record"
+              },
+              "failure": {
+                "text": "音が、途中で止まった。\n看護婦が、こちらを見ている。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "ambush",
+                    "onWin": "record"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "wait",
+              "label": "止まるのを待つ",
+              "kind": "auto",
+              "success": {
+                "text": "やがて、扉は半分開いて動かなくなった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "desk"
+              }
+            }
+          ]
+        },
+        "desk": {
+          "text": "受付の中を、看護婦が行き来している。\n「御熱……測リマスネ……」\n控えの棚は、その後ろだ。",
+          "choices": [
+            {
+              "id": "push",
+              "label": "カウンターを越えて、棚へ向かう",
+              "kind": "auto",
+              "success": {
+                "text": "看護婦が、体温計を落とした。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "random",
+                    "onWin": "record"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hide",
+              "label": "見回りに出るのを待つ",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "長椅子の裏で、息を殺した。\n足音が、廊下の奥へ遠ざかっていく。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "record"
+              },
+              "failure": {
+                "text": "長椅子の上から、顔がのぞいた。\n「起キテチャ……駄目デスヨ……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "ambush",
+                    "onWin": "record"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "lie",
+              "label": "長椅子に、横たわる",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN09"
+                },
+                "label": "［要：看護婦の解読］"
+              },
+              "success": {
+                "text": "目を閉じて、寝息をまねる。\n看護婦は毛布を掛けるしぐさをして、\n廊下の奥へ歩いていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "record"
+              }
+            }
+          ]
+        },
+        "record": {
+          "pages": [
+            {
+              "text": "退院の控えに、『ふみこ』の名前。\nその上に、赤い線が引いてある。\n『退院　取り消し』",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ],
+              "music": "stop"
+            },
+            {
+              "text": "日付は、半年前。\nはしに、鉛筆の走り書き。\n『ご主人、もう車でこちらへ』",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "退院の控えに、『ふみこ』の名前。\n『退院　お迎え待ち』\n日付は、騒ぎの起きた日。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ],
+              "music": "stop"
+            },
+            {
+              "text": "お迎えの時刻だけ、書いては消してある。\n二時。三時。四時。六時。\nそのあとは、空白だった。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "退院の控えに、『ふみこ』の名前。\n『退院　済み』\n日付は、騒ぎの三日前。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ],
+              "music": "stop"
+            },
+            {
+              "text": "付きそいの欄に、夫の名前。\n字が、枠からはみ出している。\n『もう、だいじょうぶ』と看護婦の字。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ],
+          "text": "廊下の奥で、カートの音がする。\n長くは、いられない。",
+          "choices": [
+            {
+              "id": "copy",
+              "label": "控えを書き写す",
+              "kind": "auto",
+              "success": {
+                "text": "手がかりに、書き写した。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "hospital"
+                  }
+                ],
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "car"
+                        }
+                      ],
+                      "next": "bench"
+                    }
+                  ],
+                  "else": "exit"
+                }
+              }
+            },
+            {
+              "id": "stamp",
+              "label": "日付の印も、よく見る",
+              "kind": "auto",
+              "success": {
+                "text": "印を押した人の手は、ふるえていたらしい。\n二重に、にじんでいた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "hospital"
+                  }
+                ],
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "car"
+                        }
+                      ],
+                      "next": "bench"
+                    }
+                  ],
+                  "else": "exit"
+                }
+              }
+            }
+          ]
+        },
+        "exit": {
+          "text": "受付の時計は、止まっている。\nあの家では、まだ声が続いているはずだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "病院を出る",
+              "kind": "auto",
+              "success": {
+                "text": "自動ドアのすき間を抜けて、外へ出た。"
+              }
+            },
+            {
+              "id": "bench",
+              "label": "ベンチで、少しだけ休む",
+              "kind": "auto",
+              "success": {
+                "text": "ベンチの板は、冷たかった。\nここで誰かを待った人が、何人もいたのだろう。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "bench": {
+          "pages": [
+            {
+              "text": "玄関のベンチに、女の人。\nひざに、風呂敷包み。\n傘は、持っていない。",
+              "music": "stop"
+            },
+            {
+              "text": "物音がすると、顔を上げる。\n「アナタ……マダ……」\nそしてまた、道のほうを向く。"
+            }
+          ],
+          "text": "襲っては来ない。\n待っている相手が、違うのだ。",
+          "choices": [
+            {
+              "id": "tell",
+              "label": "「迎えに来ますよ」と伝える",
+              "kind": "auto",
+              "success": {
+                "text": "「……はい」\n女の人は、包みをこちらへ差し出した。\nそれから、また道のほうを向く。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_bundle",
+                    "qty": 1
+                  }
+                ]
+              }
+            },
+            {
+              "id": "sit",
+              "label": "だまって、となりに座る",
+              "kind": "auto",
+              "success": {
+                "text": "しばらく、いっしょに道を見ていた。\n車は、一台も来ない。\n女の人が、包みをこちらのひざに置いた。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_bundle",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              }
+            }
+          ]
         }
       }
     },
     {
-      "id": "ev_q_garage_3",
+      "id": "ev_q_garage_b2",
+      "title": "写真館",
+      "area": "shopping",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "gate",
+            "weight": 1
+          },
+          {
+            "value": "speaker",
+            "weight": 1
+          },
+          {
+            "value": "shoe",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "photoshop",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "商店街のアーケード。\n店の名前が、順番に暗くなっていく。",
+              "art": "shopping"
+            }
+          ],
+          "text": "写真館は、アーケードのいちばん奥だ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "奥へ進む",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "gate": "i_gate",
+                    "speaker": "i_speaker",
+                    "shoe": "i_shoe"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "来た道を、足音を立てずに戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_gate": {
+          "text": "防火シャッターが、途中まで下りている。\nすき間は、ひざの高さ。\n向こう側に、同じ高さの足が並んでいた。",
+          "choices": [
+            {
+              "id": "crawl",
+              "label": "足が動くのを待って、くぐる",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "最後の足が、角を曲がった。\nその後ろを、はって抜ける。",
+                "next": "counter"
+              },
+              "failure": {
+                "text": "手をついた場所に、ガラスがあった。\n足が、いっせいにこちらを向く。",
+                "effects": [
+                  {
+                    "type": "hp",
+                    "value": -1
+                  },
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "counter",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "around",
+              "label": "裏の路地を回る",
+              "kind": "auto",
+              "success": {
+                "text": "ごみ箱と自転車のあいだを抜けた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_speaker": {
+          "text": "とつぜん、商店街の放送が鳴りだした。\n『本日も、ご来店ありがとうございます』\n遠くで、足音がそろって向きを変えた。",
+          "choices": [
+            {
+              "id": "cut",
+              "label": "配線を抜いて止める",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "線を一本抜くと、声は途中で切れた。\n足音も、散っていく。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": -2
+                  }
+                ],
+                "next": "counter"
+              },
+              "failure": {
+                "text": "音が、かえって大きくなった。\n『またの、またの、またの、お越しを』",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "counter",
+                "fx": "noise"
+              }
+            },
+            {
+              "id": "hurry",
+              "label": "鳴っているうちに急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "放送に足音を隠して、奥まで走った。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_shoe": {
+          "text": "通路の真ん中に、子どもの靴が片方。\nつま先は、写真館を向いている。\n路地の奥で、小さな泣き声がした。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "泣き声のほうへ行く",
+              "kind": "auto",
+              "success": {
+                "text": "段ボールの中に、子猫が二匹いた。\n靴のもう片方を、枕にしている。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "聞かなかったことにする",
+              "kind": "auto",
+              "success": {
+                "text": "泣き声は、店に入るまで続いた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "counter": {
+          "pages": [
+            {
+              "text": "ガラス戸に、家族の写真が並んでいる。\nどれも、顔のところだけ白くこすれていた。\n指で、何度もなでたように。"
+            }
+          ],
+          "text": "カウンターに、エプロン姿の女性がいる。\nこちらを見る前から、頭を下げている。\n「イラッシャイ……マセ……」",
+          "choices": [
+            {
+              "id": "push",
+              "label": "カウンターの奥を探す",
+              "kind": "auto",
+              "success": {
+                "text": "女性が、こちらへ向き直った。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "random",
+                    "onWin": "shelf"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "back",
+              "label": "裏口から回りこむ",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "裏口から入り、棚の前にたどり着いた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "shelf"
+              },
+              "failure": {
+                "text": "裏口の戸が、大きく軋んだ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "ambush",
+                    "onWin": "shelf"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "bag",
+              "label": "レジ袋を鳴らす",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN03"
+                },
+                "label": "［要：店員の解読］"
+              },
+              "success": {
+                "text": "カサ、カサ。\n女性は深くお辞儀をしたまま、\n動かなくなった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "shelf"
+              }
+            }
+          ]
+        },
+        "shelf": {
+          "pages": [
+            {
+              "text": "「お預かり品」の棚。\n取りに来る人のない封筒が、\n日付の順に並んでいる。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "text": "半年前の日付に、一通だけ。\n表に『あなたへ』\n裏に『ふみこ』",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ],
+              "music": "stop"
+            },
+            {
+              "text": "予約の帳面が、開いたままだった。\n騒ぎの起きた日の、夕方の欄。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "text": "『退院の日に、ふたりで。ふみこ様』\n来店の印は、ない。\n椅子が二脚、背景の前に並べてある。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ],
+              "music": "stop"
+            },
+            {
+              "text": "「出来あがり」の棚に、台紙がひとつ。\n『退院祝い　ふみこ様』\n仕上がりは、騒ぎの前の日。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            },
+            {
+              "text": "老人と女の人が、並んで写っている。\n老人は、笑っている。\n女の人の目だけ、横を向いていた。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ],
+              "music": "stop"
+            }
+          ],
+          "text": "奥の部屋で、レジの音がした。\n長くは、いられない。",
+          "choices": [
+            {
+              "id": "letter",
+              "label": "封筒を、上着の内側にしまう",
+              "kind": "auto",
+              "success": {
+                "text": "封は、切らずにおいた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "photo"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_letter",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "id": "letter_read",
+              "label": "その場で、封を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "車の話と、天気の話。\n最後に、短い一行。\n元どおりにたたんで、上着にしまった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "photo"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_letter",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "alone"
+                }
+              ]
+            },
+            {
+              "id": "book",
+              "label": "予約の帳面を書き写す",
+              "kind": "auto",
+              "success": {
+                "text": "手がかりに、書き写した。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "photo"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "id": "book_mark",
+              "label": "帳面を、棚のすみに隠す",
+              "kind": "auto",
+              "success": {
+                "text": "誰にも、消されない場所に。\nページは、開いたままにしておいた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "photo"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "car"
+                }
+              ]
+            },
+            {
+              "id": "photo",
+              "label": "写真を、台紙ごと持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "濡れないように、上着の内側にしまった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "photo"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_couple_photo",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            },
+            {
+              "id": "photo_back",
+              "label": "裏側も、見てみる",
+              "kind": "auto",
+              "success": {
+                "text": "台紙の裏に、店の人の字。\n『奥さま、お手がとても熱い』\n写真を、上着の内側にしまった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "photo"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_couple_photo",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_garage_a3",
       "title": "ガレージの奥",
       "area": "residential",
       "kind": "quest",
@@ -437,8 +2372,19 @@
         "start": {
           "pages": [
             {
-              "text": "赤いセダンに、カバーが半分かかっている。\n見えているところだけ、磨いたばかりだ。",
+              "text": "赤いセダンに、カバーが半分かかっている。\n見えているところだけ、\n磨いたばかりだ。",
               "music": "stop"
+            },
+            {
+              "text": "車の奥に、納戸の戸がある。\n外から、つっかい棒がしてあった。\nコン、コン、コン。",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ],
+              "sfx": "knock"
             },
             {
               "text": "棚の上に、新品のファンベルトの箱。\nあそこまで、十歩もない。"
@@ -460,69 +2406,16 @@
           "text": "たたみ終えると、老人はこちらを向いた。\n「タダイマ……フミコ……」\n返事を、待っている。",
           "choices": [
             {
-              "id": "go",
-              "label": "老人に近づく",
+              "id": "think",
+              "label": "この人に何があったのか、考える",
               "kind": "auto",
               "success": {
-                "effects": [],
-                "next": "boss"
+                "next": "gate"
               }
             },
             {
-              "id": "leave",
-              "label": "今は離れる",
-              "kind": "auto",
-              "success": {
-                "text": "老人に背を向け、静かに扉を閉めた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "boss": {
-          "pages": [
-            {
-              "text": "近づくと、老人の口が動いた。\n「支度ハ……出来タカ……」\n出かける前の、いつもの声なのだろう。",
-              "music": "stop"
-            }
-          ],
-          "text": "返事がないと、老人は帽子を握りしめた。\nこちらへ、一歩踏み出す。",
-          "choices": [
-            {
-              "id": "letter",
-              "label": "手紙を読み上げる",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "hasItem",
-                  "itemId": "k_letter"
-                },
-                "label": "［要：妻の手紙］"
-              },
-              "success": {
-                "text": "封を開け、声に出して読む。\n『帰ってきたら、いちばんに言うからね』\n老人は動きを止め、助手席のほうを見た。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_OLDMAN"
-                    ],
-                    "start": "normal",
-                    "onWin": "won_a",
-                    "stunRounds": 2,
-                    "predecoded": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "fight",
-              "label": "ファンベルトに手を伸ばす",
+              "id": "belt",
+              "label": "かまわず、箱に手を伸ばす",
               "kind": "auto",
               "success": {
                 "text": "老人が、こちらへ走り出した。",
@@ -554,6 +2447,419 @@
             }
           ]
         },
+        "gate": {
+          "text": "この人に、何があったのか。",
+          "choices": [
+            {
+              "id": "dead",
+              "label": "妻は亡くなり、ひとりで帰ってきた",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "alone"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_letter"
+                        }
+                      ],
+                      "next": "a_alone"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "alone"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "waiting",
+              "label": "迎えに行けず、妻は今も待っている",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "car"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_bundle"
+                        }
+                      ],
+                      "next": "a_car"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "car"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "here",
+              "label": "妻はもう、この家に帰っている",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "home"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_couple_photo"
+                        }
+                      ],
+                      "next": "a_home"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_garage",
+                          "id": "home"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "unsure",
+              "label": "まだ分からない",
+              "kind": "auto",
+              "success": {
+                "next": "unsure"
+              }
+            }
+          ]
+        },
+        "unsure": {
+          "pages": [
+            {
+              "text": "口を開いたが、言葉が出てこなかった。\n老人の目が、待っている。\n「支度ハ……出来タカ……」"
+            }
+          ],
+          "text": "返事がないと、老人は帽子を握りしめた。\nこちらへ、一歩踏み出す。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "箱に手を伸ばす",
+              "kind": "auto",
+              "success": {
+                "text": "老人が、こちらへ走り出した。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_OLDMAN"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "老人に背を向け、静かに扉を閉めた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "lack": {
+          "pages": [
+            {
+              "text": "思ったとおりのことを、声に出した。\n老人の足が、止まった。"
+            },
+            {
+              "text": "こちらへ、手のひらを差し出してくる。\n何かを、受け取る形に。"
+            }
+          ],
+          "text": "老人の手のひらは、空のままだ。\n指が、ゆっくり閉じていく。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "箱に手を伸ばす",
+              "kind": "auto",
+              "success": {
+                "text": "老人が、こちらへ走り出した。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_OLDMAN"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "老人に背を向け、静かに扉を閉めた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "wrong": {
+          "pages": [
+            {
+              "text": "思ったとおりのことを、声に出した。\n老人は、ゆっくりと首をかしげた。"
+            },
+            {
+              "text": "「……誰ダ」",
+              "music": "stop"
+            }
+          ],
+          "text": "帽子が、手から落ちた。",
+          "choices": [
+            {
+              "id": "hat",
+              "label": "帽子を拾って、渡す",
+              "kind": "auto",
+              "success": {
+                "text": "かがんだ手首を、つかまれた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_OLDMAN"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "stepback",
+              "label": "うしろへ下がる",
+              "kind": "auto",
+              "success": {
+                "text": "背中が、車に当たった。\n逃げる場所は、もうない。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_OLDMAN"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "a_alone": {
+          "pages": [
+            {
+              "text": "「おかえりなさい」\n言いかけて、上着の封筒に手をあてた。\nこれを言う人は、自分ではない。",
+              "music": "stop"
+            }
+          ],
+          "text": "老人の足が、止まった。\nその続きを、ずっと待っていた顔だ。",
+          "choices": [
+            {
+              "id": "read",
+              "label": "「おかえりなさい」と、手紙を読む",
+              "kind": "auto",
+              "success": {
+                "text": "声に出して、最後の一行まで読んだ。\n「……ただいま、ふみこ」\n老人は、帽子をぬいだ。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_letter",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hand",
+              "label": "だまって、手紙を手に持たせる",
+              "kind": "auto",
+              "success": {
+                "text": "老人は、封筒の字を指でなぞった。\n何度も、何度も。\n「……ただいま、ふみこ」",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_letter",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_car": {
+          "pages": [
+            {
+              "text": "「まだ、待っていますよ」\n風呂敷包みを、見えるように持ち上げた。",
+              "music": "stop"
+            }
+          ],
+          "text": "老人の足が、止まった。\n目が、風呂敷の柄を追っている。",
+          "choices": [
+            {
+              "id": "seat",
+              "label": "「迎えに行きましょう」と言う",
+              "kind": "auto",
+              "success": {
+                "text": "ドアを開けて、包みをそっと置いた。\n「……ふみこ。待たせたな」\n老人は、帽子をかぶりなおした。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_bundle",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hand",
+              "label": "包みを、老人に渡す",
+              "kind": "auto",
+              "success": {
+                "text": "老人は、包みを両手で受け取った。\n「……ふみこ。待たせたな」\n結び目に、額をつける。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_bundle",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_home": {
+          "pages": [
+            {
+              "text": "「もう、帰っていますよね」\n写真を、車の屋根に置いた。\n並んで写った、ふたりの写真。",
+              "music": "stop"
+            }
+          ],
+          "text": "老人の足が、止まった。\n目が、納戸のほうへ動く。\nコン、コン、コン。",
+          "choices": [
+            {
+              "id": "open",
+              "label": "写真を見せて、納戸の戸を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "つっかい棒を外す。\n「……ふみこ。退院、おめでとう」\nノックが、やんだ。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_couple_photo",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "both",
+              "label": "写真を渡して、老人に開けてもらう",
+              "kind": "auto",
+              "success": {
+                "text": "老人は写真を見て、棒を見た。\n「……ふみこ。退院、おめでとう」\n自分の手で、棒を外した。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_couple_photo",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
         "won": {
           "pages": [
             {
@@ -562,7 +2868,7 @@
               "fx": "blood"
             },
             {
-              "text": "足もとに、帽子が落ちている。\n何度もたたんだ折り目が、布に残っていた。"
+              "text": "足もとに、帽子が落ちている。\n何度もたたんだ折り目が、\n布に残っていた。"
             }
           ],
           "text": "ガレージは、静かになった。\n棚から、ファンベルトの箱を下ろす。",
@@ -597,190 +2903,6 @@
                     "type": "quest",
                     "action": "complete",
                     "ending": "normal"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "won_a": {
-          "pages": [
-            {
-              "text": "老人は助手席を見つめたまま、崩れ落ちた。\n手の中の帽子は、きちんとたたんであった。",
-              "music": "stop"
-            }
-          ],
-          "text": "助手席には、誰も座っていない。\nシートだけが、人の形にへこんでいた。",
-          "choices": [
-            {
-              "id": "letter",
-              "label": "手紙を助手席に置く",
-              "kind": "auto",
-              "success": {
-                "text": "手紙を助手席に置き、ファンベルトの箱を抱えた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "take",
-              "label": "帽子を手紙に添える",
-              "kind": "auto",
-              "success": {
-                "text": "帽子を手紙の上に重ね、ドアをそっと閉めた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_garage_s1",
-      "title": "写真館",
-      "area": "shopping",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "photoshop",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "pages": [
-            {
-              "text": "アーケードの奥に、古い写真館がある。\nガラス戸に、家族の写真が並んでいた。"
-            },
-            {
-              "text": "どの写真も、顔のところだけ、白くこすれている。\n指で、何度もなでたように。"
-            }
-          ],
-          "text": "カウンターに、エプロン姿の女性がいる。\nこちらを見る前から、頭を下げている。\n「イラッシャイ……マセ……」",
-          "choices": [
-            {
-              "id": "counter",
-              "label": "カウンターの奥を探す",
-              "kind": "auto",
-              "success": {
-                "text": "女性が、こちらへ向き直った。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN03"
-                    ],
-                    "start": "random",
-                    "onWin": "found"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "back",
-              "label": "裏口から回りこむ",
-              "kind": "check",
-              "check": {
-                "stat": "AGI",
-                "difficulty": 13
-              },
-              "success": {
-                "text": "裏口から入り、預かり品の棚にたどり着いた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 20
-                  }
-                ],
-                "next": "found"
-              },
-              "failure": {
-                "text": "裏口の戸が、大きく軋んだ。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN03"
-                    ],
-                    "start": "ambush",
-                    "onWin": "found"
-                  }
-                ],
-                "fx": "shake"
-              }
-            },
-            {
-              "id": "bag",
-              "label": "レジ袋を鳴らす",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "decoded",
-                  "enemyId": "EN03"
-                },
-                "label": "［要：店員の解読］"
-              },
-              "success": {
-                "text": "カサ、カサ。\n女性は深くお辞儀をしたまま、動かなくなった。",
-                "effects": [
-                  {
-                    "type": "despair",
-                    "value": -2
-                  }
-                ],
-                "next": "found"
-              }
-            }
-          ]
-        },
-        "found": {
-          "pages": [
-            {
-              "text": "「お預かり品」の棚。\n取りに来る人のない封筒が、\n日付の順に並んでいる。"
-            }
-          ],
-          "text": "その中に、一通の手紙があった。\n表に「あなたへ」。裏に「ふみこ」と書いてある。",
-          "choices": [
-            {
-              "id": "take",
-              "label": "封筒を受け取る",
-              "kind": "auto",
-              "success": {
-                "text": "封筒を、濡れないように上着の内側へしまった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "read",
-              "label": "その場で読む",
-              "kind": "auto",
-              "success": {
-                "text": "読んではいけない気がしたが、手が止まらなかった。\n車の話と、天気の話と、最後に短い一行。\n胸の奥が、少しだけ温かくなった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  },
-                  {
-                    "type": "mind",
-                    "value": 2
                   }
                 ]
               }

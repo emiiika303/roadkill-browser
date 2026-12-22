@@ -368,6 +368,8 @@ export type Effect =
   | { type: 'quest'; action: 'subActivate' | 'subComplete' }
   /** クエストを終える。どの結末（ルート）になるかはイベント側で決める */
   | { type: 'quest'; action: 'complete'; ending: QuestEndingId }
+  /** 手がかりをメモに残す（いま進めている、謎を解く依頼の） */
+  | { type: 'clue'; id: string }
   | { type: 'loseMaterials'; fraction: number }
   /** 最後の危機を越えて、街を出る（勝利） */
   | { type: 'escape' }
@@ -388,7 +390,8 @@ export type Effect =
 export type Condition =
   | { type: 'despairRange'; min: number; max: number }
   | { type: 'flag'; key: string; value: boolean }
-  | { type: 'hasItem'; itemId: string }
+  /** 持っているか（value が false なら、持っていないか） */
+  | { type: 'hasItem'; itemId: string; value?: boolean }
   | { type: 'decoded'; enemyId: string }
   | { type: 'trait'; tag: string }
   | { type: 'night'; value: boolean }
@@ -402,9 +405,20 @@ export type Condition =
   /** 感染しているか */
   | { type: 'infected'; value: boolean }
   /** このランのクエストのようす：open＝まだ終わっていない、ほかは、たどり着いた結末 */
-  | { type: 'questState'; questId: string; state: 'open' | QuestEndingId };
+  | { type: 'questState'; questId: string; state: 'open' | QuestEndingId }
+  /** 主人公がだれか */
+  | { type: 'character'; id: string }
+  /** 謎を解く依頼：この周回の真相 */
+  | { type: 'truth'; questId: string; id: string }
+  /** 手がかりを見つけたか */
+  | { type: 'clue'; questId: string; id: string; value: boolean }
+  /** この周回で調べられる場所で、まだ調べていないか */
+  | { type: 'spot'; questId: string; id: string }
+  /** まだ調べられる回数が残っているか */
+  | { type: 'searchLeft'; questId: string; value: boolean };
 
-export type NextRef = string | { byHidden: string; map: Record<string, string> };
+/** 次の場面。cases は、上から見て最初に条件に合ったもの（効果を反映したあとで決める）。どれにも合わなければ else */
+export type NextRef = string | { byHidden: string; map: Record<string, string> } | { cases: { if: Condition[]; next: string }[]; else: string };
 
 export interface OutcomeDef {
   text?: string;
@@ -434,6 +448,8 @@ export type PageFx = Fx | 'blood' | 'jump';
  */
 export interface PageDef {
   text: string;
+  /** このページを出す条件（満たさなければ、飛ばす） */
+  if?: Condition[];
   /** 絵：場面のid、'enemy:（敵の絵のid）'＝顔の大写し、'scene'＝もとの場面に戻す */
   art?: string;
   /** 音楽：曲のid、'stop'＝止める、'scene'＝もとの曲に戻す */
@@ -482,6 +498,44 @@ export interface QuestStageDef {
   label: string;
   /** ボス戦の場面か（始めた時点でサブクエストは消える） */
   boss?: boolean;
+  /** この段階のあいだ、いっしょに選べる寄り道の段階 */
+  side?: string[];
+  /** 寄り道として選べる条件 */
+  if?: Condition[];
+}
+
+/** 謎を解く依頼の真相。周回ごとに1つ */
+export interface TruthDef {
+  id: string;
+  weight: number;
+  /** 届けるもの（Aルートに要る）と、それが手に入る寄り道の段階 */
+  itemId: string;
+  stageId: string;
+  /** 向き合う場面で、この真相を指す選択肢のid */
+  answer: string;
+}
+
+export interface ClueDef {
+  id: string;
+  /** 見つけた場所の名前 */
+  place: string;
+  /** 真相ごとのメモの文 */
+  texts: Record<string, string>;
+  /** 調べる場面で選ぶ場所か */
+  spot?: boolean;
+  /** 決め手になる真相 */
+  keyFor?: string[];
+}
+
+export interface MysteryDef {
+  truths: TruthDef[];
+  /** 調べる場面に出す場所の数、必ず出す場所、調べられる回数 */
+  offerSpots: number;
+  alwaysSpots: string[];
+  searchLimit: number;
+  /** はじめて決め手を見つけたときの絶望値 */
+  keyDespair: number;
+  clues: ClueDef[];
 }
 
 export type QuestEndingId = 'normal' | 'special' | 'cost';
@@ -506,7 +560,8 @@ export interface QuestDef {
   area: string;
   summary: string;
   stages: QuestStageDef[];
-  sub: {
+  /** サブクエスト。謎を解く依頼では、寄り道が代わりになるので、なくてもよい */
+  sub?: {
     id: string;
     title: string;
     summary: string;
@@ -519,6 +574,10 @@ export interface QuestDef {
   completionDespair: number;
   /** 災厄の型の専用クエスト（その型のランで優先して選ぶ） */
   calamity?: string;
+  /** 見本：この部品の枠に、必ず選ぶ（試遊が終わったら外す） */
+  sample?: boolean;
+  /** 謎を解く依頼（真相・手がかり） */
+  mystery?: MysteryDef;
 }
 
 export interface PartDef {

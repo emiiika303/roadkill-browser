@@ -103,7 +103,7 @@ describe('仲間（GDD 12章）', () => {
     // 依頼を終える（崩壊で恐怖が上がり、去る）
     s.currentQuestId = 'q_garage';
     s.phase = 'event';
-    startEvent(ctxOf(s), c.events.find((e) => e.id === 'ev_q_garage_3')!);
+    startEvent(ctxOf(s), c.events.find((e) => e.id === 'ev_q_garage_a3')!);
     applyEffect(ctxOf(s), { type: 'quest', action: 'complete', ending: 'normal' });
     expect(s.companions[0]!.status).toBe('left');
     expect(s.notices.some((n) => n.title.includes('去った'))).toBe(true);

@@ -26,6 +26,7 @@ import {
   talk,
   trustAll,
 } from './companions';
+import { clueFlag, hasClue, isKeyClue, keyClueFlag } from './mystery';
 import { Rng } from './rng';
 import { INDOOR_SCENES } from './scenes';
 import {
@@ -208,7 +209,9 @@ export function pickQuests(c: Content, rng: Rng, calamityId: string): string[] {
   for (const part of c.parts) {
     const all = c.quests.filter((q) => q.partId === part.id && (!q.calamity || q.calamity === calamityId));
     const special = all.filter((q) => q.calamity === calamityId);
-    const pool = special.length ? special : all;
+    // 見本の依頼（sample）は、その部品の枠に必ず入れる。抽選の回数は変えない
+    const sample = all.filter((q) => q.sample);
+    const pool = special.length ? special : sample.length ? sample : all;
     const id = rng.weighted(pool.map((q) => ({ value: q.id, weight: 1 })));
     if (!id) return fixedQuests(c);
     picked.push(id);
@@ -601,9 +604,10 @@ export function choiceAvailable(s: RunState, c: Content, ch: ChoiceDef): boolean
   return ch.lock ? evalCondition(s, c, ch.lock.condition) : false;
 }
 
-function resolveNext(s: RunState, next: NextRef | undefined): string | null {
+function resolveNext(s: RunState, c: Content, next: NextRef | undefined): string | null {
   if (next === undefined) return null;
   if (typeof next === 'string') return next;
+  if ('cases' in next) return next.cases.find((x) => x.if.every((cond) => evalCondition(s, c, cond)))?.next ?? next.else;
   const v = s.event?.hidden[next.byHidden];
   return v ? (next.map[v] ?? null) : null;
 }
@@ -642,7 +646,7 @@ function choose(ctx: Ctx, choiceId: string): void {
   }
 
   for (const eff of outcome.effects ?? []) applyEffect(ctx, eff);
-  const next = resolveNext(s, outcome.next);
+  const next = resolveNext(s, c, outcome.next);
   if (checkDefeat(ctx)) return;
 
   const text = prefix + (outcome.text ?? '');
@@ -789,9 +793,9 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       // ボス戦を始めた時点で、未達成のサブクエストは消える（GDD 9.4）
       const isBoss = eff.enemies.some((id) => byId(c.enemies, id).isBoss);
       const qs = currentQuest(s);
-      if (isBoss && qs && qs.sub !== 'done' && qs.sub !== 'expired') {
-        const q = byId(c.quests, qs.questId);
-        if (qs.sub === 'active') ctx.changes.push(`サブクエスト「${q.sub.title}」は果たせなくなった`);
+      const sub = qs ? byId(c.quests, qs.questId).sub : undefined;
+      if (isBoss && qs && sub && qs.sub !== 'done' && qs.sub !== 'expired') {
+        if (qs.sub === 'active') ctx.changes.push(`サブクエスト「${sub.title}」は果たせなくなった`);
         qs.sub = 'expired';
         qs.subStageId = null;
       }
@@ -812,6 +816,9 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
     }
     case 'quest':
       questEffect(ctx, eff);
+      return;
+    case 'clue':
+      findClue(ctx, eff.id);
       return;
     case 'loseMaterials': {
       let lost = 0;
@@ -894,19 +901,30 @@ export function currentMainStage(c: Content, qs: QuestState): QuestStageDef | nu
 
 export function currentSubStage(c: Content, qs: QuestState): QuestStageDef | null {
   if (qs.sub !== 'active' || !qs.subStageId) return null;
-  return byId(c.quests, qs.questId).sub.stages.find((st) => st.id === qs.subStageId) ?? null;
+  return byId(c.quests, qs.questId).sub?.stages.find((st) => st.id === qs.subStageId) ?? null;
+}
+
+/** 本編の今の段階といっしょに選べる、寄り道の段階（条件に合うものだけ） */
+export function currentSideStages(s: RunState, c: Content, qs: QuestState): QuestStageDef[] {
+  const main = currentMainStage(c, qs);
+  if (!main?.side) return [];
+  const stages = byId(c.quests, qs.questId).stages;
+  return main.side.map((id) => byId(stages, id)).filter((st) => (st.if ?? []).every((cond) => evalCondition(s, c, cond)));
 }
 
 export interface QuestStageRef {
   questId: string;
   stage: QuestStageDef;
   sub: boolean;
+  /** 謎を解く依頼の寄り道か */
+  side?: boolean;
 }
 
 /** 拠点から向かえるクエストの場面（すべてのクエストの本編とサブ） */
 export function availableQuestStages(s: RunState, c: Content): QuestStageRef[] {
   const out: QuestStageRef[] = [];
   for (const qs of s.quests) {
+    for (const stage of currentSideStages(s, c, qs)) out.push({ questId: qs.questId, stage, sub: false, side: true });
     const main = currentMainStage(c, qs);
     if (main) out.push({ questId: qs.questId, stage: main, sub: false });
     const sub = currentSubStage(c, qs);
@@ -942,6 +960,23 @@ function beginQuestScene(ctx: Ctx, questId: string, stage: QuestStageDef): void 
   startEvent(ctx, byId(c.events, stage.eventId));
 }
 
+/** 手がかりをメモに残す。決め手をはじめて見つけたら、絶望値が少し下がる（1つの依頼で1回だけ） */
+function findClue(ctx: Ctx, clueId: string): void {
+  const { s, c } = ctx;
+  const qs = currentQuest(s);
+  const m = qs ? byId(c.quests, qs.questId).mystery : undefined;
+  if (!qs || !m) throw new Error('謎を解く依頼の場面ではない');
+  const clue = byId(m.clues, clueId);
+  if (hasClue(s, qs.questId, clueId)) return;
+  s.flags[clueFlag(qs.questId, clueId)] = true;
+  // 調べる場面では、場面の文章そのものが手がかりなので、知らせは出さない
+  if (!clue.spot) ctx.changes.push(`手がかり「${clue.place}」`);
+  if (isKeyClue(s, c, qs.questId, clue) && !s.flags[keyClueFlag(qs.questId)]) {
+    s.flags[keyClueFlag(qs.questId)] = true;
+    changeDespair(ctx, m.keyDespair);
+  }
+}
+
 function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
   const { s, c } = ctx;
   const qs = currentQuest(s);
@@ -952,14 +987,14 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
       qs.stageId = eff.stageId;
       return;
     case 'subActivate':
-      if (qs.sub === 'hidden') {
+      if (qs.sub === 'hidden' && q.sub) {
         qs.sub = 'active';
         qs.subStageId = q.sub.stages[0]?.id ?? null;
         ctx.changes.push(`サブクエスト「${q.sub.title}」を見つけた`);
       }
       return;
     case 'subComplete':
-      if (qs.sub === 'active') {
+      if (qs.sub === 'active' && q.sub) {
         qs.sub = 'done';
         qs.subStageId = null;
         if (q.sub.rewardItemId) addItem(ctx, q.sub.rewardItemId, 1);

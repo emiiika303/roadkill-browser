@@ -67,6 +67,42 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
 }
 
 /**
+ * 作り直した依頼（段階やイベントが変わったもの）の途中データを直す。
+ * 知らない段階にいる依頼は、最初の段階から。その依頼の場面の途中だったら、場面の外に戻す。
+ * ほかの依頼・持ち物・時間はそのまま。
+ */
+function resetRebuiltQuests(run: Record<string, unknown>, c: Content): Record<string, unknown> {
+  const quests = run['quests'];
+  if (!Array.isArray(quests)) return run;
+  let changed = false;
+  const dropped = new Set<string>();
+  const next = quests.map((q: unknown) => {
+    if (!isObj(q)) return q;
+    const def = c.quests.find((x) => x.id === q['questId']);
+    if (!def) return q;
+    let out = q;
+    if (!q['done'] && !def.stages.some((st) => st.id === q['stageId'])) {
+      out = { ...out, stageId: def.stages[0]?.id ?? null };
+      for (const t of def.mystery?.truths ?? []) dropped.add(t.itemId);
+    }
+    if (!def.sub && q['sub'] !== 'hidden') out = { ...out, sub: 'hidden', subStageId: null };
+    if (out !== q) changed = true;
+    return out;
+  });
+  if (!changed) return run;
+  const fixed: Record<string, unknown> = { ...run, quests: next };
+  const inv = run['inventory'];
+  if (dropped.size && Array.isArray(inv)) fixed['inventory'] = inv.filter((e: unknown) => !isObj(e) || !dropped.has(String(e['itemId'])));
+  const ev = run['event'];
+  if (isObj(ev) && !c.events.some((x) => x.id === ev['eventId'])) {
+    fixed['event'] = null;
+    fixed['combat'] = null;
+    if (run['phase'] === 'event' || run['phase'] === 'combat') fixed['phase'] = run['locationId'] === 'base' ? 'hub' : 'area';
+  }
+  return fixed;
+}
+
+/**
  * 読み込んだデータを確かめる。版が違う・形が壊れている・知らないidがある場合は使わない。
  * P2の途中データは、P3の形に直してから読む。P1の途中データは引き継がない。
  */
@@ -76,11 +112,11 @@ export function parseSave(raw: unknown, c: Content): ParseResult {
   if (data['schemaVersion'] !== SAVE_SCHEMA_VERSION) return { ok: false, reason: `セーブの形の版が違います（${String(data['schemaVersion'])}）` };
   if (data['contentVersion'] !== CONTENT_VERSION) return { ok: false, reason: 'ゲームの版が違うため読み込めません' };
   if (data['rngVersion'] !== RNG_VERSION) return { ok: false, reason: '乱数の版が違うため読み込めません' };
-  const run = data['run'];
-  if (!isObj(run)) return { ok: false, reason: 'ランのデータがありません' };
+  if (!isObj(data['run'])) return { ok: false, reason: 'ランのデータがありません' };
+  const run = resetRebuiltQuests(data['run'], c);
   const problem = checkRun(run, c);
   if (problem) return { ok: false, reason: `データが壊れています（${problem}）` };
-  return { ok: true, save: data as unknown as SaveFile };
+  return { ok: true, save: { ...data, run } as unknown as SaveFile };
 }
 
 function checkRun(r: Record<string, unknown>, c: Content): string | null {

@@ -3,6 +3,7 @@ import { actionAp, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
 import { findPath, newRun, pickQuests, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
+import { NO_SAMPLE_CONTENT } from './fixtures';
 import type { Ctx } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
 
@@ -13,7 +14,7 @@ function ctxOf(s: RunState): Ctx {
 }
 
 function inHub(seed = 1): RunState {
-  let s = newRun(c, 'aoi', 'aoi_a', seed);
+  let s = newRun(NO_SAMPLE_CONTENT, 'aoi', 'aoi_a', seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;
@@ -65,7 +66,7 @@ describe('工業地帯・河川（P4後半②）', () => {
     expect(c.quests.filter((q) => !q.calamity)).toHaveLength(10);
     for (const p of c.parts) expect(c.quests.filter((q) => q.partId === p.id && !q.calamity).length).toBe(2);
     const seen = new Set<string>();
-    for (let seed = 1; seed <= 120; seed++) for (const id of pickQuests(c, new Rng(seed), 'none')) seen.add(id);
+    for (let seed = 1; seed <= 120; seed++) for (const id of pickQuests(NO_SAMPLE_CONTENT, new Rng(seed), 'none')) seen.add(id);
     for (const q of c.quests.filter((x) => !x.calamity)) expect(seen).toContain(q.id);
   });
 

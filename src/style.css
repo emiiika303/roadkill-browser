@@ -1233,6 +1233,19 @@ button.chip.alert:focus-visible {
   margin-top: 8px;
   padding: 8px 10px;
 }
+/* 手がかりのメモ（謎を解く依頼） */
+.clues {
+  margin: 6px 0 0;
+}
+.clues dt {
+  font-weight: bold;
+}
+.clues dt .chip {
+  margin-left: 8px;
+}
+.clues dd {
+  margin: 0 0 8px;
+}
 .plan-row {
   display: flex;
   gap: 8px;

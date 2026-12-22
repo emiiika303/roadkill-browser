@@ -17,7 +17,9 @@ function fullBag(): RunState {
 /** サブの最後の場面で、達成になる選択肢を選んだあとの状態 */
 function finishSub(questId: string): { s: RunState; reward: string | undefined }[] {
   const q = c.quests.find((x) => x.id === questId)!;
-  const st = q.sub.stages.at(-1)!;
+  if (!q.sub) return [];
+  const sub = q.sub;
+  const st = sub.stages.at(-1)!;
   const ev = c.events.find((e) => e.id === st.eventId)!;
   const out: { s: RunState; reward: string | undefined }[] = [];
   for (const [nodeId, node] of Object.entries(ev.nodes)) {
@@ -28,7 +30,7 @@ function finishSub(questId: string): { s: RunState; reward: string | undefined }
       s.currentQuestId = questId;
       s.phase = 'event';
       s.event = { eventId: ev.id, nodeId, hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] };
-      out.push({ s: step(s, { type: 'choose', choiceId: ch.id }, c), reward: q.sub.rewardItemId });
+      out.push({ s: step(s, { type: 'choose', choiceId: ch.id }, c), reward: sub.rewardItemId });
     }
   }
   return out;
@@ -46,7 +48,7 @@ describe('大事な物', () => {
         checked++;
       }
     }
-    expect(checked).toBeGreaterThanOrEqual(16);
+    expect(checked).toBeGreaterThanOrEqual(14);
   });
 
   it('ふつうの物は、いっぱいなら持てない。遺品は持てる', () => {
@@ -57,17 +59,17 @@ describe('大事な物', () => {
   });
 
   it('依頼が終わるまでは捨てられない。終わったら捨てても預けてもよい', () => {
-    const { s: at } = finishSub('q_garage')[0]!;
+    const { s: at } = finishSub('q_hospital')[0]!;
     const s = structuredClone(at);
     s.event = null;
     s.phase = 'hub';
-    const index = s.inventory.findIndex((e) => e.itemId === 'k_letter');
-    expect(neededForQuest(s, c, 'k_letter')).toBe(true);
+    const index = s.inventory.findIndex((e) => e.itemId === 'k_chart');
+    expect(neededForQuest(s, c, 'k_chart')).toBe(true);
     expect(() => step(s, { type: 'dropItem', index }, c)).toThrow();
     expect(() => step(s, { type: 'deposit', index }, c)).toThrow();
     s.quests[0]!.done = true;
-    expect(countItem(step(s, { type: 'dropItem', index }, c), 'k_letter')).toBe(0);
-    expect(step(s, { type: 'deposit', index }, c).base.storage.map((e) => e.itemId)).toEqual(['k_letter']);
+    expect(countItem(step(s, { type: 'dropItem', index }, c), 'k_chart')).toBe(0);
+    expect(step(s, { type: 'deposit', index }, c).base.storage.map((e) => e.itemId)).toEqual(['k_chart']);
   });
 });
 

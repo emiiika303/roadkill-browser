@@ -3,6 +3,7 @@
  * すべて Ctx（処理中の状態のコピー＋乱数）を書き換える。DOMには触れない。
  */
 import { byId } from './content';
+import { hasClue, offeredSpots, searchesLeft, truthOf } from './mystery';
 import type { Rng } from './rng';
 import type { CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, Stat, TraitEffect } from './types';
 
@@ -355,9 +356,13 @@ export function isPrecious(def: ItemDef): boolean {
   return def.category === 'key' || !!def.noTrade;
 }
 
-/** まだ終わっていない依頼で使う物か（サブの報酬で、本編の鍵になる物）。終わるまでは捨てられない */
+/** まだ終わっていない依頼で使う物か（サブの報酬で本編の鍵になる物、謎を解く依頼で届ける物）。終わるまでは捨てられない */
 export function neededForQuest(s: RunState, c: Content, itemId: string): boolean {
-  return s.quests.some((q) => !q.done && byId(c.quests, q.questId).sub.rewardItemId === itemId);
+  return s.quests.some((q) => {
+    if (q.done) return false;
+    const def = byId(c.quests, q.questId);
+    return def.sub?.rewardItemId === itemId || !!def.mystery?.truths.some((t) => t.itemId === itemId);
+  });
 }
 
 /** 入れられた数を返す。入りきらない分は置いていく。大事な物だけは、いっぱいでも必ず持つ（取り直せないため） */
@@ -511,7 +516,7 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
     case 'flag':
       return (s.flags[cond.key] ?? false) === cond.value;
     case 'hasItem':
-      return countItem(s, cond.itemId) > 0;
+      return countItem(s, cond.itemId) > 0 === (cond.value ?? true);
     case 'decoded':
       return s.decoded.includes(cond.enemyId);
     case 'trait':
@@ -536,6 +541,16 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
       const q = s.quests.find((x) => x.questId === cond.questId);
       return !!q && (cond.state === 'open' ? !q.done : q.endingId === cond.state);
     }
+    case 'character':
+      return s.player.characterId === cond.id;
+    case 'truth':
+      return truthOf(s, c, cond.questId)?.id === cond.id;
+    case 'clue':
+      return hasClue(s, cond.questId, cond.id) === cond.value;
+    case 'spot':
+      return searchesLeft(s, c, cond.questId) > 0 && !hasClue(s, cond.questId, cond.id) && offeredSpots(s, c, cond.questId).includes(cond.id);
+    case 'searchLeft':
+      return searchesLeft(s, c, cond.questId) > 0 === cond.value;
   }
 }
 

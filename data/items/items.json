@@ -191,6 +191,20 @@
     "stackLimit": 1
   },
   {
+    "id": "k_bundle",
+    "name": "風呂敷包み",
+    "category": "key",
+    "description": "きちんと結んだ、藤色の風呂敷。中で、寝間着と湯のみが鳴る。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_couple_photo",
+    "name": "退院祝いの写真",
+    "category": "key",
+    "description": "並んで写った、老人と妻。台紙に『退院祝い　ふみこ様』とある。",
+    "stackLimit": 1
+  },
+  {
     "id": "k_parcel",
     "name": "宛先のない小包",
     "category": "key",
