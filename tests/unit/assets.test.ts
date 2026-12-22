@@ -51,9 +51,12 @@ describe('用意された絵（assets/）', () => {
     }
   });
 
-  it('どの敵にも用意された絵がある', () => {
+  it('どの敵にも、立っている絵と倒れた絵がある', () => {
     const files = new Set(Object.keys(ENEMIES).map(fileName));
-    for (const id of new Set(c.enemies.map((e) => e.spriteId))) expect(files, id).toContain(`enemy_${id}.png`);
+    for (const id of new Set(c.enemies.map((e) => e.spriteId))) {
+      expect(files, id).toContain(`enemy_${id}.png`);
+      expect(files, id).toContain(`enemy_down_${id}.png`);
+    }
   });
 });
 

@@ -2,7 +2,7 @@
  * ディレクターが用意した絵（assets/ のPNG）の読み込み（P4後半⑥の先取り）。
  * - 顔：assets/faces/face_（人物のid）.png（96×96。48×48の2倍）
  * - 敵：assets/enemies/enemy_（絵のid）.png（1枚。256×384、2:3）
- *   倒れた絵は enemy_down_（絵のid）.png（512×288、16:9。戦闘の結果の画面。なければ場所の絵を暗くして代わりにする）
+ *   倒れた絵は enemy_down_（絵のid）.png（512×288、16:9。戦闘の結果の画面。読めなければ場所の絵を暗くして代わりにする）
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
  * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
  * - 場面：assets/scenes/scene_（場面のid）.png（512×288、16:9）と、重ね絵 overlay_（名前）.png
