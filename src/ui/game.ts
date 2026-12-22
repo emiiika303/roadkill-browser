@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, enemyLines, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLines, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { byId, CONTENT } from '../core/content';
@@ -62,6 +62,7 @@ import {
   type BaseActionId,
   type CombatAction,
   type CombatActionId,
+  type CombatState,
   type Command,
   type EnemyState,
   type ItemDef,
@@ -71,8 +72,9 @@ import {
   type Stat,
   STATS,
 } from '../core/types';
+import { logParts, resultExtra, resultMain, type ResultRow, resultText } from './combatLog';
 import { INK, inkify } from './art/ink';
-import { artReady, bustReady, bustUrl, enemySprite, faceUrl, hasScene, itemIconUrl, materialIconUrl } from './art/images';
+import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl } from './art/images';
 import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
@@ -215,6 +217,13 @@ export function mountGame(
       </section>
       <section class="cb-enemies" aria-label="敵"></section>
       <section class="cb-status" aria-label="騒音と状態"></section>
+      <section class="cb-mid" aria-label="行動予約と戦闘ログ">
+        <div class="cb-queue"></div>
+        <div class="card cb-log">
+          <div class="cbl-head"><span class="cbl-title">戦闘ログ</span><button type="button" class="cbl-zoom" aria-label="戦闘ログを大きく開く">拡大</button></div>
+          <div class="cbl-body" role="log" aria-live="polite" aria-label="戦闘ログ" tabindex="0"></div>
+        </div>
+      </section>
       <section class="card text-window" aria-live="polite">
         <h2 class="msg-head"></h2>
         <p class="message"></p>
@@ -226,6 +235,10 @@ export function mountGame(
         <div class="cmd-foot"></div>
       </section>
       <nav class="tabbar"></nav>
+      <section class="cb-logfull" role="dialog" aria-modal="true" aria-label="戦闘ログ" hidden>
+        <div class="clf-head"><span>戦闘ログ</span><button type="button" class="clf-close">閉じる ×</button></div>
+        <div class="clf-body" tabindex="0"></div>
+      </section>
     </main>
   `;
   const q = <T extends Element>(sel: string): T => {
@@ -244,6 +257,10 @@ export function mountGame(
   const eqHeadEl = q<HTMLElement>('.eq-head');
   const cbEnemiesEl = q<HTMLElement>('.cb-enemies');
   const cbStatusEl = q<HTMLElement>('.cb-status');
+  const cbQueueEl = q<HTMLElement>('.cb-queue');
+  const logEl = q<HTMLElement>('.cbl-body');
+  const logFullEl = q<HTMLElement>('.cb-logfull');
+  const logFullBody = q<HTMLElement>('.clf-body');
   const portrait = q<HTMLImageElement>('img.portrait');
   const frameEl = q<HTMLDivElement>('.scene-frame');
   const canvas = q<HTMLCanvasElement>('canvas.scene');
@@ -532,6 +549,38 @@ export function mountGame(
     return id === 'safehouse' && !state.event ? ROOM_ART[artRoom()] : id;
   };
 
+  /** 戦闘の結果の絵：倒れた敵の絵。まだ用意されていなければ、いまの場所の絵を暗くして代わりにする */
+  let afterKey = '';
+  const drawAfterArt = (): boolean => {
+    const s = state;
+    const r = s.combat?.result;
+    if (r?.end !== 'felled') return false;
+    const spriteId = c.enemies.find((e) => e.id === r.enemyId)?.spriteId ?? '';
+    const down = fallenSprite(spriteId);
+    const id = sceneId();
+    const blackout = s.worldChanges.some((x) => byId(c.worldChanges, x).effects.blackout);
+    const art = down ? null : sceneArt(id, { period: periodOf(s.clock), blackout, fire: false, rainy: isRainy(s), blockade: false });
+    const key = `${spriteId}|${down ? 'down' : art ? 'art' : 'code'}|${id}`;
+    if (key === afterKey) return true;
+    afterKey = key;
+    if (down) {
+      big.drawImage(down, 0, 0, canvas.width, canvas.height);
+      return true;
+    }
+    if (art) big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
+    else {
+      drawScene(g, id, { period: periodOf(s.clock), blackout, rain: false, frame: 0 });
+      inkify(g, SCENE_W, SCENE_H);
+      big.drawImage(small, 0, 0, canvas.width, canvas.height);
+    }
+    // 4マスに1つだけ絵を残して、インクで塗りつぶす
+    const px = canvas.width / ART_W;
+    big.fillStyle = INK.ink;
+    for (let y = 0; y < canvas.height / px; y++)
+      for (let x = 0; x < ART_W; x++) if (y % 2 === 1 || x % 2 === 1) big.fillRect(x * px, y * px, px, px);
+    return true;
+  };
+
   let frame = 0;
   const drawFrame = (): void => {
     const s = state;
@@ -540,6 +589,8 @@ export function mountGame(
       drawEnemyArt();
       return;
     }
+    if (screenEl.dataset.view === 'after' && drawAfterArt()) return;
+    afterKey = '';
     const id = artId();
     const period = periodOf(s.clock);
     const blackout = s.worldChanges.some((x) => byId(c.worldChanges, x).effects.blackout);
@@ -1022,7 +1073,7 @@ export function mountGame(
       cs.restrained ? '<span class="chip alert">掴まれている</span>' : '',
       cs.aim > 0 ? `<span class="chip">命中+${cs.aim}</span>` : '',
     ].join('');
-    cbStatusEl.innerHTML = cs.over ? '' : extra + alertChips();
+    cbStatusEl.innerHTML = extra + alertChips();
     bindAlerts(cbStatusEl);
   };
 
@@ -1044,17 +1095,14 @@ export function mountGame(
     return known > 0 ? `${known}/${e.answer.length}手まで分かっている` : `未解読（${e.answer.length}手）`;
   };
 
-  /** 残響の詳しいこと：分かっている応え方、応えたときの結果、まだのときの調べ方 */
+  /** 残響の手順の表。分かっている手だけ中身を出す（仕組みの説明はヘルプにまとめる予定） */
   const echoDetail = (e: EnemyState): string => {
-    const echo = byId(c.enemies, e.enemyId).echo;
-    if (!echo) return '';
-    const ans = echo.answer;
+    const ans = byId(c.enemies, e.enemyId).echo?.answer;
+    if (!ans) return '';
     const known = individualKnown(state, c, e);
-    const steps = e.answer.map((v, i) => `<li>${i + 1}手目：${i < known ? esc(ans.options[v] ?? '') : '？'}</li>`).join('');
-    const w = echo.weakness;
-    return `<ol class="cbp-steps">${steps}</ol>
-      <p>「応える」（${actionAp(state, c, 'answer')}AP）：正しい順なら${w.leaves ? '戦闘から離れていく' : `${w.stunRounds}ラウンド動きを止める`}。まちがえると激昂する。</p>
-      ${known < e.answer.length ? `<p>「観察する」で残響を読むと、1手ずつ分かる。</p>` : ''}`;
+    return `<ol class="cbp-steps">${e.answer
+      .map((v, i) => `<li class="${i < known ? '' : 'unknown'}"><span>${i + 1}手目</span><span>${i < known ? esc(ans.options[v] ?? '') : '？？？'}</span></li>`)
+      .join('')}</ol>`;
   };
 
   /** 敵の絵（選んでいる敵を1体、2:3の欄に）。用意された絵は256×384をそのまま、なければドット絵を4倍に */
@@ -1149,11 +1197,11 @@ export function mountGame(
           def.human
             ? `<div class="cbp-echo-static">${esc(echoStatus(sel))}</div>`
             : short
-              ? `<button type="button" class="cbp-echo" aria-expanded="${echoOpen}"><span>残響：${esc(short)}</span><span aria-hidden="true">${echoOpen ? '▲' : '▼'}</span></button>${echoOpen ? `<div class="cbp-echo-body">${echoDetail(sel)}</div>` : ''}`
+              ? `<button type="button" class="cbp-echo" aria-expanded="${echoOpen}"><span>残響：${esc(short)}</span><span aria-hidden="true">${echoOpen ? '▲' : '▼'}</span></button>`
               : ''
         }
         ${noiseHtml(cs.noise)}
-      </div>`;
+      </div>${short && echoOpen ? `<div class="cbp-echo-body">${echoDetail(sel)}</div>` : ''}`;
     (panel.querySelector('.cbp-art') as HTMLElement).appendChild(enemyCanvas);
     panel.querySelector('.cbp-echo')?.addEventListener('click', () => {
       echoOpen = !echoOpen;
@@ -1164,6 +1212,94 @@ export function mountGame(
     drawEnemyArt();
   };
 
+  // ---------------------------------------------------------------- 戦闘ログ
+  // 高さを決めた枠の中で送って読む。新しいターンが来たら、そのターンの頭が見えるところに合わせる。
+  // 予約・取り消しでは作り直さないので、読んでいた位置はそのまま。
+  let shownQueue = 0;
+  let logKey = '';
+  let logScroll = 0;
+  logEl.addEventListener('scroll', () => {
+    if (logEl.clientHeight > 0) logScroll = logEl.scrollTop;
+  });
+  const turnLabel = (cs: CombatState, round: number): string => (round > 0 ? `TURN ${String(round).padStart(2, '0')}` : cs.opening !== 'normal' ? OPENING_LABEL[cs.opening] : 'ENCOUNTER');
+  const turnsHtml = (cs: CombatState): string =>
+    combatTurns(cs)
+      .map(
+        (t) =>
+          `<section class="cbl-turn"><h3>${esc(turnLabel(cs, t.round))}</h3>${t.lines
+            .flatMap((l) => l.split('\n'))
+            .filter((l) => l)
+            .map((l, i) => `<p style="--i:${i}">${logParts(l).map((p) => (p.tone ? `<b class="${p.tone}">${esc(p.text)}</b>` : esc(p.text))).join('')}</p>`)
+            .join('')}</section>`,
+      )
+      .join('');
+  const lastTurnTop = (box: HTMLElement): number => box.querySelector<HTMLElement>('.cbl-turn:last-child')?.offsetTop ?? 0;
+  const renderLog = (cs: CombatState): void => {
+    const turns = combatTurns(cs);
+    const key = JSON.stringify([turns.length, turns[turns.length - 1]]);
+    if (key === logKey) {
+      if (logEl.scrollTop !== logScroll) logEl.scrollTop = logScroll; // ほかの画面から戻ったとき
+      return;
+    }
+    logKey = key;
+    logEl.innerHTML = turnsHtml(cs);
+    logEl.classList.toggle('fresh', !settings.fastText && settings.fx !== 'off');
+    logEl.scrollTop = lastTurnTop(logEl);
+    logScroll = logEl.scrollTop;
+  };
+  /** 大きく開いた戦闘ログ（結果の画面からも開く） */
+  let logOpener: string | null = null;
+  const openLog = (): void => {
+    const cs = state.combat;
+    if (!cs) return;
+    const act = document.activeElement;
+    logOpener = act instanceof HTMLButtonElement && cmdWin.contains(act) ? buttonKey(act) : null;
+    logFullBody.innerHTML = turnsHtml(cs);
+    logFullEl.hidden = false;
+    for (const el of Array.from(screenEl.children)) if (el !== logFullEl) (el as HTMLElement).inert = true;
+    logFullBody.scrollTop = lastTurnTop(logFullBody);
+    logFullBody.focus({ preventScroll: true });
+    sfx.menuOpen();
+  };
+  const closeLog = (): void => {
+    if (logFullEl.hidden) return;
+    logFullEl.hidden = true;
+    for (const el of Array.from(screenEl.children)) (el as HTMLElement).inert = false;
+    sfx.cancel();
+    if (logOpener !== null) focusKey(logOpener);
+    else if (screenEl.dataset.view === 'combat') zoomBtn.focus({ preventScroll: true });
+    else focusFirst();
+  };
+  const zoomBtn = q<HTMLButtonElement>('.cbl-zoom');
+  zoomBtn.addEventListener('click', openLog);
+  q<HTMLButtonElement>('.clf-close').addEventListener('click', closeLog);
+
+  /** 戦闘の結果：絵・描写・変わったこと */
+  const renderAfter = (): void => {
+    const cs = state.combat;
+    if (!cs) return;
+    const next: Cmd = { label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) };
+    const r = cs.result;
+    if (!r) {
+      // 結果の記録がない（前の版で戦闘が終わったところのセーブ）
+      typeText(cs.over === 'win' ? '切り抜けた' : cs.over === 'fled' ? '逃げ切った' : '……', cs.roundLog.join('\n'), cs.summary);
+      renderCmds([], 'list');
+      renderFoot([next]);
+      return;
+    }
+    const t = resultText(r, c);
+    typeText(t.title, t.text, []);
+    const row = (x: ResultRow): string =>
+      `<div class="af-row"><dt>${esc(x.label)}</dt><dd class="${x.bad ? 'bad' : ''}">${esc(x.value)}${x.diff ? `<small>${esc(x.diff)}</small>` : ''}</dd></div>`;
+    const box = document.createElement('div');
+    box.className = 'card after-box';
+    const extra = resultExtra(r, c);
+    box.innerHTML = `<h3>戦闘結果</h3><dl class="af-main">${resultMain(r).map(row).join('')}</dl>${extra.length ? `<dl class="af-extra">${extra.map(row).join('')}</dl>` : ''}`;
+    infoEl.appendChild(box);
+    renderCmds([], 'list');
+    renderFoot([next, { label: '戦闘ログ', run: openLog }]); // 見た目は「次へ」が右（style.css）。キー操作では「次へ」が先
+  };
+
   const renderCombat = (): void => {
     const cs = state.combat;
     if (!cs) return;
@@ -1172,14 +1308,7 @@ export function mountGame(
     if (target === null || !living.some((e) => e.uid === target)) target = living.find((e) => e.intent !== 'stunned')?.uid ?? living[0]?.uid ?? null;
     renderCombatHead();
     renderCombatStatus();
-    if (cs.over) {
-      cbEnemiesEl.innerHTML = '';
-      typeText(cs.over === 'win' ? '切り抜けた' : cs.over === 'fled' ? '逃げ切った' : '……', cs.roundLog.join('\n'), cs.summary);
-      renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) }], 'list');
-      return;
-    }
-    const opening = cs.round === 1 && cs.opening !== 'normal' ? OPENING_LABEL[cs.opening] : '';
-    typeText(opening || (cs.round === 1 ? 'ENCOUNTER' : `TURN ${String(cs.round - 1).padStart(2, '0')} の結果`), cs.roundLog.join('\n'), []);
+    renderLog(cs);
 
     // 敵の欄（狙う相手の切り替えと、選んでいる敵のパネル）
     renderEnemyPanel(living);
@@ -1221,7 +1350,12 @@ export function mountGame(
       qList.appendChild(row);
     });
     if (queue.length) qBox.appendChild(qList);
-    infoEl.appendChild(qBox);
+    const grew = queue.length > shownQueue;
+    shownQueue = queue.length;
+    const listTop = cbQueueEl.querySelector('.q-list')?.scrollTop ?? 0;
+    cbQueueEl.replaceChildren(qBox);
+    // 予約を足したら、足した行が見えるところまで送る
+    if (queue.length) qList.scrollTop = grew ? qList.scrollHeight : listTop;
 
     if (answering !== null) {
       renderAnswer();
@@ -1358,7 +1492,7 @@ export function mountGame(
     });
     const box = document.createElement('div');
     box.className = 'answer-box card';
-    box.innerHTML = `<div>${esc(def.name)}に応える（正解：${echo.weakness.stunRounds}ラウンド停止／失敗：激昂）</div><div class="answer-steps"></div>`;
+    box.innerHTML = `<div>${esc(def.name)}に応える（必要 ${actionAp(state, c, 'answer')}AP）</div><div class="answer-note">間違えると激昂する</div><div class="answer-steps"></div>`;
     (box.querySelector('.answer-steps') as HTMLElement).textContent = steps.join('　');
     infoEl.appendChild(box);
     const full = seq.length >= en.answer.length;
@@ -1366,7 +1500,7 @@ export function mountGame(
     if (!full) ans.options.forEach((opt, i) => cmds.push({ label: opt, sub: `${seq.length + 1}手目`, run: () => ((answering = [...seq, i]), render()) }));
     cmds.push({ label: '1手戻す', disabled: seq.length <= known, run: () => ((answering = seq.slice(0, -1)), render()) });
     cmds.push({
-      label: 'この順で応える（2 AP）',
+      label: `この順で応える（${actionAp(state, c, 'answer')}AP）`,
       primary: true,
       disabled: !full || !canReserve(state, c, queue, { action: 'answer', target: en.uid, sequence: seq }).ok,
       run: () => {
@@ -2161,7 +2295,7 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 全体
   /** 画面の種類。戦闘と都市マップは専用のレイアウトに切り替える */
-  type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act';
+  type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act' | 'after';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
     if (actView || panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
@@ -2169,13 +2303,13 @@ export function mountGame(
     if (panel === 'map') return 'map';
     if (panel === 'equip') return 'equip';
     if (panel === 'person') return 'person';
-    if (panel === null && state.phase === 'combat' && state.combat) return 'combat';
+    if (panel === null && state.phase === 'combat' && state.combat) return state.combat.over ? 'after' : 'combat';
     return 'explore';
   };
 
   /** 描き直しても、ページの位置と選んでいたボタンの位置を保つ（GDD v0.7 4.1） */
   let keptKey = '';
-  const screenKey = (): string => `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}`;
+  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}`;
   let keptHeight = 0;
   const render = (): void => {
     const y = window.scrollY;
@@ -2198,7 +2332,8 @@ export function mountGame(
     // 画面の種類が変わったら（戦闘が始まった・地図を開いた・閉じた）、いちばん上から見せる
     if (viewBefore !== screenEl.dataset.view) window.scrollTo(0, 0);
     else window.scrollTo(0, keyAfter === key ? y : Math.min(y, window.scrollY));
-    if (activeIdx >= 0) {
+    if (viewBefore === 'combat' && screenEl.dataset.view === 'after') focusFirst();
+    else if (activeIdx >= 0) {
       const after = cmdButtons();
       const same = after.find((b) => buttonKey(b) === activeLabel && !b.disabled) ?? after[Math.min(activeIdx, after.length - 1)];
       (same && !same.disabled ? same : after.find((b) => !b.disabled))?.focus({ preventScroll: true });
@@ -2214,12 +2349,11 @@ export function mountGame(
     // 拠点の部屋を見ているとき：本文を低くして、部屋を移るボタンまで画面に入れやすくする
     screenEl.classList.toggle('in-room', view === 'explore' && panel === null && state.phase === 'hub' && state.player.pendingLevelUps === 0);
     screenEl.classList.toggle('in-garage', room === 'garage');
-    textWin.classList.toggle('cb-full', view === 'combat' && !!state.combat?.over);
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
-    if (view === 'map' || view === 'equip' || view === 'person' || view === 'record') skipTyping();
+    if (view === 'map' || view === 'equip' || view === 'person' || view === 'record' || view === 'combat') skipTyping();
     renderHud();
-    labelEl.textContent = state.phase === 'prologue' ? '灰見市' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
-    rightEl.textContent = state.phase === 'combat' ? '' : periodOf(state.clock);
+    labelEl.textContent = state.phase === 'prologue' ? '灰見市' : view === 'after' ? '戦闘終了' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
+    rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' ? '' : periodOf(state.clock);
     renderQuestMark();
     cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off');
     footEl.innerHTML = '';
@@ -2227,7 +2361,10 @@ export function mountGame(
       cbHeadEl.innerHTML = '';
       cbEnemiesEl.innerHTML = '';
       cbStatusEl.innerHTML = '';
+      cbQueueEl.innerHTML = '';
+      shownQueue = 0;
     }
+    if (state.phase !== 'combat') logKey = '';
     if (view !== 'map') mapHeadEl.innerHTML = '';
     eqHeadEl.innerHTML = '';
     if (view === 'act') {
@@ -2270,7 +2407,8 @@ export function mountGame(
           renderEvent();
           break;
         case 'combat':
-          renderCombat();
+          if (view === 'after') renderAfter();
+          else renderCombat();
           break;
         case 'result':
           renderResult();
@@ -2306,6 +2444,27 @@ export function mountGame(
       next?.focus();
       sfx.move();
     };
+    // 大きく開いた戦闘ログ：矢印で送り、X・Esc・L・Zで閉じる
+    if (!logFullEl.hidden) {
+      const by: Record<string, number> = { ArrowDown: 80, s: 80, S: 80, ArrowUp: -80, w: -80, W: -80 };
+      const dy = by[e.key];
+      if (dy !== undefined) {
+        e.preventDefault();
+        logFullBody.scrollBy(0, dy);
+      } else if (/^([xzl]|Escape)$/i.test(e.key)) {
+        e.preventDefault();
+        closeLog();
+      }
+      return;
+    }
+    // 戦闘と結果の画面：Lで戦闘ログを大きく開く
+    if (/^l$/i.test(e.key) && (screenEl.dataset.view === 'combat' || screenEl.dataset.view === 'after') && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      openLog();
+      return;
+    }
+    // 戦闘ログの枠を選んでいるあいだの上下は、ログを送る
+    if (document.activeElement === logEl && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) return;
     // 戦闘：Q・Eで狙う相手を切り替える（敵が複数のとき）。残響の詳しい欄はRで開く・閉じる
     if (screenEl.dataset.view === 'combat' && state.combat && !state.combat.over && answering === null && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const k = e.key.toLowerCase();

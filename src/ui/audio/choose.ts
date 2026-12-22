@@ -28,6 +28,8 @@ const DANGER_TEMPO = 1.1;
 function songId(s: RunState, c: Content, sceneId: string): string | null {
   if (s.outcome) return s.outcome.kind === 'defeat' ? 'gameover' : 'ending';
   if (s.phase === 'prologue') return 'title';
+  // 戦闘が終わった結果の画面は無音（長雨の回の雨音だけが残る）
+  if (s.phase === 'combat' && s.combat?.over) return null;
   // 脱出ルートの最後の危機（その中の戦闘も含めて同じ曲を続ける）
   if (s.event && c.escapeRoutes.some((r) => r.eventId === s.event?.eventId)) return 'escape';
   if (s.phase === 'combat' && s.combat) {
@@ -51,7 +53,7 @@ export function chooseMusic(s: RunState, c: Content, sceneId: string): MusicChoi
     night: playing && isNight(s.clock),
     despair: playing ? Math.round(Math.max(0, Math.min(100, s.despair)) / 10) / 10 : 0,
     tempo: low && s.phase === 'combat' ? DANGER_TEMPO : 1,
-    heartbeat: low ? HEART_BPM : 0,
+    heartbeat: low && id !== null ? HEART_BPM : 0,
   };
 }
 

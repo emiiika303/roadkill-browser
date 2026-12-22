@@ -3,7 +3,7 @@
  * 実機のゲームと同じく、効果音はおもにパルス2・ノイズ・DPCMを使い、旋律（パルス1）と低音（三角波）は奪わない。
  * 優先度：高い効果音が鳴っているあいだ、低い効果音はそのチャンネルを奪えない。
  *
- * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの4種。
+ * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの5種。
  */
 import type { SfxData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -367,6 +367,25 @@ const kill: SfxData = {
   ],
 };
 
+const lastFall: SfxData = {
+  id: 'lastFall',
+  title: 'とどめ（最後の敵が倒れる）',
+  note: '一撃のあと、ゆっくり下がる音と、膝・体の順に落ちる重い音。曲が止まったなかに響く',
+  speed: ONE,
+  loop: false,
+  priority: 6,
+  instruments: {
+    drop: { vol: hold(12, 11, 11, 10, 10, 9, 8, 8, 7, 6, 6, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0), duty: hold(2), sweep: { period: 4, shift: 4, up: false } },
+    dust: { vol: hold(12, 10, 8, 7, 6, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0), arp: hold(0, -1, -2, -3, -4, -5) },
+    body: {},
+  },
+  tracks: [
+    { ch: 'p2', inst: 'drop', notes: 'r:6 a3:24 r:34' },
+    { ch: 'noise', inst: 'dust', notes: 'n8:6 r:18 n5:18 n3:22' },
+    { ch: 'dpcm', inst: 'body', notes: '$punch:6 r:18 $thud:18 $thud:22' },
+  ],
+};
+
 const battleEnd: SfxData = {
   id: 'battleEnd',
   title: '戦闘終了',
@@ -585,7 +604,7 @@ const companionLost: SfxData = {
   ],
 };
 
-/** 効果音（指示書の33種と、このゲームだけの4種） */
+/** 効果音（指示書の33種と、このゲームだけの5種） */
 export const SFX: Record<string, SfxData> = {
   cursor,
   decide,
@@ -607,6 +626,7 @@ export const SFX: Record<string, SfxData> = {
   appear,
   scream,
   kill,
+  lastFall,
   battleEnd,
   door,
   locked,
@@ -626,7 +646,7 @@ export const SFX: Record<string, SfxData> = {
   companionLost,
 };
 
-/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの4種 */
+/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの5種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [
   {
     group: 'UI',
@@ -679,6 +699,7 @@ export const SFX_PLAN: readonly { group: string; items: readonly { id: string; n
   {
     group: 'このゲームだけの音',
     items: [
+      { id: 'lastFall', name: 'とどめ（最後の敵が倒れる）' },
       { id: 'molotov', name: '火炎瓶' },
       { id: 'levelUp', name: 'レベルアップ' },
       { id: 'recruit', name: '仲間が加わる' },

@@ -38,21 +38,25 @@ describe('用意された絵（assets/）', () => {
     expect(files).toEqual([...c.characters, ...c.companions, c.shop].map((x) => `bust_${x.id}.png`).sort());
   });
 
-  it('敵の絵は、データにある絵のidで1枚ずつ、縦横の比が2:3', () => {
+  it('敵の絵は、データにある絵のidで1枚ずつ、縦横の比が2:3（倒れた絵 enemy_down_ は16:9）', () => {
     const sprites = new Set(c.enemies.map((e) => e.spriteId));
     for (const [path, url] of Object.entries(ENEMIES)) {
       const f = fileName(path);
-      const m = /^enemy_([a-z]+)\.png$/.exec(f);
+      const m = /^enemy_(down_)?([a-z]+)\.png$/.exec(f);
       expect(m, f).not.toBeNull();
-      expect(sprites, f).toContain(m?.[1]);
+      expect(sprites, f).toContain(m?.[2]);
       const [w, h] = pngSize(url);
-      expect(w * 3, f).toBe(h * 2);
+      if (m?.[1]) expect(w * 9, f).toBe(h * 16);
+      else expect(w * 3, f).toBe(h * 2);
     }
   });
 
-  it('どの敵にも用意された絵がある', () => {
+  it('どの敵にも、立っている絵と倒れた絵がある', () => {
     const files = new Set(Object.keys(ENEMIES).map(fileName));
-    for (const id of new Set(c.enemies.map((e) => e.spriteId))) expect(files, id).toContain(`enemy_${id}.png`);
+    for (const id of new Set(c.enemies.map((e) => e.spriteId))) {
+      expect(files, id).toContain(`enemy_${id}.png`);
+      expect(files, id).toContain(`enemy_down_${id}.png`);
+    }
   });
 });
 

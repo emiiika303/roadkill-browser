@@ -21,6 +21,7 @@ export type Cue =
   | 'appear'
   | 'scream'
   | 'kill'
+  | 'lastFall'
   | 'battleEnd'
   | 'molotov'
   // 探索・イベント
@@ -81,7 +82,7 @@ export function soundCues(before: RunState, after: RunState, cmd: Command, c: Co
       if (!hurt) cues.push('miss');
       else cues.push(acts.some((a) => a.action === 'strong') ? 'critical' : 'hit');
     }
-    if (ac.enemies.some((e) => e.dead && !e.gone && !bc.enemies.find((x) => x.uid === e.uid)?.dead)) cues.push('kill');
+    if (ac.enemies.some((e) => e.dead && !e.gone && !bc.enemies.find((x) => x.uid === e.uid)?.dead)) cues.push(ac.over === 'win' ? 'lastFall' : 'kill');
   }
 
   // 体力が減った・噛まれた・感染した
@@ -105,9 +106,11 @@ export function soundCues(before: RunState, after: RunState, cmd: Command, c: Co
     if (screamed) cues.push('scream');
   }
   if (bc && ac && ac.reinforcements > bc.reinforcements) cues.push('appear');
-  if (bc && !bc.over && ac && (ac.over === 'win' || ac.over === 'fled')) cues.push('battleEnd');
+  // 倒して終わったときは、倒れる音だけを響かせる。去った・逃げたときは「戦闘終了」
+  if (bc && !bc.over && ac && (ac.over === 'win' || ac.over === 'fled') && !cues.includes('lastFall')) cues.push('battleEnd');
 
-  if (after.player.pendingLevelUps > before.player.pendingLevelUps) cues.push('levelUp');
+  // 戦闘で上がったレベルの音は、結果の画面を閉じるときに鳴らす（結果の画面は静かなまま）
+  if (ac?.over ? false : bc?.over ? (bc.result?.levels ?? 0) > 0 : after.player.pendingLevelUps > before.player.pendingLevelUps) cues.push('levelUp');
 
   const was = new Map(before.companions.map((x) => [x.id, x.status]));
   if (after.companions.some((x) => x.status === 'with' && !was.has(x.id))) cues.push('recruit');

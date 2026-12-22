@@ -1295,6 +1295,7 @@ button.chip.alert:focus-visible {
 .cb-head,
 .cb-enemies,
 .cb-status,
+.cb-mid,
 .map-head {
   display: none;
 }
@@ -1486,19 +1487,33 @@ button.chip.alert:focus-visible {
   outline: 2px dashed var(--ink);
   outline-offset: 1px;
 }
+/* 残響の手順の表：絵と情報の下に、パネルの幅いっぱいで */
 .cbp-echo-body {
-  font-size: 0.9em;
+  grid-column: 1 / -1;
+  border-top: 2px solid var(--ink);
+  font-size: clamp(12px, 3.5vw, 15px);
   line-height: 1.45;
-  border-bottom: 1px solid var(--ink);
-  padding: 2px 2px 4px;
-}
-.cbp-echo-body p {
-  margin: 2px 0 0;
 }
 .cbp-steps {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+.cbp-steps li {
+  display: grid;
+  grid-template-columns: 5.2em minmax(0, 1fr);
+}
+.cbp-steps li + li {
+  border-top: 1px dotted var(--ink);
+}
+.cbp-steps span {
+  padding: 4px 10px;
+}
+.cbp-steps span + span {
+  border-left: 1px solid var(--ink);
+}
+.cbp-steps .unknown span + span {
+  color: var(--dim);
 }
 .cbp-echo-static {
   margin-top: 2px;
@@ -1557,23 +1572,6 @@ button.chip.alert:focus-visible {
 }
 .cb-status .chip.alert {
   background: var(--accent);
-}
-.game-screen[data-view='combat'] .text-window {
-  height: 4.8em;
-  padding: 4px 12px 6px;
-}
-/* 戦闘が終わったら、結果をゆったり読めるようにする */
-.game-screen[data-view='combat'] .text-window.cb-full {
-  height: auto;
-  min-height: 8em;
-}
-.game-screen[data-view='combat'] .msg-head {
-  font-size: clamp(11px, 3.1vw, 13px);
-  margin: 0;
-}
-.game-screen[data-view='combat'] .text-window .message {
-  font-size: clamp(13px, 3.6vw, 15px);
-  line-height: 1.5;
 }
 .game-screen[data-view='combat'] .cmd-window {
   padding: 0;
@@ -1665,7 +1663,8 @@ button.chip.alert:focus-visible {
   border-style: dashed;
 }
 /* ターン実行の操作領域：下のタブのすぐ上に固定して、スクロールしなくても押せる */
-.game-screen[data-view='combat'] .cmd-foot {
+.game-screen[data-view='combat'] .cmd-foot,
+.game-screen[data-view='after'] .cmd-foot {
   position: fixed;
   left: 50%;
   bottom: calc(56px + env(safe-area-inset-bottom));
@@ -2617,9 +2616,6 @@ span.detail-icon.empty-icon {
     height: 288px;
   }
 }
-.game-screen[data-view='combat'] .text-window.cb-full .msg-head {
-  font-size: clamp(15px, 4.2vw, 18px);
-}
 
 /* =================================================================
    拠点のコマンドの専用の画面（data-view="act"）と、記録の画面（data-view="record"）
@@ -2827,4 +2823,317 @@ span.detail-icon.empty-icon {
 }
 .select-screen .cmd.selected .cmd-sub {
   color: var(--card);
+}
+
+/* =================================================================
+   戦闘：行動予約（左）と戦闘ログ（右）の2列、大きく開いたログ、戦闘の結果
+   ================================================================= */
+.game-screen[data-view='combat'] .text-window {
+  display: none;
+}
+.game-screen[data-view='combat'] .cb-mid {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 6px;
+  height: 184px;
+}
+.cb-queue {
+  min-width: 0;
+  min-height: 0;
+}
+.cb-queue .queue.card {
+  box-sizing: border-box;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 5px 8px 6px;
+}
+.cb-queue .q-head {
+  align-items: baseline;
+}
+.cb-queue .q-left {
+  font-size: clamp(11px, 3vw, 14px);
+}
+.cb-queue .q-left b {
+  font-size: 1.35em;
+}
+.cb-queue .q-list {
+  flex: 1;
+  min-height: 0;
+  flex-wrap: nowrap;
+  flex-direction: column;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  position: relative;
+}
+.cb-queue .q-row {
+  flex: none;
+  justify-content: space-between;
+  padding-left: 6px;
+  line-height: 1.2;
+  font-size: clamp(12px, 3.2vw, 15px);
+}
+.cb-queue .q-row > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.cb-queue .q-row small {
+  white-space: nowrap;
+}
+.cb-log.card {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.cbl-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: 28px;
+  padding-left: 8px;
+  border-bottom: 2px solid var(--ink);
+}
+.cbl-title {
+  font-size: clamp(13px, 3.6vw, 16px);
+  font-weight: 700;
+}
+.cbl-zoom,
+.clf-close {
+  all: unset;
+  box-sizing: border-box;
+  position: relative;
+  cursor: pointer;
+  font-family: var(--font);
+  color: var(--ink);
+}
+.cbl-zoom {
+  height: 28px;
+  padding: 0 12px;
+  display: grid;
+  place-items: center;
+  border-left: 2px solid var(--ink);
+  font-size: clamp(12px, 3.3vw, 14px);
+}
+/* 押せる範囲は44px以上（下へ広げる） */
+.cbl-zoom::after {
+  content: '';
+  position: absolute;
+  inset: 0 0 -18px -4px;
+}
+.cbl-zoom:hover,
+.clf-close:hover {
+  background: #cdcaac;
+}
+.cbl-zoom:focus-visible,
+.clf-close:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
+}
+.cbl-body,
+.clf-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.cbl-body {
+  font-size: clamp(12px, 3.2vw, 15px);
+  line-height: 1.45;
+}
+.cbl-body:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
+}
+.clf-body:focus-visible {
+  outline: none;
+}
+.cbl-turn {
+  box-sizing: border-box;
+  padding: 3px 8px 6px;
+}
+/* 最新のターンの頭を、いつも枠のいちばん上に合わせられるように */
+.cbl-turn:last-child {
+  min-height: 100%;
+}
+.cbl-turn + .cbl-turn {
+  border-top: 1px dashed var(--ink);
+}
+.cbl-turn h3 {
+  margin: 0;
+  font-size: 0.92em;
+  font-weight: 400;
+  color: var(--dim);
+}
+.cbl-turn p {
+  margin: 0 0 2px;
+}
+.cbl-turn b {
+  font-weight: 700;
+}
+.cbl-turn b.hurt {
+  color: var(--accent);
+}
+.cbl-body.fresh .cbl-turn:last-child p {
+  animation: cbl-line 1ms steps(1) both;
+  animation-delay: calc(var(--i) * 110ms);
+}
+@keyframes cbl-line {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cbl-body.fresh .cbl-turn:last-child p {
+    animation: none;
+  }
+}
+/* とても狭い画面では上下に並べる（ログが上、予約が下） */
+@media (max-width: 359px) {
+  .game-screen[data-view='combat'] .cb-mid {
+    display: flex;
+    flex-direction: column-reverse;
+    height: auto;
+  }
+  .cb-log.card {
+    height: 96px;
+  }
+  .cb-queue .q-list {
+    flex-flow: row wrap;
+    overflow: visible;
+  }
+}
+/* 大きく開いた戦闘ログ */
+.cb-logfull {
+  position: fixed;
+  inset: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(100%, 768px);
+  box-sizing: border-box;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  background: var(--card);
+  color: var(--ink);
+  border: 2px solid var(--ink);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.cb-logfull[hidden] {
+  display: none;
+}
+.clf-head {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 14px;
+  border-bottom: 2px solid var(--ink);
+  font-size: clamp(16px, 4.4vw, 19px);
+  font-weight: 700;
+}
+.clf-close {
+  min-height: 48px;
+  padding: 0 16px;
+  display: grid;
+  place-items: center;
+  border-left: 2px solid var(--ink);
+  font-size: clamp(14px, 3.8vw, 16px);
+}
+.clf-body {
+  font-size: clamp(14px, 4vw, 17px);
+  line-height: 1.6;
+}
+.clf-body .cbl-turn {
+  padding: 8px 14px 12px;
+}
+.clf-body .cbl-turn p {
+  margin-bottom: 4px;
+}
+
+/* ---- 残響に応える ---- */
+.answer-note {
+  margin-top: 2px;
+  font-size: 0.92em;
+}
+
+/* ---- 戦闘の結果 ---- */
+.game-screen[data-view='after'] {
+  gap: 6px;
+  padding-bottom: calc(132px + env(safe-area-inset-bottom));
+}
+.game-screen[data-view='after'] .hud {
+  display: none;
+}
+.game-screen[data-view='after'] .text-window {
+  height: auto;
+  min-height: 6.4em;
+}
+.game-screen[data-view='after'] .cmd-window {
+  padding: 0;
+}
+.game-screen[data-view='after'] .foot-cmds .cmd.primary:not(:only-child) {
+  order: 1;
+}
+.game-screen[data-view='after'] .foot-cmds .cmd:only-child {
+  grid-column: 1 / -1;
+}
+.after-box.card {
+  margin: 0;
+  padding: 6px 12px 8px;
+}
+.after-box h3 {
+  margin: 0 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--ink);
+  font-size: clamp(14px, 4vw, 17px);
+}
+.after-box dl {
+  margin: 0;
+  font-size: clamp(14px, 3.8vw, 16px);
+}
+.af-main {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 18px;
+}
+.af-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--ink);
+}
+.after-box .af-extra .af-row:last-child {
+  border-bottom: 0;
+}
+.af-row dt {
+  flex: none;
+}
+.af-row dd {
+  margin: 0;
+  min-width: 0;
+}
+.af-main .af-row {
+  justify-content: space-between;
+}
+.af-extra dt {
+  min-width: 5em;
+}
+.af-row small {
+  display: inline-block;
+  min-width: 2.4em;
+  margin-left: 6px;
+  text-align: right;
+  font-size: 1em;
+}
+.af-main dd.bad small,
+.af-extra dd.bad {
+  color: var(--accent);
 }

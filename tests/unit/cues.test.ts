@@ -63,6 +63,15 @@ describe('効果音のきっかけ（新しい音源の効果音）', () => {
     killB.combat!.enemies[0]!.dead = true;
     killB.combat!.enemies[0]!.hp = 0;
     expect(soundCues(a, killB, attack, c)).toEqual(['blunt', 'hit', 'kill']);
+    // 最後の1体：倒れる音だけを響かせる（「戦闘終了」とレベルアップの音は重ねない）
+    killB.combat!.over = 'win';
+    killB.player.pendingLevelUps++;
+    expect(soundCues(a, killB, attack, c)).toEqual(['blunt', 'hit', 'lastFall']);
+    // レベルアップの音は、結果の画面を閉じるときに鳴らす
+    killB.combat!.result = { levels: 1 } as never;
+    const next = clone(killB);
+    next.combat = null;
+    expect(soundCues(killB, next, { type: 'continue' }, c)).toEqual(['levelUp']);
   });
 
   it('守って体力が減らなければ「回避」', () => {
@@ -142,7 +151,7 @@ describe('効果音のきっかけ（新しい音源の効果音）', () => {
   });
 
   it('鳴らす音はどれも新しい音源にある（ラジオは環境音）', () => {
-    const ids: Cue[] = ['punch', 'blade', 'blunt', 'hit', 'miss', 'critical', 'damage', 'dodge', 'appear', 'scream', 'kill', 'battleEnd', 'molotov', 'step', 'door', 'found', 'itemGet', 'itemUse', 'warning', 'infection', 'despairUp', 'questDone', 'death', 'levelUp', 'recruit', 'companionLost'];
+    const ids: Cue[] = ['punch', 'blade', 'blunt', 'hit', 'miss', 'critical', 'damage', 'dodge', 'appear', 'scream', 'kill', 'lastFall', 'battleEnd', 'molotov', 'step', 'door', 'found', 'itemGet', 'itemUse', 'warning', 'infection', 'despairUp', 'questDone', 'death', 'levelUp', 'recruit', 'companionLost'];
     for (const id of ids) expect(SFX[id]).toBeDefined();
   });
 });

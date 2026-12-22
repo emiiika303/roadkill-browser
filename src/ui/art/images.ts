@@ -2,6 +2,7 @@
  * ディレクターが用意した絵（assets/ のPNG）の読み込み（P4後半⑥の先取り）。
  * - 顔：assets/faces/face_（人物のid）.png（96×96。48×48の2倍）
  * - 敵：assets/enemies/enemy_（絵のid）.png（1枚。256×384、2:3）
+ *   倒れた絵は enemy_down_（絵のid）.png（512×288、16:9。戦闘の結果の画面。読めなければ場所の絵を暗くして代わりにする）
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
  * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
  * - 場面：assets/scenes/scene_（場面のid）.png（512×288、16:9）と、重ね絵 overlay_（名前）.png
@@ -36,6 +37,10 @@ function byName(urls: Record<string, string>, prefix: string): Map<string, strin
 }
 const faceUrls = byName(FACE_URLS, 'face_');
 const enemyUrls = byName(ENEMY_URLS, 'enemy_');
+const DOWN = 'down_';
+/** 立っている敵の絵（倒れた絵は急がないので、あとで読む） */
+const standingUrls = [...enemyUrls].filter(([id]) => !id.startsWith(DOWN)).map(([, url]) => url);
+const fallenUrls = [...enemyUrls].filter(([id]) => id.startsWith(DOWN)).map(([, url]) => url);
 const itemUrls = byName(ITEM_URLS, 'item_');
 const materialUrls = byName(ITEM_URLS, 'material_');
 const sceneUrls = byName(SCENE_URLS, 'scene_');
@@ -70,11 +75,11 @@ const ready = (url: string | undefined): HTMLImageElement | null => {
 
 /** 顔と敵の絵をすべて読み込む。読み終わったら画面を描き直す */
 export const artReady: Promise<void> = Promise.all(
-  [...faceUrls.values(), ...enemyUrls.values(), ...itemUrls.values(), ...materialUrls.values(), ...(titleUrl ? [titleUrl] : [])].map(load),
+  [...faceUrls.values(), ...standingUrls, ...itemUrls.values(), ...materialUrls.values(), ...(titleUrl ? [titleUrl] : [])].map(load),
 ).then(() => undefined);
 
 // 場面の絵は数が多いので、顔や敵のあとで裏で読んでおく（いま要る場面は sceneImage がすぐに読み始める）
-void artReady.then(() => Promise.all([...sceneUrls.values(), ...overlayUrls.values(), ...bustUrls.values()].map(load)));
+void artReady.then(() => Promise.all([...fallenUrls, ...sceneUrls.values(), ...overlayUrls.values(), ...bustUrls.values()].map(load)));
 
 function loadNow(url: string | undefined): HTMLImageElement | null {
   if (url && !images.has(url)) void load(url);
@@ -188,6 +193,12 @@ export function enemySprite(spriteId: string): HTMLCanvasElement | null {
   inkLineArt(g, cv.width, cv.height);
   spriteCache.set(spriteId, cv);
   return cv;
+}
+
+/** 倒れた敵の絵（512×288）。用意されていない・まだ読めていなければ null */
+export function fallenSprite(spriteId: string): HTMLCanvasElement | null {
+  loadNow(enemyUrls.get(DOWN + spriteId));
+  return enemySprite(DOWN + spriteId);
 }
 
 /** アイテムの絵の大きさ（仮の絵は16×16をScale2xで32×32にし、画面では2倍で出す） */

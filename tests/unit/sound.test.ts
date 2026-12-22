@@ -94,15 +94,15 @@ describe('曲と効果音のデータ', () => {
     }
   });
 
-  it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの4種）で、そろっている', () => {
+  it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの5種）で、そろっている', () => {
     expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending', 'boss']);
     for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id)).toBe(true);
     const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
     expect(SFX_PLAN.slice(0, 3).flatMap((g) => g.items).length).toBe(33);
-    expect(ids.length).toBe(37);
+    expect(ids.length).toBe(38);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
-    expect(Object.keys(SFX).length).toBe(37);
+    expect(Object.keys(SFX).length).toBe(38);
     for (const id of ids) expect(SFX[id]).toBeDefined();
     expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(12);
     for (const b of BGM_PLAN) expect(BGM[b.id]).toBeDefined();
