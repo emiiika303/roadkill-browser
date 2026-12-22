@@ -2,7 +2,7 @@
 import { CONTENT } from '../core/content';
 import { isUnlocked, type MetaState, unlockProgress } from '../core/meta';
 import { STATS, type Stat } from '../core/types';
-import { artReady, faceUrl } from './art/images';
+import { artReady, bustReady, bustUrl, faceUrl } from './art/images';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { sfx } from './audio/sound';
@@ -52,6 +52,21 @@ export function mountSelect(
     return !!ch && isUnlocked(opts.meta, ch);
   };
 
+  /** 胸から上の絵。まだ読めていなければ顔の絵 */
+  const portrait = (id: string): { src: string; cls: string } => {
+    const bust = bustUrl(id);
+    return bust ? { src: bust, cls: 'bust-card' } : { src: faceUrl(id), cls: 'face-card' };
+  };
+  /** 絵が読めたら、絵だけ差し替える（ボタンとフォーカスはそのまま） */
+  const swapPortrait = (): void => {
+    const img = detailEl.querySelector<HTMLImageElement>('img');
+    const ch = chars[ci];
+    if (signal.aborted || !img || !ch) return;
+    const p = portrait(ch.id);
+    img.src = p.src;
+    img.className = p.cls;
+  };
+
   const render = (): void => {
     const ch = chars[ci];
     if (!ch) return;
@@ -69,9 +84,9 @@ export function mountSelect(
       return;
     }
 
-    const face = faceUrl(ch.id);
+    const face = portrait(ch.id);
     detailEl.innerHTML = `
-      ${face ? `<img class="face-card" src="${face}" alt="" width="96" height="96">` : ''}<h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
+      ${face.src ? `<img class="${face.cls}" src="${face.src}" alt="">` : ''}<h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
       <p>${ch.profile}</p>
       <table class="stats"><tr>${STATS.map((s) => `<th>${STAT_NAME[s]}</th>`).join('')}</tr>
       <tr>${STATS.map((s) => `<td><b>${ch.stats[s]}</b></td>`).join('')}</tr></table>
@@ -116,10 +131,6 @@ export function mountSelect(
   );
   render();
   actionsEl.querySelector('button')?.focus();
-  // 用意された顔の絵が読めたら、顔だけ差し替える（ボタンとフォーカスはそのまま）
-  void artReady.then(() => {
-    const img = detailEl.querySelector<HTMLImageElement>('img.face-card');
-    const ch = chars[ci];
-    if (!signal.aborted && img && ch) img.src = faceUrl(ch.id);
-  });
+  void artReady.then(swapPortrait);
+  for (const ch of chars) if (isUnlocked(opts.meta, ch)) void bustReady(ch.id).then(swapPortrait);
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { INDOOR_SCENES } from '../../src/core/scenes';
-import { applyTone, FIRE_AT, isDark, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
+import { applyTone, FIRE_AT, hideSkyBody, isDark, SKY_BODY, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
 
 describe('用意された場面の絵の組み立て', () => {
   it('夜は夕方より暗く、停電の夜はもっと暗い。昼と、明かりのついた屋内は暗くしない', () => {
@@ -41,5 +41,18 @@ describe('用意された場面の絵の組み立て', () => {
   it('屋外の場面には、遠くの火災の位置が決まっている', () => {
     const outdoor = new Set([...c.locations, ...c.events].map((x) => x.sceneId).filter((id) => id !== '*' && !INDOOR_SCENES.has(id)));
     for (const id of outdoor) expect(FIRE_AT[id], id).toBeDefined();
+  });
+
+  it('雨の回は、太陽と月の範囲だけを空の色で塗る。太陽のない絵は変えない', () => {
+    const w = 512;
+    const [x, y, bw, bh] = SKY_BODY['hospital']!;
+    const cells = new Uint8Array(w * 288).fill(1);
+    hideSkyBody(cells, w, 'residential', 0);
+    expect(cells.every((v) => v === 1)).toBe(true);
+    hideSkyBody(cells, w, 'hospital', 0);
+    expect(cells[y * w + x]).toBe(0);
+    expect(cells[(y + bh - 1) * w + x + bw - 1]).toBe(0);
+    expect(cells[y * w + x - 1]).toBe(1);
+    expect(cells.reduce((n, v) => n + (v === 0 ? 1 : 0), 0)).toBe(bw * bh);
   });
 });

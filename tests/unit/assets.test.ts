@@ -4,6 +4,7 @@ import { ACT_ART } from '../../src/ui/rooms';
 
 // 絵をdata URLとして読み込む（PNGの幅と高さを見るため）
 const FACES = import.meta.glob<string>('../../assets/faces/*.png', { eager: true, query: '?inline', import: 'default' });
+const BUSTS = import.meta.glob<string>('../../assets/busts/*.png', { eager: true, query: '?inline', import: 'default' });
 const ENEMIES = import.meta.glob<string>('../../assets/enemies/*.png', { eager: true, query: '?inline', import: 'default' });
 const SCENE_FILES = import.meta.glob<string>('../../assets/scenes/*.png', { eager: true, query: '?inline', import: 'default' });
 const ITEM_FILES = import.meta.glob<string>('../../assets/items/*.png', { eager: true, query: '?inline', import: 'default' });
@@ -29,6 +30,12 @@ describe('用意された絵（assets/）', () => {
       expect(w, f).toBe(h);
       expect(w % 48, f).toBe(0);
     }
+  });
+
+  it('胸から上の絵は256×288で、操作キャラ・仲間・店主の全員分がある', () => {
+    const files = Object.keys(BUSTS).map(fileName).sort();
+    for (const [p, url] of Object.entries(BUSTS)) expect(pngSize(url), p).toEqual([256, 288]);
+    expect(files).toEqual([...c.characters, ...c.companions, c.shop].map((x) => `bust_${x.id}.png`).sort());
   });
 
   it('敵の絵は、データにある絵のidで1枚ずつ、縦横の比が2:3', () => {

@@ -71,7 +71,7 @@ import {
   STATS,
 } from '../core/types';
 import { INK, inkify } from './art/ink';
-import { artReady, enemySprite, faceUrl, hasScene, itemIconUrl, mateUrl, materialIconUrl } from './art/images';
+import { artReady, bustReady, bustUrl, enemySprite, faceUrl, hasScene, itemIconUrl, materialIconUrl } from './art/images';
 import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
@@ -546,6 +546,7 @@ export function mountGame(
       period,
       blackout,
       fire: s.worldChanges.includes('WC07'),
+      rainy: isRainy(s),
       // ふさがれた道のある場所（イベント中は別の場所にいるので出さない）
       blockade: id !== 'city_panorama' && !s.event && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
     });
@@ -843,6 +844,25 @@ export function mountGame(
     openPanel('quest');
   });
 
+  // 話している相手（仲間・八木質店の店主）を場面の絵に重ねる。胸から上の絵がまだなければ、顔の絵を額に入れて出す
+  const mateNow = (): string | null => {
+    const view = screenEl.dataset.view;
+    if (view === 'act') return actView?.companionId ?? null;
+    return view === 'explore' && !panel && state.phase === 'area' && state.shop.inside ? c.shop.id : null;
+  };
+  const renderMate = (): void => {
+    const id = mateNow();
+    mateEl.hidden = id === null;
+    if (id === null) return;
+    const full = bustUrl(id);
+    mateEl.src = full || faceUrl(id);
+    mateEl.classList.toggle('framed', !full);
+    if (!full)
+      void bustReady(id).then(() => {
+        if (!signal.aborted && mateNow() === id && bustUrl(id)) renderMate();
+      });
+  };
+
   // 物々交換の店（P4）：渡した物の価値が帳面の「貸し」になり、その分だけ品物をもらえる
   const renderShop = (): void => {
     const s = state;
@@ -852,8 +872,7 @@ export function mountGame(
     const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
     const box = document.createElement('div');
     box.className = 'panel card';
-    const keeperFace = faceUrl(shop.id);
-    box.innerHTML = `${keeperFace ? `<img class="face-card" src="${keeperFace}" alt="${esc(shop.keeper.fullName)}" width="96" height="96">` : ''}<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
+    box.innerHTML = `<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
       <ul><li>帳面の貸し：<b>${s.shop.credit}</b></li>
       <li>引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</li>
       ${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
@@ -2211,14 +2230,7 @@ export function mountGame(
       const title = actView?.title ?? (panel === 'craft' ? '作業台' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
       eqHeadEl.innerHTML = `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
     }
-    // 話している仲間：用意された絵（胸から上）、まだなければ顔の絵を額に入れて出す
-    const mateId = view === 'act' ? (actView?.companionId ?? null) : null;
-    mateEl.hidden = mateId === null;
-    if (mateId !== null) {
-      const full = mateUrl(mateId);
-      mateEl.src = full || faceUrl(mateId);
-      mateEl.classList.toggle('framed', !full);
-    }
+    renderMate();
     if (view !== 'equip') equipNote = null;
     infoEl.innerHTML = '';
     if (saveFailed) renderSaveFailed();

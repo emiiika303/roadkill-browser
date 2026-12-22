@@ -99,6 +99,18 @@ export const FIRE_AT: Record<string, [x: number, y: number, scale?: number]> = {
   city_panorama: [215, 152, 0.25],
 };
 
+/** 太陽と月の範囲（x・y・幅・高さ）。雨の回は空の色で塗って消す。夜の絵は月 */
+export const SKY_BODY: Record<string, [x: number, y: number, w: number, h: number]> = {
+  hospital: [100, 27, 26, 27],
+  hospital_night: [102, 32, 17, 20],
+  escape_road: [300, 80, 17, 13],
+};
+export function hideSkyBody(cells: Cells, w: number, sceneId: string, sky: 0 | 1): void {
+  const box = SKY_BODY[sceneId];
+  if (!box) return;
+  for (let y = box[1]; y < box[1] + box[3]; y++) cells.fill(sky, y * w + box[0], y * w + box[0] + box[2]);
+}
+
 function pixels(img: HTMLImageElement, w: number, h: number): Uint8ClampedArray | null {
   const cv = document.createElement('canvas');
   cv.width = w;
@@ -150,6 +162,8 @@ export interface ArtOpts {
   blackout: boolean;
   fire: boolean;
   blockade: boolean;
+  /** 雨の回（太陽と月を隠す） */
+  rainy: boolean;
 }
 
 const cache = new Map<string, { cv: HTMLCanvasElement; dark: boolean }>();
@@ -165,7 +179,7 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   const fire = fireAt ? overlayImage('fire') : null;
   const block = o.blockade ? overlayImage('blockade') : null;
   const tone = toneFor(sceneId, o.period, o.blackout);
-  const key = [sceneId, tone ? `${tone.top}-${tone.bottom}` : '', fire ? 'f' : '', block ? 'b' : ''].join('|');
+  const key = [sceneId, tone ? `${tone.top}-${tone.bottom}` : '', fire ? 'f' : '', block ? 'b' : '', o.rainy && SKY_BODY[sceneId] ? 'r' : ''].join('|');
   const hit = cache.get(key);
   if (hit) return hit;
   const d = pixels(img, ART_W, ART_H);
@@ -177,6 +191,7 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   const base: Cells = new Uint8Array(ART_W * ART_H);
   for (let i = 0; i < base.length; i++) base[i] = cellAt(d, i * 4) ?? 0;
   const dark = isDark(base);
+  if (o.rainy) hideSkyBody(base, ART_W, sceneId, dark ? 1 : 0);
   const out = (dark ? base : applyTone(base, ART_W, ART_H, tone)).slice();
   if (fire && fireAt) addFire(out, base, dark || sceneId === 'city_panorama', fireAt, fire);
   if (block) {

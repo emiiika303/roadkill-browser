@@ -1829,6 +1829,24 @@ details.plan > summary:focus-visible {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+/* 胸から上の絵（キャラ選択）。スマホは半分の大きさ（画面の細かさで線がそのまま出る） */
+.bust-card {
+  float: left;
+  width: 128px;
+  height: 144px;
+  margin: 2px 12px 6px 0;
+  border: 2px solid var(--ink);
+  box-sizing: content-box;
+}
+@media (min-width: 760px) {
+  .bust-card {
+    width: 256px;
+    height: 288px;
+    margin-right: 20px;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+  }
+}
 .info-card::after,
 .select-detail::after,
 .panel.card::after {
@@ -2654,6 +2672,10 @@ span.detail-icon.empty-icon {
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
+/* 部屋の線とまざらないように、まわりに紙の色の細い縁をつける */
+.act-mate:not(.framed) {
+  filter: drop-shadow(1.5px 0 0 var(--card)) drop-shadow(-1.5px 0 0 var(--card)) drop-shadow(0 -1.5px 0 var(--card));
+}
 .act-mate[hidden] {
   display: none;
 }
@@ -2782,4 +2804,15 @@ span.detail-icon.empty-icon {
 }
 .in-room.in-garage .cmd-foot {
   order: 2;
+}
+
+/* 選んでいる物は、ふれているあいだも文字が読める（キャラ選択） */
+.select-screen .cmd.selected,
+.select-screen .cmd.selected:hover:not(:disabled),
+.select-screen .cmd.selected:focus-visible {
+  background: var(--ink);
+  color: var(--card);
+}
+.select-screen .cmd.selected .cmd-sub {
+  color: var(--card);
 }
