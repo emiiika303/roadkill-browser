@@ -72,6 +72,7 @@ import {
 } from '../core/types';
 import { INK, inkify } from './art/ink';
 import { artReady, enemySprite, faceUrl, itemIconUrl, materialIconUrl } from './art/images';
+import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
 import { setRain } from './audio/ambience';
@@ -250,8 +251,7 @@ export function mountGame(
     if (state.phase === 'result' || window.confirm('タイトルに戻りますか？（進行は自動で保存されています）')) onExit();
   });
 
-  // 場面は256×144で描いて網点にし、画面のキャンバス（4倍）にぼかさず拡大して写す。
-  // 用意された敵の絵（64×96の4倍＝256×384）は、その4倍のキャンバスに1倍で重ねる（細かい模様を残すため）
+  // 用意された場面の絵（512×288）は2倍、コードで描いた場面（256×144）は網点にして4倍で、ぼかさずに写す
   const SCALE = 4;
   const small = document.createElement('canvas');
   small.width = SCENE_W;
@@ -483,6 +483,7 @@ export function mountGame(
       // 「*」はどこでも起きるイベント：今いる場所の絵を使う
       return id === '*' ? here : id;
     }
+    if (s.shop.inside && s.phase === 'area') return 'pawnshop';
     return here;
   };
   const sceneName = (): string => {
@@ -501,54 +502,25 @@ export function mountGame(
       drawEnemyArt();
       return;
     }
-    drawScene(g, s.phase === 'prologue' ? 'residential' : sceneId(), {
-      period: periodOf(s.clock),
-      blackout: s.worldChanges.some((id) => byId(c.worldChanges, id).effects.blackout),
-      rain: true,
-      frame,
+    const id = s.phase === 'prologue' ? 'city_panorama' : sceneId();
+    const period = periodOf(s.clock);
+    const blackout = s.worldChanges.some((x) => byId(c.worldChanges, x).effects.blackout);
+    const art = sceneArt(id, {
+      period,
+      blackout,
+      fire: s.worldChanges.includes('WC07'),
+      // ふさがれた道のある場所（イベント中は別の場所にいるので出さない）
+      blockade: !s.event && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
     });
-    const cs = s.combat;
-    /** 用意された絵の敵（網点にした背景のあとで、4倍のキャンバスに重ねる） */
-    const overlays: { img: HTMLCanvasElement; x: number; y: number; w: number; h: number }[] = [];
-    if (cs && s.phase === 'combat') {
-      // 戦闘：背景を紙の色に近づけて薄くし、敵を大きく描く（白地に黒い人影）
-      g.globalAlpha = 0.5;
-      g.fillStyle = '#d8d4b8';
-      g.fillRect(0, 0, SCENE_W, SCENE_H);
-      g.globalAlpha = 1;
-      const living = cs.enemies.filter((e) => !e.dead);
-      // 距離の概念はないので、全員を同じ大きさで横に並べる
-      const k = living.length > 2 ? 0.85 : 1.15;
-      living.forEach((e, idx) => {
-        const cx = SCENE_W / 2 + (idx - (living.length - 1) / 2) * (living.length > 2 ? 64 : 84);
-        const attacking = e.intent === 'bite' || e.intent === 'grab';
-        const spriteId = byId(c.enemies, e.enemyId).spriteId;
-        const art = enemySprite(spriteId);
-        let top: number;
-        if (art) {
-          // 用意された絵（1枚）。1〜2体なら元の大きさ（1倍）、3体以上なら3/4にする
-          const kp = living.length > 2 ? 0.75 : 1;
-          const w = SPRITE_W * 4 * kp;
-          const h = SPRITE_H * 4 * kp;
-          top = SCENE_H - h + 28;
-          overlays.push({ img: art, x: cx - w / 2, y: top, w, h });
-        } else {
-          const w = SPRITE_W * 4 * k;
-          const h = SPRITE_H * 4 * k;
-          top = SCENE_H - h + 28;
-          const f: 0 | 1 = settings.fx === 'off' ? 0 : attacking ? (Math.floor(frame / 3) % 2 === 0 ? 1 : 0) : Math.floor(frame / 8) % 4 === 0 ? 1 : 0;
-          drawSpriteBig(g, spriteId, cx - w / 2, top, w, h, f);
-        }
-        if (e.uid === target && living.length > 1) {
-          g.fillStyle = '#e8e2cf';
-          g.fillRect(cx - 3, Math.max(2, top - 8), 7, 3);
-          g.fillRect(cx - 1, Math.max(2, top - 5), 3, 2);
-        }
-      });
+    if (art) {
+      big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
+      drawArtRain(big, id, frame, canvas.width / ART_W);
+      return;
     }
+    // 用意された絵がまだ読めていないあいだは、コードで描いた場面を出す
+    drawScene(g, s.phase === 'prologue' ? 'residential' : id, { period, blackout, rain: true, frame });
     inkify(g, SCENE_W, SCENE_H, { lo: 0.06, hi: 0.42 });
-    big.drawImage(small, 0, 0, SCENE_W * SCALE, SCENE_H * SCALE);
-    for (const o of overlays) big.drawImage(o.img, Math.round(o.x * SCALE), Math.round(o.y * SCALE), Math.round(o.w * SCALE), Math.round(o.h * SCALE));
+    big.drawImage(small, 0, 0, canvas.width, canvas.height);
   };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = 0;

@@ -4,6 +4,8 @@ import { CONTENT as c } from '../../src/core/content';
 // 絵をdata URLとして読み込む（PNGの幅と高さを見るため）
 const FACES = import.meta.glob<string>('../../assets/faces/*.png', { eager: true, query: '?inline', import: 'default' });
 const ENEMIES = import.meta.glob<string>('../../assets/enemies/*.png', { eager: true, query: '?inline', import: 'default' });
+const SCENE_FILES = import.meta.glob<string>('../../assets/scenes/*.png', { eager: true, query: '?inline', import: 'default' });
+const ITEM_FILES = import.meta.glob<string>('../../assets/items/*.png', { eager: true, query: '?inline', import: 'default' });
 
 /** PNGの幅と高さ（IHDRの中身） */
 function pngSize(dataUrl: string): [number, number] {
@@ -56,5 +58,21 @@ describe('アイテムの仮の絵', () => {
       expect(map.join('').includes('k'), item.id).toBe(true);
     }
     expect(materialIconMap().join('').includes('k')).toBe(true);
+  });
+
+  it('場面の絵は512×288で、データで使う場面・店・拠点・プロローグ・重ね絵がそろっている', () => {
+    const files = new Map(Object.entries(SCENE_FILES).map(([p, u]) => [fileName(p), u]));
+    for (const [f, url] of files) expect(pngSize(url), f).toEqual([512, 288]);
+    const used = new Set<string>([...c.locations.map((l) => l.sceneId), ...c.events.map((e) => e.sceneId), 'pawnshop', 'city_panorama']);
+    used.delete('*');
+    used.delete('safehouse');
+    for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03']) expect(files.has(`scene_${id}.png`), id).toBe(true);
+    for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
+  });
+
+  it('アイテムと素材の絵は64×64で、すべてのアイテム・素材に1枚ずつある', () => {
+    const files = Object.keys(ITEM_FILES).map(fileName).sort();
+    for (const [p, url] of Object.entries(ITEM_FILES)) expect(pngSize(url), p).toEqual([64, 64]);
+    expect(files).toEqual([...c.items.map((i) => `item_${i.id}.png`), ...c.materials.map((m) => `material_${m.id}.png`)].sort());
   });
 });

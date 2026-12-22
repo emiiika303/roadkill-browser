@@ -4,6 +4,8 @@
  * - 敵：assets/enemies/enemy_（絵のid）.png（1枚。256×384、2:3）
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
  * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
+ * - 場面：assets/scenes/scene_（場面のid）.png（512×288、16:9）と、重ね絵 overlay_（名前）.png
+ *   組み立ては sceneArt.ts（場面の絵だけは網点に変えず、白黒の線のまま使う）
  * 絵がない人物・敵・アイテムは、これまでのコードで描いた絵（アイテムは種類ごとの仮の絵）を使う。
  * どの絵も紙とインクの網点（inkify）に変えてから出す。
  */
@@ -15,6 +17,8 @@ const FACE_URLS = import.meta.glob<string>('../../../assets/faces/*.png', { eage
 const ENEMY_URLS = import.meta.glob<string>('../../../assets/enemies/*.png', { eager: true, query: '?url', import: 'default' });
 const ITEM_URLS = import.meta.glob<string>('../../../assets/items/*.png', { eager: true, query: '?url', import: 'default' });
 const TITLE_URLS = import.meta.glob<string>('../../../assets/title/*.png', { eager: true, query: '?url', import: 'default' });
+
+const SCENE_URLS = import.meta.glob<string>('../../../assets/scenes/*.png', { eager: true, query: '?url', import: 'default' });
 
 /** 「…/face_aoi.png」→「aoi」のように、ファイル名からidを取り出す */
 function byName(urls: Record<string, string>, prefix: string): Map<string, string> {
@@ -29,6 +33,8 @@ const faceUrls = byName(FACE_URLS, 'face_');
 const enemyUrls = byName(ENEMY_URLS, 'enemy_');
 const itemUrls = byName(ITEM_URLS, 'item_');
 const materialUrls = byName(ITEM_URLS, 'material_');
+const sceneUrls = byName(SCENE_URLS, 'scene_');
+const overlayUrls = byName(SCENE_URLS, 'overlay_');
 const titleUrl = byName(TITLE_URLS, '').get('title');
 
 /** タイトル画面の絵が用意されているか（あれば、題字は絵のほうを使う） */
@@ -60,6 +66,24 @@ const ready = (url: string | undefined): HTMLImageElement | null => {
 export const artReady: Promise<void> = Promise.all(
   [...faceUrls.values(), ...enemyUrls.values(), ...itemUrls.values(), ...materialUrls.values(), ...(titleUrl ? [titleUrl] : [])].map(load),
 ).then(() => undefined);
+
+// 場面の絵は数が多いので、顔や敵のあとで裏で読んでおく（いま要る場面は sceneImage がすぐに読み始める）
+void artReady.then(() => Promise.all([...sceneUrls.values(), ...overlayUrls.values()].map(load)));
+
+function loadNow(url: string | undefined): HTMLImageElement | null {
+  if (url && !images.has(url)) void load(url);
+  return ready(url);
+}
+/** セーフハウスは1番の部屋（居間）の絵を使う */
+const SCENE_FILE: Record<string, string> = { safehouse: 'safehouse_01' };
+/** 場面の絵（まだ読めていない・用意されていなければ null。そのときはコードで描いた場面を使う） */
+export function sceneImage(sceneId: string): HTMLImageElement | null {
+  return loadNow(sceneUrls.get(SCENE_FILE[sceneId] ?? sceneId));
+}
+/** 場面に重ねる絵（fire＝遠くの火災、blockade＝道の封鎖） */
+export function overlayImage(name: 'fire' | 'blockade'): HTMLImageElement | null {
+  return loadNow(overlayUrls.get(name));
+}
 
 /** タイトル画面の絵（読めていなければ null。そのときはコードで描いた背景を使う） */
 export function titleImage(): HTMLImageElement | null {

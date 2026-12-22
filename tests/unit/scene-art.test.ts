@@ -1,0 +1,45 @@
+import { describe, expect, it } from 'vitest';
+import { CONTENT as c } from '../../src/core/content';
+import { INDOOR_SCENES } from '../../src/core/scenes';
+import { applyTone, FIRE_AT, isDark, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
+
+describe('用意された場面の絵の組み立て', () => {
+  it('夜は夕方より暗く、停電の夜はもっと暗い。昼と、明かりのついた屋内は暗くしない', () => {
+    const top = (id: string, p: '昼' | '夕' | '夜', b: boolean): number => toneFor(id, p, b)?.top ?? 0;
+    expect(top('residential', '昼', true)).toBe(0);
+    expect(top('residential', '夕', false)).toBeGreaterThan(0);
+    expect(top('residential', '夜', false)).toBeGreaterThan(top('residential', '夕', false));
+    expect(top('residential', '夜', true)).toBeGreaterThan(top('residential', '夜', false));
+    expect(top('ward', '夜', false)).toBe(0);
+    expect(top('ward', '夜', true)).toBeGreaterThan(0);
+  });
+
+  it('網点は白い部分だけに打ち、線と線のとなりは変えない', () => {
+    const w = 32;
+    const cells = new Uint8Array(w * w);
+    for (let y = 0; y < w; y++) cells[y * w + 16] = 1;
+    const out = applyTone(cells, w, w, { top: 1, bottom: 1 });
+    expect(out[5 * w + 16]).toBe(1);
+    expect(out[5 * w + 15]).toBe(0);
+    expect(out[5 * w + 17]).toBe(0);
+    expect(out[5 * w + 4]).toBe(1);
+    expect(cells[5 * w + 4]).toBe(0);
+  });
+
+  it('空の下の端：細い線は通り抜け、太い物で止まる。黒い絵は夜の絵とみなす', () => {
+    const w = 16;
+    const cells = new Uint8Array(w * 40);
+    for (let x = 0; x < w; x++) {
+      cells[5 * w + x] = 1;
+      for (let y = 20; y < 40; y++) cells[y * w + x] = 1;
+    }
+    expect(skyBottom(cells, w, 8, 40)).toBe(20);
+    expect(isDark(cells)).toBe(false);
+    expect(isDark(new Uint8Array(100).fill(1))).toBe(true);
+  });
+
+  it('屋外の場面には、遠くの火災の位置が決まっている', () => {
+    const outdoor = new Set([...c.locations, ...c.events].map((x) => x.sceneId).filter((id) => id !== '*' && !INDOOR_SCENES.has(id)));
+    for (const id of outdoor) expect(FIRE_AT[id], id).toBeDefined();
+  });
+});

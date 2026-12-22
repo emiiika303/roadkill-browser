@@ -1132,6 +1132,11 @@ const SCENES: Record<string, (p: Painter, o: SceneOpts) => void> = {
   factory,
   river,
   farm,
+  // コードで描いた絵がない場面。用意された絵が読めるまでのあいだだけ、近い場面で代わりにする
+  pawnshop: photoshop,
+  koban: residential,
+  library: depot,
+  building: corridor,
 };
 
 /** 描ける場面のid（データの sceneId がすべてここにあるか、テストで確かめる） */

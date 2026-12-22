@@ -431,7 +431,7 @@
       "maxPerRun": 1
     },
     "conditions": [],
-    "sceneId": "station",
+    "sceneId": "building",
     "entryNode": "start",
     "nodes": {
       "start": {
@@ -854,7 +854,7 @@
       "maxPerRun": 1
     },
     "conditions": [],
-    "sceneId": "highway",
+    "sceneId": "koban",
     "entryNode": "start",
     "nodes": {
       "start": {
@@ -995,7 +995,7 @@
       "maxPerRun": 1
     },
     "conditions": [],
-    "sceneId": "river",
+    "sceneId": "library",
     "entryNode": "start",
     "nodes": {
       "start": {
