@@ -259,8 +259,28 @@ export interface ConditionDef {
 
 export type IntentKind = 'grab' | 'bite' | 'echo' | 'knock';
 
+/** エコーズの台詞。right だけがひらがなに戻る。ほかは漢字とカタカナだけ（GDD 13.3） */
+export interface EchoSpeech {
+  /** 出会ったとき（先頭は図鑑にも出す） */
+  meet: string[];
+  /** ふだんのつぶやき */
+  murmur: string[];
+  /** 激昂したとき・傷ついて襲いかかるとき */
+  rage: string[];
+  /** 初めて傷ついたとき */
+  hurt?: string[];
+  /** 倒れるとき */
+  fall: string[];
+  /** 残響に応えられたあとで倒れるとき */
+  fallCalm: string[];
+  /** 正しく応えられたとき */
+  right: string[];
+  /** 応え方が違ったとき（なければ rage を使う） */
+  wrong?: string[];
+}
+
 export interface EchoDef {
-  lines: string[];
+  speech: EchoSpeech;
   decodeDifficulty: number;
   revealText: string;
   lifeRecord: string;
@@ -793,6 +813,8 @@ export interface EnemyState {
   gone?: boolean;
   /** 応え方を間違えて激昂した分の攻撃力上昇 */
   rage: number;
+  /** 最後の応え方が正しかった（台詞を選ぶためだけに使う） */
+  calm?: boolean;
   /** この1体の正しい応え方（options の番号） */
   answer: number[];
   /** この1体について分かっている手数 */

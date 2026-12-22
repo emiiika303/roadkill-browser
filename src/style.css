@@ -1,3 +1,23 @@
+/* 台詞の「■」「□」「※」：japanese-400 に入っていないので、同じ DotGothic16 の小分けのファイルから足す */
+@font-face {
+  font-family: 'VoiceMarks';
+  font-display: swap;
+  src: url('@fontsource/dotgothic16/files/dotgothic16-105-400-normal.woff2') format('woff2');
+  unicode-range: U+25A0;
+}
+@font-face {
+  font-family: 'VoiceMarks';
+  font-display: swap;
+  src: url('@fontsource/dotgothic16/files/dotgothic16-80-400-normal.woff2') format('woff2');
+  unicode-range: U+25A1;
+}
+@font-face {
+  font-family: 'VoiceMarks';
+  font-display: swap;
+  src: url('@fontsource/dotgothic16/files/dotgothic16-113-400-normal.woff2') format('woff2');
+  unicode-range: U+203B;
+}
+
 :root {
   --bg: #0b0e10;
   --paper: #e8e2cf;
@@ -1463,6 +1483,40 @@ button.chip.alert:focus-visible {
   color: var(--dim);
   font-size: 0.92em;
 }
+/* エコーズの台詞：いつも2行分を空ける。行は「……」のところで変える */
+.cbp-line.voice {
+  color: inherit;
+  min-height: 2.7em;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.cbp-line.voice,
+.cb-log {
+  font-family: 'VoiceMarks', var(--font);
+}
+.voice .hot {
+  color: var(--accent);
+}
+.voice .yet {
+  visibility: hidden;
+}
+.voice-shake {
+  animation: fx-voice 0.25s steps(4) 1;
+}
+.voice-shake-weak {
+  animation: fx-shake-weak 0.2s steps(3) 1;
+}
+@keyframes fx-voice {
+  25% { transform: translate(-2px, 1px); }
+  50% { transform: translate(2px, -1px); }
+  75% { transform: translate(-1px, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .voice-shake,
+  .voice-shake-weak {
+    animation: none;
+  }
+}
 .cbp-echo {
   all: unset;
   box-sizing: border-box;
@@ -2253,6 +2307,8 @@ span.detail-icon.empty-icon {
 }
 .pv-face {
   flex: none;
+  /* 枠は外側に付ける（絵が半端な大きさに縮んで、網点がむらにならないように） */
+  box-sizing: content-box;
   width: 144px;
   height: 144px;
   border: 2px solid var(--ink);
@@ -2495,6 +2551,8 @@ span.detail-icon.empty-icon {
 }
 .pv-mate-face {
   flex: none;
+  /* 枠は外側に付ける（絵が半端な大きさに縮んで、網点がむらにならないように） */
+  box-sizing: content-box;
   width: 96px;
   height: 96px;
   border: 2px solid var(--ink);
@@ -2567,8 +2625,8 @@ span.detail-icon.empty-icon {
 }
 @media (max-width: 359px) {
   .pv-face {
-    width: 112px;
-    height: 112px;
+    width: 96px;
+    height: 96px;
   }
   .pv-mate-face {
     width: 72px;
