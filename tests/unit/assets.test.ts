@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
+import { ACT_ART } from '../../src/ui/rooms';
 
 // 絵をdata URLとして読み込む（PNGの幅と高さを見るため）
 const FACES = import.meta.glob<string>('../../assets/faces/*.png', { eager: true, query: '?inline', import: 'default' });
@@ -66,7 +67,7 @@ describe('アイテムの仮の絵', () => {
     const used = new Set<string>([...c.locations.map((l) => l.sceneId), ...c.events.map((e) => e.sceneId), 'pawnshop', 'city_panorama']);
     used.delete('*');
     used.delete('safehouse');
-    for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03']) expect(files.has(`scene_${id}.png`), id).toBe(true);
+    for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03', ...ACT_ART]) expect(files.has(`scene_${id}.png`), id).toBe(true);
     for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
   });
 
