@@ -460,6 +460,9 @@ export function mountGame(
     const meta: string[] = [
       `<span>Lv${p.level}${p.pendingLevelUps ? '↑' : ''}</span>`,
       `<span>XP ${p.xp}/${nextLevelXp(p.level)}</span>`,
+      // 持ち歩いている数（時間がたつと自動で減るのは、この2つの持ち物だけ。物置の分は入れない）
+      `<span>食料 ${countItem(s, 'c_food')}</span>`,
+      `<span>水 ${countItem(s, 'c_water')}</span>`,
       `<span>気配 ${showNum ? `${noise}/10` : meter}</span>`,
       `<span>部品 ${s.parts.length}/${c.parts.length}${s.vehicle.repaired ? '・車○' : ''}</span>`,
       `<span>${esc(byId(c.calamities, s.calamityId).name)}</span>`,
