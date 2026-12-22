@@ -6,6 +6,7 @@ import { artReady, bustReady, bustUrl, faceUrl } from './art/images';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { sfx } from './audio/sound';
+import { kanaHtml, profileHtml, quoteHtml } from './profile';
 
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
 
@@ -86,8 +87,11 @@ export function mountSelect(
 
     const face = portrait(ch.id);
     detailEl.innerHTML = `
-      ${face.src ? `<img class="${face.cls}" src="${face.src}" alt="">` : ''}<h3>${ch.name}<span class="dim">（${ch.kana}）</span></h3>
-      <p>${ch.profile}</p>
+      ${face.src ? `<img class="${face.cls}" src="${face.src}" alt="">` : ''}<h3 class="sel-ch-name">${ch.name}</h3>
+      ${kanaHtml(ch)}
+      <div class="sel-ch-job">${ch.age}歳／${ch.job}</div>
+      ${quoteHtml(ch)}
+      ${profileHtml(ch)}
       <table class="stats"><tr>${STATS.map((s) => `<th>${STAT_NAME[s]}</th>`).join('')}</tr>
       <tr>${STATS.map((s) => `<td><b>${ch.stats[s]}</b></td>`).join('')}</tr></table>
       <p class="dim small">能力値は1〜10（ふつうの大人は5）。判定は10面サイコロ＋能力値。</p>`;
