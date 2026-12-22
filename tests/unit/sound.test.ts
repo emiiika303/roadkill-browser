@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
 import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
+import { SFX_HORROR } from '../../src/sound/data/sfx-horror';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
 import { parseTrack } from '../../src/sound/mml';
@@ -119,6 +120,37 @@ describe('曲と効果音のデータ', () => {
       const w = renderSfx(s, SR);
       expect(w.length / SR).toBeLessThan(1.5);
       expect(w.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('作り直した効果音（ホラー調）', () => {
+  it('今の効果音と同じ40種がそろい、旋律と低音を奪わず、短く、割れない', () => {
+    expect(Object.keys(SFX_HORROR).sort()).toEqual(Object.keys(SFX).sort());
+    for (const s of Object.values(SFX_HORROR)) {
+      for (const t of s.tracks) expect(['p2', 'noise', 'dpcm']).toContain(t.ch);
+      const w = renderSfx(s, SR);
+      let peak = 0;
+      for (const v of w) peak = Math.max(peak, Math.abs(v));
+      expect(peak, s.id).toBeGreaterThan(0.04);
+      expect(peak, s.id).toBeLessThan(0.95);
+      expect(w.length / SR, s.id).toBeLessThan(1.5);
+    }
+  });
+
+  it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない）', () => {
+    for (const s of Object.values(SFX_HORROR)) {
+      for (const [ch, t] of compile(s).tracks) {
+        for (const ev of t.events) {
+          if (ev.kind !== 'note' || ch === 'dpcm') continue;
+          const inst = s.instruments[ev.inst];
+          const top = ev.pitch + Math.max(0, ...(inst?.arp?.seq ?? []));
+          if (ch === 'noise') {
+            expect(top, `${s.id} ノイズの高さ`).toBeLessThanOrEqual(9);
+            expect((inst?.duty?.seq ?? []).some((d) => (d & 1) === 1), `${s.id} 金属的なノイズ`).toBe(false);
+          } else expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
+        }
+      }
     }
   });
 });
