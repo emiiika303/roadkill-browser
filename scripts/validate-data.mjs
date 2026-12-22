@@ -309,7 +309,7 @@ export function validate(root) {
     if (!Array.isArray(pages) || !pages.length) return void errors.push(`${where}: ページ（pages）は1枚以上`);
     pages.forEach((p, i) => {
       const w = `${where} ${i + 1}枚目`;
-      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'music', 'sfx', 'fx', 'next'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
+      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'illust', 'music', 'sfx', 'fx', 'next'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
       if (typeof p.text !== 'string' || !p.text.trim()) errors.push(`${w}: 文章がない`);
       else checkRows(p.text, w);
       for (const cond of p.if ?? []) {

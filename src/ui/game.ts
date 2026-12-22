@@ -78,8 +78,8 @@ import { type ClueNote, clueNotes } from '../core/mystery';
 import { areaText, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
-import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl } from './art/images';
-import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
+import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
+import { type ArtOpts, ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { BLOOD_H, BLOOD_W, drawBlood } from './art/blood';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
@@ -670,6 +670,9 @@ export function mountGame(
     return true;
   };
 
+  /** 物語の挿絵のファイル名の頭（scene_ev_○○.png） */
+  const ILLUST = 'ev_';
+  const ILLUST_OPTS: ArtOpts = { period: '昼', blackout: false, fire: false, blockade: false, rainy: false };
   /** 顔の大写し：用意された敵の絵（256×384）の、上のほうだけを画面いっぱいに */
   const CLOSE_TOP = 6;
   const drawCloseUp = (spriteId: string): boolean => {
@@ -694,6 +697,12 @@ export function mountGame(
     if (jumpWait !== undefined) {
       big.fillStyle = INK.ink;
       big.fillRect(0, 0, canvas.width, canvas.height);
+      return;
+    }
+    // 挿絵：時間帯の暗さ・雨・火災は重ねない。用意されていなければ、場面の絵を出す
+    const illust = screenEl.dataset.view === 'explore' && page?.illust ? sceneArt(ILLUST + page.illust, ILLUST_OPTS) : null;
+    if (illust) {
+      big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
       return;
     }
     if (screenEl.dataset.view === 'explore' && page?.art?.startsWith('enemy:') && drawCloseUp(page.art.slice(6))) return;
@@ -858,6 +867,8 @@ export function mountGame(
       pageKey = cur?.key ?? null;
       pageAt = 0;
       pagePlayed = -1;
+      // めくった瞬間に出せるように、挿絵は先に読んでおく
+      for (const x of cur?.pages ?? []) if (x.illust) sceneImage(ILLUST + x.illust);
     }
     const p = cur?.pages[pageAt];
     const jumpKey = `${pageKey ?? ''}/${pageAt}`;
