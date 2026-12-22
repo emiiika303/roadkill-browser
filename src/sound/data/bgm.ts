@@ -509,15 +509,15 @@ const battleV3: SongData = {
 //   ・A（8小節）：低音のラの連打、16分の機械音（ミ・ラ・シ♭だけ）、信号。後半の4小節で低音がシ♭とソ♯へずれる
 //   ・B（8小節）：信号が消え、動かない1つの音が2小節ごとに半音だけずれる。ハイハットは16分
 //   ・C（8小節）：パルス1と2がラとシ♭を1つずつ交互に打つ（歯車のかみ合わせ）。後半は1オクターブ下がる
-//   ・D（4小節）：低音・バスドラ・金属音だけを残し、最後の小節で全部がそろって打つ
+//   ・D（4小節）：低音・バスドラ・機械の打つ音だけを残し、最後の小節で全部がそろって打つ
 // ─────────────────────────────────────────────
 /** 16分の機械音：低い音のあいだに、2つの音がはさまるだけ */
 const v4Cog = (lo: string, a: string, b: string): string => `[${lo}:1 ${lo}:1 ${a}:1 ${lo}:1 ${b}:1 ${lo}:1 ${a}:1 ${lo}:1]2`;
 const V4_SIG = 'a3:2 r:4 a3:2 r:4 c4:2 b3:2';
 const V4_SIG_END = 'a3:2 r:4 a3:2 r:4 bb3:2 g#3:2';
-const V4_LOCK = 'r:2 @metal n9:2 @hat n14:2 n14:2';
-const V4_BAR = '@hat n14:2 n14:2 @metal n9:2 @hat n14:2 n14:2 n14:2 @metal n9:2 @hat n14:2';
-const V4_BAR16 = '@hat [n14:1]4 @metal n9:2 @hat [n14:1]6 @metal n9:2 @hat [n14:1]2';
+const V4_LOCK = 'r:2 @press n8:2 @hat n14:2 n14:2';
+const V4_BAR = '@hat n14:2 n14:2 @press n8:2 @hat n14:2 n14:2 n14:2 @press n8:2 @hat n14:2';
+const V4_BAR16 = '@hat [n14:1]4 @press n8:2 @hat [n14:1]6 @press n8:2 @hat [n14:1]2';
 
 const battleV4: SongData = {
   id: 'battle_v4',
@@ -533,7 +533,8 @@ const battleV4: SongData = {
     gear: { vol: hold(...stretch([11], 8), 0), duty: hold(1) },
     bass: { vol: hold(...stretch([15], 8), 0) },
     hat: { vol: hold(9, 5, 2, 0) },
-    metal: { vol: hold(15, 13, 10, 8, 6, 4, 2, 1, 0), duty: hold(1) },
+    // 機械が押して（低くつぶれる）、空気が抜ける（高いほうへもどる）「ガシュッ」。音程の聞こえない長い周期のノイズだけを使う
+    press: { vol: hold(15, 13, 11, 8, 6, 8, 7, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -2, -3, -4, -4, 2, 3, 4, 4, 5) },
     hit: {},
   },
   tracks: [
@@ -578,7 +579,7 @@ const battleV4: SongData = {
         [${V4_BAR}]8
         [${V4_BAR16}]8
         [${V4_LOCK} ${V4_LOCK}]8
-        [r:12 @metal n9:4]3 @metal n9:2 r:4 n9:2 r:4 n9:2 n9:2`,
+        [r:12 @press n8:4]3 @press n8:2 r:4 n9:2 r:4 n9:2 n9:2`,
     },
     {
       ch: 'dpcm',
