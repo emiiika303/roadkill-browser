@@ -1234,6 +1234,10 @@ button.chip.alert:focus-visible {
   padding: 8px 10px;
 }
 /* 手がかりのメモ（謎を解く依頼） */
+.foot-cmds.clue-foot {
+  grid-template-columns: minmax(0, 1fr);
+  margin-top: 16px;
+}
 .clues {
   margin: 6px 0 0;
 }

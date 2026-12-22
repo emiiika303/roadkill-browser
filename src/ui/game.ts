@@ -1235,7 +1235,10 @@ export function mountGame(
     });
     renderCmds(cmds, 'numbered');
     const notes = eventClues();
-    if (notes.length) renderFoot([{ label: `手がかりを見る（${notes.length}）`, run: () => openPanel('clues') }]);
+    if (notes.length) {
+      renderFoot([{ label: `手がかりを見る（${notes.length}）`, run: () => openPanel('clues') }]);
+      footEl.firstElementChild?.classList.add('clue-foot');
+    }
   };
 
   /** 謎を解く依頼の場面で読み返せる手がかり（選択肢の出ているときだけ） */
