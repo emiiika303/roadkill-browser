@@ -56,6 +56,7 @@ import {
   periodOf,
   STAT_CAP,
   countItem,
+  neededForQuest,
 } from '../core/rules';
 import {
   type BaseActionId,
@@ -1824,10 +1825,13 @@ export function mountGame(
       else {
         if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
         if (def.use) cmds.push({ label: '使う', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'useItem', index: idx }) });
-        if (s.phase === 'hub' && def.category !== 'key')
+        // 依頼の鍵になる物は、その依頼が終わるまで手放せない（終わったら、捨てても預けてもよい）
+        const needed = neededForQuest(s, c, def.id);
+        if (s.phase === 'hub' && !(needed && def.category === 'key'))
           cmds.push({ label: '物置に預ける', sub: s.base.storage.length >= STORAGE_SLOTS ? '物置がいっぱい' : undefined, disabled: s.base.storage.length >= STORAGE_SLOTS, run: () => act({ type: 'deposit', index: idx }) });
-        if (def.category !== 'key') cmds.push({ label: '捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropItem', index: idx }) });
-        else desc += '（大事な物。捨てられない）';
+        if (!needed) cmds.push({ label: '捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropItem', index: idx }) });
+        else desc += '（依頼で使う大事な物。その依頼が終わるまで捨てられない）';
+        if (!needed && def.category === 'key') desc += '（もう役目は終えた。手放してもいい）';
       }
       return { title, desc, icon: itemIconUrl(def.id, def.category), cmds };
     }
@@ -1926,7 +1930,8 @@ export function mountGame(
     const invSec = section(`所持品 ${s.inventory.length}/${INV_SLOTS}`, 'eq-inv');
     const grid = document.createElement('div');
     grid.className = 'inv-grid';
-    for (let i = 0; i < INV_SLOTS; i++) {
+    // 大事な物は、いっぱいでも持つので、8マスを超えることがある
+    for (let i = 0; i < Math.max(INV_SLOTS, s.inventory.length); i++) {
       const e = s.inventory[i];
       if (!e) {
         grid.insertAdjacentHTML('beforeend', '<div class="slot inv-slot vacant" aria-hidden="true"><span class="slot-icon empty-icon"></span><span class="slot-name">空き</span></div>');
@@ -2103,7 +2108,7 @@ export function mountGame(
               foldHtml(
                 `rec-${e.id}`,
                 esc(e.name),
-                `<p>「${esc(e.echo.lines[0] ?? '')}」</p><p>${esc(e.echo.revealText).replaceAll('\n', '<br>')}</p><p class="dim">${esc(e.echo.lifeRecord)}</p>`,
+                `<p>「${esc(echoText(s, c, e.echo.lines[0] ?? ''))}」</p><p>${esc(e.echo.revealText).replaceAll('\n', '<br>')}</p><p class="dim">${esc(e.echo.lifeRecord)}</p>`,
                 'pv-fold-in',
               ),
             )

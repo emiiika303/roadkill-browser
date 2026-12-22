@@ -834,6 +834,8 @@ export interface CombatState {
   reinforcements: number;
   nextUid: number;
   restrained: boolean;
+  /** 掴んでいる敵の uid（この敵がいなくなれば腕が離れる。古いセーブにはない） */
+  grabber?: number;
   offBalance: boolean;
   guard: boolean;
   aim: number;

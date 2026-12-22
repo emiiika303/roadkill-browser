@@ -1261,6 +1261,18 @@ button.chip.alert:focus-visible {
   white-space: nowrap;
   cursor: pointer;
 }
+.quest-mark {
+  position: relative;
+}
+/* 見た目は小さいまま、押せる範囲を下に広げて44pxにする */
+.quest-mark::after {
+  content: '';
+  position: absolute;
+  left: -4px;
+  right: -4px;
+  top: -5px;
+  height: 44px;
+}
 .quest-mark[hidden] {
   display: none;
 }

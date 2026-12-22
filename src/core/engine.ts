@@ -52,6 +52,7 @@ import {
   traitsOf,
   traitSum,
   countItem,
+  neededForQuest,
   removeCondition,
   removeItem,
   rollCheck,
@@ -1253,7 +1254,7 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
   if (!entry) throw new Error('その持ち物はない');
   const def = byId(c.items, entry.itemId);
   if (cmd.type === 'dropItem') {
-    if (def.category === 'key') throw new Error('大事な物は捨てられない');
+    if (neededForQuest(s, c, entry.itemId)) throw new Error('依頼で使う大事な物は捨てられない');
     s.inventory.splice(cmd.index, 1);
     setResult(ctx, `${def.name}を置いていった。`);
     return;
@@ -1453,7 +1454,7 @@ function storageCommand(ctx: Ctx, cmd: Extract<Command, { type: 'deposit' | 'wit
   if (cmd.type === 'deposit') {
     const entry = s.inventory[cmd.index];
     if (!entry) throw new Error('その持ち物はない');
-    if (byId(c.items, entry.itemId).category === 'key') throw new Error('大事な物は手放せない');
+    if (byId(c.items, entry.itemId).category === 'key' && neededForQuest(s, c, entry.itemId)) throw new Error('大事な物は手放せない');
     if (s.base.storage.length >= STORAGE_SLOTS) throw new Error('物置がいっぱい');
     s.inventory.splice(cmd.index, 1);
     s.base.storage.push(entry);

@@ -125,6 +125,10 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   const carry = r['carry'];
   if (!isObj(carry) || !isStrArr(carry['fragments']) || !isStrArr(carry['decoded'])) return 'carry';
   if (!isStrArr(r['seenEnemies'])) return 'seenEnemies';
+  // 画面や計算がそのまま使う項目。欠けていると、開いたあとで止まってしまう
+  for (const k of ['nextWaterAt', 'nextFoodAt', 'despairReductionTotal', 'craftMinutesBank']) if (!isNum(r[k])) return k;
+  for (const k of ['equipment', 'materials', 'echoKnown', 'areaNoise', 'eventCounts']) if (!isObj(r[k])) return k;
+  for (const k of ['decoded', 'notices', 'log']) if (!Array.isArray(r[k])) return k;
   const shop = r['shop'];
   if (!isObj(shop) || typeof shop['inside'] !== 'boolean' || !isNum(shop['credit']) || !isNum(shop['round']) || !Array.isArray(shop['bought'])) return 'shop';
   return null;
