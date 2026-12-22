@@ -178,6 +178,8 @@ export function validate(root) {
     if (e.groupChance !== undefined && !(e.groupChance > 0 && e.groupChance <= 1)) errors.push(`enemy ${e.id}: いっしょに現れる確率（groupChance）は0より大きく1以下`);
     if (e.groupChance !== undefined && e.isBoss) errors.push(`enemy ${e.id}: ボスに groupChance は使わない`);
     if (e.screamNoise !== undefined && !(Number.isInteger(e.screamNoise) && e.screamNoise >= 1 && e.screamNoise <= 3)) errors.push(`enemy ${e.id}: 叫びの騒音（screamNoise）は1〜3の整数`);
+    if (typeof e.fallText !== 'string' || !e.fallText || e.fallText.length > 70) errors.push(`enemy ${e.id}: 倒れたときの描写（fallText）は1〜70字`);
+    else if (e.fallText.includes('雨')) errors.push(`enemy ${e.id}: 倒れたときの描写に雨を書かない（雨は長雨の回だけ）`);
     if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
     if (!Number.isInteger(e.xp) || e.xp < 0) errors.push(`enemy ${e.id}: 経験値（xp）がない`);

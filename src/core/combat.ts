@@ -55,8 +55,11 @@ import {
 import type {
   CombatAction,
   CombatActionId,
+  CombatBefore,
+  CombatResult,
   CombatStart,
   CombatState,
+  CombatTurn,
   Content,
   EnemyDef,
   EnemyState,
@@ -237,6 +240,26 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
   return opening;
 }
 
+/** 結果画面で比べるための、いまの自分のようす */
+function snapshot(s: RunState): CombatBefore {
+  return {
+    hp: s.player.hp,
+    mind: s.player.mind,
+    despair: s.despair,
+    infection: s.player.infection,
+    conditions: s.player.conditions.map((x) => x.id),
+    weapon: s.equipment.weapon?.itemId ?? null,
+    armor: s.equipment.armor?.itemId ?? null,
+    mates: s.companions.filter((x) => x.status === 'with').map((x) => x.id),
+  };
+}
+
+/** 戦闘の始まりから直前のターンまでの出来事（古い順。最後が直前のターン） */
+export function combatTurns(cs: CombatState): CombatTurn[] {
+  // 決着がついたターンは番号が進まない。不意打ちだけで倒れたとき（まだ1ターンも動いていない）は始まりのまま
+  return [...(cs.history ?? []), { round: cs.over && cs.history ? cs.round : cs.round - 1, lines: cs.roundLog }];
+}
+
 export function startCombat(
   ctx: Ctx,
   opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean; indoor?: boolean },
@@ -259,6 +282,7 @@ export function startCombat(
     opening: 'normal',
     over: null,
     summary: [],
+    before: snapshot(ctx.s),
   };
   ctx.s.combat = cs;
   ctx.s.flags['lastCombatReinforced'] = false;
@@ -297,6 +321,9 @@ export function startCombat(
     if (ctx.s.player.hp <= 0 || ctx.s.player.mind <= 0) endCombat(ctx, cs, 'lose');
   }
 }
+
+/** 残しておくターンの記録の数（セーブが大きくなりすぎないように） */
+const MAX_TURN_LOG = 60;
 
 // ---------------------------------------------------------------- 予約の検証
 
@@ -467,6 +494,8 @@ function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
   e.dead = true;
   e.intent = 'left';
   ctx.s.stats.kills++;
+  const cs = ctx.s.combat;
+  if (cs) cs.felled = [...(cs.felled ?? []), e.uid];
   log.push(`${enemyName(ctx, e)}は動かなくなった。`);
   releaseGrab(ctx, e, log);
   // 人を殺した重さ（P4後半③）
@@ -877,9 +906,28 @@ function screamAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   log.push(`${enemyName(ctx, e)}の叫び声が響きわたる。（騒音+${cs.noise - before}）`);
 }
 
+/** 戦闘の結末と、見出しに出す敵を決める。主がいればその主、いなければ最後に倒した敵 */
+function combatEnding(c: Content, cs: CombatState): Pick<CombatResult, 'end' | 'enemyId' | 'others'> {
+  const def = (e: EnemyState): EnemyDef => byId(c.enemies, e.enemyId);
+  const last = <T>(a: T[]): T | undefined => a[a.length - 1];
+  const felled = (cs.felled ?? []).flatMap((uid) => cs.enemies.filter((e) => e.uid === uid));
+  const gone = cs.enemies.filter((e) => e.gone);
+  const boss = cs.enemies.find((e) => def(e).isBoss);
+  if (cs.over === 'fled') return { end: 'fled', enemyId: (boss ?? cs.enemies.find((e) => !e.dead) ?? cs.enemies[0])?.enemyId ?? '', others: 0 };
+  const e = boss ?? last(felled) ?? last(gone) ?? cs.enemies[0];
+  if (!e) return { end: 'felled', enemyId: '', others: 0 };
+  if (!e.gone) return { end: 'felled', enemyId: e.enemyId, others: Math.max(0, felled.length - 1) };
+  const human = !!def(e).human;
+  return { end: human ? 'human' : 'left', enemyId: e.enemyId, others: gone.filter((x) => x !== e && !!def(x).human === human).length };
+}
+
 function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): void {
   const { s, c, rng } = ctx;
   cs.over = result;
+  const xpBefore = s.player.xp;
+  const levelBefore = s.player.level;
+  const loot: string[] = [];
+  const notes: string[] = [];
   s.stats.battles++;
   const summary: string[] = [];
   const outer: string[] = ctx.changes;
@@ -892,19 +940,23 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
     gainXp(ctx, [...beaten, ...talked].reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
     if (cs.raid) {
       summary.push(c.raid.text.win);
+      notes.push(c.raid.text.win);
       changeDespair(ctx, -2);
     }
+    const picked = summary.length;
     for (const e of beaten) {
       for (const d of byId(c.enemies, e.enemyId).drop) if (rng.next() < d.chance) addMaterial(ctx, d.materialId, d.qty);
       // 呼ぶ者（去った仲間）を倒すと、遺品が手に入る
       onCallerDefeated(ctx, e.enemyId, (id) => addItem(ctx, id, 1));
     }
+    loot.push(...summary.slice(picked));
   } else if (result === 'fled') {
     summary.push('逃げ切った。');
     s.stats.fled++;
     changeDespair(ctx, 2);
   }
   const left = Math.floor(cs.noise / 2);
+  const noted = summary.length;
   if (left > 0 && result !== 'lose') addAreaNoise(ctx, left);
   for (const cond of s.player.conditions.slice()) {
     if (byId(c.conditions, cond.id).cure.afterCombat) {
@@ -912,8 +964,29 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
       summary.push(`「${byId(c.conditions, cond.id).name}」がおさまった`);
     }
   }
+  notes.push(...summary.slice(noted));
   cs.summary = summary;
   ctx.changes = outer;
+  if (result !== 'lose') {
+    // 古いセーブの途中の戦闘には始まりのようすがないので、いまの値で代わりにする（増減なしと出る）
+    const now = snapshot(s);
+    const was = cs.before ?? now;
+    cs.result = {
+      ...combatEnding(c, cs),
+      turns: cs.round,
+      hp: [was.hp, now.hp],
+      mind: [was.mind, now.mind],
+      despair: [was.despair, now.despair],
+      infection: [was.infection, now.infection],
+      conditions: now.conditions.filter((id) => !was.conditions.includes(id)),
+      xp: s.player.xp - xpBefore,
+      levels: s.player.level - levelBefore,
+      loot,
+      broken: [now.weapon ? null : was.weapon, now.armor ? null : was.armor].filter((x) => x !== null),
+      bitten: s.companions.filter((x) => x.status === 'bitten' && was.mates.includes(x.id)).map((x) => x.id),
+      notes,
+    };
+  }
   checkDefeat(ctx);
 }
 
@@ -973,6 +1046,7 @@ export function executeRound(ctx: Ctx, actions: CombatAction[]): void {
   ctx.changes = outer;
 
   // 結果
+  cs.history = [...(cs.history ?? []), { round: cs.round - 1, lines: cs.roundLog }].slice(-MAX_TURN_LOG);
   cs.roundLog = log;
   if (s.player.hp <= 0 || s.player.mind <= 0 || s.despair >= 100) {
     endCombat(ctx, cs, 'lose');

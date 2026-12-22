@@ -319,6 +319,8 @@ export interface EnemyDef {
   /** 人間の敵だけ */
   human?: HumanDef;
   introText: string;
+  /** 倒したあとの結果画面の描写 */
+  fallText: string;
   hitTexts: [string, string, string];
   drop: { materialId: string; qty: number; chance: number }[];
   spriteId: string;
@@ -744,6 +746,8 @@ export interface Content {
     broadcasts: { id: string; maxDespair: number; text: string }[];
     safehouse: SafehouseText;
     escape: EscapeText;
+    /** 戦闘の結果画面。倒さずに終わったときの見出しと描写（{name} は敵の名前） */
+    combatEnd: Record<Exclude<CombatEnd, 'felled'>, { title: string; text: string }>;
     /** 感染したとき・段階が進んだときの知らせ */
     infection: { infected: string; fever: string; late: string };
   };
@@ -851,6 +855,61 @@ export interface CombatState {
   summary: string[];
   /** この戦闘で、もう頼んだ仲間（1人につき1戦闘1回。古いセーブにはない） */
   asked?: string[];
+  /** これまでのターンの出来事（直前のターンは roundLog。古いセーブにはない） */
+  history?: CombatTurn[];
+  /** 戦闘が始まったときの自分のようす（結果画面で比べる。古いセーブにはない） */
+  before?: CombatBefore;
+  /** 倒した敵の uid（倒した順） */
+  felled?: number[];
+  /** 戦闘が終わったときの結果（結果画面に出す） */
+  result?: CombatResult;
+}
+
+/** 1ターンの出来事。round 0 は戦闘の始まり */
+export interface CombatTurn {
+  round: number;
+  lines: string[];
+}
+
+export interface CombatBefore {
+  hp: number;
+  mind: number;
+  despair: number;
+  infection: number | null;
+  conditions: string[];
+  weapon: string | null;
+  armor: string | null;
+  /** 同行していた仲間 */
+  mates: string[];
+}
+
+/** 戦闘の結末：倒した・応えて去らせた・人間が引き下がった・自分が逃げた */
+export type CombatEnd = 'felled' | 'left' | 'human' | 'fled';
+
+export interface CombatResult {
+  end: CombatEnd;
+  /** 見出しと絵に使う敵（主がいれば主、いなければ最後の1体） */
+  enemyId: string;
+  /** enemyId のほかに、同じ結末になった敵の数 */
+  others: number;
+  turns: number;
+  hp: [number, number];
+  mind: [number, number];
+  despair: [number, number];
+  infection: [number | null, number | null];
+  /** 新しくついた状態（id） */
+  conditions: string[];
+  xp: number;
+  /** 上がったレベルの数 */
+  levels: number;
+  /** 拾った物（「布 +1」など） */
+  loot: string[];
+  /** 壊れた武器・防具（アイテムのid） */
+  broken: string[];
+  /** 噛まれた仲間（id） */
+  bitten: string[];
+  /** そのほかの出来事 */
+  notes: string[];
 }
 
 export interface QuestState {
