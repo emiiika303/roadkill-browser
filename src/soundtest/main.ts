@@ -5,7 +5,7 @@
  */
 import './font';
 import './style.css';
-import { BGM, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
+import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
 import { SFX, SFX_PLAN } from '../sound/data/sfx';
 import { CHANNELS, type ChannelId } from '../sound/driver';
 import { LEVEL_MAX, SoundPlayer } from '../sound/player';
@@ -30,7 +30,7 @@ const CH_SHORT: Record<ChannelId, string> = { p1: 'P1', p2: 'P2', tri: '三角',
 const HEART_STEPS = [0, 72, 120] as const;
 const HEART_LABEL = ['なし', 'ゆっくり', '速い'];
 
-let selected = 'title';
+let selected = BGM_CANDIDATES[0]?.id ?? 'title';
 let lastSfx: string | null = null;
 let heartIndex = 0;
 let meter: MeterMsg | null = null;
@@ -39,12 +39,13 @@ const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 root.innerHTML = `
   <h1>ROADKILL サウンドテスト</h1>
-  <p class="sub">2A03風の音源（パルス波2・三角波1・ノイズ1・DPCM1）の試作。ゲーム本編にはまだ入れていない。</p>
+  <p class="sub">2A03風の音源（パルス波2・三角波1・ノイズ1・DPCM1）。「ゲームの曲」はゲームで鳴っている曲、「新しい案」はまだゲームに入れていない曲。</p>
   <div class="grid">
     <section class="win" aria-labelledby="h-bgm">
       <h2 id="h-bgm">BGM</h2>
       <div class="list" id="bgm-list">
-        ${[...BGM_PLAN.filter((b) => BGM[b.id]).map((b) => ({ id: b.id, sub: `${b.use}・${b.mood}`, tag: '試作' })),
+        ${[...BGM_CANDIDATES.map((b) => ({ id: b.id, sub: `${b.use}・試聴待ち`, tag: '新しい案' })),
+          ...BGM_PLAN.filter((b) => BGM[b.id]).map((b) => ({ id: b.id, sub: `${b.use}・${b.mood}`, tag: 'ゲームの曲' })),
           ...BGM_EARLIER.map((id) => ({ id, sub: '聴き比べ用', tag: '前の案' }))]
           .map((b) => `<button class="btn song" data-bgm="${esc(b.id)}">
             <span aria-hidden="true">♪</span>
