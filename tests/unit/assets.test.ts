@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
+import { ACT_ART } from '../../src/ui/rooms';
 
 // 絵をdata URLとして読み込む（PNGの幅と高さを見るため）
 const FACES = import.meta.glob<string>('../../assets/faces/*.png', { eager: true, query: '?inline', import: 'default' });
+const BUSTS = import.meta.glob<string>('../../assets/busts/*.png', { eager: true, query: '?inline', import: 'default' });
 const ENEMIES = import.meta.glob<string>('../../assets/enemies/*.png', { eager: true, query: '?inline', import: 'default' });
+const SCENE_FILES = import.meta.glob<string>('../../assets/scenes/*.png', { eager: true, query: '?inline', import: 'default' });
+const ITEM_FILES = import.meta.glob<string>('../../assets/items/*.png', { eager: true, query: '?inline', import: 'default' });
 
 /** PNGの幅と高さ（IHDRの中身） */
 function pngSize(dataUrl: string): [number, number] {
@@ -26,6 +30,12 @@ describe('用意された絵（assets/）', () => {
       expect(w, f).toBe(h);
       expect(w % 48, f).toBe(0);
     }
+  });
+
+  it('胸から上の絵は256×288で、操作キャラ・仲間・店主の全員分がある', () => {
+    const files = Object.keys(BUSTS).map(fileName).sort();
+    for (const [p, url] of Object.entries(BUSTS)) expect(pngSize(url), p).toEqual([256, 288]);
+    expect(files).toEqual([...c.characters, ...c.companions, c.shop].map((x) => `bust_${x.id}.png`).sort());
   });
 
   it('敵の絵は、データにある絵のidで1枚ずつ、縦横の比が2:3', () => {
@@ -56,5 +66,24 @@ describe('アイテムの仮の絵', () => {
       expect(map.join('').includes('k'), item.id).toBe(true);
     }
     expect(materialIconMap().join('').includes('k')).toBe(true);
+  });
+
+  it('場面の絵は512×288で、データで使う場面・店・拠点・プロローグ・重ね絵がそろっている', () => {
+    const files = new Map(Object.entries(SCENE_FILES).map(([p, u]) => [fileName(p), u]));
+    for (const [f, url] of files) expect(pngSize(url), f).toEqual([512, 288]);
+    const used = new Set<string>([...c.locations.map((l) => l.sceneId), ...c.events.map((e) => e.sceneId), 'pawnshop', 'city_panorama']);
+    used.delete('*');
+    used.delete('safehouse');
+    for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03', ...ACT_ART]) expect(files.has(`scene_${id}.png`), id).toBe(true);
+    // 場面と拠点には昼と夜の2枚がある。夜の絵には、昼の絵もある
+    for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03']) expect(files.has(`scene_${id}_night.png`), `${id}_night`).toBe(true);
+    for (const f of files.keys()) if (f.endsWith('_night.png')) expect(files.has(f.replace('_night', '')), f).toBe(true);
+    for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
+  });
+
+  it('アイテムと素材の絵は64×64で、すべてのアイテム・素材に1枚ずつある', () => {
+    const files = Object.keys(ITEM_FILES).map(fileName).sort();
+    for (const [p, url] of Object.entries(ITEM_FILES)) expect(pngSize(url), p).toEqual([64, 64]);
+    expect(files).toEqual([...c.items.map((i) => `item_${i.id}.png`), ...c.materials.map((m) => `material_${m.id}.png`)].sort());
   });
 });

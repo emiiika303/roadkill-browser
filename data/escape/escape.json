@@ -2,12 +2,12 @@
   "vehicles": [
     {
       "id": "wagon",
-      "name": "ワゴン車",
+      "name": "ハッチバック",
       "seats": 2,
       "repairMinutes": 120,
       "repairTarget": 11,
       "upgradeSlots": 3,
-      "description": "白いワゴン車。走行距離は十八万キロ。標準的な同乗枠（仲間2人）。"
+      "description": "白いハッチバック。走行距離は十八万キロ。標準的な同乗枠（仲間2人）。"
     }
   ],
   "routes": [

@@ -58,8 +58,11 @@ export function chooseMusic(s: RunState, c: Content, sceneId: string): MusicChoi
 /** 雨の降る災厄（いまは「長雨」だけ） */
 const RAIN_CALAMITIES: ReadonlySet<string> = new Set(['CA01']);
 
+/** 雨の降る回か（雨音と、絵の雨で共通） */
+export const isRainy = (s: RunState): boolean => RAIN_CALAMITIES.has(s.calamityId);
+
 /** 雨音の大きさ。外では曲の下にしき、屋内の場面では小さく。ランが終わったら止める */
 export function chooseRain(s: RunState, sceneId: string): RainLevel {
-  if (s.outcome || !RAIN_CALAMITIES.has(s.calamityId)) return 'off';
+  if (s.outcome || !isRainy(s)) return 'off';
   return INDOOR_SCENES.has(sceneId) ? 'indoor' : 'outdoor';
 }
