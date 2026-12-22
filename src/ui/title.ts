@@ -3,7 +3,7 @@ import { GAME_VERSION, PHASE } from '../core/version';
 import { LEVEL_MAX } from './audio/output';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
-import { FX_LABEL, saveSettings, settings } from './settings';
+import { FX_LABEL, type FxLevel, JUMP_LABEL, saveSettings, settings } from './settings';
 import { sfx } from './audio/sound';
 import { exportRun, type LoadResult, pickImportFile, saveRun } from './store';
 import { artReady, HAS_TITLE_IMAGE, titleImage } from './art/images';
@@ -112,7 +112,15 @@ export function mountTitle(
   };
   messageWin.addEventListener('click', advanceMessage);
 
-  const items: MenuItem[] = [
+  const NEXT_LEVEL: Record<FxLevel, FxLevel> = { full: 'weak', weak: 'off', off: 'full' };
+  /** 設定を変えて保存し、表示を書き直す */
+  const change = (fn: () => void) => (): void => {
+    fn();
+    saveSettings();
+    render();
+    focusItem(cursor);
+  };
+  const mainItems: MenuItem[] = [
     {
       id: 'continue',
       label: 'つづきから',
@@ -180,26 +188,34 @@ export function mountTitle(
       adjust: (d) => setVolume('sfx', d),
     },
     {
-      id: 'fx',
-      label: '',
+      id: 'fxMenu',
+      label: '演出の設定 ▶',
       enabled: () => true,
-      run: () => {
-        settings.fx = settings.fx === 'full' ? 'weak' : settings.fx === 'weak' ? 'off' : 'full';
-        saveSettings();
-        render();
-      },
+      run: () => showItems(fxItems, 0),
     },
     {
       id: 'text',
       label: '',
       enabled: () => true,
-      run: () => {
-        settings.fastText = !settings.fastText;
-        saveSettings();
-        render();
-      },
+      run: change(() => (settings.fastText = !settings.fastText)),
     },
   ];
+  /** 「演出の設定」の中 */
+  const fxItems: MenuItem[] = [
+    { id: 'fx', label: '', enabled: () => true, run: change(() => (settings.fx = NEXT_LEVEL[settings.fx])) },
+    { id: 'jump', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.jump = NEXT_LEVEL[settings.jump])) },
+    { id: 'shake', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.shake = !settings.shake)) },
+    { id: 'blink', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.blink = !settings.blink)) },
+    { id: 'back', label: 'もどる', enabled: () => true, run: () => closeFxMenu() },
+  ];
+  let items = mainItems;
+  const showItems = (list: MenuItem[], at: number): void => {
+    items = list;
+    cursor = at;
+    render();
+    focusItem(cursor);
+  };
+  const closeFxMenu = (): void => showItems(mainItems, mainItems.findIndex((x) => x.id === 'fxMenu'));
 
   /** 音量を変える（端で止まる）。効果音は、変えた大きさで1回鳴らして聞かせる */
   function setVolume(kind: 'bgm' | 'sfx', delta: number): void {
@@ -218,7 +234,10 @@ export function mountTitle(
   const labelOf = (item: MenuItem): string => {
     if (item.id === 'bgm') return `BGM：${levelText(settings.bgm)}`;
     if (item.id === 'sfx') return `効果音：${levelText(settings.sfx)}`;
-    if (item.id === 'fx') return `演出：${FX_LABEL[settings.fx]}`;
+    if (item.id === 'fx') return `演出ぜんたい：${FX_LABEL[settings.fx]}`;
+    if (item.id === 'jump') return `驚かせる演出：${JUMP_LABEL[settings.jump]}`;
+    if (item.id === 'shake') return `画面の揺れ：${settings.shake ? 'あり' : 'なし'}`;
+    if (item.id === 'blink') return `点滅・反転：${settings.blink ? 'あり' : 'なし'}`;
     if (item.id === 'text') return `文字送り：${settings.fastText ? '一瞬' : 'ふつう'}`;
     return item.label;
   };

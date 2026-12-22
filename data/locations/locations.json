@@ -32,6 +32,190 @@
       ],
       "sceneId": "residential",
       "description": "同じ形の家が並ぶ古い住宅街。どの窓にも明かりはない。",
+      "lines": [
+        {
+          "slot": "place",
+          "if": [
+            {
+              "type": "night",
+              "value": true
+            },
+            {
+              "type": "worldChange",
+              "id": "WC01",
+              "value": true
+            }
+          ],
+          "text": "明かりのない家並みが、黒く続いている。\n表札の字は、近づくまで読めない。"
+        },
+        {
+          "slot": "place",
+          "if": [
+            {
+              "type": "night",
+              "value": true
+            }
+          ],
+          "text": "いくつかの窓に、明かりがついている。\n動く影は、どこにもない。"
+        },
+        {
+          "slot": "place",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC01",
+              "value": true
+            }
+          ],
+          "text": "同じ形の家が並ぶ、古い住宅街。\n電気が止まって、どの家も黙っている。"
+        },
+        {
+          "slot": "place",
+          "text": "同じ形の家が並ぶ、古い住宅街。\nどの家も、雨戸を閉めたままだ。"
+        },
+        {
+          "slot": "mind",
+          "if": [
+            {
+              "type": "despairRange",
+              "min": 85,
+              "max": 100
+            }
+          ],
+          "text": "表札が、どれも自分の名字に見える。"
+        },
+        {
+          "slot": "mind",
+          "if": [
+            {
+              "type": "despairRange",
+              "min": 60,
+              "max": 84
+            }
+          ],
+          "text": "二階のカーテンが、いま閉まった。"
+        },
+        {
+          "slot": "garage",
+          "if": [
+            {
+              "type": "questState",
+              "questId": "q_garage",
+              "state": "open"
+            }
+          ],
+          "text": "どこかで、コン、コン、コンと音がする。"
+        },
+        {
+          "slot": "garage",
+          "if": [
+            {
+              "type": "questState",
+              "questId": "q_garage",
+              "state": "special"
+            }
+          ],
+          "text": "外れの家からは、もう何も聞こえない。"
+        },
+        {
+          "slot": "garage",
+          "if": [
+            {
+              "type": "questState",
+              "questId": "q_garage",
+              "state": "normal"
+            }
+          ],
+          "text": "外れの家の前で、つい耳をすませる。"
+        },
+        {
+          "slot": "garage",
+          "if": [
+            {
+              "type": "questState",
+              "questId": "q_garage",
+              "state": "cost"
+            }
+          ],
+          "text": "外れの家の門に、帽子の人影がある。"
+        },
+        {
+          "slot": "change",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC07",
+              "value": true
+            }
+          ],
+          "text": "丘が燃えている。こげた匂いがする。"
+        },
+        {
+          "slot": "change",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC08",
+              "value": true
+            }
+          ],
+          "text": "無人のパトカーが、角に停まっている。"
+        },
+        {
+          "slot": "change",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC10",
+              "value": true
+            }
+          ],
+          "text": "大勢の足音が、商店街のほうへ遠ざかる。"
+        },
+        {
+          "slot": "change",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC02",
+              "value": true
+            }
+          ],
+          "text": "水飲み場に、空のバケツが並んでいる。"
+        },
+        {
+          "slot": "change",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC11",
+              "value": true
+            }
+          ],
+          "text": "車の給油口が、どれも開いている。"
+        },
+        {
+          "slot": "change",
+          "if": [
+            {
+              "type": "worldChange",
+              "id": "WC04",
+              "value": true
+            }
+          ],
+          "text": "どこかのラジオが、雑音を流している。"
+        },
+        {
+          "slot": "rain",
+          "if": [
+            {
+              "type": "calamity",
+              "id": "CA01"
+            }
+          ],
+          "text": "雨どいのあふれる音が、途切れない。"
+        }
+      ],
       "encounterPool": [
         {
           "enemyId": "EN01",

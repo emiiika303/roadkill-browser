@@ -3,7 +3,7 @@
  * 実機のゲームと同じく、効果音はおもにパルス2・ノイズ・DPCMを使い、旋律（パルス1）と低音（三角波）は奪わない。
  * 優先度：高い効果音が鳴っているあいだ、低い効果音はそのチャンネルを奪えない。
  *
- * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの5種。
+ * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの7種。
  */
 import type { SfxData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -604,6 +604,40 @@ const companionLost: SfxData = {
   ],
 };
 
+// ── 場面のページ（物語・ホラー演出の見本） ──
+const knock: SfxData = {
+  id: 'knock',
+  title: '戸を叩く音',
+  note: '乾いた短い音を、同じ間で3回（低いパルス波 ＋ こもったノイズ）。返事を待つように、最後に間があく',
+  speed: ONE,
+  loop: false,
+  priority: 4,
+  instruments: { wood: { vol: hold(11, 7, 4, 2, 0), duty: hold(2), arp: hold(0, -3, -5) }, rap: { vol: hold(12, 7, 3, 1, 0), arp: hold(0, -1) } },
+  tracks: [
+    { ch: 'p2', inst: 'wood', notes: 'g3:6 r:17 g3:6 r:17 g3:6 r:8' },
+    { ch: 'noise', inst: 'rap', notes: 'n6:6 r:17 n6:6 r:17 n6:6 r:8' },
+  ],
+};
+
+const jump: SfxData = {
+  id: 'jump',
+  title: '驚かせる音',
+  note: '静けさのあとの一撃：半音でぶつかる高いパルス波が急に落ちる ＋ ノイズの破裂 ＋ DPCMの重い音',
+  speed: ONE,
+  loop: false,
+  priority: 9,
+  instruments: {
+    stab: { vol: hold(...stretch([14], 14), ...ramp(14, 0, 40)), duty: hold(0, 1), arp: looped([0, 1, 6, 1], 0) },
+    burst: { vol: hold(15, 14, 12, 11, 10, 9, 8, ...ramp(8, 0, 32)), arp: hold(...ramp(2, -5, 30)) },
+    body: {},
+  },
+  tracks: [
+    { ch: 'p2', inst: 'stab', notes: 'b5:14 p6 b3:42' },
+    { ch: 'noise', inst: 'burst', notes: 'n11:44 r:12' },
+    { ch: 'dpcm', inst: 'body', notes: '$thud:56' },
+  ],
+};
+
 /** 効果音（指示書の33種と、このゲームだけの5種） */
 export const SFX: Record<string, SfxData> = {
   cursor,
@@ -644,9 +678,11 @@ export const SFX: Record<string, SfxData> = {
   levelUp,
   recruit,
   companionLost,
+  knock,
+  jump,
 };
 
-/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの5種 */
+/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの7種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [
   {
     group: 'UI',
@@ -704,6 +740,13 @@ export const SFX_PLAN: readonly { group: string; items: readonly { id: string; n
       { id: 'levelUp', name: 'レベルアップ' },
       { id: 'recruit', name: '仲間が加わる' },
       { id: 'companionLost', name: '仲間が去る・亡くなる' },
+    ],
+  },
+  {
+    group: '物語の場面',
+    items: [
+      { id: 'knock', name: '戸を叩く音' },
+      { id: 'jump', name: '驚かせる音' },
     ],
   },
 ];

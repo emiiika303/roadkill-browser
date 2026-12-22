@@ -9,6 +9,12 @@ export interface Settings {
   /** 効果音の音量（0〜5。0は消音） */
   sfx: number;
   fx: FxLevel;
+  /** ジャンプスケア（驚かせる演出）：標準・軽減・なし */
+  jump: FxLevel;
+  /** 画面の揺れ */
+  shake: boolean;
+  /** 点滅・反転 */
+  blink: boolean;
   fastText: boolean;
 }
 
@@ -34,12 +40,15 @@ export function readSettings(raw: unknown, base: Settings): Settings {
   out.bgm = clampLevel(r['bgm'], old);
   out.sfx = clampLevel(r['sfx'], old);
   if (r['fx'] === 'full' || r['fx'] === 'weak' || r['fx'] === 'off') out.fx = r['fx'];
+  if (r['jump'] === 'full' || r['jump'] === 'weak' || r['jump'] === 'off') out.jump = r['jump'];
+  if (typeof r['shake'] === 'boolean') out.shake = r['shake'];
+  if (typeof r['blink'] === 'boolean') out.blink = r['blink'];
   if (typeof r['fastText'] === 'boolean') out.fastText = r['fastText'];
   return out;
 }
 
 export const settings: Settings = (() => {
-  let s: Settings = { bgm: DEFAULT_LEVEL, sfx: DEFAULT_LEVEL, fx: reduceMotion ? 'weak' : 'full', fastText: false };
+  let s: Settings = { bgm: DEFAULT_LEVEL, sfx: DEFAULT_LEVEL, fx: reduceMotion ? 'weak' : 'full', jump: reduceMotion ? 'weak' : 'full', shake: !reduceMotion, blink: !reduceMotion, fastText: false };
   try {
     const raw = storage()?.getItem(SETTINGS_KEY);
     if (raw) s = readSettings(JSON.parse(raw), s);
@@ -60,3 +69,4 @@ export function saveSettings(): void {
 }
 
 export const FX_LABEL: Record<FxLevel, string> = { full: '通常', weak: '弱め', off: 'なし' };
+export const JUMP_LABEL: Record<FxLevel, string> = { full: '標準', weak: '軽減', off: 'なし' };
