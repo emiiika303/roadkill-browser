@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1・safehouse_v1）、試聴待ちの新しい案（battle_v3・battle_v4）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v3・safehouse_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -251,7 +251,7 @@ const battleV1: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// battle「群れが来る」：通常戦闘（ヘ短調、約150BPM、前奏1小節＋24小節）
+// battle_v2「群れが来る（前の案）」（聴き比べ用。版0.4.2で公開した戦闘曲）：通常戦闘（ヘ短調、約150BPM、前奏1小節＋24小節）
 //   ディレクターがわたした参考音源（戦闘の曲）の解析をもとに作った。参考音源から取ったのは「作り」だけ：
 //   約150BPM・1小節1.6秒、ヘ短調でファとドの「パワーコード」（根音と5度）を刻む、低音が半音ずつ動く、
 //   8小節の静かな刻み（1拍目と4拍目に強い一撃）→ 8小節の全開（16分で埋まる太鼓と旋律）→ 8小節の半音ずつせり上がる山場、
@@ -312,9 +312,9 @@ const NB_BAR = '@hat n14:1 n14:1 n14:1 n14:1 @snare n10:2 @hat n14:1 n14:1 n14:1
 const NB_CRASH = '@crash n12:4 @snare n10:2 @hat n14:1 n14:1 n14:1 n14:1 n14:1 n14:1 @snare n10:2 @hat n14:1 n14:1';
 const N_FILL = '@snare n10:2 n10:2 n10:2 n10:2 n10:1 n10:1 n9:1 n9:1 n9:1 n9:1 n8:1 n8:1';
 
-const battle: SongData = {
-  id: 'battle',
-  title: '群れが来る',
+const battleV2: SongData = {
+  id: 'battle_v2',
+  title: '群れが来る（前の案）',
   note: '通常戦闘（参考音源の作りをもとに作り直し）。パワーコードの刻み、1拍目と4拍目の一撃、全開の16分、半音ずつせり上がる山場。旋律は低く、半音で這う狂った声。約150BPM・前奏1小節＋24小節',
   speed: 6,
   loop: true,
@@ -390,7 +390,7 @@ const battle: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// battle_v3「追いつかれる」：戦闘曲の新しい案（ディレクターの指示、2026-12-22）
+// battle_v3「追いつかれる」：戦闘曲の案その1（ディレクターの指示、2026-12-22。聴き比べ用）
 //   指示：短調・覚えやすい旋律・規則的に刻む低音とドラム・4小節単位の展開・低音域と電子音・勇壮さより恐怖と切迫と絶望
 //   イ短調、約150BPM。前奏2小節＋28小節（くり返しは前奏を抜く）
 //   ・A（8小節）：旋律の芯は「ラ・ラ・ド・シ・ラ・ミ」（3＋3＋2の足がもつれるような拍で、最後は必ず落ちる）
@@ -427,7 +427,7 @@ const V3_BAR = '@hat n14:2 n14:2 @snare n10:2 @hat n14:2 n14:2 n14:2 @snare n10:
 const battleV3: SongData = {
   id: 'battle_v3',
   title: '追いつかれる',
-  note: '通常戦闘の新しい案（ディレクターの指示：短調・覚えやすい旋律・規則的な低音とドラム・4小節単位・低音域・恐怖と切迫と絶望）。「ラ・ラ・ド・シ・ラ・ミ」の落ちていく旋律、休まない8分の低音、最後は半音でふるえるうめき。約150BPM・前奏2小節＋28小節',
+  note: '通常戦闘の案その1（ディレクターの指示：短調・覚えやすい旋律・規則的な低音とドラム・4小節単位・低音域・恐怖と切迫と絶望）。「ラ・ラ・ド・シ・ラ・ミ」の落ちていく旋律、休まない8分の低音、最後は半音でふるえるうめき。約150BPM・前奏2小節＋28小節',
   speed: 6,
   loop: true,
   loopRow: 32,
@@ -501,7 +501,7 @@ const battleV3: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// battle_v4「止まらない機械」：戦闘曲の新しい案その2（ディレクターの指示、2026-12-22）
+// battle「群れが来る」：通常戦闘（ディレクターの指示、2026-12-22。案のときの名前は「止まらない機械」）
 //   指示：「追いつかれる」と同じ作りで、もっと旋律を抑えた無機質な感じ
 //   イ短調、約150BPM。前奏2小節＋28小節（くり返しは前奏を抜く）
 //   ・歌う旋律をやめ、「ラ・ラ・ドシ」の短い信号だけにする。ビブラートも強弱もなし、音は同じ長さでぶつっと切る
@@ -519,10 +519,10 @@ const V4_LOCK = 'r:2 @press n8:2 @hat n14:2 n14:2';
 const V4_BAR = '@hat n14:2 n14:2 @press n8:2 @hat n14:2 n14:2 n14:2 @press n8:2 @hat n14:2';
 const V4_BAR16 = '@hat [n14:1]4 @press n8:2 @hat [n14:1]6 @press n8:2 @hat [n14:1]2';
 
-const battleV4: SongData = {
-  id: 'battle_v4',
-  title: '止まらない機械',
-  note: '通常戦闘の新しい案その2（ディレクターの指示：「追いつかれる」の作りで、もっと旋律を抑えた無機質な感じ）。歌う旋律はなく、「ラ・ラ・ドシ」の短い信号と16分の機械音だけ。強弱もゆれもなく、4小節ごとに部品が増えたり減ったりする。約150BPM・前奏2小節＋28小節',
+const battle: SongData = {
+  id: 'battle',
+  title: '群れが来る',
+  note: '通常戦闘（ディレクターの指示：旋律を抑えた無機質な感じ）。歌う旋律はなく、「ラ・ラ・ドシ」の短い信号と16分の機械音だけ。強弱もゆれもなく、4小節ごとに部品が増えたり減ったりする。約150BPM・前奏2小節＋28小節',
   speed: 6,
   loop: true,
   loopRow: 32,
@@ -1155,26 +1155,23 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   battle_v1: battleV1,
+  battle_v2: battleV2,
   battle_v3: battleV3,
-  battle_v4: battleV4,
   safehouse_v1: safehouseV1,
 };
 
 /** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
-export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [
-  { id: 'battle_v4', use: '通常戦闘の案その2（無機質）' },
-  { id: 'battle_v3', use: '通常戦闘の案その1' },
-];
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['battle_v1', 'safehouse_v1'];
+export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'safehouse_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
   { id: 'title', use: 'タイトル画面', mood: '不吉、静かな恐怖' },
   { id: 'exploration', use: '市街地探索', mood: '孤独、不安、緊張' },
   { id: 'indoor', use: '建物内探索', mood: '閉塞感、不協和音' },
-  { id: 'battle', use: '通常戦闘', mood: '焦燥感、切迫感' },
+  { id: 'battle', use: '通常戦闘', mood: '無機質、切迫感' },
   { id: 'dangerous', use: '危険な状況', mood: '恐怖、混乱' },
   { id: 'safehouse', use: '安全な拠点', mood: 'わずかな安堵' },
   { id: 'night', use: '夜間探索', mood: '静寂、忍び寄る恐怖' },
