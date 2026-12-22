@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1・safehouse_v1）、試聴待ちの新しい案（battle_v3）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1・safehouse_v1）、試聴待ちの新しい案（battle_v3・battle_v4）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -496,6 +496,99 @@ const battleV3: SongData = {
         [$punch:4]32
         [$punch:4 $punch:4 $punch:2 $punch:2 $punch:4]8
         [$punch:8 $punch:8]3 [$punch:4]4`,
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// battle_v4「止まらない機械」：戦闘曲の新しい案その2（ディレクターの指示、2026-12-22）
+//   指示：「追いつかれる」と同じ作りで、もっと旋律を抑えた無機質な感じ
+//   イ短調、約150BPM。前奏2小節＋28小節（くり返しは前奏を抜く）
+//   ・歌う旋律をやめ、「ラ・ラ・ドシ」の短い信号だけにする。ビブラートも強弱もなし、音は同じ長さでぶつっと切る
+//   ・展開は旋律ではなく、4小節ごとに部品を足す・抜くことと、低音が半音ずれることで作る
+//   ・A（8小節）：低音のラの連打、16分の機械音（ミ・ラ・シ♭だけ）、信号。後半の4小節で低音がシ♭とソ♯へずれる
+//   ・B（8小節）：信号が消え、動かない1つの音が2小節ごとに半音だけずれる。ハイハットは16分
+//   ・C（8小節）：パルス1と2がラとシ♭を1つずつ交互に打つ（歯車のかみ合わせ）。後半は1オクターブ下がる
+//   ・D（4小節）：低音・バスドラ・金属音だけを残し、最後の小節で全部がそろって打つ
+// ─────────────────────────────────────────────
+/** 16分の機械音：低い音のあいだに、2つの音がはさまるだけ */
+const v4Cog = (lo: string, a: string, b: string): string => `[${lo}:1 ${lo}:1 ${a}:1 ${lo}:1 ${b}:1 ${lo}:1 ${a}:1 ${lo}:1]2`;
+const V4_SIG = 'a3:2 r:4 a3:2 r:4 c4:2 b3:2';
+const V4_SIG_END = 'a3:2 r:4 a3:2 r:4 bb3:2 g#3:2';
+const V4_LOCK = 'r:2 @metal n9:2 @hat n14:2 n14:2';
+const V4_BAR = '@hat n14:2 n14:2 @metal n9:2 @hat n14:2 n14:2 n14:2 @metal n9:2 @hat n14:2';
+const V4_BAR16 = '@hat [n14:1]4 @metal n9:2 @hat [n14:1]6 @metal n9:2 @hat [n14:1]2';
+
+const battleV4: SongData = {
+  id: 'battle_v4',
+  title: '止まらない機械',
+  note: '通常戦闘の新しい案その2（ディレクターの指示：「追いつかれる」の作りで、もっと旋律を抑えた無機質な感じ）。歌う旋律はなく、「ラ・ラ・ドシ」の短い信号と16分の機械音だけ。強弱もゆれもなく、4小節ごとに部品が増えたり減ったりする。約150BPM・前奏2小節＋28小節',
+  speed: 6,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    sig: { vol: hold(...stretch([13], 10), 0), duty: hold(0) },
+    drone: { vol: hold(9), duty: hold(0) },
+    cog: { vol: hold(...stretch([9], 4), 0), duty: hold(0) },
+    gear: { vol: hold(...stretch([11], 8), 0), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 8), 0) },
+    hat: { vol: hold(9, 5, 2, 0) },
+    metal: { vol: hold(15, 13, 10, 8, 6, 4, 2, 1, 0), duty: hold(1) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'sig',
+      notes: `
+        r:32
+        v14 ${V4_SIG} | a3:2 r:14 | ${V4_SIG} | ${V4_SIG_END}
+        ${V4_SIG} | a3:2 r:14 | bb3:2 r:4 bb3:2 r:4 d4:2 bb3:2 | g#3:2 r:4 g#3:2 r:4 b3:2 g#3:2
+        @drone v12 e3:32 | f3:32 | d#3:32 | e3:32
+        @gear v13 [a3:2 r:2]16 [a2:2 r:2]16
+        r:48 @sig a3:2 r:4 a3:2 r:4 bb3:2 g#3:2`,
+    },
+    {
+      ch: 'p2',
+      inst: 'cog',
+      notes: `
+        r:32
+        v14 [${v4Cog('e3', 'a3', 'bb3')}]4
+        [${v4Cog('e3', 'a3', 'bb3')}]2 ${v4Cog('f3', 'bb3', 'b3')} ${v4Cog('d#3', 'g#3', 'a3')}
+        [${v4Cog('e3', 'a3', 'bb3')}]2 [${v4Cog('f3', 'a3', 'bb3')}]2 [${v4Cog('d#3', 'a3', 'bb3')}]2 [${v4Cog('e3', 'g#3', 'a3')}]2
+        @gear v12 [r:2 bb3:2]16 [r:2 bb2:2]16
+        r:48 @sig v12 e3:2 r:4 e3:2 r:4 f3:2 d#3:2`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        [a2:2 a3:2]8
+        [a2:2 a3:2]15 a2:2 g#3:2
+        [a2:2 a3:2]8 [bb2:2 bb3:2]4 [g#2:2 g#3:2]4
+        [a2:2 a3:2]8 [bb2:2 bb3:2]8 [g#2:2 g#3:2]8 [a2:2 a3:2]8
+        [a2:2 a2:2 a3:2 a2:2]16
+        [a2:2 a3:2]12 a2:2 r:4 a2:2 r:4 bb2:2 g#2:2`,
+    },
+    {
+      ch: 'noise',
+      inst: 'hat',
+      notes: `
+        v15 r:16 [n14:2]8
+        [${V4_BAR}]8
+        [${V4_BAR16}]8
+        [${V4_LOCK} ${V4_LOCK}]8
+        [r:12 @metal n9:4]3 @metal n9:2 r:4 n9:2 r:4 n9:2 n9:2`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        [$punch:4]8
+        [$punch:4]32
+        [$punch:4]32
+        [$punch:4]32
+        [$punch:4]12 $punch:6 $punch:6 $punch:2 $punch:2`,
     },
   ],
 };
@@ -1062,11 +1155,15 @@ export const BGM: Record<string, SongData> = {
   boss,
   battle_v1: battleV1,
   battle_v3: battleV3,
+  battle_v4: battleV4,
   safehouse_v1: safehouseV1,
 };
 
 /** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
-export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'battle_v3', use: '通常戦闘の新しい案' }];
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [
+  { id: 'battle_v4', use: '通常戦闘の案その2（無機質）' },
+  { id: 'battle_v3', use: '通常戦闘の案その1' },
+];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
 export const BGM_EARLIER: readonly string[] = ['battle_v1', 'safehouse_v1'];
