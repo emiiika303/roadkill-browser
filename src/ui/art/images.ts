@@ -5,6 +5,8 @@
  * - アイテム：assets/items/item_（アイテムのid）.png・material_（素材のid）.png（64×64、正方形）
  * - タイトル画面：assets/title/title.png（256×144。題字も絵に入っている）
  * - 場面：assets/scenes/scene_（場面のid）.png（512×288、16:9）と、重ね絵 overlay_（名前）.png
+ *   拠点のコマンドの画面は scene_act_○○.png（なければ部屋の絵で代わりにする）
+ * - 仲間：assets/companions/comp_（人物のid）.png（256×288、背景は透明。なければ顔の絵で代わりにする）
  *   組み立ては sceneArt.ts（場面の絵だけは網点に変えず、白黒の線のまま使う）
  * 絵がない人物・敵・アイテムは、これまでのコードで描いた絵（アイテムは種類ごとの仮の絵）を使う。
  * どの絵も紙とインクの網点（inkify）に変えてから出す。
@@ -18,6 +20,7 @@ const ENEMY_URLS = import.meta.glob<string>('../../../assets/enemies/*.png', { e
 const ITEM_URLS = import.meta.glob<string>('../../../assets/items/*.png', { eager: true, query: '?url', import: 'default' });
 const TITLE_URLS = import.meta.glob<string>('../../../assets/title/*.png', { eager: true, query: '?url', import: 'default' });
 
+const MATE_URLS = import.meta.glob<string>('../../../assets/companions/*.png', { eager: true, query: '?url', import: 'default' });
 const SCENE_URLS = import.meta.glob<string>('../../../assets/scenes/*.png', { eager: true, query: '?url', import: 'default' });
 
 /** 「…/face_aoi.png」→「aoi」のように、ファイル名からidを取り出す */
@@ -35,6 +38,7 @@ const itemUrls = byName(ITEM_URLS, 'item_');
 const materialUrls = byName(ITEM_URLS, 'material_');
 const sceneUrls = byName(SCENE_URLS, 'scene_');
 const overlayUrls = byName(SCENE_URLS, 'overlay_');
+const mateUrls = byName(MATE_URLS, 'comp_');
 const titleUrl = byName(TITLE_URLS, '').get('title');
 
 /** タイトル画面の絵が用意されているか（あれば、題字は絵のほうを使う） */
@@ -68,12 +72,35 @@ export const artReady: Promise<void> = Promise.all(
 ).then(() => undefined);
 
 // 場面の絵は数が多いので、顔や敵のあとで裏で読んでおく（いま要る場面は sceneImage がすぐに読み始める）
-void artReady.then(() => Promise.all([...sceneUrls.values(), ...overlayUrls.values()].map(load)));
+void artReady.then(() => Promise.all([...sceneUrls.values(), ...overlayUrls.values(), ...mateUrls.values()].map(load)));
 
 function loadNow(url: string | undefined): HTMLImageElement | null {
   if (url && !images.has(url)) void load(url);
   return ready(url);
 }
+/** 専用の画面の絵（act_○○）など、用意されているかどうか */
+export function hasScene(sceneId: string): boolean {
+  return sceneUrls.has(SCENE_FILE[sceneId] ?? sceneId);
+}
+const mateCache = new Map<string, string>();
+/** 仲間の絵（256×288、背景は透明）を紙・インク・差し色にしたdata URL。用意されていなければ空文字 */
+export function mateUrl(companionId: string): string {
+  const hit = mateCache.get(companionId);
+  if (hit !== undefined) return hit;
+  const img = loadNow(mateUrls.get(companionId));
+  if (!img || typeof document === 'undefined') return '';
+  const cv = document.createElement('canvas');
+  cv.width = img.naturalWidth;
+  cv.height = img.naturalHeight;
+  const g = cv.getContext('2d', { willReadFrequently: true });
+  if (!g) return '';
+  g.drawImage(img, 0, 0);
+  inkLineArt(g, cv.width, cv.height);
+  const url = cv.toDataURL();
+  mateCache.set(companionId, url);
+  return url;
+}
+
 /** セーフハウスは1番の部屋（居間）の絵を使う */
 const SCENE_FILE: Record<string, string> = { safehouse: 'safehouse_01' };
 /** 場面の絵（まだ読めていない・用意されていなければ null。そのときはコードで描いた場面を使う） */

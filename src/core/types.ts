@@ -702,6 +702,14 @@ export interface EscapeText {
 }
 
 export interface SafehouseText {
+  /** 拠点の部屋。名前と説明（ガレージは、部品がそろったとき・車が直ったときの説明もある） */
+  rooms: {
+    living: { name: string; text: string };
+    back: { name: string; text: string };
+    garage: { name: string; text: string; ready: string; repaired: string };
+  };
+  /** 作業台・車の改造・物置の画面の説明 */
+  screens: { workbench: string; modify: string; storage: string };
   cook: { done: string; noFood: string };
   bath: { done: string; noWater: string };
   news: { tv: string; radio: string; silent: string; hints: Record<string, string>; noHint: string };

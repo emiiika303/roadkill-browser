@@ -25,11 +25,14 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 /** 網点の濃さ（上の端と、下のほう）。null なら網点なし */
 export type Tone = { top: number; bottom: number } | null;
 
+/** 屋内の絵か。拠点の部屋（safehouse_○○）と専用の画面（act_○○）も屋内 */
+export const isIndoorArt = (id: string): boolean => INDOOR_SCENES.has(id) || id.startsWith('safehouse_') || id.startsWith('act_');
+
 /** 時間帯と停電から、場面の暗さを決める。屋内は、停電した夕方・夜だけ暗くする */
 export function toneFor(sceneId: string, period: SceneOpts['period'], blackout: boolean): Tone {
   const night = period === '夜';
   if (!night && period !== '夕') return null;
-  if (INDOOR_SCENES.has(sceneId) && sceneId !== 'shopping') return blackout ? { top: 0.45, bottom: 0.25 } : null;
+  if (isIndoorArt(sceneId) && sceneId !== 'shopping') return blackout ? { top: 0.45, bottom: 0.25 } : null;
   if (night) return blackout ? { top: 0.8, bottom: 0.45 } : { top: 0.55, bottom: 0.25 };
   return { top: 0.25, bottom: 0 };
 }
@@ -75,8 +78,8 @@ export function skyBottom(cells: Cells, w: number, x: number, limit: number): nu
   return limit;
 }
 
-/** 遠くの火災の位置（炎の中心のx、炎の下の端のy）。屋外の場面だけ */
-export const FIRE_AT: Record<string, [number, number]> = {
+/** 遠くの火災の位置（炎の中心のx、炎の下の端のy）と大きさ（省くと1/2）。屋外の場面だけ */
+export const FIRE_AT: Record<string, [x: number, y: number, scale?: number]> = {
   residential: [290, 150],
   station: [400, 118],
   highway: [330, 112],
@@ -92,6 +95,7 @@ export const FIRE_AT: Record<string, [number, number]> = {
   hospital: [400, 170],
   escape_road: [250, 140],
   escape_bridge: [300, 85],
+  city_panorama: [215, 152, 0.25],
 };
 
 function pixels(img: HTMLImageElement, w: number, h: number): Uint8ClampedArray | null {
@@ -117,19 +121,20 @@ function cellAt(d: Uint8ClampedArray, i: number): 0 | 1 | 2 | null {
 /** 重ね絵の中身が入っている範囲（炎の絵は、上下左右に余白がある） */
 const FIRE_BOX = { x: 20, y: 0, w: 488, h: 214 };
 
-function addFire(out: Cells, base: Cells, dark: boolean, at: [number, number], img: HTMLImageElement): void {
-  const w = ART_W / 2;
-  const h = ART_H / 2;
+function addFire(out: Cells, base: Cells, free: boolean, at: [x: number, y: number, scale?: number], img: HTMLImageElement): void {
+  const k = at[2] ?? 0.5;
+  const w = ART_W * k;
+  const h = ART_H * k;
   const d = pixels(img, w, h);
   if (!d) return;
-  const box = { x: FIRE_BOX.x / 2, y: FIRE_BOX.y / 2, w: FIRE_BOX.w / 2, h: FIRE_BOX.h / 2 };
+  const box = { x: FIRE_BOX.x * k, y: FIRE_BOX.y * k, w: FIRE_BOX.w * k, h: FIRE_BOX.h * k };
   const left = at[0] - box.w / 2;
   const top = at[1] - box.h;
   for (let x = 0; x < box.w; x++) {
     const X = Math.round(left + x);
     if (X < 0 || X >= ART_W) continue;
-    // 建物や山の向こうに見えるように、空の部分にだけ描く
-    const limit = dark ? at[1] : skyBottom(base, ART_W, X, at[1]);
+    // 建物や山の向こうに見えるように、空の部分にだけ描く（夜の絵と、街を見おろす全景では、そのまま重ねる）
+    const limit = free ? at[1] : skyBottom(base, ART_W, X, at[1]);
     for (let y = 0; y < box.h; y++) {
       const Y = Math.round(top + y);
       if (Y < 0 || Y >= limit) continue;
@@ -170,7 +175,7 @@ export function sceneArt(sceneId: string, o: ArtOpts): { cv: HTMLCanvasElement; 
   for (let i = 0; i < base.length; i++) base[i] = cellAt(d, i * 4) ?? 0;
   const dark = isDark(base);
   const out = (dark ? base : applyTone(base, ART_W, ART_H, tone)).slice();
-  if (fire && fireAt) addFire(out, base, dark, fireAt, fire);
+  if (fire && fireAt) addFire(out, base, dark || sceneId === 'city_panorama', fireAt, fire);
   if (block) {
     const bd = pixels(block, ART_W, ART_H);
     if (bd)
@@ -193,7 +198,7 @@ export function sceneArt(sceneId: string, o: ArtOpts): { cv: HTMLCanvasElement; 
 
 /** 雨の筋。明るいところでも暗いところでも見えるように、紙とインクの線を並べる（scale＝絵の1画素の大きさ） */
 export function drawArtRain(ctx: CanvasRenderingContext2D, sceneId: string, frame: number, scale: number): void {
-  if (INDOOR_SCENES.has(sceneId) && sceneId !== 'shopping') return;
+  if (isIndoorArt(sceneId) && sceneId !== 'shopping') return;
   const n = sceneId === 'shopping' ? 14 : 70;
   const rng = new Rng(4242);
   for (let i = 0; i < n; i++) {

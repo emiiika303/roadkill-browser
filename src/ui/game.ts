@@ -71,7 +71,7 @@ import {
   STATS,
 } from '../core/types';
 import { INK, inkify } from './art/ink';
-import { artReady, enemySprite, faceUrl, itemIconUrl, materialIconUrl } from './art/images';
+import { artReady, enemySprite, faceUrl, hasScene, itemIconUrl, mateUrl, materialIconUrl } from './art/images';
 import { ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
@@ -79,6 +79,7 @@ import { setRain } from './audio/ambience';
 import { chooseMusic, chooseRain } from './audio/choose';
 import { soundCues } from './audio/cues';
 import { applyMusic } from './audio/music';
+import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './rooms';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
 import { playCue, sfx } from './audio/sound';
@@ -112,7 +113,7 @@ const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
 /** 持ち物の枠の数 */
 const INV_SLOTS = 8;
 
-type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'storage' | 'quest' | 'escape';
+type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape';
 
 interface Cmd {
   label: string;
@@ -178,6 +179,17 @@ export function mountGame(
   /** 人物画面：本人と仲間のどちらを見ているか、開いている折りたたみ */
   let personTab: 'self' | 'mates' = 'self';
   const personOpen = new Set<string>();
+  /** 拠点で見ている部屋（画面だけの状態。拠点を出ると居間に戻る） */
+  let room: Room = 'living';
+  /** 拠点のコマンドの結果を出している専用の画面（休む・料理・ニュース・仲間と話すなど） */
+  let actView: ActScreen | null = null;
+  /** 専用の画面を開いたボタンの名前（戻ったときに、同じボタンを選んでおく） */
+  let actFrom: string | null = null;
+  /** 作業台・車の改造・物置の画面で、直前の操作の結果 */
+  let panelNote: ResultView | null = null;
+  /** 専用の画面でもう見せた結果。部屋に戻ったとき、同じ文をくり返さない */
+  let seenResult = '';
+  const resultKey = (r: ResultView | null): string => (r ? JSON.stringify([r.text, r.changes]) : '');
 
   // 画面の種類（data-view）：explore＝探索・拠点・各パネル、combat＝戦闘専用、map＝都市マップ専用。
   // 並び順は戦闘の表示順（ターン→自分→敵→騒音・状態→結果→予約→コマンド→実行）に合わせ、
@@ -198,7 +210,7 @@ export function mountGame(
       <section class="eq-head" aria-label="装備"></section>
       <section class="card scene-card">
         <div class="scene-head"><span class="scene-label"></span><button type="button" class="quest-mark" hidden></button><span class="scene-right"></span></div>
-        <div class="scene-frame"><canvas class="scene" aria-hidden="true"></canvas></div>
+        <div class="scene-frame"><canvas class="scene" aria-hidden="true"></canvas><img class="act-mate" alt="" hidden></div>
       </section>
       <section class="cb-enemies" aria-label="敵"></section>
       <section class="cb-status" aria-label="騒音と状態"></section>
@@ -234,6 +246,7 @@ export function mountGame(
   const portrait = q<HTMLImageElement>('img.portrait');
   const frameEl = q<HTMLDivElement>('.scene-frame');
   const canvas = q<HTMLCanvasElement>('canvas.scene');
+  const mateEl = q<HTMLImageElement>('img.act-mate');
   const labelEl = q<HTMLElement>('.scene-label');
   const rightEl = q<HTMLElement>('.scene-right');
   const questMarkEl = q<HTMLButtonElement>('button.quest-mark');
@@ -365,6 +378,7 @@ export function mountGame(
   const act = (cmd: Command): void => {
     if (saveFailed) return;
     const before = state;
+    const from = buttonKey(document.activeElement instanceof HTMLButtonElement ? document.activeElement : undefined);
     try {
       state = step(state, cmd, c);
     } catch (e) {
@@ -391,6 +405,18 @@ export function mountGame(
     picked = null;
     // 装備画面での操作の結果（「包帯を使った・体力 +4」など）は、画面の下の欄に出す
     equipNote = panel === 'equip' && state.lastResult && state.lastResult !== before.lastResult ? state.lastResult : null;
+    actView = actScreen(cmd, state, c);
+    if (actView) {
+      actFrom = from;
+      panel = null;
+      seenResult = resultKey(state.lastResult);
+    }
+    panelNote = null;
+    if (panel === 'craft' || panel === 'modify' || panel === 'storage') {
+      panelNote = state.lastResult;
+      seenResult = resultKey(state.lastResult);
+    }
+    if (state.locationId !== before.locationId || (state.phase !== 'hub' && state.phase !== 'notice' && !actView)) room = 'living';
     // 移動したら地図を閉じる
     if (panel === 'map' && state.locationId !== before.locationId) panel = null;
     if (panel === 'escape' && state.phase !== 'hub') panel = null;
@@ -491,7 +517,18 @@ export function mountGame(
     const loc = byId(c.locations, s.locationId).name.replace(/（.*）/, '');
     if (s.event) return `${loc} / ${byId(c.events, s.event.eventId).title}`;
     if (s.shop.inside && s.phase === 'area') return `${loc} / ${c.shop.shopName}`;
+    if (s.phase === 'hub') return c.text.safehouse.rooms[artRoom()].name;
     return byId(c.locations, s.locationId).name;
+  };
+  /** 絵に出す部屋（専用の画面では、そのコマンドの部屋） */
+  const artRoom = (): Room => actView?.room ?? room;
+  /** いま描く絵。拠点では部屋か専用の画面の絵、プロローグと記録では灰見市の全景 */
+  const artId = (): string => {
+    if (state.phase === 'prologue' || screenEl.dataset.view === 'record') return 'city_panorama';
+    const special = actView?.art ?? (panel === 'craft' ? 'act_workbench' : panel === 'modify' ? 'act_repair' : panel === 'storage' ? 'act_storage' : null);
+    if (special && hasScene(special)) return special;
+    const id = sceneId();
+    return id === 'safehouse' && !state.event ? ROOM_ART[artRoom()] : id;
   };
 
   let frame = 0;
@@ -502,7 +539,7 @@ export function mountGame(
       drawEnemyArt();
       return;
     }
-    const id = s.phase === 'prologue' ? 'city_panorama' : sceneId();
+    const id = artId();
     const period = periodOf(s.clock);
     const blackout = s.worldChanges.some((x) => byId(c.worldChanges, x).effects.blackout);
     const art = sceneArt(id, {
@@ -510,7 +547,7 @@ export function mountGame(
       blackout,
       fire: s.worldChanges.includes('WC07'),
       // ふさがれた道のある場所（イベント中は別の場所にいるので出さない）
-      blockade: !s.event && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
+      blockade: id !== 'city_panorama' && !s.event && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
     });
     if (art) {
       big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
@@ -518,7 +555,7 @@ export function mountGame(
       return;
     }
     // 用意された絵がまだ読めていないあいだは、コードで描いた場面を出す
-    drawScene(g, s.phase === 'prologue' ? 'residential' : id, { period, blackout, rain: true, frame });
+    drawScene(g, s.phase === 'prologue' ? 'residential' : sceneId(), { period, blackout, rain: true, frame });
     inkify(g, SCENE_W, SCENE_H, { lo: 0.06, hi: 0.42 });
     big.drawImage(small, 0, 0, canvas.width, canvas.height);
   };
@@ -587,11 +624,36 @@ export function mountGame(
     if (result) typeText(head, result.text || fallback, result.changes);
     else typeText(head, fallback, []);
   };
+  /** 名前（data-key か文字）が同じボタンを選ぶ。なければ最初のボタン */
+  const focusKey = (key: string | null): void => {
+    const b = key ? cmdButtons().find((x) => !x.disabled && buttonKey(x) === key) : undefined;
+    if (b) b.focus({ preventScroll: true });
+    else focusFirst();
+  };
+  /** 拠点の部屋から開くパネル（閉じたら、開いたボタンを選んでおく） */
+  const ROOM_PANELS: Panel[] = ['craft', 'modify', 'storage', 'mates', 'quest', 'escape'];
   const openPanel = (p: Panel): void => {
+    const was = panel;
+    if (p && ROOM_PANELS.includes(p)) actFrom = buttonKey(document.activeElement instanceof HTMLButtonElement ? document.activeElement : undefined);
     panel = panel === p ? null : p;
     if (panel) sfx.menuOpen();
     picked = null;
+    panelNote = null;
     render();
+    focusKey(!panel && was && ROOM_PANELS.includes(was) ? actFrom : null);
+  };
+  /** 専用の画面を閉じて、部屋（知らせ・戦闘があればそちら）へ */
+  const closeAct = (): void => {
+    if (skipTyping()) return;
+    actView = null;
+    render();
+    focusKey(actFrom);
+  };
+  const enterRoom = (r: Room): void => {
+    room = r;
+    seenResult = resultKey(state.lastResult);
+    render();
+    window.scrollTo(0, 0);
     focusFirst();
   };
   const canManage = (): boolean => state.phase === 'hub' || state.phase === 'area';
@@ -625,56 +687,120 @@ export function mountGame(
     renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'ackNotice' })) }]);
   };
 
+  /** 仲間と話すコマンド（部屋のボタンと、2人いるときの相手選びで共通） */
+  const talkCmd = (x: { id: string; talked: boolean }, label: string): Cmd => ({
+    label,
+    sub: x.talked ? 'もう話した（短い一言）' : '信頼が上がる',
+    run: () => act({ type: 'talk', companionId: x.id }),
+  });
+
   const renderHub = (): void => {
-    const loc = byId(c.locations, state.locationId);
-    showResultOr('セーフハウス', `${loc.description}\n\nラジオ：${broadcastText(state, c)}`, state.lastResult);
-    const stages = availableQuestStages(state, c);
-    const baseCmd = (id: BaseActionId, sub: string): Cmd => {
+    const s = state;
+    const text = roomText(s, c, room) + (room === 'living' ? `\nラジオ：${broadcastText(s, c)}` : '');
+    // 部屋の名前は絵の上の帯に出ている
+    showResultOr('', text, resultKey(s.lastResult) === seenResult ? null : s.lastResult);
+    const baseCmd = (id: BaseActionId, label: string, sub = ''): Cmd => {
       const def = BASE_ACTIONS[id];
-      const ok = canBaseAction(state, c, id);
+      const ok = canBaseAction(s, c, id);
       return {
-        label: def.label,
-        sub: ok.ok ? `${def.minutes}分・絶望+${def.despair}${def.oncePerQuest ? '・依頼ごとに1回' : ''}${sub ? `・${sub}` : ''}` : (ok.reason ?? ''),
+        label,
+        sub: ok.ok ? `${def.minutes}分・絶望+${def.despair}${sub ? `・${sub}` : ''}` : (ok.reason ?? ''),
         disabled: !ok.ok,
         run: () => act({ type: 'baseAction', action: id }),
       };
     };
-    const fix = canRepair(state, c);
-    const vehicleCmds: Cmd[] = state.vehicle.repaired
-      ? [{ label: '脱出する', sub: `${vehicleDef(state, c).name}で灰見を出る・ルートを選ぶ`, primary: true, run: () => openPanel('escape') }]
-      : [
-          {
-            label: '車を直す',
-            sub: fix.ok
-              ? `${repairMinutes(state, c)}分・成功率${chancePercent(repairMod(state, c), vehicleDef(state, c).repairTarget)}%（知力${state.inventory.some((e) => e.itemId === 't_toolbox') ? '＋工具箱' : ''}）`
-              : (fix.reason ?? ''),
-            primary: fix.ok,
-            disabled: !fix.ok,
-            run: () => act({ type: 'repair' }),
-          },
-        ];
-    const talkCmds: Cmd[] = presentCompanions(state).map((x) => {
-      const def = companionDef(c, x.id);
-      return {
-        label: `${def.name}と話す`,
-        sub: x.talked ? '話した（もう一度話すと、短い一言）' : `時間はかからない・信頼が上がる（依頼ごとに1回）`,
-        run: () => act({ type: 'talk', companionId: x.id }),
-      };
-    });
-    renderCmds([
-      ...(state.parts.length >= c.parts.length ? vehicleCmds : []),
-      ...talkCmds,
-      { label: '依頼に向かう', sub: stages.length ? `${stages.length}件・場所へ移動して始める` : '進められる依頼はない', primary: stages.length > 0, disabled: stages.length === 0, run: () => openPanel('quest') },
-      { label: '出かける', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
-      { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(state)}・体力と精神が回復`, run: () => act({ type: 'rest' }) },
-      baseCmd('cook', '食料1→体力・精神'),
-      baseCmd('bath', '精神が回復'),
-      baseCmd('news', '街の情報'),
-      { label: '作業台', sub: '工作（クラフト）', run: () => openPanel('craft') },
-      baseCmd('barricade', '木材2・釘1'),
-      { label: '物置', sub: `預ける・出す（${state.base.storage.length}/${STORAGE_SLOTS}）`, run: () => openPanel('storage') },
-      ...(state.parts.length < c.parts.length ? vehicleCmds : []),
-    ]);
+    const go = (to: Room, label: string, sub: string, primary = false): Cmd => ({ label: `${label} ▶`, sub, primary, run: () => enterRoom(to) });
+    const allParts = s.parts.length >= c.parts.length;
+    const toGarage = go('garage', 'ガレージへ', s.vehicle.repaired ? '車は直った・脱出できる' : allParts ? '部品がそろった' : `車・部品 ${s.parts.length}/${c.parts.length}`, allParts);
+    const goLiving = go('living', '部屋にもどる', c.text.safehouse.rooms.living.name);
+    // 部屋を移るボタンは、下のタブのすぐ上に貼りつけて、いつも押せるようにする
+    if (room === 'living') {
+      const stages = availableQuestStages(s, c);
+      const mates = presentCompanions(s);
+      const only = mates.length === 1 ? mates[0] : undefined;
+      const talk: Cmd = only
+        ? talkCmd(only, `${companionDef(c, only.id).name}と話す`)
+        : {
+            label: '仲間と話す',
+            sub: mates.length ? mates.map((x) => companionDef(c, x.id).name).join('・') : '同行している仲間がいない',
+            disabled: !mates.length,
+            run: () => openPanel('mates'),
+          };
+      renderCmds([
+        { label: 'クエスト', sub: stages.length ? `${stages.length}件・場所へ移動して始める` : '進められる依頼はない', primary: stages.length > 0 && !allParts, disabled: !stages.length, wide: true, run: () => openPanel('quest') },
+        { label: '出かける', sub: '地図で行き先を選ぶ', run: () => openPanel('map') },
+        { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復`, run: () => act({ type: 'rest' }) },
+        baseCmd('news', 'ニュース', '街の情報'),
+        talk,
+      ]);
+      renderFoot([go('back', '奥へ行く', '作業台・台所・物置'), toGarage]);
+    } else if (room === 'back') {
+      renderCmds([
+        { label: '作業台', sub: '工作（クラフト）', run: () => openPanel('craft') },
+        baseCmd('cook', '料理', '食料−1'),
+        baseCmd('bath', '入浴', '精神が回復'),
+        { label: '物置', sub: `預ける・出す（${s.base.storage.length}/${STORAGE_SLOTS}）`, run: () => openPanel('storage') },
+        { ...baseCmd('barricade', 'バリケード補強', `木材2・釘1（いま${s.base.barricade}段階）`), wide: true },
+      ]);
+      renderFoot([goLiving, toGarage]);
+    } else {
+      renderGarageInfo();
+      const fix = canRepair(s, c);
+      const mods = s.knownRecipes.filter(isModRecipe).length;
+      renderCmds([
+        s.vehicle.repaired
+          ? { label: '脱出する', sub: `${vehicleDef(s, c).name}で灰見を出る・ルートを選ぶ`, primary: true, wide: true, run: () => openPanel('escape') }
+          : {
+              label: '車を直す',
+              sub: fix.ok
+                ? `${repairMinutes(s, c)}分・成功率${chancePercent(repairMod(s, c), vehicleDef(s, c).repairTarget)}%（知力${s.inventory.some((e) => e.itemId === 't_toolbox') ? '＋工具箱' : ''}）`
+                : (fix.reason ?? ''),
+              primary: fix.ok,
+              disabled: !fix.ok,
+              wide: true,
+              run: () => act({ type: 'repair' }),
+            },
+        { label: '車の改造', sub: mods ? `補強の部品を作る（${mods}種）` : '作り方をまだ知らない', disabled: !mods, wide: true, run: () => openPanel('modify') },
+      ]);
+      renderFoot([goLiving]);
+    }
+  };
+
+  /** 車の改造のレシピか（作業台ではなく、ガレージの「車の改造」に出す） */
+  const isModRecipe = (rid: string): boolean => byId(c.items, byId(c.recipes, rid).resultItemId).category === 'vehicle';
+
+  const modsHtml = (): string => {
+    const ups = state.vehicle.upgrades.map((id) => byId(c.items, id).name);
+    return `改造（${ups.length}/${upgradeSlots(state, c)}）：${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出のとき役に立つ）</span>'}`;
+  };
+  /** ガレージ：集めた部品と、車の改造のようす */
+  const renderGarageInfo = (): void => {
+    const s = state;
+    const box = document.createElement('div');
+    box.className = 'panel card garage';
+    box.innerHTML = `<h3>${esc(vehicleDef(s, c).name)}の部品（${s.parts.length}/${c.parts.length}）</h3><ul class="part-list">${c.parts
+      .map((p) => {
+        const has = s.parts.includes(p.id);
+        return `<li class="${has ? 'has' : 'dim'}"><span aria-hidden="true">${has ? '■' : '□'}</span>${esc(p.name)}<span class="sr-only">${has ? '（ある）' : '（まだない）'}</span></li>`;
+      })
+      .join('')}</ul><p>${modsHtml()}</p>`;
+    infoEl.appendChild(box);
+  };
+
+  /** 専用の画面：大きな絵、文章、変わったこと、下に「もどる」 */
+  const renderAct = (v: ActScreen): void => {
+    typeText('', v.result.text, v.result.changes);
+    cmdsEl.innerHTML = '';
+    cmdsEl.className = 'cmds list';
+    renderFoot([{ label: v.next === 'combat' ? '戦う ▶' : v.next === 'notice' ? '次へ ▶' : 'もどる', primary: true, run: closeAct }]);
+  };
+
+  /** 仲間が2人いるとき：話す相手を選ぶ */
+  const renderMateSelect = (): void => {
+    typeText('', '誰と話す？', []);
+    skipTyping();
+    renderCmds(presentCompanions(state).map((x) => talkCmd(x, `${companionDef(c, x.id).name}と話す`)), 'list');
+    renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
   /** 依頼の場面へ向かうコマンド（拠点・エリア・地図で共通） */
@@ -1850,8 +1976,8 @@ export function mountGame(
 
   const renderStorage = (): void => {
     const s = state;
-    typeText('物置', '持ちきれない物を預けておける。時間は進まない。', []);
-    infoEl.innerHTML = '';
+    typeText('', panelNote?.text || c.text.safehouse.screens.storage, panelNote?.changes ?? []);
+    skipTyping();
     if (picked) {
       renderPicked();
       return;
@@ -1869,61 +1995,106 @@ export function mountGame(
       const def = byId(c.items, e.itemId);
       cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
     });
-    cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
     renderCmds(cmds, 'list');
+    renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
-  const renderCraft = (): void => {
+  /** 作業台（mod＝false）と、ガレージの「車の改造」（mod＝true） */
+  const renderCraft = (mod: boolean): void => {
     const s = state;
-    typeText('作業台', 'ガレージの作業台で工作する。作るには時間がかかり、30分ごとに絶望値が1上がる。', []);
-    infoEl.innerHTML = '';
+    const scr = c.text.safehouse.screens;
+    typeText('', panelNote?.text || (mod ? scr.modify : scr.workbench), panelNote?.changes ?? []);
+    skipTyping();
     const box = document.createElement('div');
     box.className = 'panel card';
-    const ups = s.vehicle.upgrades.map((id) => byId(c.items, id).name);
-    box.innerHTML = `<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>
-      <h3>${esc(vehicleDef(s, c).name)}の改造（${ups.length}/${upgradeSlots(s, c)}）</h3><p>${ups.length ? esc(ups.join('・')) : '<span class="dim">まだない（脱出の最後の危機で役に立つ）</span>'}</p>${
-        (s.base.installed ?? []).length ? `<h3>拠点のしかけ</h3><p>${esc((s.base.installed ?? []).map((id) => byId(c.items, id).name).join('・'))}</p>` : ''
-      }`;
+    box.innerHTML = `${mod ? `<p>${modsHtml()}</p>` : ''}<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>${
+      !mod && (s.base.installed ?? []).length ? `<h3>拠点のしかけ</h3><p>${esc((s.base.installed ?? []).map((id) => byId(c.items, id).name).join('・'))}</p>` : ''
+    }${!mod && s.knownRecipes.some(isModRecipe) ? '<p class="dim">車の改造は、ガレージでできる。</p>' : ''}`;
     infoEl.appendChild(box);
-    const cmds: Cmd[] = s.knownRecipes.map((rid) => {
-      const r = byId(c.recipes, rid);
-      const ok = canCraft(s, c, rid);
-      const need = [
-        ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
-        ...(r.items ?? []).map((x) => `${byId(c.items, x.itemId).name}${x.qty}（${countItem(s, x.itemId)}）`),
-      ].join('・');
-      return {
-        label: `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
-        sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,
-        disabled: !ok.ok || s.phase !== 'hub',
-        run: () => act({ type: 'craft', recipeId: rid }),
-      };
-    });
-    cmds.push({ label: '閉じる', primary: true, run: () => openPanel(null) });
+    const cmds: Cmd[] = s.knownRecipes
+      .filter((rid) => isModRecipe(rid) === mod)
+      .map((rid) => {
+        const r = byId(c.recipes, rid);
+        const ok = canCraft(s, c, rid);
+        const need = [
+          ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
+          ...(r.items ?? []).map((x) => `${byId(c.items, x.itemId).name}${x.qty}（${countItem(s, x.itemId)}）`),
+        ].join('・');
+        return {
+          label: `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
+          sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,
+          disabled: !ok.ok || s.phase !== 'hub',
+          run: () => act({ type: 'craft', recipeId: rid }),
+        };
+      });
     renderCmds(cmds, 'list');
+    renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
+  // ---------------------------------------------------------------- 記録（専用の画面：灰見市の全景・いまの崩壊・記録・真相・エコーズ）
+  /** 折りたたまずに出す、新しい出来事の数 */
+  const LOG_SHOWN = 6;
   const renderRecord = (): void => {
     const s = state;
-    const decoded = s.decoded.map((id) => byId(c.enemies, id)).flatMap((e) => (e.echo ? [{ name: e.name, echo: e.echo }] : []));
-    typeText('記録', s.log.slice(-12).join('\n') || '記録はまだない。', []);
-    infoEl.innerHTML = '';
-    const box = document.createElement('div');
-    box.className = 'panel card';
-    box.innerHTML = `<h3>エコーズ（正体が分かった ${decoded.length}種）</h3>${
-      decoded.length
-        ? decoded.map((e) => `<p><b>${esc(e.name)}</b>「${esc(e.echo.lines[0] ?? '')}」<br>${esc(e.echo.revealText)}<br><span class="dim">${esc(e.echo.lifeRecord)}</span></p>`).join('')
-        : '<p class="dim">戦闘中の「観察する」や探索で、残響を解読できる。</p>'
-    }<h3>真相の断片（${knownFragments(s).length}/${c.fragments.length}）</h3>${
+    eqHeadEl.innerHTML = `<span class="eh-brand">ROADKILL</span><span class="eh-vitals">${clockLabel(s.clock)}</span><span class="eh-title">記録</span>`;
+
+    const fallen = section(`街の崩壊 ${s.worldChanges.length}/${c.worldChanges.length}`, 'rec-fall');
+    const cal = byId(c.calamities, s.calamityId);
+    const row = (tag: string, name: string, text: string, cls = ''): string =>
+      `<div class="rec-item${cls}"><div class="rec-name"><span class="rec-tag">${tag}</span>${esc(name)}</div><div>${esc(text).replaceAll('\n', '<br>')}</div></div>`;
+    fallen.insertAdjacentHTML(
+      'beforeend',
+      row('災厄', cal.name, cal.summary) +
+        (s.worldChanges.length
+          ? s.worldChanges.map((id) => byId(c.worldChanges, id)).map((w) => row('崩壊', w.name, w.description, ' fall')).join('')
+          : '<p class="dim rec-none">まだ何も壊れていない。絶望が深まると、街は少しずつ崩れていく。</p>'),
+    );
+    infoEl.appendChild(fallen);
+
+    const logSec = section('記録', 'rec-log');
+    const lines = [...s.log].reverse();
+    const list = (xs: string[]): string => `<ul class="rec-lines">${xs.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>`;
+    logSec.insertAdjacentHTML(
+      'beforeend',
+      lines.length
+        ? list(lines.slice(0, LOG_SHOWN)) + (lines.length > LOG_SHOWN ? foldHtml('rec-log', `前の記録（${lines.length - LOG_SHOWN}件）`, list(lines.slice(LOG_SHOWN)), 'pv-fold-in') : '')
+        : '<p class="dim rec-none">記録はまだない。</p>',
+    );
+    infoEl.appendChild(logSec);
+
+    const truth = section(`真相の断片 ${knownFragments(s).length}/${c.fragments.length}`, 'rec-truth');
+    truth.insertAdjacentHTML(
+      'beforeend',
       s.fragments.length
         ? s.fragments
             .map((id) => byId(c.fragments, id))
-            .map((f) => `<p><b>${esc(f.title)}</b><br>${esc(f.text).replaceAll('\n', '<br>')}</p>`)
+            .map((f) => `<div class="rec-item"><div class="rec-name">${esc(f.title)}</div><div>${esc(f.text).replaceAll('\n', '<br>')}</div></div>`)
             .join('')
-        : '<p class="dim">このランでは、まだ見つけていない。</p>'
-    }<h3>街の崩壊</h3><p>${s.worldChanges.map((id) => esc(byId(c.worldChanges, id).name)).join('・') || 'まだ起きていない'}</p>`;
-    infoEl.appendChild(box);
-    renderCmds([{ label: '閉じる', primary: true, run: () => openPanel(null) }], 'list');
+        : '<p class="dim rec-none">このランでは、まだ見つけていない。</p>',
+    );
+    infoEl.appendChild(truth);
+
+    const decoded = s.decoded.map((id) => byId(c.enemies, id)).flatMap((e) => (e.echo ? [{ id: e.id, name: e.name, echo: e.echo }] : []));
+    const echo = section(`エコーズの正体 ${decoded.length}種`, 'rec-echo');
+    echo.insertAdjacentHTML(
+      'beforeend',
+      decoded.length
+        ? `<div class="pv-folds">${decoded
+            .map((e) =>
+              foldHtml(
+                `rec-${e.id}`,
+                esc(e.name),
+                `<p>「${esc(e.echo.lines[0] ?? '')}」</p><p>${esc(e.echo.revealText).replaceAll('\n', '<br>')}</p><p class="dim">${esc(e.echo.lifeRecord)}</p>`,
+                'pv-fold-in',
+              ),
+            )
+            .join('')}</div>`
+        : '<p class="dim rec-none">戦闘中の「観察する」や探索で、残響を解読できる。</p>',
+    );
+    infoEl.appendChild(echo);
+    bindFolds(infoEl);
+    cmdsEl.innerHTML = '';
+    cmdsEl.className = 'cmds list';
   };
 
   // ---------------------------------------------------------------- 下のタブ（探索・地図・装備・人物・記録）
@@ -1937,7 +2108,8 @@ export function mountGame(
   const renderTabs = (): void => {
     tabsEl.innerHTML = '';
     const ingame = !['prologue', 'result'].includes(state.phase);
-    tabsEl.hidden = !ingame;
+    // 専用の画面では「もどる」だけにする
+    tabsEl.hidden = !ingame || screenEl.dataset.view === 'act';
     const tabs: { id: Panel; key: string; label: string }[] = [
       { id: null, key: 'explore', label: '探索' },
       { id: 'map', key: 'map', label: '地図' },
@@ -1948,7 +2120,7 @@ export function mountGame(
     for (const t of tabs) {
       const b = document.createElement('button');
       b.type = 'button';
-      const active = panel === t.id || (t.id === null && (panel === null || panel === 'craft' || panel === 'storage' || panel === 'quest' || panel === 'escape'));
+      const active = panel === t.id || (t.id === null && (panel === null || ROOM_PANELS.includes(panel)));
       b.className = `tab${active ? ' active' : ''}`;
       b.innerHTML = `${TAB_ICONS[t.key] ?? ''}<span>${t.label}</span>`;
       b.addEventListener('click', () => {
@@ -1965,9 +2137,11 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 全体
   /** 画面の種類。戦闘と都市マップは専用のレイアウトに切り替える */
-  type View = 'explore' | 'combat' | 'map' | 'equip' | 'person';
+  type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
+    if (actView || panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
+    if (panel === 'record') return 'record';
     if (panel === 'map') return 'map';
     if (panel === 'equip') return 'equip';
     if (panel === 'person') return 'person';
@@ -1977,6 +2151,7 @@ export function mountGame(
 
   /** 描き直しても、ページの位置と選んでいたボタンの位置を保つ（GDD v0.7 4.1） */
   let keptKey = '';
+  const screenKey = (): string => `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}`;
   let keptHeight = 0;
   const render = (): void => {
     const y = window.scrollY;
@@ -1986,11 +2161,11 @@ export function mountGame(
     const viewBefore = screenEl.dataset.view;
     // 同じ画面にいる間は、コマンド欄の高さを縮めない。
     // 縮むとページの下端が上がって、画面が勝手に上へ動いてしまうため。
-    const key = `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}`;
+    const key = screenKey();
     keptHeight = key === keptKey ? Math.max(keptHeight, cmdWin.offsetHeight) : 0;
     cmdWin.style.minHeight = keptHeight > 0 ? `${keptHeight}px` : '';
     renderInner();
-    const keyAfter = `${state.phase}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}`;
+    const keyAfter = screenKey();
     if (keyAfter !== key) {
       keptHeight = 0;
       cmdWin.style.minHeight = '';
@@ -2007,14 +2182,17 @@ export function mountGame(
   };
 
   const renderInner = (): void => {
-    if ((panel === 'craft' || panel === 'storage' || panel === 'escape') && state.phase !== 'hub') panel = null;
+    if ((panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'escape') && state.phase !== 'hub') panel = null;
     if (panel === 'quest' && !canManage()) panel = null;
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
     screenEl.dataset.view = view;
+    // 拠点の部屋を見ているとき：本文を低くして、部屋を移るボタンまで画面に入れやすくする
+    screenEl.classList.toggle('in-room', view === 'explore' && panel === null && state.phase === 'hub' && state.player.pendingLevelUps === 0);
+    screenEl.classList.toggle('in-garage', room === 'garage');
     textWin.classList.toggle('cb-full', view === 'combat' && !!state.combat?.over);
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
-    if (view === 'map' || view === 'equip' || view === 'person') skipTyping();
+    if (view === 'map' || view === 'equip' || view === 'person' || view === 'record') skipTyping();
     renderHud();
     labelEl.textContent = state.phase === 'prologue' ? '灰見市' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
     rightEl.textContent = state.phase === 'combat' ? '' : periodOf(state.clock);
@@ -2027,15 +2205,31 @@ export function mountGame(
       cbStatusEl.innerHTML = '';
     }
     if (view !== 'map') mapHeadEl.innerHTML = '';
-    if (view !== 'equip' && view !== 'person') eqHeadEl.innerHTML = '';
+    eqHeadEl.innerHTML = '';
+    if (view === 'act') {
+      const p = state.player;
+      const title = actView?.title ?? (panel === 'craft' ? '作業台' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
+      eqHeadEl.innerHTML = `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
+    }
+    // 話している仲間：用意された絵（胸から上）、まだなければ顔の絵を額に入れて出す
+    const mateId = view === 'act' ? (actView?.companionId ?? null) : null;
+    mateEl.hidden = mateId === null;
+    if (mateId !== null) {
+      const full = mateUrl(mateId);
+      mateEl.src = full || faceUrl(mateId);
+      mateEl.classList.toggle('framed', !full);
+    }
     if (view !== 'equip') equipNote = null;
     infoEl.innerHTML = '';
     if (saveFailed) renderSaveFailed();
+    else if (actView) renderAct(actView);
     else if (panel === 'map') renderMap();
     else if (panel === 'equip') renderEquip();
     else if (panel === 'person') renderPerson();
     else if (panel === 'record') renderRecord();
-    else if (panel === 'craft') renderCraft();
+    else if (panel === 'craft') renderCraft(false);
+    else if (panel === 'modify') renderCraft(true);
+    else if (panel === 'mates') renderMateSelect();
     else if (panel === 'storage') renderStorage();
     else if (panel === 'quest') renderQuest();
     else if (panel === 'escape') renderEscape();
@@ -2118,11 +2312,12 @@ export function mountGame(
     // 装備・人物の画面：矢印で、見た目の上下左右にあるマスやボタンへ動く
     const dir: Record<string, [number, number]> = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     const d2 = dir[e.key];
-    if (d2 && (screenEl.dataset.view === 'equip' || screenEl.dataset.view === 'person')) {
+    if (d2 && (screenEl.dataset.view === 'equip' || screenEl.dataset.view === 'person' || screenEl.dataset.view === 'record')) {
       e.preventDefault();
       const cur = document.activeElement;
       if (!(cur instanceof HTMLButtonElement) || !buttons.includes(cur)) {
-        buttons[0]?.focus();
+        if (buttons[0]) buttons[0].focus();
+        else if (d2[1]) window.scrollBy(0, d2[1] * 160);
         return;
       }
       const center = (el: Element): [number, number] => {
@@ -2147,7 +2342,7 @@ export function mountGame(
         best.focus({ preventScroll: true });
         best.scrollIntoView({ block: 'nearest' });
         sfx.move();
-      }
+      } else if (d2[1]) window.scrollBy(0, d2[1] * 160); // その先にボタンがなければ、画面を送る
       return;
     }
     // 数字キーで番号付きの選択肢を選ぶ
@@ -2185,7 +2380,8 @@ export function mountGame(
       case 'X':
       case 'Escape':
         if (skipTyping()) break;
-        if (answering !== null) {
+        if (actView) closeAct();
+        else if (answering !== null) {
           answering = null;
           render();
         } else if (picked) {

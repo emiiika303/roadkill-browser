@@ -2590,3 +2590,196 @@ span.detail-icon.empty-icon {
 .game-screen[data-view='combat'] .text-window.cb-full .msg-head {
   font-size: clamp(15px, 4.2vw, 18px);
 }
+
+/* =================================================================
+   拠点のコマンドの専用の画面（data-view="act"）と、記録の画面（data-view="record"）
+   ================================================================= */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.game-screen[data-view='act'] .hud,
+.game-screen[data-view='act'] .scene-head,
+.game-screen[data-view='record'] .hud,
+.game-screen[data-view='record'] .scene-head,
+.game-screen[data-view='record'] .text-window {
+  display: none;
+}
+.game-screen[data-view='act'] .eq-head,
+.game-screen[data-view='record'] .eq-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  background: var(--ink);
+  color: var(--card);
+  border-radius: 8px;
+  padding: 6px 12px;
+}
+.game-screen[data-view='act'] .text-window {
+  height: auto;
+  min-height: 9em;
+  max-height: none;
+}
+.game-screen[data-view='act'] .cmd-window,
+.game-screen[data-view='record'] .cmd-window {
+  padding: 0;
+}
+.game-screen[data-view='act'] .cmds:empty,
+.game-screen[data-view='record'] .cmds:empty {
+  display: none;
+}
+/* 「もどる」は、文章が長くてもいつも画面の下で押せる */
+.game-screen[data-view='act'] .cmd-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 9;
+  margin-top: 10px;
+  padding: 6px 0 calc(8px + env(safe-area-inset-bottom));
+  background: var(--bg);
+}
+.game-screen[data-view='act'] .foot-cmds {
+  grid-template-columns: 1fr;
+}
+/* 話している仲間。用意された絵は場面の下の端にそろえ、顔の絵は額に入れる */
+.act-mate {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  height: 100%;
+  transform: translateX(-50%);
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.act-mate[hidden] {
+  display: none;
+}
+.act-mate.framed {
+  top: 50%;
+  bottom: auto;
+  height: 72%;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--ink);
+  outline: 4px solid var(--card);
+  box-shadow: 0 0 0 6px var(--ink);
+}
+/* ガレージ：集めた部品 */
+.panel .part-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin: 0 0 6px;
+  padding: 0;
+  list-style: none;
+}
+.part-list .has {
+  font-weight: 700;
+}
+.game-screen[data-view='record'] .cmd-info {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.rec-item {
+  padding: 6px 4px;
+  font-size: clamp(12px, 3.6vw, 15px);
+  line-height: 1.5;
+}
+.rec-item + .rec-item {
+  border-top: 1px dashed var(--ink);
+}
+.rec-name {
+  font-size: clamp(14px, 4vw, 17px);
+  font-weight: 700;
+}
+.rec-tag {
+  display: inline-block;
+  margin-right: 8px;
+  padding: 0 6px;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--card);
+  font-size: 0.75em;
+  font-weight: 400;
+  vertical-align: 0.1em;
+}
+.rec-item.fall .rec-name {
+  color: var(--accent);
+}
+.rec-item.fall .rec-tag {
+  background: var(--accent);
+}
+.rec-none {
+  margin: 4px;
+  font-size: clamp(12px, 3.6vw, 15px);
+}
+.rec-lines {
+  margin: 0;
+  padding: 0 4px;
+  list-style: none;
+  font-size: clamp(12px, 3.6vw, 15px);
+  line-height: 1.5;
+}
+.rec-lines li {
+  padding: 3px 0 3px 1em;
+  text-indent: -1em;
+}
+.rec-lines li::before {
+  content: '・';
+}
+.rec-lines li + li {
+  border-top: 1px dotted var(--dim);
+}
+.game-screen[data-view='act'] .foot-cmds .cmd {
+  width: 100%;
+  max-width: none;
+  justify-content: center;
+}
+/* 拠点の部屋：本文とボタンを少し低くして、部屋を移るボタンまで画面に入れやすくする */
+.game-screen.in-room[data-view='explore'] .text-window {
+  height: 7.6em;
+}
+.game-screen.in-room .cmds.grid {
+  gap: 5px 6px;
+}
+.game-screen.in-room .cmds.grid .cmd {
+  min-height: 48px;
+  padding-top: 3px;
+  padding-bottom: 3px;
+}
+.game-screen.in-room .cmds.grid .cmd.wide {
+  grid-column: 1 / -1;
+}
+/* 部屋を移るボタン（奥へ行く・ガレージへ・部屋にもどる）は、下のタブのすぐ上に貼りつく */
+.game-screen.in-room .cmd-foot {
+  position: sticky;
+  bottom: calc(56px + env(safe-area-inset-bottom));
+  z-index: 9;
+  margin-top: 6px;
+  padding: 5px 0;
+  background: var(--bg);
+}
+.game-screen.in-room .foot-cmds {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+}
+.game-screen.in-room .foot-cmds .cmd {
+  min-height: 48px;
+}
+/* ガレージ：「車を直す」「脱出する」を先に、部品の一覧はその下に出す */
+.game-screen.in-room.in-garage .cmd-window {
+  display: flex;
+  flex-direction: column;
+}
+.in-room.in-garage .cmd-info {
+  order: 1;
+  margin-top: 6px;
+}
+.in-room.in-garage .cmd-foot {
+  order: 2;
+}
