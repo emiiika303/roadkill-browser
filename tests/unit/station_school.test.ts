@@ -122,26 +122,4 @@ describe('駅前・学校（P4後半①）', () => {
     expect(done.endingId).toBe('special');
     expect(s.parts).toContain('battery');
   });
-
-  it('学校：放送室の合鍵があれば、放送委員は先制・解読済み・2ラウンド動かない', () => {
-    let s = runWith('q_school');
-    const qs = s.quests.find((q) => q.questId === 'q_school')!;
-    qs.stageId = 'c3';
-    s.inventory.push({ itemId: 'k_chime_key', qty: 1 });
-    s = step(s, { type: 'questDepart', questId: 'q_school', stageId: 'c3' }, c);
-    if (s.phase === 'combat') {
-      s.combat!.over = 'fled';
-      s = step(s, { type: 'continue' }, c);
-    }
-    expect(s.event?.eventId).toBe('ev_q_sch_3');
-    s = step(s, { type: 'choose', choiceId: 'go' }, c);
-    s = step(s, { type: 'choose', choiceId: 'chime' }, c);
-    if (s.phase === 'event') s = step(s, { type: 'continue' }, c);
-    expect(s.phase).toBe('combat');
-    const boss = s.combat!.enemies[0]!;
-    expect(boss.enemyId).toBe('BOSS_BROADCAST');
-    expect(boss.decoded).toBe(true);
-    expect(boss.stun).toBeGreaterThanOrEqual(2);
-    expect(s.combat!.onWin).toBe('won_a');
-  });
 });

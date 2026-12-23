@@ -19,6 +19,11 @@ function hub(seed: number, ch = 'aoi'): RunState {
   s = structuredClone(s);
   s.player.hp = s.player.hpMax = 999;
   s.player.mind = s.player.mindMax = 999;
+  // 抽選で外れたときは、同じ部品の枠と入れかえる
+  if (!s.quests.some((x) => x.questId === Q)) {
+    const at = s.quests.findIndex((x) => c.quests.find((y) => y.id === x.questId)!.partId === QUEST.partId);
+    s.quests[at] = { questId: Q, stageId: QUEST.stages[0]!.id, sub: 'hidden', subStageId: null, done: false, endingId: null };
+  }
   return s;
 }
 const seedOf = (truth: string, from = 1): number => {
@@ -39,7 +44,13 @@ function settle(s0: RunState): RunState {
   throw new Error('進まない');
 }
 const choose = (s: RunState, id: string): RunState => settle(step(s, { type: 'choose', choiceId: id }, c));
-const depart = (s: RunState, stageId: string): RunState => settle(step(s, { type: 'questDepart', questId: Q, stageId }, c));
+/** 街の崩壊の知らせが出ていたら閉じる */
+function ack(s0: RunState): RunState {
+  let s = s0;
+  while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
+  return s;
+}
+const depart = (s: RunState, stageId: string): RunState => settle(step(ack(s), { type: 'questDepart', questId: Q, stageId }, c));
 const ids = (s: RunState): string[] => visibleChoices(s, c).map((x) => x.id);
 const stages = (s: RunState): string[] => availableQuestStages(s, c).filter((x) => x.questId === Q).map((x) => x.stage.id);
 

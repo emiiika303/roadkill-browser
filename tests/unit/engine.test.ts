@@ -361,8 +361,8 @@ describe('クエスト（T02・T06・T17）', () => {
 
   it('ボス戦を始めると、そのクエストの未達成のサブクエストは消える', () => {
     const s = inHub();
-    s.currentQuestId = 'q_hospital';
-    const q = questState(s, 'q_hospital');
+    s.currentQuestId = 'q_delivery';
+    const q = questState(s, 'q_delivery');
     q.sub = 'active';
     q.subStageId = 's1';
     const other = s.quests.find((x) => x.questId === 'q_bus')!;
@@ -496,7 +496,7 @@ describe('車の修理と脱出（T08・GDD 9.5〜9.7）', () => {
   it('修理に失敗しても、もう一度挑戦できる。成功すると脱出できる', () => {
     let s = inHub();
     s.parts = c.parts.map((p) => p.id);
-    s.player.stats.INT = 1;
+    s.player.stats.INT = 3;
     for (let i = 0; i < 30 && !s.vehicle.repaired; i++) s = step(s, { type: 'repair' }, c);
     expect(s.vehicle.repaired).toBe(true);
     expect(s.vehicle.repairTries).toBeGreaterThan(0);

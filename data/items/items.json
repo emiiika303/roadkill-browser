@@ -284,9 +284,23 @@
   },
   {
     "id": "k_chart",
-    "name": "院長の回診記録",
+    "name": "院長のカルテ",
     "category": "key",
-    "description": "「23時。眠っている患者は起こさない」と書かれた記録。",
+    "description": "氏名の欄に、院長自身の名前がある。誰にも見せられなかったカルテ。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_dose",
+    "name": "さとみちゃんの薬",
+    "category": "key",
+    "description": "『二十三時に　ひとつ』と書かれた、ぜんそくの薬の袋。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_strap_key",
+    "name": "革の帯の鍵",
+    "category": "key",
+    "description": "『一本きり』の札がついた、小さな鍵。九人を縛った帯の留め金を開ける。",
     "stackLimit": 1
   },
   {
@@ -422,10 +436,24 @@
     "stackLimit": 1
   },
   {
-    "id": "k_chime_key",
-    "name": "放送室の合鍵",
+    "id": "k_request",
+    "name": "リクエストの葉書",
     "category": "key",
-    "description": "体育館の先生から預かった鍵。「チャイムは私が鳴らす」と言っていた。",
+    "description": "『お昼の放送があるから、学校に来られます　みどり』と書いてある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_exchange",
+    "name": "交換日記",
+    "category": "key",
+    "description": "みどりとゆきえのノート。最後のページの返事だけが、まだ書かれていない。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_gift",
+    "name": "リボンのかかったレコード",
+    "category": "key",
+    "description": "弟が、小遣いをためて姉のために取り置いたもの。カードに『ねえちゃんへ　けんた』。",
     "stackLimit": 1
   },
   {
@@ -449,7 +477,42 @@
     "id": "k_photo",
     "name": "家族写真",
     "category": "key",
-    "description": "タイヤ店の前で撮った、父親と少年の写真。裏に「健一・悠太」と書いてある。",
+    "description": "タイヤ店の前で笑う、父親と息子の写真。裏に『いつも、わざと最後に見つける』とある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_cap",
+    "name": "黄色い帽子",
+    "category": "key",
+    "description": "小学生がかぶる帽子。内側に『ゆうた』と書いてある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_fever",
+    "name": "子どもの熱さまし",
+    "category": "key",
+    "description": "『ゆうたくん　一日三回』と書かれた、薬局の紙袋。まだ、ひとつも飲んでいない。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_mallet",
+    "name": "半鐘の木槌",
+    "category": "key",
+    "description": "火の見櫓の半鐘を打つ木槌。三つ続けて打てば、もう安心の合図になる。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_gate_handle",
+    "name": "水門のハンドル",
+    "category": "key",
+    "description": "水門を閉める、大きな鉄の輪。『とめさんに届けること』と札がついている。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_tenugui",
+    "name": "『とめ』の手ぬぐい",
+    "category": "key",
+    "description": "流された水門番の清造が、最後まで握っていた手ぬぐい。すみに名前が縫ってある。",
     "stackLimit": 1
   },
   {

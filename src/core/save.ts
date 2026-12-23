@@ -66,16 +66,31 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
   return data;
 }
 
+/** もう使わなくなった大事な物（前の版のセーブに残っていることがある） */
+const RETIRED_ITEMS = ['k_chime_key'];
+
+/** 途中の場面（戦いのあとに戻る場面も）が、作り直しでなくなっているか */
+function sceneIsGone(run: Record<string, unknown>, c: Content): boolean {
+  const ev = run['event'];
+  if (!isObj(ev)) return false;
+  const def = c.events.find((x) => x.id === ev['eventId']);
+  if (!def) return true;
+  const missing = (id: unknown): boolean => typeof id === 'string' && !def.nodes[id];
+  const combat = run['combat'];
+  return missing(ev['nodeId']) || (typeof ev['next'] === 'string' && !ev['next'].startsWith('@') && missing(ev['next'])) || (isObj(combat) && missing(combat['onWin']));
+}
+
 /**
  * 作り直した依頼（段階やイベントが変わったもの）の途中データを直す。
- * 知らない段階にいる依頼は、最初の段階から。その依頼の場面の途中だったら、場面の外に戻す。
+ * 知らない段階にいる依頼は、最初の段階から。なくなった場面の途中だったら、場面の外に戻す。
+ * 前の寄り道（サブ）で手に入れた大事な物は、新しい謎の答えになってしまうので外す。
  * ほかの依頼・持ち物・時間はそのまま。
  */
 function resetRebuiltQuests(run: Record<string, unknown>, c: Content): Record<string, unknown> {
   const quests = run['quests'];
   if (!Array.isArray(quests)) return run;
   let changed = false;
-  const dropped = new Set<string>();
+  const dropped = new Set<string>(RETIRED_ITEMS);
   const next = quests.map((q: unknown) => {
     if (!isObj(q)) return q;
     const def = c.quests.find((x) => x.id === q['questId']);
@@ -85,16 +100,20 @@ function resetRebuiltQuests(run: Record<string, unknown>, c: Content): Record<st
       out = { ...out, stageId: def.stages[0]?.id ?? null };
       for (const t of def.mystery?.truths ?? []) dropped.add(t.itemId);
     }
-    if (!def.sub && q['sub'] !== 'hidden') out = { ...out, sub: 'hidden', subStageId: null };
+    if (!def.sub && q['sub'] !== 'hidden') {
+      out = { ...out, sub: 'hidden', subStageId: null };
+      for (const t of def.mystery?.truths ?? []) dropped.add(t.itemId);
+    }
     if (out !== q) changed = true;
     return out;
   });
-  if (!changed) return run;
-  const fixed: Record<string, unknown> = { ...run, quests: next };
   const inv = run['inventory'];
-  if (dropped.size && Array.isArray(inv)) fixed['inventory'] = inv.filter((e: unknown) => !isObj(e) || !dropped.has(String(e['itemId'])));
-  const ev = run['event'];
-  if (isObj(ev) && !c.events.some((x) => x.id === ev['eventId'])) {
+  const isDropped = (e: unknown): boolean => isObj(e) && dropped.has(String(e['itemId']));
+  const lostScene = sceneIsGone(run, c);
+  if (!changed && !lostScene && !(Array.isArray(inv) && inv.some(isDropped))) return run;
+  const fixed: Record<string, unknown> = { ...run, quests: next };
+  if (Array.isArray(inv)) fixed['inventory'] = inv.filter((e: unknown) => !isDropped(e));
+  if (lostScene) {
     fixed['event'] = null;
     fixed['combat'] = null;
     if (run['phase'] === 'event' || run['phase'] === 'combat') fixed['phase'] = run['locationId'] === 'base' ? 'hub' : 'area';

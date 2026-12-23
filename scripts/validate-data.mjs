@@ -518,7 +518,10 @@ export function validate(root) {
       if (!m.__found?.has(x.id)) errors.push(`${w}/${x.id}: 見つける場面がない`);
     }
   };
-  for (const p of world.parts) if (quests.filter((q) => q.partId === p.id && q.sample).length > 1) errors.push(`part ${p.id}: 見本（sample）の依頼は1本まで`);
+  for (const p of world.parts) {
+    const own = quests.filter((q) => q.partId === p.id && !q.calamity);
+    if (!own.some((q) => q.mystery) || !own.some((q) => !q.mystery)) errors.push(`part ${p.id}: 大きな依頼（mystery）と小さな依頼が、1本ずつは要る`);
+  }
 
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
