@@ -4,43 +4,171 @@
     "title": "23時の院内放送",
     "partId": "battery",
     "area": "hospital",
-    "summary": "止まったはずの灰見総合病院から、夜ごと院内放送が流れる。地下の非常用電源室に、予備のバッテリーがあるはずだ。",
+    "summary": "明かりの消えた病院から、いまも院内放送が流れている。発電機が動いているのなら、予備のバッテリーもあるはずだ。だが、マイクの前にいるのは、感染者だった。",
     "completionDespair": 6,
     "stages": [
       {
         "id": "h1",
         "area": "hospital",
         "eventId": "ev_q_hosp_1",
-        "label": "病院の正面玄関へ"
+        "label": "病院の玄関へ向かう"
       },
       {
         "id": "h2",
         "area": "hospital",
         "eventId": "ev_q_hosp_2",
-        "label": "病棟を抜ける"
+        "label": "三階の病棟を調べる"
       },
       {
         "id": "h3",
         "area": "hospital",
         "eventId": "ev_q_hosp_3",
         "label": "地下の電源室へ降りる",
-        "boss": true
+        "boss": true,
+        "side": [
+          "b1",
+          "b2"
+        ]
+      },
+      {
+        "id": "b1",
+        "area": "residential",
+        "eventId": "ev_q_hosp_b1",
+        "label": "院長の家を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_hospital",
+            "id": "home",
+            "value": false
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "area": "shopping",
+        "eventId": "ev_q_hosp_b2",
+        "label": "薬局を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_hospital",
+            "id": "pharmacy",
+            "value": false
+          }
+        ]
       }
     ],
-    "sub": {
-      "id": "q_hospital_sub",
-      "title": "ナースステーションのカルテ",
-      "summary": "院長の回診記録が、医局の机にあるらしい。",
-      "rewardText": "ボスの残響（横たわる→カルテ→目を閉じる）が最初から分かる。特殊な結末（Aルート）になる。",
-      "rewardItemId": "k_chart",
-      "stages": [
+    "mystery": {
+      "truths": [
         {
-          "id": "s1",
-          "area": "hospital",
-          "eventId": "ev_q_hosp_s1",
-          "label": "医局で回診記録を探す"
+          "id": "self",
+          "weight": 1,
+          "itemId": "k_chart",
+          "stageId": "b1",
+          "answer": "doctor"
+        },
+        {
+          "id": "child",
+          "weight": 1,
+          "itemId": "k_dose",
+          "stageId": "b2",
+          "answer": "hidden"
+        },
+        {
+          "id": "bound",
+          "weight": 1,
+          "itemId": "k_strap_key",
+          "stageId": "b1",
+          "answer": "tied"
         }
-      ]
+      ],
+      "clues": [
+        {
+          "id": "beds",
+          "place": "並んだベッド",
+          "spot": true,
+          "texts": {
+            "self": "ベッドは十。九つは血だらけなのに、十番目だけがきれい。枕もとに、老眼鏡と聴診器。",
+            "child": "十番目は、子ども用の小さなベッド。布団の下は枕で、寝ているように見せかけてある。",
+            "bound": "ベッドに革の帯。留め金は、鍵でしか開かない。三つのベッドでは、まだ誰かが息をしている。"
+          }
+        },
+        {
+          "id": "chart",
+          "place": "体温の表",
+          "spot": true,
+          "texts": {
+            "self": "九人の下に、名前のない十本目の線。毎晩二十三時に、自分の熱を書いた人がいる。",
+            "child": "一人だけ、熱のない患者がいる。二十三時に、薬。騒ぎのあとも、書き足されている。",
+            "bound": "毎晩二十三時に、眠らせる注射。騒ぎの夜だけ判がない。『帯の鍵が、どこにもない』"
+          }
+        },
+        {
+          "id": "call",
+          "place": "ナースコールの盤",
+          "spot": true,
+          "texts": {
+            "self": "『地下』の灯だけがついていた。放送と同じ声が、『診てくれ』と言った。",
+            "child": "『地下』の灯だけがついていた。小さなせきと、ふつうの子どもの声がした。",
+            "bound": "三階の三つの灯が、つきっぱなし。三人の声が『ほどいて』と言い続けている。"
+          }
+        },
+        {
+          "id": "log",
+          "place": "当直の日誌",
+          "spot": true,
+          "texts": {
+            "self": "院長は三週間前、患者に手を噛まれた。薬局の薬を、自分で飲んでいたらしい。",
+            "child": "さとみちゃん、七つ、ぜんそく。『眠っていれば、素通りする』と院長の字。",
+            "bound": "九人を革の帯で縛った。鍵は一本だけで、院長が持ち歩いている。みんなは逃げた。"
+          }
+        },
+        {
+          "id": "cart",
+          "place": "回診の台車",
+          "spot": true,
+          "texts": {
+            "self": "血のついた手袋は、右手だけ。血は、内側についていた。",
+            "child": "絵本にはさんだ、院長の便せん。『ほうそうがなったら、めをとじること』",
+            "bound": "眠り薬の空き箱の山。革の帯の鍵は『持ち出し　院長　二十二時』。返した記録がない。"
+          }
+        },
+        {
+          "id": "home",
+          "place": "院長の家",
+          "keyFor": [
+            "self",
+            "child",
+            "bound"
+          ],
+          "texts": {
+            "self": "院長が書いた、院長自身のカルテ。噛まれた傷と、四十度の熱。",
+            "child": "女の子が描いた絵。裏に『この子だけは、うつっていない。地下へ移す』",
+            "bound": "革の帯の鍵が、院長の背広に入ったままだった。九人を、縛ったままで。"
+          }
+        },
+        {
+          "id": "pharmacy",
+          "place": "薬局",
+          "keyFor": [
+            "self",
+            "child",
+            "bound"
+          ],
+          "texts": {
+            "self": "院長は三週間、毎日、熱さましと化膿止めを買っていた。患者の分だと、うそをついて。",
+            "child": "さとみちゃんの、ぜんそくの薬。母親が、足をけがして動けずにいた。",
+            "bound": "『鍵が一本では危なくないですか』。院長の返事は『私が、いつもそばにいる』"
+          }
+        }
+      ],
+      "offerSpots": 4,
+      "alwaysSpots": [
+        "log"
+      ],
+      "searchLimit": 3,
+      "keyDespair": -2
     },
     "endings": [
       {
@@ -48,20 +176,131 @@
         "title": "非常用電源",
         "route": "B",
         "xp": 30,
-        "text": "発電機の横に、予備のバッテリーが並んでいた。\n一つを抱え上げる。放送のスピーカーは、もう何も言わなかった。\n発電機の横の机に、院長の手帳が残されていた。",
+        "text": "バッテリーを、手に入れた。\nこれでまた一つ、脱出に近づく。",
         "effects": [
           {
             "type": "fragment",
             "id": "tf_diary"
           }
+        ],
+        "epilogue": [
+          {
+            "text": "机の上に、黒い手帳が開いてあった。\n『隔離が遅れたのは、私の判断だ』\n院長の字だ。破れないように、\n上着の内側へしまった。"
+          },
+          {
+            "text": "病院を出て、足を止めた。\nもう、放送は鳴らない。",
+            "music": "stop",
+            "next": "三階を見上げる"
+          },
+          {
+            "text": "三階の窓に、看護婦が並んでいた。\n一人ずつ増えて、窓を埋めていく。\n次の放送を、待っているのだ。",
+            "illust": "hosp_end_nurses"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "手帳の間から、体温計が落ちた。\n四十度三分を、指している。\nその体で毎晩、三階まで上がり、\n九人を診に行っていたのだ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              },
+              {
+                "type": "clue",
+                "questId": "q_hospital",
+                "id": "home",
+                "value": true
+              }
+            ],
+            "text": "上着には、カルテも残っている。\n『最後の患者』は、もういない。\n休ませてやることは、できなかった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "ポーン。\n切り忘れた放送が、鳴った。",
+            "sfx": "chime"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "「……せんせい？」\n小さな、子どもの声だった。\n「もう、めをあけてもいい？」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "戻ろうとして、足が動かなくなった。",
+            "next": "もう一度見上げる"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "三階の窓には、もう誰もいない。\nはだしの足音が、いくつもいくつも、\n地下へ下りていった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "三階から、まだ声がしていた。\n「…ホドイテェ……ホドイテェ……」\nその声が、いつまでも耳から離れない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              },
+              {
+                "type": "clue",
+                "questId": "q_hospital",
+                "id": "home",
+                "value": true
+              }
+            ],
+            "text": "上着の中で、鍵が鳴った。\n引き返す勇気は、出なかった。"
+          },
+          {
+            "text": "角を曲がるまで、一度も\n病院のほうを見られなかった。"
+          }
         ]
       },
       {
         "id": "special",
-        "title": "眠っている患者",
+        "title": "おだいじに",
         "route": "A",
         "xp": 50,
-        "text": "発電機の陰で、入院着の老婦人がうずくまっていた。\n「先生が……毎晩、見回りに来てくれたの」\n老婦人の手を引いて、バッテリーと一緒に地上へ出た。\n発電機の横の机に、院長の手帳が残されていた。",
+        "text": "バッテリーを、手に入れた。\n車が、少しずつ直っていく。",
         "effects": [
           {
             "type": "despair",
@@ -75,6 +314,204 @@
             "type": "fragment",
             "id": "tf_diary"
           }
+        ],
+        "epilogue": [
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "二人で、三階まで上がった。\n途中で三度、院長は立ち止まった。\n看護婦たちは壁ぎわによけて、\n深く、頭を下げている。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "院長は、白衣を脱いでたたんだ。\nベッドに横になると、どこにでもいる\n小さな老人に見えた。",
+            "illust": "hosp_end_self"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "「……布団を掛けてもらうなんて、\n　何年ぶりだろう」\n赤い目が、静かに閉じた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "枕もとの手帳とバッテリーを持って、\n玄関を出た。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "ポーン。\nうしろで、放送が鳴った。",
+            "music": "stop",
+            "sfx": "chime",
+            "next": "足を止める"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "self"
+              }
+            ],
+            "text": "「……患者さま、十名。異常なし。\n　先生、おやすみなさい」\n看護婦の声だった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "発電機の裏に、毛布の寝床があった。\n絵本と、水のコップと、折り鶴。\n女の子が、ぎゅっと目を閉じている。",
+            "illust": "hosp_end_child"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "「……さとみちゃん。朝だよ」\n院長が言うと、片目だけ開けた。\n「ほんとに、あさ？」\n「ああ。お母さんが、待っているよ」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "女の子の手を引いて、階段を上がる。\n院長は、ついてこなかった。\n手帳とバッテリーを渡してくれて、\nまた、椅子に戻っていった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "病院の門に、母親が立っていた。\n足を引きずって、ここまで来たのだ。\n「お母さん。わたしね、ずっと、\n　ねたふりしてたんだよ」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "抱き合う二人のうしろで、\n放送が鳴った。",
+            "music": "stop",
+            "sfx": "chime",
+            "next": "耳をすます"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "child"
+              }
+            ],
+            "text": "「…オヤスミィ……ヨイコハァ……」\nもう、あの子は地下にいない。\nそれも、もう分からないのだ。\n院長は、今夜も放送を続ける。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "院長は、三つのベッドの前に立った。\n布団をめくり、帯の鍵穴へ、\n震える手で鍵を差しこむ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "かちゃり。かちゃり。かちゃり。\n三人が、体を起こした。\n襲ってはこなかった。跡のついた\n手首を、ただ、さすっている。",
+            "sfx": "unlock"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "院長は、深く、深く頭を下げた。\n「……申し訳、ありませんでした」\n誰も、答えない。\n一人が、その背中に毛布を掛けた。",
+            "illust": "hosp_end_bow"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "手帳とバッテリーを抱えて、\n階段を下りる。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "うしろで、革のこすれる音がした。\n帯を、締める音だ。",
+            "music": "stop",
+            "next": "振り返る"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_hospital",
+                "id": "bound"
+              }
+            ],
+            "text": "空いたベッドに、院長が寝ていた。\n自分の手首を、自分で縛っている。\n鍵は、床のずっと遠くに\n投げ捨ててあった。",
+            "illust": "hosp_end_bound"
+          },
+          {
+            "text": "誰も、傷つけずに済んだ。\n今夜くらいは、あの病院の誰もが、\nゆっくり眠れるといい。"
+          }
         ]
       },
       {
@@ -82,7 +519,7 @@
         "title": "置き去りの声",
         "route": "C",
         "xp": 20,
-        "text": "バッテリーを抱えて階段を駆け上がる。\n背中のほうで、誰かが弱々しく「先生……」と呼んだ。\n足は、止まらなかった。",
+        "text": "バッテリーを、手に入れた。",
         "effects": [
           {
             "type": "despair",
@@ -91,6 +528,30 @@
           {
             "type": "mind",
             "value": -2
+          }
+        ],
+        "epilogue": [
+          {
+            "text": "坂を上りきって、息をついた。\n腕の中のバッテリーが、重い。\n誰も、追ってこなかった。"
+          },
+          {
+            "text": "ポーン。\n外のスピーカーが、鳴った。",
+            "music": "stop",
+            "sfx": "chime",
+            "next": "立ち止まる"
+          },
+          {
+            "text": "「…十番ノォ……患者サマァ……」\n「…退院デスゥ……オ大事ニィ……」"
+          },
+          {
+            "text": "三階の窓に、人が並んでいる。\nみんなで、こちらに手を振っていた。\n見送っているつもりなのだ。",
+            "illust": "hosp_end_wave"
+          },
+          {
+            "text": "一人だけ、手を振っていない。\n両手を、窓に押しつけている。\n感染していない人が、いたのだろうか。\n遠くて、もう分からない。"
+          },
+          {
+            "text": "病院が見えなくなっても、\n「お大事に」という声が、\nずっと、うしろをついてきた。"
           }
         ]
       }
@@ -111,14 +572,91 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "灰見総合病院の正面玄関。自動ドアは半開きで止まっている。\n誰もいないはずの館内から、放送が聞こえた。\n「……二十三時……回診ノ……時間デス……」",
+          "pages": [
+            {
+              "text": "この街の人は、たいていこの病院で\n生まれて、この病院で亡くなる。\n夜中に子どもが熱を出しても、\n院長が必ず起きてきて、診てくれた。"
+            },
+            {
+              "text": "いま、病院の明かりは消えている。\n玄関前の救急車は、扉が開いたままだ。\n中には、誰も乗っていない。",
+              "music": "stop"
+            },
+            {
+              "text": "ポーン。\n天井のスピーカーが、鳴った。\n「…二十三時ィ……回診ノォ……」\n年をとった、男の声だった。",
+              "sfx": "chime"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "aoi"
+                }
+              ],
+              "text": "『山小屋でも、夜は点呼をとる。\n　人数が合わないと、誰も眠れない。\n　あの声も、誰かを数えてるんだ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "miho"
+                }
+              ],
+              "text": "『うちの子を産んだのも、ここだ。\n　夜中に放送なんて、しなかった。\n　赤ん坊が、起きてしまうから』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "takuya"
+                }
+              ],
+              "text": "『下で、発電機が回ってる。\n　燃料を足さなきゃ、すぐ止まる。\n　誰かが、毎日足してるんだ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "nanami"
+                }
+              ],
+              "text": "『院長の声だ。間違えるはずがない。\n　でも、夜に放送なんてしない人だ。\n　患者さんが、起きてしまうから』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "toko"
+                }
+              ],
+              "text": "『電話で話した声だ。何を聞いても、\n　院長は「異常なし」としか\n　言わなかった』"
+            },
+            {
+              "text": "「…三階ィ……患者サマァ…九名ェ…」\n息を吸うたび、のどが鳴っていた。\n感染者だ。熱で人の顔も分からず、\n体に残った言葉だけを繰り返す。"
+            },
+            {
+              "text": "それでも、引き返すわけにはいかない。\n放送が鳴るのは、地下の発電機が\n動いているからだ。車に使える\n予備のバッテリーも、そこにある。"
+            },
+            {
+              "text": "自動ドアは、半分だけ開いていた。\n中は暗く、消毒液の匂いに、\n生ぐさい匂いが混じっている。",
+              "next": "ロビーに入る"
+            },
+            {
+              "text": "長椅子の列を、よけながら進む。\n靴の裏が、べたべたと床に貼りつく。",
+              "sfx": "step",
+              "next": "足を止める"
+            },
+            {
+              "text": "ポーン。\n「…三階ィ……患者サマァ…九名ェ…」\n「…玄関ニィ……一名ェ……」 ",
+              "sfx": "chime"
+            }
+          ],
+          "text": "「…合ワセテェ……十名ェ……」\n自分が、数に入っていた。\nどこから、見ているのだろう。",
           "choices": [
             {
-              "id": "front",
-              "label": "正面から入る",
+              "id": "enter",
+              "label": "階段で三階へ上がる",
               "kind": "auto",
               "success": {
-                "text": "ロビーの長椅子に、誰かの傘が置かれたままだった。",
+                "text": "感染者は、正しい言葉で応えてやると\nおとなしくなることがある。\nあの声が誰に話しているのか、\n三階を調べれば、分かるはずだ。",
                 "effects": [
                   {
                     "type": "quest",
@@ -130,43 +668,29 @@
               }
             },
             {
-              "id": "er",
-              "label": "救急搬入口から回りこむ",
+              "id": "chute",
+              "label": "搬入口から地下へ急ぐ",
               "kind": "check",
               "check": {
-                "stat": "PER",
-                "difficulty": 11
+                "stat": "AGI",
+                "difficulty": 12
               },
               "success": {
-                "text": "搬入口のシャッターが、人ひとり分だけ開いていた。\n救急カートの陰を抜け、病棟への近道に出た。",
+                "text": "荷物用の坂を、足音を殺して下りた。\n重い扉の向こうで、発電機が\nうなっている。",
+                "next": "cage"
+              },
+              "failure": {
+                "text": "坂の途中で、点滴の台を倒した。\n金属の音が、地下の奥まで響く。\n発電機のそばで、誰かが\nゆっくりと立ち上がった。",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "h2"
+                    "type": "noise",
+                    "value": 2
                   },
                   {
                     "type": "time",
                     "minutes": 10
                   }
-                ],
-                "next": "@quest"
-              },
-              "failure": {
-                "text": "暗がりで、点滴スタンドを蹴り倒した。\n金属音が廊下の奥まで響いていく。",
-                "effects": [
-                  {
-                    "type": "noise",
-                    "value": 3
-                  },
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "h2"
-                  }
-                ],
-                "next": "@quest",
-                "fx": "shake"
+                ]
               }
             },
             {
@@ -174,7 +698,7 @@
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "玄関前の植えこみの陰から、坂道を下りた。",
+                "text": "外へ出たとたん、放送が鳴った。\n「…九名ェ……」\n引かれた一人は、自分だった。",
                 "effects": [
                   {
                     "type": "time",
@@ -184,12 +708,79 @@
               }
             }
           ]
+        },
+        "cage": {
+          "pages": [
+            {
+              "text": "地下の電源室は、むっと暑い。\n発電機の横の棚に、バッテリーが\n四つ並んでいる。いちばん手前なら、\n手をのばせば届きそうだ。",
+              "art": "powerroom"
+            },
+            {
+              "text": "白衣の老人が、背中を向けて\nマイクの前に座っていた。\n首から、聴診器を下げている。\nこの病院の、院長だ。",
+              "next": "息を止める"
+            },
+            {
+              "text": "「…地下ニィ……一名ェ……」\n背中を向けたまま、院長は\n右手を、すうっと横へのばした。\n指が、まっすぐこちらを指している。",
+              "illust": "hosp_point",
+              "sfx": "chime"
+            }
+          ],
+          "text": "まだ、立ち上がる様子はない。\n指だけが、こちらの動きに合わせて\n少しずつ動いている。",
+          "choices": [
+            {
+              "id": "grab",
+              "label": "バッテリーを取って逃げる",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "棚から、バッテリーを引きずり下ろした。\n発電機のうなりに、足音をまぎらせる。\nうしろは見ずに、坂を駆け上がった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "重い。抱えたとたん、足がもつれた。\nバッテリーが床に落ちて、\n地下じゅうに、大きな音が響いた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h3"
+                  }
+                ],
+                "next": "@quest",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "back",
+              "label": "三階を調べに戻る",
+              "kind": "auto",
+              "success": {
+                "text": "指さされたまま、坂を後ずさりした。\n階段を、三階まで上がる。\n指は、天井を指しているだろうか。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
         }
       }
     },
     {
       "id": "ev_q_hosp_2",
-      "title": "病棟の廊下",
+      "title": "三階の病棟",
       "area": "hospital",
       "kind": "quest",
       "weight": 0,
@@ -201,41 +792,70 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "非常灯だけが灯る病棟。ナースステーションの前を、看護婦がカートを押して巡回している。\n「御熱……測リマスネ……」",
-          "choices": [
+          "pages": [
             {
-              "id": "station",
-              "label": "ナースステーションを調べる",
-              "kind": "auto",
-              "success": {
-                "text": "カウンターの内側に、院長あての伝言メモが貼られていた。\n『回診記録は医局の机に。23時の回診は、患者を起こさないように』",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subActivate"
-                  },
-                  {
-                    "type": "flag",
-                    "key": "hosp_station",
-                    "value": true
-                  }
-                ],
-                "next": "station"
-              },
-              "visibleIf": [
-                {
-                  "type": "flag",
-                  "key": "hosp_station",
-                  "value": false
-                }
-              ]
+              "text": "三階の病棟は、静かだった。\n床に、点滴の管が散らばっている。\nここに、九人の患者がいたはずだ。"
             },
             {
-              "id": "stairs",
-              "label": "地下への階段へ急ぐ",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "「…三階ハァ……ヨク…眠ッテェ……」\n言い終わるたびに、院長は\n苦しそうに、せきこんでいた。",
+              "sfx": "chime"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "「…オヤスミィ……ヨイコハァ……」\n急に、声がやさしくなった。\n大人の患者に、こんな話し方は\nしないはずだ。",
+              "sfx": "chime"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "「…動イテハァ……イケマセンン……」\n見たところ、もう誰もいない病棟だ。\nなぜ、動くなと言うのだろう。",
+              "sfx": "chime"
+            },
+            {
+              "text": "廊下の先を、看護婦が歩いている。\nぺた。ぺた。はだしの足音だ。\n誰もいないベッドを一つずつのぞき、\n毛布を、かけ直していた。",
+              "sfx": "step"
+            },
+            {
+              "text": "見回りをしているのだ。\n起きている人間を見つけたら、\nどうするつもりなのだろう。"
+            },
+            {
+              "text": "九人に、何があったのか。\n院長は、誰のために放送しているのか。\nそれが分かれば、地下の院長と\n戦わずに済むかもしれない。"
+            }
+          ],
+          "text": "看護婦が、いちばん奥の部屋に入った。\n調べるなら、今しかない。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "病棟を調べる",
               "kind": "auto",
               "success": {
-                "text": "看護婦の背中が角を曲がるのを待って、非常階段の扉を開けた。",
+                "next": "search"
+              }
+            },
+            {
+              "id": "straight",
+              "label": "調べずに地下へ降りる",
+              "kind": "auto",
+              "success": {
+                "text": "非常階段の扉を開けた。\n下から、生あたたかい風が\n吹き上げてくる。",
                 "effects": [
                   {
                     "type": "quest",
@@ -251,7 +871,7 @@
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "来た道を戻り、病院を出た。",
+                "text": "階段を、息を殺して下りた。\n外から見上げると、三階の窓で、\n看護婦が小さく手を振っていた。",
                 "effects": [
                   {
                     "type": "time",
@@ -262,15 +882,974 @@
             }
           ]
         },
-        "station": {
-          "text": "医局は、この廊下の突き当たりだ。\nただ、巡回の看護婦がその前を行き来している。",
+        "search": {
+          "text": "どこを調べる？\n足音は、廊下の奥で止まっている。\n看護婦が戻るまでに、\n三か所が限度だろう。",
           "choices": [
             {
-              "id": "stairs",
-              "label": "このまま地下へ",
+              "id": "beds",
+              "label": "並んだベッド",
               "kind": "auto",
               "success": {
-                "text": "非常階段の扉を開けた。下から、発電機の匂いがする。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "beds"
+                  }
+                ],
+                "next": "s_beds"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_hospital",
+                  "id": "beds"
+                }
+              ]
+            },
+            {
+              "id": "chart",
+              "label": "体温の表",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "chart"
+                  }
+                ],
+                "next": "s_chart"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_hospital",
+                  "id": "chart"
+                }
+              ]
+            },
+            {
+              "id": "call",
+              "label": "ナースコールの盤",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "call"
+                  }
+                ],
+                "next": "s_call"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_hospital",
+                  "id": "call"
+                }
+              ]
+            },
+            {
+              "id": "log",
+              "label": "当直の日誌",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "log"
+                  }
+                ],
+                "next": "s_log"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_hospital",
+                  "id": "log"
+                }
+              ]
+            },
+            {
+              "id": "cart",
+              "label": "回診の台車",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "cart"
+                  }
+                ],
+                "next": "s_cart"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_hospital",
+                  "id": "cart"
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_beds": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "廊下の両側に、ベッドが並んでいる。\n数えてみると、十あった。\n九つは、シーツが血と汗で\n茶色くなっている。",
+              "next": "十番目を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "十番目だけ、しわ一つない。\n枕もとに、老眼鏡と聴診器が\nきちんと並べて置いてある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "患者が寝るためのベッドに、\nなぜ、医者の道具があるのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "廊下の両側に、ベッドが並んでいる。\n数えてみると、十あった。\n九つは、シーツが血と汗で\n茶色くなっている。",
+              "next": "十番目を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "十番目は、ひとまわり小さかった。\n柵のついた、子ども用のベッドだ。\n枕もとに、折り紙の鶴がある。\n布団が、小さくふくらんでいた。",
+              "illust": "hosp_smallbed",
+              "next": "布団をめくる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "枕が二つ、縦に並べてあった。\n子どもが寝ているように、\n誰かが見せかけたのだ。\nいったい、誰の目をごまかすために。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "九つのベッドに、革の帯がついていた。\n手首と足首を、縛るための物だ。\n留め金は、鍵でしか開かない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "六つのベッドは、帯が噛みちぎられ、\n空になっていた。残りの三つは、\n帯が締まったままだ。\n布団が、頭までかぶせてある。",
+              "next": "布団を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "布団が、ゆっくりとふくらんで、\nゆっくりと、しぼんだ。\n三人とも、まだ縛られている。",
+              "illust": "hosp_breath",
+              "sfx": "heartbeat"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "ポーン。\n「…十番ノォ……患者サマァ……」\n「…ベッドニィ……オモドリィ……」",
+              "music": "stop",
+              "sfx": "chime"
+            }
+          ],
+          "text": "立ち去る前に、もう一度数えてみた。\nベッドは、さっきと同じ数だけある。\nそれだけのことに、ほっとした。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_chart": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "壁に、体温の表が貼ってある。\n九人とも、四十度を超えていた。\nその下に、名前のない線がもう一本、\n鉛筆で引いてある。",
+              "next": "線をたどる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "三十七度二分。三十八度。三十九度。\n測った時刻は、どれも二十三時。\n誰にも言わずに、自分の熱を\n書きこんでいた人がいるのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "最後の日は、四十度三分。\n横に、ふるえた字があった。\n『まだ、診られる』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "壁に、体温の表が貼ってある。\n九人とも、四十度を超えていた。\nだが、十本目の線だけは、\nまっすぐに横へのびている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "三十六度五分。三十六度四分。\n熱のない患者が、一人だけいた。\n時刻の欄に『二十三時　薬』とある。",
+              "next": "日付を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "線は、騒ぎの日で終わっていない。\n次の日も、その次の日も続いている。\n最後の点にさわると、鉛筆の粉が\n指についた。書いたばかりだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "壁に、体温の表が貼ってある。\n九人とも、四十度を超えていた。\n毎晩二十三時に『注射』の判がある。\n眠らせるための薬だ。",
+              "next": "最後の日を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "騒ぎの夜だけ、判がなかった。\n代わりに、看護婦の走り書きがある。\n『薬が切れる。みんな起きる。\n　帯の鍵が、どこにもない』"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "ポーン。\n「…十番ノォ……患者サマァ……」\n「…ベッドニィ……オモドリィ……」",
+              "music": "stop",
+              "sfx": "chime"
+            }
+          ],
+          "text": "表のいちばん下に、新しい欄があった。\n『十番』とだけ書いてある。\n熱を書く所は、まだ空いていた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_call": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "壁の盤に、部屋の番号が並んでいる。\n『地下』の赤い灯だけが、ついていた。\n地下から、誰かが看護婦を\n呼んでいるのだ。",
+              "next": "受話器を取る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "「…ハァ……ハァ……」\n荒い息の音が、耳もとで聞こえた。",
+              "next": "耳をすます"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "「…診テェ……クレェ……」\n放送と、同じ声だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "壁の盤に、部屋の番号が並んでいる。\n『地下』の赤い灯だけが、ついていた。\n地下から、誰かが看護婦を\n呼んでいるのだ。",
+              "next": "受話器を取る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "こん、と小さなせきが聞こえた。\nそれきり、誰も話さない。",
+              "next": "返事を待つ"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "「……せんせい？」\n子どもの声だった。\nどこもおかしくない、ふつうの声だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "「…オヤスミィ……」\n別の声がかぶさって、灯が消えた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "壁の盤に、部屋の番号が並んでいる。\n三つの灯が、消えては、またついた。\nどれも、この階の病室だ。",
+              "next": "受話器を取る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "「…ホドイテェ……」\n「…ホドイテェ……」\n三人の声が、重なっている。",
+              "next": "受話器を置く"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "受話器を置いても、声は止まらない。\nすぐうしろの病室から、\nじかに聞こえていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "ポーン。\n「…十番ノォ……患者サマァ……」\n「…ベッドニィ……オモドリィ……」",
+              "music": "stop",
+              "sfx": "chime"
+            }
+          ],
+          "text": "盤の灯が、ひとつ、ふいについた。\n番号は『詰所』。\nいま、自分が立っている部屋だ。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_log": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "当直の日誌が、開いたままだった。\n『院長が、患者に手を噛まれた。\n　縫うのをいやがり、手袋をして、\n　そのまま回診へ行かれた』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "三週間前の日付だ。\n書いた看護婦は、心配だったらしい。\n何度も書き直した跡がある。",
+              "next": "次の日を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "『二十三時の回診は、一人で行くと\n　言って聞かない。机に、薬局の袋。\n　患者さんではなく、ご自分で\n　飲んでいるのではないか』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "当直の日誌が、開いたままだった。\n『三階に九人。同じ熱、同じ言葉。\n　となりの部屋には、さとみちゃん。\n　七つ。ぜんそくで入院中』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "『二十三時の薬を、忘れないこと』\n赤い線が、二重に引いてある。\nこの子だけは、熱を出していない。",
+              "next": "騒ぎの夜を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "騒ぎの夜は、院長の字だった。\n『この階の者は、起きている人間を\n　見ると噛みつく。だが、\n　眠っていれば、素通りする』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "その下に、クレヨンの字がある。\n『ねたふり　じょうずって\n　いわれたよ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "当直の日誌が、開いたままだった。\n『九人が暴れるので、革の帯で縛る。\n　鍵は一本きり。\n　院長が、いつも持ち歩いている』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "書いた看護婦は、迷っていたらしい。\n『縛って、いいのだろうか』という\n一行を、線で消してある。",
+              "next": "騒ぎの夜を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "『二十二時、院長が帰宅。\n　二十三時、下の階で悲鳴。\n　全員、逃げろと言われた。\n　縛られた九人は、どうするのですか』",
+              "next": "次のページを開く"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "『ごめんなさい』\n端から端まで、同じ言葉で\nページが埋まっていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "ポーン。\n「…十番ノォ……患者サマァ……」\n「…ベッドニィ……オモドリィ……」",
+              "music": "stop",
+              "sfx": "chime"
+            }
+          ],
+          "text": "日誌を閉じて、元の場所に戻した。\n机の上で、茶碗がかすかに鳴っている。\n誰かが、廊下を歩いているのだ。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_cart": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "院長が、回診に使っていた台車だ。\n使い終わった手袋が、山になっている。\n血がついているのは、どれも\n右手だけだった。",
+              "next": "裏返してみる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "血は、手袋の内側についていた。\n患者の血ではない。\n院長の右手に、三週間ふさがらない\n傷があったのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "院長が、回診に使っていた台車だ。\n薬や注射に混じって、絵本が一冊\nのっている。あいだに、便せんが\nはさんであった。",
+              "next": "便せんを読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "『ほうそうが　なったら\n　めを　とじること。\n　あしおとが　いくまで\n　あけないこと』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "院長が、子どものために書いた字だ。\n便せんは、何度も開いて、\nたたんだ跡があった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "院長が、回診に使っていた台車だ。\n空になった注射の箱が、崩れそうな\nほど積んである。\n中身は、どれも眠り薬だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "横に、鍵を掛ける釘がついている。\n札に『革の帯　一本きり』とあった。\n鍵は、掛かっていない。",
+              "next": "札を裏返す"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "『持ち出し　院長　二十二時』\n返した時刻は、書かれていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "ポーン。\n「…十番ノォ……患者サマァ……」\n「…ベッドニィ……オモドリィ……」",
+              "music": "stop",
+              "sfx": "chime"
+            }
+          ],
+          "text": "台車を戻そうとして、手が止まった。\nいちばん下の段に、新しい寝巻きが\n一枚、たたんで置いてある。\n大人の、ちょうど自分の大きさだった。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "out": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "ぺた。ぺた。\nはだしの足音が、戻ってきた。\n反対側の階段からも、聞こえる。\n逃げ道が、ふさがれた。",
+              "music": "stop",
+              "sfx": "step"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "目の前に、空いたベッドがある。\n眠っている患者のふりをすれば、\n見のがしてくれるかもしれない。",
+              "next": "ベッドに入る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "布団を、頭の下まで引き上げた。\nシーツが、まだ温かい。\nさっきまで、誰かが寝ていたのだ。",
+              "next": "目を閉じる"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "足音が、枕もとで止まった。\n熱い息が、まつ毛にかかる。",
+              "sfx": "step",
+              "fx": "dark",
+              "next": "閉じたままでいる"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "「…オネツゥ……ナイデスネェ……」\nぬれた指が、額に触れた。\n指は、ゆっくりとまぶたへ下りてきて、\n本当に眠っているのか、確かめている。",
+              "sfx": "heartbeat",
+              "next": "動かない"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "布団が、肩まで引き上げられた。\nとん、とん、と胸を叩く。\n子どもを寝かしつけるような、\nやさしい手つきだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "足音が、遠ざかっていく。\nぺた。ぺた。ぺた。\nやがて、何も聞こえなくなった。",
+              "next": "目を開ける"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "看護婦の顔が、鼻の先にあった。\n足音は、もう一人のほうだったのだ。\n「…オヤスミィ……ナサイィ……」",
+              "illust": "hosp_eyes"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": false
+                }
+              ],
+              "text": "目を閉じて、百まで数えた。\nもう一度開けると、誰もいない。\nベッドの札に、ぬれた字で\n『十番』と書いてあった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_hospital",
+                  "value": true
+                }
+              ],
+              "text": "看護婦が次の部屋に入るのを待って、\n階段まで走った。"
+            }
+          ],
+          "text": "階段の踊り場に、院長の鞄があった。\n薬局の袋と、北町の住所が入った葉書。\n院長の家か、薬局へ行けば、\nもっとくわしいことが分かるだろう。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "外へ出る",
+              "kind": "auto",
+              "success": {
+                "text": "玄関を出るとき、放送が鳴った。\n「…三階ィ……患者サマァ…九名ェ…」\n数が、元に戻っていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "straight",
+              "label": "このまま地下へ降りる",
+              "kind": "auto",
+              "success": {
+                "text": "非常階段を、地下まで下りた。\n一段ごとに、空気が熱くなる。",
                 "effects": [
                   {
                     "type": "quest",
@@ -280,13 +1859,79 @@
                 ],
                 "next": "@quest"
               }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_hosp_b1",
+      "title": "院長の家",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "dog",
+            "weight": 1
+          },
+          {
+            "value": "phone",
+            "weight": 1
+          },
+          {
+            "value": "window",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "residential",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "北町の坂の途中に、院長の家がある。\n近所の子が熱を出すと、夜中でも\n玄関の灯がついて、院長が\n寝巻きのまま、診てくれたという。"
+            },
+            {
+              "text": "ピンポーン。\n呼び鈴の音が、坂の下まで\n聞こえてきた。",
+              "music": "stop",
+              "sfx": "doorbell"
+            },
+            {
+              "text": "ピンポーン。\n同じ間をあけて、また鳴った。\n鳴らしているのは、誰なのか。",
+              "sfx": "doorbell"
+            }
+          ],
+          "text": "ここからでは、玄関が見えない。\nもう少し、近づくしかない。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "玄関のほうへ回る",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "dog": "i_dog",
+                    "phone": "i_phone",
+                    "window": "i_window"
+                  }
+                }
+              }
             },
             {
               "id": "leave",
-              "label": "いったん戻って出直す",
+              "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "足音を殺して、病院を出た。",
+                "text": "坂を下りるあいだも、呼び鈴は\n同じ間をあけて、鳴り続けていた。",
                 "effects": [
                   {
                     "type": "time",
@@ -294,6 +1939,1016 @@
                   }
                 ]
               }
+            }
+          ]
+        },
+        "i_dog": {
+          "text": "となりの犬小屋から、鎖がのびている。\n塀の向こうまで、ぴんと張っていた。\n何かが、向こうで引いているのだ。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "鎖をたどる",
+              "kind": "auto",
+              "success": {
+                "text": "塀の裏で、やせた犬がもがいていた。\n首輪を外してやると、手を一度なめて、\n坂の下へ走っていった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "塀から離れて通る",
+              "kind": "auto",
+              "success": {
+                "text": "急に、鎖がゆるんだ。\n塀の上に、人の指が八本、並ぶ。\n見なかったことにして、足を速めた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_phone": {
+          "text": "道ばたの公衆電話が、鳴りだした。\n通りには、誰もいない。\n十回鳴っても、二十回鳴っても、\n鳴りやむ様子がない。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "受話器を取る",
+              "kind": "auto",
+              "success": {
+                "text": "「三階の看護婦さんがおかしいの。でも、\n　寝ている人には、何もしない。\n　だから、お願い。起きないで」\n女の人の声で、それだけ言って切れた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN09"
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "鳴らしたまま行く",
+              "kind": "auto",
+              "success": {
+                "text": "十歩離れたところで、音がやんだ。\n受話器を置く音が、はっきり聞こえた。\n電話のそばには、誰もいなかったのに。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_window": {
+          "text": "となりの家の二階に、おばあさんがいた。\n目は澄んでいて、感染していない。\nこちらに気づいて、手招きをする。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "窓の下まで行く",
+              "kind": "auto",
+              "success": {
+                "text": "「院長先生は、いい人だよ。\n　だから、誰にも言えなかったのさ」\nおばあさんは、みかんを一つ\n投げてくれた。甘くて、涙が出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "首を振って先を急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "しばらくして、振り返った。\n手招きは、まだ続いている。\nもう誰もいない道へ向かって。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "door": {
+          "pages": [
+            {
+              "text": "看護婦が、玄関に立っていた。\n呼び鈴を押す人さし指が、つぶれて\n黒くなっている。それでも、\n同じ間をあけて、押し続けていた。",
+              "illust": "hosp_bell"
+            }
+          ],
+          "text": "「…センセェ……電話ァ……」\n病院から、院長を呼びに来たのだ。\n感染してからも、ずっと。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "裏庭へ回りこむ",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "呼び鈴が鳴るのに合わせて、\n縁側の戸を、少しずつ開けた。\nピンポーン。きしむ音は、消えた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "study"
+              },
+              "failure": {
+                "text": "戸が、大きくきしんだ。\n呼び鈴が、鳴りやんだ。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "ambush",
+                    "onWin": "study"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "看護婦を玄関から離す",
+              "kind": "auto",
+              "success": {
+                "text": "肩に触れると、看護婦が振り返った。\n「…ヤットォ……出テキタァ……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN09"
+                    ],
+                    "start": "random",
+                    "onWin": "study"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "lie",
+              "label": "地面に横になる",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN09"
+                },
+                "label": "［要：看護婦の解読］"
+              },
+              "success": {
+                "text": "看護婦は、しゃがんで脈をとった。\n「……こんなところで、眠らないで」\n自分の上着をこちらに掛けて、\n病院のほうへ歩いていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "study"
+              }
+            }
+          ]
+        },
+        "study": {
+          "pages": [
+            {
+              "text": "家の中は、暗かった。\n壁いっぱいに、医学の本が並ぶ。\n院長の書斎だ。",
+              "art": "library"
+            },
+            {
+              "text": "「…オカエリ」\nすぐうしろで、声がした。",
+              "sfx": "heartbeat",
+              "next": "振り返る"
+            },
+            {
+              "text": "誰もいない。\n天井から、布をかぶせた物が\nぶら下がっている。\n布が、内側から、もぞりと動いた。",
+              "next": "布を取る"
+            },
+            {
+              "text": "鳥かごだった。\n黒い九官鳥が、首をかしげている。\n院長の口ぐせを、覚えているのだ。",
+              "illust": "hosp_bird"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "「熱ハ、ナイ。熱ハ、ナイ」\n鳥は、年寄りの声で言った。\n「私ハ、マダ、診ラレル」\n毎晩、自分に言い聞かせていたのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "机の引き出しに、カルテがあった。\n右手を、噛まれた傷。四十度の熱。\nどんな薬も、もう効いていない。",
+              "next": "氏名の欄を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "氏名の欄に、院長の名前があった。\n診た医者の欄も、同じ名前だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "「サトミチャン、寝タカナ」\n鳥は、年寄りの声で言った。\n「大丈夫。大丈夫」\nせきのまねまで、上手だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "机に、クレヨンの絵があった。\n白い服の人と、小さな女の子が、\n手をつないで笑っている。",
+              "next": "絵を裏返す"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "『この子だけは、うつっていない。\n　三階にいれば、噛まれてしまう。\n　地下へ移す。誰にも言わない』\n院長の字だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "「鍵ガ、ナイ。鍵ガ、ナイ」\n鳥は、年寄りの声で言った。\n「戻ラナイト。戻ラナイト」\n最後は、悲鳴のようだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "椅子の背に、背広が掛けてある。\n病院から帰って、脱いだままらしい。\nポケットの底が、重い。",
+              "next": "ポケットを探る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "革の帯の鍵だった。\n札に『一本きり』と書いてある。\n持って帰ってしまったのだ。\n九人を、ベッドに縛ったままで。"
+            }
+          ],
+          "text": "九官鳥が、急に黙った。\n羽をたたんで、玄関のほうを\nじっと見ている。",
+          "choices": [
+            {
+              "id": "chart",
+              "label": "カルテを持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "医者が、自分のために書いたカルテだ。\n誰にも、見せられなかったのだろう。\n折れないように、上着にしまった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_chart",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ]
+            },
+            {
+              "id": "chart_feed",
+              "label": "鳥に水をやってから出る",
+              "kind": "auto",
+              "success": {
+                "text": "カルテをしまい、水を替えてやった。\n「…オ大事ニ」\n背中に、鳥の声が聞こえた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_chart",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ]
+            },
+            {
+              "id": "draw",
+              "label": "書いてあることを覚える",
+              "kind": "auto",
+              "success": {
+                "text": "絵は、机に戻しておいた。\n院長が、帰ってきたときのために。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ]
+            },
+            {
+              "id": "draw_feed",
+              "label": "鳥に水をやってから出る",
+              "kind": "auto",
+              "success": {
+                "text": "絵を机に戻し、水を替えてやった。\n「…オ大事ニ」\n背中に、鳥の声が聞こえた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ]
+            },
+            {
+              "id": "key",
+              "label": "鍵を持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "小さな鍵なのに、ひどく重く感じた。\n三階のベッドを、思い出したからだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_strap_key",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ]
+            },
+            {
+              "id": "key_feed",
+              "label": "鳥に水をやってから出る",
+              "kind": "auto",
+              "success": {
+                "text": "鍵をしまい、水を替えてやった。\n「…オ大事ニ」\n背中に、鳥の声が聞こえた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_strap_key",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_hosp_b2",
+      "title": "薬局",
+      "area": "shopping",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "barber",
+            "weight": 1
+          },
+          {
+            "value": "crate",
+            "weight": 1
+          },
+          {
+            "value": "ticket",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "shopping",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "商店街のなかほどに、薬局がある。\n病院の帰りに、誰もが寄る店だ。\n薬を渡すとき、店の奥さんはいつも\n「お大事に」と、頭を下げてくれた。"
+            },
+            {
+              "text": "店のほうから、声が聞こえる。",
+              "music": "stop",
+              "next": "耳をすます"
+            },
+            {
+              "text": "「…四番ノォ……番号札ノォ……」\n感染者の声だ。\nだが、その声に答えるように、\n何人もの足が、床を踏み鳴らした。"
+            }
+          ],
+          "text": "薬局に、客がいるのだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "薬局へ近づく",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "barber": "i_barber",
+                    "crate": "i_crate",
+                    "ticket": "i_ticket"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "「…五番ノォ……番号札ノォ……」\n数える声を背中に聞きながら、\n来た道を戻った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_barber": {
+          "text": "床屋の中で、はさみが鳴っている。\nちょき、ちょき。客は白い布を\n掛けられて、じっと座っていた。\nもう、切る髪は残っていない。",
+          "choices": [
+            {
+              "id": "sneak",
+              "label": "はさみの音に合わせて通る",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "ちょき、で一歩。ちょき、で一歩。\n鏡の中で、店主と目が合った。\n「…ツギノォ……カタァ……」",
+                "next": "counter"
+              },
+              "failure": {
+                "text": "一歩、まちがえた。\nはさみの音が止まる。\n客のほうが先に、こちらを向いた。\n夢中で、店の前を走り抜けた。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "counter",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "around",
+              "label": "裏通りを回る",
+              "kind": "auto",
+              "success": {
+                "text": "裏口に、切られた髪が捨ててあった。\n白い髪、黒い髪、長い髪。\nとても、一人分の量ではなかった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_crate": {
+          "text": "八百屋の奥で、男の人が手を振った。\n目は澄んでいる。感染していない。\n「薬局へ行くのか？　だったら、\n　順番だけは守れよ」",
+          "choices": [
+            {
+              "id": "ask",
+              "label": "わけを聞く",
+              "kind": "auto",
+              "success": {
+                "text": "「あそこの客は、呼ばれるまで待つ。\n　店の奥さんに『すみません』と\n　言えば、ちゃんと頭を下げるよ。\n　……昔から、そういう人だった」",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN03"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "うなずいて先を急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "「前の人にも、そう言ったんだけどな」\n男の人は、木箱の陰に座りこんだ。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_ticket": {
+          "text": "道に、番号札が落ちている。\n六番。七番。八番。\n少しずつ、間をあけて落ちていて、\nどれにも、血の指の跡があった。",
+          "choices": [
+            {
+              "id": "pick",
+              "label": "札をたどる",
+              "kind": "auto",
+              "success": {
+                "text": "九番の札のそばに、買い物袋があった。\n持ち主は、見当たらない。\n使えそうな物を、一つもらった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "loot",
+                    "pool": "shopping"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "札を踏まずに行く",
+              "kind": "auto",
+              "success": {
+                "text": "薬局の前にも、一枚落ちていた。\n十番。この札だけ、血がついていない。\nまだ、誰の物でもないのだ。",
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "counter": {
+          "pages": [
+            {
+              "text": "薬局の戸は、開いたままだった。\n店の中に、長椅子が並んでいる。",
+              "next": "中をのぞく"
+            },
+            {
+              "text": "客が、すきまなく座っていた。\n全員、感染者だ。赤い目で、\nまっすぐ前だけを見ている。\n手に、番号札を握りしめて。",
+              "illust": "hosp_wait"
+            },
+            {
+              "text": "「…九番ノォ……カタァ……」\nカウンターで、奥さんが呼んだ。\n誰も、立ち上がらない。\n九番の人は、床に倒れて死んでいた。"
+            }
+          ],
+          "text": "薬の棚は、奥さんのうしろだ。\n長椅子に、ひとつだけ空きがある。\nそこに、十番の札が置いてあった。",
+          "choices": [
+            {
+              "id": "wait",
+              "label": "十番の札を持って座る",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "両側から、熱い肩が触れてくる。\n前だけを見て、呼ばれるのを待った。\n「…十番ノォ……カタァ……」\n立ち上がり、カウンターの奥へ入った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "shelf"
+              },
+              "failure": {
+                "text": "「…十番ノォ……カタァ……」\n膝が震えて、すぐに立てなかった。\n奥さんが、カウンターを越えてきた。\n「…オ客サマァ……十番ノォ……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "ambush",
+                    "onWin": "shelf"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "カウンターを越える",
+              "kind": "auto",
+              "success": {
+                "text": "「…順番ヲォ……オ守リィ……」\n奥さんの首が、かくんと傾いた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "random",
+                    "onWin": "shelf"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bow",
+              "label": "すみません、と声をかける",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN03"
+                },
+                "label": "［要：店員の解読］"
+              },
+              "success": {
+                "text": "「……はい。少々お待ちください」\n奥さんは、深くおじぎをした。\n客たちも、そろって頭を下げる。\nそのまま、誰も顔を上げなかった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "shelf"
+              }
+            }
+          ]
+        },
+        "shelf": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "薬を渡した記録が、残っていた。\n『院長先生　熱さまし』\n『院長先生　化膿止め』\n三週間のあいだ、毎日続いている。",
+              "next": "余白を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "『患者さんの分ですか、と聞いたら、\n　そうだ、と言って右手を隠した。\n　白い手袋に、血がにじんでいた』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "棚に、薬の袋が一つだけ残っていた。\n『さとみちゃん　ぜんそくの薬\n　二十三時に　ひとつ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "袋に手をのばすと、\n棚の裏で、誰かが息をのんだ。",
+              "next": "棚の裏を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "女の人が、足を押さえて座っていた。\n目は澄んでいる。感染していない。\n「それ、娘の薬なんです。\n　あの子、まだ病院にいるんです」"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "「足をやられて、動けなくて……。\n　薬が切れたら、せきが出ます。\n　せきをしたら、見つかってしまう」"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "病院からの注文書が、貼ってあった。\n『眠り薬　ふだんの十倍』\n『革の帯　九本　　鍵　一本』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "奥さんが、下に書きたしている。\n『鍵が一本では、危なくないですか。\n　火事になったら、九人の方は\n　どうやって逃げるんですか』",
+              "next": "返事を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "院長の字で、返事があった。\n『私が、いつもそばにいる』"
+            }
+          ],
+          "text": "長椅子のほうで、誰かが立ち上がった。\nそろそろ、出たほうがいい。",
+          "choices": [
+            {
+              "id": "copy",
+              "label": "記録を書き写す",
+              "kind": "auto",
+              "success": {
+                "text": "日付と薬の名前を、手帳に写した。\n最後の三日は、字が読めないほど\n乱れている。書いたのは、院長だ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "pharmacy"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ]
+            },
+            {
+              "id": "copy_look",
+              "label": "棚の薬も確かめる",
+              "kind": "auto",
+              "success": {
+                "text": "『院長先生へ』と書いた袋があった。\n中に、薬と、のど飴が入っている。\n奥さんは、気づいていたのだろう。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "pharmacy"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ]
+            },
+            {
+              "id": "take",
+              "label": "薬を預かる",
+              "kind": "auto",
+              "success": {
+                "text": "「二十三時に、飲ませてやって」\n受け取った袋は、とても軽かった。\n子ども一人の、一晩の分だ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "pharmacy"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_dose",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ]
+            },
+            {
+              "id": "promise",
+              "label": "娘さんの名前を聞く",
+              "kind": "auto",
+              "success": {
+                "text": "「さとみです。七つです。\n　ねたふりが、上手なんです」\n女の人は少しだけ笑って、\n薬の袋を、両手で渡してくれた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "pharmacy"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_dose",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ]
+            },
+            {
+              "id": "order",
+              "label": "注文書を書き写す",
+              "kind": "auto",
+              "success": {
+                "text": "九本と、一本。\n写しながら、手が止まった。\n奥さんの心配したとおりになったのだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "pharmacy"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ]
+            },
+            {
+              "id": "order_look",
+              "label": "注文書の日付も見る",
+              "kind": "auto",
+              "success": {
+                "text": "騒ぎの、二週間前だった。\n奥さんの字は、毎日増えている。\n『鍵をもう一本、作りませんか』\n最後まで、心配し続けていた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "pharmacy"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ]
             }
           ]
         }
@@ -313,69 +2968,84 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "非常階段の下。電源室の扉の小窓から、白衣の老人が見えた。\n発電機の前に、予備のバッテリーが並んでいる。\n「回診ノ……時間デス……」",
-          "choices": [
+          "pages": [
             {
-              "id": "go",
-              "label": "電源室に入る",
-              "kind": "auto",
-              "success": {
-                "effects": [],
-                "next": "boss"
-              }
+              "text": "地下は、息が苦しいほど暑かった。\n発電機のうなりが、床から足に\n伝わってくる。"
             },
             {
-              "id": "leave",
-              "label": "今は離れる",
-              "kind": "auto",
-              "success": {
-                "text": "扉から離れ、階段を上った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "self"
+                }
+              ],
+              "text": "床に、手袋がいくつも落ちている。\n右手ばかりだった。\nどれも、内側が血で固まっている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "child"
+                }
+              ],
+              "text": "階段の下に、小さな上ばきが\nそろえてあった。『さとみ』とある。\nついさっき、脱いだようだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_hospital",
+                  "id": "bound"
+                }
+              ],
+              "text": "壁の受話器が外れて、揺れている。\n「…ホドイテェ……」\n三階の声が、ここまで届いていた。\n院長は、ずっとこれを聞いているのだ。",
+              "sfx": "heartbeat"
+            },
+            {
+              "text": "白黒の画面が、いくつも並んでいる。\n玄関。ロビー。三階の廊下。\nここから見て、数えていたのだ。"
+            },
+            {
+              "text": "マイクの赤い灯がついている。\nだが、椅子には誰も座っていない。\nその先の棚に、バッテリーが\n四つ並んでいた。あと八歩。",
+              "next": "棚へ近づく"
+            },
+            {
+              "text": "棚の横に、白衣が五着、掛けてある。\n三歩進んだところで、気づいた。\nスピーカーから、息の音がする。",
+              "music": "stop",
+              "next": "息を止める"
+            },
+            {
+              "text": "止めても、息の音は続いていた。\nマイクは、この部屋の音を拾う。\n誰かが、すぐ近くで息をしている。",
+              "illust": "hosp_coats",
+              "next": "白衣を数える"
+            },
+            {
+              "text": "一着。二着。三着。四着。\n袖は、どれも空っぽだった。",
+              "next": "五着目を見る"
+            },
+            {
+              "text": "五着目の袖から、手が出ていた。\nすその下に、靴がある。\nえりの上で、赤い目が開いた。",
+              "illust": "hosp_coats_hand",
+              "sfx": "heartbeat"
             }
-          ]
-        },
-        "boss": {
-          "text": "院長がこちらを向いた。胸の名札が、非常灯に光る。\n「……眠レナイ……患者サンデスカ……」",
+          ],
+          "text": "「…起キテェ……イマスネェ……」\n首から聴診器を下げた、老人だった。\nこの病院の、院長だ。黙っていれば、\nいずれ襲ってくる。",
           "choices": [
             {
-              "id": "chart",
-              "label": "回診記録どおりに振る舞う",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "hasItem",
-                  "itemId": "k_chart"
-                },
-                "label": "［要：院長の回診記録］"
-              },
+              "id": "think",
+              "label": "誰を探しているのか考える",
+              "kind": "auto",
               "success": {
-                "text": "床に横たわり、回診記録を胸に置いて、目を閉じた。\n院長の足音が止まる。——今だ。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_DIRECTOR"
-                    ],
-                    "start": "first",
-                    "onWin": "won_a",
-                    "stunRounds": 2,
-                    "predecoded": true
-                  }
-                ]
+                "next": "gate"
               }
             },
             {
               "id": "fight",
-              "label": "バッテリーに手を伸ばす",
+              "label": "かまわず棚に手をのばす",
               "kind": "auto",
               "success": {
-                "text": "院長の手が、聴診器をつかんだ。",
+                "text": "「…回診ノォ……邪魔ァァッ！」\n聴診器のゴムが、首にのびてきた。",
                 "effects": [
                   {
                     "type": "combat",
@@ -389,25 +3059,281 @@
               }
             },
             {
-              "id": "run",
-              "label": "息を殺して、回診をやり過ごす",
-              "kind": "check",
-              "check": {
-                "stat": "WIL",
-                "difficulty": 13
-              },
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
               "success": {
-                "text": "壁に背をつけ、息を止めた。\n院長は、すぐ横を通り過ぎていった。回診の途中だからだ。\n一番手前のバッテリーを抱えて、階段へ急いだ。",
+                "text": "目をそらさずに、階段まで下がった。\n上りはじめると、放送が鳴る。\n「…患者ガァ…一名ェ……逃ゲマシタ」",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "cost"
+                    "type": "time",
+                    "minutes": 10
                   }
                 ]
-              },
-              "failure": {
-                "text": "こらえきれず、息が漏れた。\n院長の首が、ゆっくりこちらを向いた。",
+              }
+            }
+          ]
+        },
+        "gate": {
+          "pages": [
+            {
+              "text": "院長は、聴診器を宙に当てている。\nそこに、患者がいるかのように。\n「…二十三時ィ……行カナイトォ……」"
+            }
+          ],
+          "text": "院長は二十三時に、誰のところへ\n行こうとしているのか。\n答えをまちがえれば、\nもう止められない。",
+          "choices": [
+            {
+              "id": "doctor",
+              "label": "最後の患者は、院長自身だ",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_hospital",
+                          "id": "self"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_chart"
+                        }
+                      ],
+                      "next": "a_self"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_hospital",
+                          "id": "self"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "hidden",
+              "label": "無事な子を、隠して守っている",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_hospital",
+                          "id": "child"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_dose"
+                        }
+                      ],
+                      "next": "a_child"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_hospital",
+                          "id": "child"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "tied",
+              "label": "縛った九人を、残してきた",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_hospital",
+                          "id": "bound"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_strap_key"
+                        }
+                      ],
+                      "next": "a_bound"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_hospital",
+                          "id": "bound"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "unsure",
+              "label": "まだ分からない",
+              "kind": "auto",
+              "success": {
+                "next": "unsure"
+              }
+            }
+          ]
+        },
+        "unsure": {
+          "pages": [
+            {
+              "text": "言葉が、出てこない。\n院長が、一歩近づいた。\n聴診器の先が、胸に当てられる。",
+              "next": "動かない"
+            },
+            {
+              "text": "冷たい。\n院長は、長いあいだ聞いていた。\n「…トテモォ……速イデスネェ……」",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "聴診器をつかむ手に、力がこもる。\nもう、長くはもたない。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "棚に手をのばす",
+              "kind": "auto",
+              "success": {
+                "text": "「…安静ニィ……シナサイィィッ！」\n聴診器のゴムが、首にのびてきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_DIRECTOR"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "そっと体を引いて、階段まで下がった。\n院長は、誰もいない所へ\nまだ、聴診器を当てている。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "lack": {
+          "pages": [
+            {
+              "text": "「先生の探している人が、分かりました」\nそう言うと、院長の動きが止まった。\n赤い目が、初めてこちらを見る。"
+            },
+            {
+              "text": "「…ドコデスゥ……ドコニィ……」\n手のひらを、差し出してくる。\n言葉だけでは、もう届かないのだ。"
+            }
+          ],
+          "text": "見せられる物が、何か一つあれば。\nだが、渡せる物は何もない。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "棚に手をのばす",
+              "kind": "auto",
+              "success": {
+                "text": "「…安静ニィ……シナサイィィッ！」\n聴診器のゴムが、首にのびてきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_DIRECTOR"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "目をそらさずに、階段まで下がった。\n院長に見せる物を見つけて、\nまた来よう。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "wrong": {
+          "pages": [
+            {
+              "text": "思ったとおりに、答えた。\n院長はうなずきながら、カルテに\n何か書きこんでいる。",
+              "next": "手もとをのぞく"
+            },
+            {
+              "text": "字ではなかった。\n黒い丸を、ぐるぐると描いている。\n紙が破れても、まだ描いていた。",
+              "illust": "hosp_scribble"
+            },
+            {
+              "text": "「…オカシナコトヲォ……言ウゥ……」\n「…アナタァ……重症デスネェ……」",
+              "music": "stop"
+            }
+          ],
+          "text": "ペンが、床に落ちた。",
+          "choices": [
+            {
+              "id": "pen",
+              "label": "ペンを拾って渡す",
+              "kind": "auto",
+              "success": {
+                "text": "のばした腕を、つかまれた。\n院長のもう片方の手には、\n錆びた注射器がある。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_DIRECTOR"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "stepback",
+              "label": "うしろへ下がる",
+              "kind": "auto",
+              "success": {
+                "text": "背中が、画面にぶつかった。\n白衣が、目の前まで来ている。",
                 "effects": [
                   {
                     "type": "combat",
@@ -423,15 +3349,187 @@
             }
           ]
         },
+        "a_self": {
+          "pages": [
+            {
+              "text": "「いちばん重い患者さんが、\n　まだ残っています」\nカルテを見せると、院長は眼鏡を直し、\n氏名の欄を、指でなぞった。"
+            },
+            {
+              "text": "「…コノ患者ハァ……手遅レデスゥ…」\n指が、自分の名前の上で止まった。"
+            }
+          ],
+          "text": "院長は、ゆっくりと手袋を外した。\n右手に、黒くなった歯形がある。\nそれを、不思議そうに見つめていた。",
+          "choices": [
+            {
+              "id": "rest",
+              "label": "今夜は休んでください、と言う",
+              "kind": "auto",
+              "success": {
+                "text": "「……そうか。私だったか」\n長い息を吐いて、院長はうなずいた。\n「見つけるのが、遅かったな」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_chart",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "wrap",
+              "label": "右手に包帯を巻く",
+              "kind": "auto",
+              "success": {
+                "text": "包帯を巻くあいだ、院長は動かない。\n「……うまいもんだ。ありがとう」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_chart",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_child": {
+          "pages": [
+            {
+              "text": "「さとみちゃんの、薬です」\n袋を見せると、院長の肩が震えた。\n発電機の裏で、こん、と\n小さなせきが聞こえた。"
+            },
+            {
+              "text": "院長は、マイクに飛びついた。\n「…ヨイコハァ……メヲォ…トジテェ…」\nせきの音を、放送で隠しているのだ。",
+              "sfx": "chime"
+            }
+          ],
+          "text": "毎晩、こうしてきたのだろう。\n病気になって、ほかのことは全部\n忘れてしまっても。",
+          "choices": [
+            {
+              "id": "give",
+              "label": "薬の袋を手に握らせる",
+              "kind": "auto",
+              "success": {
+                "text": "院長は、袋の字を何度も確かめた。\n「……さとみちゃんの、薬だ。\n　もう、朝にしてもいいのかな」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_dose",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "say",
+              "label": "もう大丈夫です、と言う",
+              "kind": "auto",
+              "success": {
+                "text": "院長の手が、マイクから離れた。\n「……そうか。よく、がんばったな」\n誰に言ったのかは、分からない。\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_dose",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_bound": {
+          "pages": [
+            {
+              "text": "「鍵を、持ってきました」\n『一本きり』の札を見て、\n院長の口が、大きく開いた。"
+            },
+            {
+              "text": "「…鍵ィ……鍵ィ……鍵ィ……」\nポケットを裏返し、床をなでている。\n目の前にあるのに、\nまだ、探し続けているのだ。"
+            }
+          ],
+          "text": "受話器の奥で、三人の声がする。\n「…ホドイテェ……」",
+          "choices": [
+            {
+              "id": "hand",
+              "label": "鍵を手に握らせる",
+              "kind": "auto",
+              "success": {
+                "text": "骨ばった指が、鍵を握りしめた。\n「……行かなくては。待たせている」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_strap_key",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "go",
+              "label": "腕を取って一緒に行く",
+              "kind": "auto",
+              "success": {
+                "text": "腕を取ると、院長はおとなしく歩いた。\n「……みんな、怒っているだろうね」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_strap_key",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
         "won": {
-          "text": "院長は、発電機にもたれるように座りこんだ。\nスピーカーの放送が、ぷつりと途切れた。",
+          "pages": [
+            {
+              "text": "院長は、椅子に倒れこんだ。\n眼鏡が落ちて、床を滑っていく。\n唇が、まだ動いていた。",
+              "next": "耳を近づける"
+            },
+            {
+              "text": "「……三階を、頼みます」\nはっきりと、人間の声だった。\nそれきり、動かなくなった。"
+            },
+            {
+              "text": "病気になる前は、寝巻きのままでも\n子どもを診てくれた人だ。\n白衣のポケットに、飴が一つあった。"
+            }
+          ],
+          "text": "棚から、バッテリーを一つ下ろした。\n手が、まだ震えている。",
           "choices": [
             {
               "id": "take",
-              "label": "バッテリーを持ち出す",
+              "label": "バッテリーを持ち帰る",
               "kind": "auto",
               "success": {
-                "text": "一番新しいバッテリーを選び、階段を上った。",
+                "text": "抱えて、階段を上がった。\n背中の汗が、急に冷たくなる。",
                 "effects": [
                   {
                     "type": "quest",
@@ -442,11 +3540,11 @@
               }
             },
             {
-              "id": "coat",
-              "label": "院長の白衣の襟を直してから",
+              "id": "glasses",
+              "label": "眼鏡を拾って胸に置く",
               "kind": "auto",
               "success": {
-                "text": "白衣の襟を直し、名札をまっすぐにした。\nそれから、バッテリーを抱えた。",
+                "text": "眼鏡を拾って、白衣の胸に置いた。\nこの人に助けられた子どもが、\nこの街には、大勢いる。",
                 "effects": [
                   {
                     "type": "mind",
@@ -456,171 +3554,6 @@
                     "type": "quest",
                     "action": "complete",
                     "ending": "normal"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "won_a": {
-          "text": "院長は、回診を終えたように静かに座りこんだ。\n発電機の陰で、何かが動いた。",
-          "choices": [
-            {
-              "id": "look",
-              "label": "発電機の陰をのぞく",
-              "kind": "auto",
-              "success": {
-                "text": "入院着の老婦人が、毛布にくるまっていた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "call",
-              "label": "「誰かいますか」と声をかける",
-              "kind": "auto",
-              "success": {
-                "text": "「……先生？」か細い声が返ってきた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_hosp_s1",
-      "title": "医局",
-      "area": "hospital",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "ward",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "医局の扉の前で、看護婦が立ち止まっている。\n「消灯ノ……時間デス……」\n扉の小窓の向こうに、院長の机が見えた。",
-          "choices": [
-            {
-              "id": "sleep",
-              "label": "廊下の長椅子に横たわってやり過ごす",
-              "kind": "check",
-              "check": {
-                "stat": "WIL",
-                "difficulty": 13
-              },
-              "success": {
-                "text": "長椅子に横たわり、目を閉じる。\n看護婦の手が額に触れ——足音が、遠ざかっていった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 20
-                  }
-                ],
-                "next": "found"
-              },
-              "failure": {
-                "text": "息が乱れた。看護婦の顔が、すぐ目の前にあった。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN09"
-                    ],
-                    "start": "ambush",
-                    "onWin": "found"
-                  }
-                ],
-                "fx": "shake"
-              }
-            },
-            {
-              "id": "fight",
-              "label": "看護婦を押しのけて入る",
-              "kind": "auto",
-              "success": {
-                "text": "看護婦が、カートを押しのけてこちらへ来た。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN09"
-                    ],
-                    "start": "random",
-                    "onWin": "found"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "arm",
-              "label": "腕を差し出す",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "decoded",
-                  "enemyId": "EN09"
-                },
-                "label": "［要：看護婦の解読］"
-              },
-              "success": {
-                "text": "袖をまくって腕を差し出す。\n看護婦は脈をとるしぐさをして、満足そうに次の病室へ向かった。",
-                "effects": [
-                  {
-                    "type": "despair",
-                    "value": -2
-                  }
-                ],
-                "next": "found"
-              }
-            }
-          ]
-        },
-        "found": {
-          "text": "院長の机の上に、黒い表紙の回診記録があった。\n最後のページ：『23時。眠っている患者は起こさない。私が報告していれば——』",
-          "choices": [
-            {
-              "id": "take",
-              "label": "回診記録を持ち出す",
-              "kind": "auto",
-              "success": {
-                "text": "記録を上着の内側にしまった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "read",
-              "label": "最後まで読む",
-              "kind": "auto",
-              "success": {
-                "text": "最初の症例は、三週間前だった。\n院長は、それを誰にも言わなかった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  },
-                  {
-                    "type": "mind",
-                    "value": -1
                   }
                 ]
               }

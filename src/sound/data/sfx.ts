@@ -3,7 +3,7 @@
  * 実機のゲームと同じく、効果音はおもにパルス2・ノイズ・DPCMを使い、旋律（パルス1）と低音（三角波）は奪わない。
  * 優先度：高い効果音が鳴っているあいだ、低い効果音はそのチャンネルを奪えない。
  *
- * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの7種。
+ * 指示書の33種すべて（最初に代表の10種、そのあと残りの23種を作った）と、このゲームだけの11種。
  */
 import type { SfxData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -619,6 +619,56 @@ const knock: SfxData = {
   ],
 };
 
+const chime: SfxData = {
+  id: 'chime',
+  title: '院内放送のチャイム',
+  note: '「ポーン」と1音だけ。きれいな音が、最後にわずかに下がって濁る',
+  speed: ONE,
+  loop: false,
+  priority: 4,
+  instruments: { tone: { vol: hold(...ramp(5, 10, 3), ...stretch([9, 8], 8), ...ramp(8, 0, 48)), duty: hold(2) } },
+  tracks: [{ ch: 'p2', inst: 'tone', notes: '~6,3 e5:50 d#5:18' }],
+};
+
+const doorbell: SfxData = {
+  id: 'doorbell',
+  title: '呼び鈴',
+  note: '「ピン・ポーン」の2音（長3度下がる）',
+  speed: ONE,
+  loop: false,
+  priority: 4,
+  instruments: { bell: { vol: hold(11, 10, 9, 9, 8, 8, 7, 7, 6, ...ramp(6, 0, 44)), duty: hold(2) } },
+  tracks: [{ ch: 'p2', inst: 'bell', notes: 'g#5:22 e5:46' }],
+};
+
+const schoolbell: SfxData = {
+  id: 'schoolbell',
+  title: '学校のチャイム',
+  note: '「キン・コン・カン・コン」の4音。機械が古く、少しずつ間のびする',
+  speed: ONE,
+  loop: false,
+  priority: 4,
+  instruments: { bell: { vol: hold(10, 9, 9, 8, 7, 7, 6, ...ramp(6, 0, 30)), duty: hold(2) } },
+  tracks: [{ ch: 'p2', inst: 'bell', notes: '~10,3 a4:14 f4:15 g4:16 c4:23' }],
+};
+
+const firebell: SfxData = {
+  id: 'firebell',
+  title: '半鐘',
+  note: '火の見櫓の鐘を続けて3回たたく、かたい金属の音',
+  speed: ONE,
+  loop: false,
+  priority: 5,
+  instruments: {
+    ring: { vol: hold(12, 10, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 1, 0), duty: hold(0, 1), arp: looped([0, 7], 0) },
+    hit: { vol: hold(9, 4, 1, 0), arp: hold(2, 0) },
+  },
+  tracks: [
+    { ch: 'p2', inst: 'ring', notes: 'a#4:21 a#4:21 a#4:26' },
+    { ch: 'noise', inst: 'hit', notes: 'n12:21 n12:21 n12:26' },
+  ],
+};
+
 const jump: SfxData = {
   id: 'jump',
   title: '驚かせる音',
@@ -680,9 +730,13 @@ export const SFX: Record<string, SfxData> = {
   companionLost,
   knock,
   jump,
+  chime,
+  doorbell,
+  schoolbell,
+  firebell,
 };
 
-/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの7種 */
+/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの11種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [
   {
     group: 'UI',
@@ -747,6 +801,10 @@ export const SFX_PLAN: readonly { group: string; items: readonly { id: string; n
     items: [
       { id: 'knock', name: '戸を叩く音' },
       { id: 'jump', name: '驚かせる音' },
+      { id: 'chime', name: '院内放送のチャイム' },
+      { id: 'doorbell', name: '呼び鈴' },
+      { id: 'schoolbell', name: '学校のチャイム' },
+      { id: 'firebell', name: '半鐘' },
     ],
   },
 ];

@@ -38,9 +38,9 @@ describe('ページのデータ', () => {
       }
   });
 
-  it('挿絵は、一覧（docs/garage-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
+  it('挿絵は、依頼ごとの一覧（docs/（名前）-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
     const used = new Set(ALL.flatMap(({ pages }) => pages.flatMap((p) => (p.illust ? [`scene_ev_${p.illust}.png`] : []))));
-    const listed = Object.values(import.meta.glob<string>('../../docs/garage-illustrations.md', { eager: true, query: '?raw', import: 'default' })).join('');
+    const listed = Object.values(import.meta.glob<string>('../../docs/*-illustrations.md', { eager: true, query: '?raw', import: 'default' })).join('');
     for (const f of used) expect(listed, f).toContain(f);
     for (const f of FILES) if (f?.startsWith('scene_ev_')) expect(used.has(f), f).toBe(true);
   });

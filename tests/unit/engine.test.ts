@@ -361,8 +361,8 @@ describe('クエスト（T02・T06・T17）', () => {
 
   it('ボス戦を始めると、そのクエストの未達成のサブクエストは消える', () => {
     const s = inHub();
-    s.currentQuestId = 'q_hospital';
-    const q = questState(s, 'q_hospital');
+    s.currentQuestId = 'q_delivery';
+    const q = questState(s, 'q_delivery');
     q.sub = 'active';
     q.subStageId = 's1';
     const other = s.quests.find((x) => x.questId === 'q_bus')!;

@@ -284,9 +284,23 @@
   },
   {
     "id": "k_chart",
-    "name": "院長の回診記録",
+    "name": "院長のカルテ",
     "category": "key",
-    "description": "「23時。眠っている患者は起こさない」と書かれた記録。",
+    "description": "氏名の欄に、院長自身の名前がある。誰にも見せられなかったカルテ。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_dose",
+    "name": "さとみちゃんの薬",
+    "category": "key",
+    "description": "『二十三時に　ひとつ』と書かれた、ぜんそくの薬の袋。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_strap_key",
+    "name": "革の帯の鍵",
+    "category": "key",
+    "description": "『一本きり』の札がついた、小さな鍵。九人を縛った帯の留め金を開ける。",
     "stackLimit": 1
   },
   {
