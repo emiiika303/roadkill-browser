@@ -3127,6 +3127,15 @@ span.detail-icon.empty-icon {
 .cbl-turn b {
   font-weight: 700;
 }
+/* 数字の知らせ：語りの下に小さく、少し下げて */
+.cbl-turn p.note {
+  margin: 0 0 6px 0.8em;
+  font-size: 0.88em;
+  color: var(--dim);
+}
+.cbl-turn p.note b.dealt {
+  color: var(--ink);
+}
 .cbl-turn b.hurt {
   color: var(--accent);
 }
@@ -3158,6 +3167,137 @@ span.detail-icon.empty-icon {
     flex-flow: row wrap;
     overflow: visible;
   }
+}
+/* 自分の行は左に線、相手の行は右に寄せて下地と線（B案）。激昂した相手だけ赤 */
+.cbl-turn p.me,
+.cbt-body p.me,
+.cbl-turn p.foe,
+.cbt-body p.foe,
+.cbl-turn p.hot,
+.cbt-body p.hot {
+  margin: 0;
+  padding: 2px 8px;
+}
+.cbl-turn p.me,
+.cbt-body p.me {
+  margin-right: 1.2em;
+  border-left: 4px solid var(--g1);
+}
+.cbl-turn p.foe,
+.cbt-body p.foe,
+.cbl-turn p.hot,
+.cbt-body p.hot {
+  margin-left: 1.2em;
+  border-right: 4px solid var(--g3);
+  background: #b5c18c;
+  color: var(--g3);
+}
+.cbl-turn p.hot,
+.cbt-body p.hot {
+  background: var(--red);
+  color: var(--g0);
+}
+.cbl-turn p.me.note,
+.cbt-body p.me.note,
+.cbl-turn p.foe.note,
+.cbt-body p.foe.note,
+.cbl-turn p.hot.note,
+.cbt-body p.hot.note {
+  padding: 0 8px 6px 1.4em;
+}
+.cbl-turn p.foe.note,
+.cbt-body p.foe.note {
+  margin: 0 0 0 calc(1.2em / 0.88);
+  color: var(--g3);
+}
+.cbl-turn p.me.note,
+.cbt-body p.me.note {
+  margin: 0;
+}
+.cbl-turn p.hot.note,
+.cbt-body p.hot.note {
+  margin: 0 0 0 calc(1.2em / 0.88);
+  color: var(--g0);
+}
+.cbt-body p.foe.note,
+.cbt-body p.hot.note {
+  margin-left: calc(1.2em / 0.82);
+}
+.cbl-turn p.foe b,
+.cbl-turn p.hot b,
+.cbt-body p.foe b,
+.cbt-body p.hot b {
+  padding: 0;
+  background: none;
+  color: inherit;
+}
+.cbt-body p.me + p:not(.me),
+.cbt-body p:not(.me) + p.me {
+  margin-top: 10px;
+}
+.cbl-turn p.me + p:not(.me),
+.cbl-turn p:not(.me) + p.me {
+  margin-top: 4px;
+}
+
+/* 語りの欄：ターンの出来事を、敵の絵の下から画面の下まで使って出す（見本） */
+.cb-tell.card {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100%, 768px);
+  min-height: 240px;
+  box-sizing: border-box;
+  z-index: 19;
+  margin: 0;
+  padding: 14px 16px calc(12px + env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  cursor: pointer;
+}
+.cb-tell[hidden] {
+  display: none;
+}
+.cbt-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font-size: clamp(16px, 4.4vw, 19px);
+  line-height: 1.6;
+}
+.cbt-body p {
+  margin: 0;
+  text-wrap: pretty;
+}
+.cbt-body p.note {
+  margin: 0 0 8px 0.8em;
+  font-size: 0.82em;
+  color: var(--dim);
+}
+.cbt-body b.hurt {
+  background: var(--g3);
+  color: var(--g0);
+  padding: 0 4px;
+}
+.cbt-next {
+  all: unset;
+  box-sizing: border-box;
+  flex: none;
+  min-height: 48px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--ink);
+  font-family: var(--font);
+  font-size: clamp(15px, 4vw, 17px);
+  cursor: pointer;
+}
+.cbt-next:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: -6px;
 }
 /* 大きく開いた戦闘ログ */
 .cb-logfull {

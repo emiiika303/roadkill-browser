@@ -104,7 +104,7 @@ describe('戦闘の結果', () => {
     const left = round(bus, [{ action: 'answer', target: e.uid, sequence: e.answer }]).combat!;
     expect(left.over).toBe('win');
     expect(left.result!.end).toBe('left');
-    expect(resultText(left.result!, c).title).toBe('運転手は去っていった');
+    expect(resultText(left.result!, c, '葵').title).toBe('運転手は去っていった');
     for (let seed = 1; seed < 60; seed++) {
       let s = fight(['HU03'], seed);
       for (let i = 0; i < 6 && s.phase === 'combat' && !s.combat!.over; i++) {
@@ -114,7 +114,7 @@ describe('戦闘の結果', () => {
       }
       if (s.combat?.over !== 'win') continue;
       expect(s.combat.result!.end).toBe('human');
-      expect(resultText(s.combat.result!, c).title).toBe('怯えた生存者は引き下がった');
+      expect(resultText(s.combat.result!, c, '葵').title).toBe('怯えた生存者は引き下がった');
       return;
     }
     throw new Error('退かせられなかった');
@@ -140,7 +140,7 @@ describe('戦闘の結果', () => {
   });
 
   it('どの敵にも倒れたときの描写がある', () => {
-    for (const e of c.enemies) expect(resultText({ ...beat(fight(['EN01'])).combat!.result!, enemyId: e.id }, c).text).toBe(e.fallText);
+    for (const e of c.enemies) expect(resultText({ ...beat(fight(['EN01'])).combat!.result!, enemyId: e.id }, c, '葵').text).toBe(e.fallText);
   });
 
   it('結果の画面では曲と心音が止まり、長雨の回の雨音だけが残る', () => {

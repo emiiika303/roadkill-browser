@@ -4,6 +4,7 @@
  * どちらも Ctx（処理中の状態のコピー＋乱数）を書き換える純粋な処理。DOMには触れない。
  */
 import { byId } from './content';
+import { meOf } from './narrate';
 import { checkMod, type Ctx, decode, evalCondition, hasTrait, infectionStage, learnRecipe, rollCheck, traitsOf, traitSum } from './rules';
 import type { CompanionBuff, CompanionDef, CompanionSkill, CompanionState, Content, RunState, TalkLine } from './types';
 
@@ -149,8 +150,8 @@ export function biteCompanion(ctx: Ctx, id?: string): void {
   st.status = 'bitten';
   st.bittenAt = s.clock;
   const name = companionDef(c, st.id).name;
-  ctx.changes.push(`${name}が噛まれた`);
-  s.log.push(`${name}が噛まれた`);
+  ctx.changes.push(`${name}が、噛まれた。`);
+  s.log.push(`${name}が、噛まれた。`);
 }
 
 /** 仲間が去る（恐怖）。知らせを出す */
@@ -293,24 +294,29 @@ export function infectionCheck(ctx: Ctx, chance: number, log?: string[]): void {
     if (log) log.push(t);
     else ctx.changes.push(t);
   };
+  const me = meOf(s, c);
   const care = activeSkill(s, c, 'biteCare');
   if (care && care.st.uses === 0) {
     care.st.uses++;
-    say(`${care.def.name}がすぐに傷口を処置した。（感染を防いだ・咬傷の処置は1回まで）`);
+    say(`${care.def.name}がすぐに、${me}の傷口を処置した。`);
+    say('（感染を防いだ・咬傷の処置は1回まで）');
     return;
   }
   if (hasTrait(s, c, 'biteCare') && !s.player.biteCareUsed) {
     s.player.biteCareUsed = true;
     const r = rollCheck(ctx, checkMod(s, c, 'INT'), BITE_CARE_TARGET);
     if (r.result === 'success') {
-      say('とっさに傷口を洗い、きつく縛った。（知力の判定：成功・感染を防いだ）');
+      say(`${me}はとっさに傷口を洗い、きつく縛った。`);
+      say('（知力の判定：成功・感染を防いだ）');
       return;
     }
-    say('傷口を洗ったが、間に合わなかった。（知力の判定：失敗）');
+    say(`${me}は傷口を洗ったが、間に合わなかった。`);
+    say('（知力の判定：失敗）');
   }
   s.player.infection = INFECTION_START;
   s.player.infectionBank = 0;
-  say(`感染した（感染度${INFECTION_START}）`);
+  say(`${me}は、感染した。`);
+  say(`（感染度${INFECTION_START}）`);
   s.notices.push({ title: '感染', text: c.text.infection.infected, changes: [] });
   s.log.push('感染した');
 }

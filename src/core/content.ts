@@ -37,6 +37,7 @@ import qSchool from '../../data/quests/q_school.json';
 import qStation from '../../data/quests/q_station.json';
 import recipes from '../../data/recipes/recipes.json';
 import shopData from '../../data/shop/shop.json';
+import combatText from '../../data/text/combat.json';
 import story from '../../data/text/story.json';
 import world from '../../data/world_changes/world_changes.json';
 import type {
@@ -108,6 +109,7 @@ export const CONTENT: Content = {
   fragments: as<FragmentDef[]>(fragments),
   levelTraits: as<LevelTraitDef[]>(levelTraits),
   shop: as<ShopDef>(shopData),
+  combatText: as<Content['combatText']>(combatText),
   text: as<Content['text']>(story),
 };
 

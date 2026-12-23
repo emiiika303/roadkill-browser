@@ -289,13 +289,13 @@ export interface EchoDef {
   revealText: string;
   lifeRecord: string;
   /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
-  weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
+  weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; leaves?: boolean };
   /**
    * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
    * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
-   * hints：options と同じ並びの、観察で分かったときの文
+   * 観察で分かったときの様子は、敵の narration.hints（options と同じ並び）
    */
-  answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
+  answer: { options: string[]; fixed: number[]; pool: number[]; length: number };
 }
 
 /** 人間の敵（P4後半③）。話しかけると退く。体力が減ると逃げ出す */
@@ -313,6 +313,74 @@ export interface HumanDef {
   armor?: number;
   /** 掴むと、素材を1つ奪う */
   robs?: boolean;
+}
+
+/** 敵ごとの戦闘の語り。どれも、いくつかの文から順ぐりに1つ選ぶ */
+export interface Narration {
+  /** 語りでの呼び方（長い名前は短くする。「小百合」など） */
+  who: string;
+  open: Record<'first' | 'normal' | 'ambush', string[]>;
+  /** こちらの攻撃が当たったあとの様子（弱り具合ごと） */
+  react: Record<'fresh' | 'hurt' | 'weak', string[]>;
+  fall: string[];
+  /** 噛まれた（掴まれているとき・構えたとき・防具があるときで変わる。{item} は防具） */
+  bite: { any: string[]; guard: string[]; armor: string[]; held: string[] };
+  grab: string[];
+  grabMiss: string[];
+  /** 動けない・正しく応えられて止まっている */
+  still: string[];
+  calm?: string[];
+  /** 物を叩いて音を立てる（その行動をする敵だけ） */
+  knock?: string[];
+  /** 次の動き（予兆） */
+  sign: Partial<Record<IntentKind, string[]>>;
+  /** 観察で応え方が分かったときの様子（echo.answer.options と同じ順） */
+  hints?: (string | null)[];
+  /** 残響に正しく応えたとき・間違えたとき（人間の敵にはない） */
+  answered?: string[];
+  wrong?: string[];
+}
+
+export type WeaponStyle = 'fist' | 'light' | 'blunt' | 'heavy' | 'blade' | 'axe' | 'nail' | 'spear';
+
+/** こちらの行動の語り（data/text/combat.json）。{me} 自分、{who} 相手、{weapon} 武器、{item} 使った物、{enemy} 敵の名前 */
+export interface CombatText {
+  /** 武器の id → 文の種類 */
+  styles: Record<string, WeaponStyle>;
+  hit: Record<WeaponStyle, string[]>;
+  strong: Record<WeaponStyle, string[]>;
+  miss: Record<'fist' | 'swing' | 'spear', string[]>;
+  flee: Record<'rain' | 'outdoor' | 'indoor', string[]>;
+  strongMiss: string[];
+  throat: string[];
+  push: string[];
+  pushed: string[];
+  pushFail: string[];
+  guard: string[];
+  aim: string[];
+  decoy: string[];
+  lured: string[];
+  throw: string[];
+  heal: string[];
+  shake: string[];
+  shakeFail: string[];
+  release: string[];
+  fleeFail: string[];
+  weaponBreak: string[];
+  armorBreak: string[];
+  reinforce: string[];
+  another: string[];
+  observe: string[];
+  observeFail: string[];
+  answer: string[];
+  noEffect: string[];
+  /** 仲間に頼む（{item} は仲間の名前） */
+  ask: string[];
+  askBitten: { near: string[]; after: string[] };
+  askFled: string[];
+  askKnown: string[];
+  talk: string[];
+  killed: string[];
 }
 
 export interface EnemyDef {
@@ -342,10 +410,10 @@ export interface EnemyDef {
   echo?: EchoDef;
   /** 人間の敵だけ */
   human?: HumanDef;
-  introText: string;
   /** 倒したあとの結果画面の描写 */
   fallText: string;
-  hitTexts: [string, string, string];
+  /** 戦闘の語り */
+  narration: Narration;
   drop: { materialId: string; qty: number; chance: number }[];
   spriteId: string;
   areas: string[];
@@ -879,6 +947,7 @@ export interface Content {
   fragments: FragmentDef[];
   levelTraits: LevelTraitDef[];
   shop: ShopDef;
+  combatText: CombatText;
   text: {
     prologue: string[];
     broadcasts: { id: string; maxDespair: number; text: string }[];
@@ -1013,6 +1082,10 @@ export interface CombatState {
   history?: CombatTurn[];
   /** 戦闘が始まったときの自分のようす（結果画面で比べる。古いセーブにはない） */
   before?: CombatBefore;
+  /** 語りの文で、それぞれ最後に使った番号（続けて同じ文を出さないため） */
+  said?: Record<string, number>;
+  /** 直前の文の始まり方（「葵は」が続かないように） */
+  saidHead?: string;
   /** 倒した敵の uid（倒した順） */
   felled?: number[];
   /** 戦闘が終わったときの結果（結果画面に出す） */

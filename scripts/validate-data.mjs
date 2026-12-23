@@ -7,6 +7,23 @@ import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+/** 戦闘の語り：1文は26字まで・3行まで。使えない {…} がないか、感染者を「冷たい」と書いていないか */
+function checkNarration(o, where, vars, errors) {
+  if (o === undefined) return;
+  if (typeof o === 'string') {
+    if (where.endsWith('.who')) return;
+    if (!o) errors.push(`${where}: 文が空`);
+    if (o.split('\n').length > 3) errors.push(`${where}: 3行まで（${o}）`);
+    for (const l of o.split('\n')) if (l.replace(/\{\w+\}/g, '〇〇').length > 26) errors.push(`${where}: 1行は26字まで（${l}）`);
+    for (const m of o.matchAll(/\{(\w+)\}/g)) if (!vars.includes(m[1])) errors.push(`${where}: 使えない印 {${m[1]}}`);
+    if (o.includes('雨') && !where.includes('flee.rain')) errors.push(`${where}: 雨は長雨の回だけなので書かない（${o}）`);
+    if (o.includes('冷た')) errors.push(`${where}: 感染者は熱があるので「冷たい」と書かない（${o}）`);
+  } else if (Array.isArray(o)) {
+    if (!o.length) errors.push(`${where}: 文が1つもない`);
+    for (const x of o) checkNarration(x, where, vars, errors);
+  } else for (const [k, v] of Object.entries(o)) checkNarration(v, `${where}.${k}`, vars, errors);
+}
+
 /**
  * エコーズの台詞（GDD 13.3）：漢字とカタカナだけ。正しく応えられたとき（right）だけ、ひらがなに戻る。
  * 記号・文字化けは1つに3文字まで、長さは22文字まで（スマホで2行）。{player} は2文字と数える
@@ -211,13 +228,33 @@ export function validate(root) {
     }
     ref('item', r.resultItemId, `recipe ${r.id}`);
   }
+  const combatText = get('text/combat.json') ?? {};
+  for (const [id, style] of Object.entries(combatText.styles ?? {})) {
+    ref('item', id, 'combat.json styles');
+    if (!combatText.hit?.[style] || !combatText.strong?.[style]) errors.push(`combat.json: 武器の種類 ${style} の文（hit・strong）がない`);
+  }
+  for (const i of items) if (i.category === 'weapon' && !combatText.styles?.[i.id]) errors.push(`combat.json: 武器 ${i.id} の種類（styles）がない`);
+  checkNarration({ ...combatText, styles: undefined }, 'combat.json', ['me', 'who', 'weapon', 'item', 'enemy'], errors);
   for (const e of enemies) {
     if (e.groupChance !== undefined && !(e.groupChance > 0 && e.groupChance <= 1)) errors.push(`enemy ${e.id}: いっしょに現れる確率（groupChance）は0より大きく1以下`);
     if (e.groupChance !== undefined && e.isBoss) errors.push(`enemy ${e.id}: ボスに groupChance は使わない`);
     if (e.screamNoise !== undefined && !(Number.isInteger(e.screamNoise) && e.screamNoise >= 1 && e.screamNoise <= 3)) errors.push(`enemy ${e.id}: 叫びの騒音（screamNoise）は1〜3の整数`);
     if (typeof e.fallText !== 'string' || !e.fallText || e.fallText.length > 70) errors.push(`enemy ${e.id}: 倒れたときの描写（fallText）は1〜70字`);
     else if (e.fallText.includes('雨')) errors.push(`enemy ${e.id}: 倒れたときの描写に雨を書かない（雨は長雨の回だけ）`);
-    if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
+    // 戦闘の語り：する行動のぶんの文がそろっているか
+    const n = e.narration;
+    if (!n) errors.push(`enemy ${e.id}: 戦闘の語り（narration）がない`);
+    else {
+      checkNarration({ ...n, hints: n.hints?.filter((x) => x !== null) }, `enemy ${e.id} narration`, ['me', 'who', 'item'], errors);
+      for (const p of e.contactPool) if (!n.sign?.[p.intent]?.length) errors.push(`enemy ${e.id} narration: 行動 ${p.intent} の予兆（sign）がない`);
+      if (e.contactPool.some((p) => p.intent === 'knock') && !n.knock?.length) errors.push(`enemy ${e.id} narration: 叩く文（knock）がない`);
+      const ans = e.echo?.answer;
+      if (ans) {
+        if (n.hints?.length !== ans.options.length) errors.push(`enemy ${e.id} narration: hints は応え方（options）と同じ数`);
+        for (const k of [...ans.fixed, ...ans.pool]) if (!n.hints?.[k]) errors.push(`enemy ${e.id} narration: ${k}番目の応え方の様子（hints）がない`);
+        for (const k of ['answered', 'wrong', 'calm']) if (!n[k]?.length) errors.push(`enemy ${e.id} narration: ${k} がない`);
+      }
+    }
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
     if (!Number.isInteger(e.xp) || e.xp < 0) errors.push(`enemy ${e.id}: 経験値（xp）がない`);
     if (e.isBoss && e.canFlee) errors.push(`enemy ${e.id}: クエストの主からは逃走できない設定にする`);
@@ -248,7 +285,6 @@ export function validate(root) {
       if (ans.fixed.length < 1 || ans.fixed.length > ans.length) errors.push(`enemy ${e.id}: 決まった手は1手以上、手数以下`);
       if (![...ans.fixed, ...ans.pool].every(inRange)) errors.push(`enemy ${e.id}: 応え方の番号が選択肢の範囲外`);
       if (ans.pool.length < ans.length - ans.fixed.length) errors.push(`enemy ${e.id}: 1体ごとに選ぶ手の候補が足りない`);
-      if (ans.hints.length !== ans.options.length) errors.push(`enemy ${e.id}: ヒントは選択肢と同じ数にする`);
     }
   }
   const cells = new Set();
