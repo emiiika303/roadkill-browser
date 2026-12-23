@@ -63,14 +63,14 @@ class RoadkillApu extends AudioWorkletProcessor {
     const d = this.stream.driver;
     if (m.type === 'music') {
       // 同じ曲なら鳴らし直さない（二重再生・頭出しの防止）
-      if (m.id === this.musicId && !m.restart && d.music && !d.music.done) return;
+      if (m.id === this.musicId && !m.restart && this.stream.music && !this.stream.music.done) return;
       this.musicId = m.id;
-      d.playMusic(m.id ? get('bgm', m.id) : null);
+      this.stream.playMusic(m.id ? get('bgm', m.id) : null);
     } else if (m.type === 'sfx') {
       const s = get('sfx', m.id);
       if (s) d.playSfx(s);
     } else if (m.type === 'stopSfx') d.stopSfx();
-    else if (m.type === 'params') d.params = { ...d.params, ...m.params, mutes: { ...d.params.mutes, ...(m.params.mutes ?? {}) } };
+    else if (m.type === 'params') this.stream.setParams(m.params);
     else if (m.type === 'heart') d.setHeartbeat(m.bpm > 0 ? get('sfx', 'heartbeat') : null, Math.round((60 / Math.max(1, m.bpm)) * FRAME_HZ));
   }
 
@@ -84,15 +84,15 @@ class RoadkillApu extends AudioWorkletProcessor {
     this.meterCount += first.length;
     if (this.meterCount >= sampleRate / 20) {
       this.meterCount = 0;
-      const d = this.stream.driver;
+      const music = this.stream.music;
       const msg: MeterMsg = {
         type: 'meter',
         music: this.musicId,
-        row: d.music?.row ?? 0,
-        rows: d.music?.seq.rows ?? 0,
-        loops: d.music?.loops ?? 0,
-        done: d.music?.done ?? true,
-        channels: d.meters.map((x) => ({ owner: x.owner, volume: x.volume })),
+        row: music?.row ?? 0,
+        rows: music?.seq.rows ?? 0,
+        loops: music?.loops ?? 0,
+        done: music?.done ?? true,
+        channels: this.stream.meters().map((x) => ({ owner: x.owner, volume: x.volume })),
       };
       this.port.postMessage(msg);
     }
