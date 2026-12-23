@@ -6,6 +6,7 @@
 import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
+import { letterOf, type Side, splitLog } from '../core/narrate';
 import { byId, CONTENT } from '../core/content';
 import {
   areaRisk,
@@ -563,7 +564,7 @@ export function mountGame(
     render();
     if (!cmdWin.contains(document.activeElement)) focusFirst();
     // 1ターン進んだとき・戦闘が始まったときは、出来事を大きな欄で語る
-    if (settings.tell && state.phase === 'combat' && state.combat && (cmd.type === 'combatExecute' || before.phase !== 'combat')) openTell(state.combat.roundLog);
+    if (state.phase === 'combat' && state.combat && (cmd.type === 'combatExecute' || before.phase !== 'combat')) openTell(state.combat.roundLog);
   };
 
   // ---------------------------------------------------------------- 上の欄（顔・体力・絶望・能力値）
@@ -1439,9 +1440,9 @@ export function mountGame(
         b.className = `cb-target${on ? ' selected' : ''}`;
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', on ? 'true' : 'false');
-        b.setAttribute('aria-label', `${def.name}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
+        b.setAttribute('aria-label', `${def.name}${letterOf(cs, e)}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
         // 名前だけ（HPと予兆は、選ぶと下のパネルに出る。読み上げには残す）
-        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name)}</span>`;
+        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name + letterOf(cs, e))}</span>`;
         b.addEventListener('click', () => {
           if (target === e.uid) return;
           target = e.uid;
@@ -1460,7 +1461,7 @@ export function mountGame(
     const panel = document.createElement('div');
     panel.className = `cb-panel card${sel.rage > 0 ? ' enraged' : ''}`;
     panel.innerHTML = `<div class="cbp-art"></div><div class="cbp-info">
-        <div class="cbp-name">${esc(def.name)}</div>
+        <div class="cbp-name">${esc(def.name + letterOf(cs, sel))}</div>
         <div class="cbp-hp">HP <b>${Math.max(0, sel.hp)}</b>/${def.hp}</div>
         <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
         <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
@@ -1498,15 +1499,14 @@ export function mountGame(
     if (logEl.clientHeight > 0) logScroll = logEl.scrollTop;
   });
   const turnLabel = (cs: CombatState, round: number): string => (round > 0 ? `TURN ${String(round).padStart(2, '0')}` : cs.opening !== 'normal' ? OPENING_LABEL[cs.opening] : 'ENCOUNTER');
-  const lineHtml = (l: string, i: number): string =>
-    `<p${isNote(l) ? ' class="note"' : ''} style="--i:${i}">${logParts(l).map((p) => (p.tone ? `<b class="${p.tone}">${esc(p.text)}</b>` : esc(p.text))).join('')}</p>`;
+  const lineHtml = ({ side, text }: { side: Side; text: string }, i: number): string =>
+    `<p class="${side}${isNote(text) ? ' note' : ''}" style="--i:${i}">${logParts(text).map((p) => (p.tone ? `<b class="${p.tone}">${esc(p.text)}</b>` : esc(p.text))).join('')}</p>`;
   const turnsHtml = (cs: CombatState): string =>
     combatTurns(cs)
       .map(
         (t) =>
           `<section class="cbl-turn"><h3>${esc(turnLabel(cs, t.round))}</h3>${t.lines
-            .flatMap((l) => l.split('\n'))
-            .filter((l) => l)
+            .flatMap(splitLog)
             .map(lineHtml)
             .join('')}</section>`,
       )
@@ -1563,7 +1563,7 @@ export function mountGame(
     focusFirst();
   };
   const openTell = (roundLog: string[]): void => {
-    const lines = roundLog.flatMap((l) => l.split('\n')).filter((l) => l);
+    const lines = roundLog.flatMap(splitLog);
     tellBody.innerHTML = lines.map(lineHtml).join('');
     const rows = Array.from(tellBody.children) as HTMLElement[];
     let shown = 0;
@@ -1580,6 +1580,7 @@ export function mountGame(
       while (rows[shown]?.classList.contains('note')) show(shown + 1);
       if (shown < rows.length) tellTimer = window.setTimeout(tick, 650);
     };
+    window.scrollTo(0, 0); // 敵の絵と名前が見えるところに合わせる
     tellEl.style.top = `${Math.max(0, cbEnemiesEl.getBoundingClientRect().bottom + 4)}px`;
     tellEl.hidden = false;
     for (const el of Array.from(screenEl.children)) if (el !== tellEl) (el as HTMLElement).inert = true;
@@ -1605,7 +1606,7 @@ export function mountGame(
     const r = cs.result;
     if (!r) {
       // 結果の記録がない（前の版で戦闘が終わったところのセーブ）
-      typeText(cs.over === 'win' ? '切り抜けた' : cs.over === 'fled' ? '逃げ切った' : '……', cs.roundLog.join('\n'), cs.summary);
+      typeText(cs.over === 'win' ? '切り抜けた' : cs.over === 'fled' ? '逃げ切った' : '……', cs.roundLog.flatMap(splitLog).map((x) => x.text).join('\n'), cs.summary);
       renderCmds([], 'list');
       renderFoot([next]);
       return;
@@ -2926,5 +2927,5 @@ export function mountGame(
 
   render();
   focusFirst();
-  if (settings.tell && state.phase === 'combat' && state.combat && !state.combat.history) openTell(state.combat.roundLog);
+  if (state.phase === 'combat' && state.combat && !state.combat.history) openTell(state.combat.roundLog);
 }

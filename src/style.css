@@ -3168,6 +3168,52 @@ span.detail-icon.empty-icon {
     overflow: visible;
   }
 }
+/* 相手の行は濃い緑に白抜き、激昂した相手だけ赤（自分の行はふつうの字） */
+.cbl-turn p.foe,
+.cbl-turn p.hot,
+.cbt-body p.foe,
+.cbt-body p.hot {
+  margin: 0;
+  padding: 2px 8px;
+  background: var(--g3);
+  color: var(--g0);
+}
+.cbl-turn p.hot,
+.cbt-body p.hot {
+  background: var(--red);
+}
+.cbl-turn p.foe.note,
+.cbt-body p.foe.note {
+  color: var(--g1);
+}
+.cbl-turn p.hot.note,
+.cbt-body p.hot.note {
+  color: var(--g0);
+}
+.cbl-turn p.foe.note,
+.cbl-turn p.hot.note,
+.cbt-body p.foe.note,
+.cbt-body p.hot.note {
+  margin: 0;
+  padding: 0 8px 8px 1.4em;
+}
+.cbl-turn p.foe b,
+.cbl-turn p.hot b,
+.cbt-body p.foe b,
+.cbt-body p.hot b {
+  padding: 0;
+  background: none;
+  color: var(--g0);
+}
+.cbt-body p.me + p:not(.me),
+.cbt-body p:not(.me) + p.me {
+  margin-top: 10px;
+}
+.cbl-turn p.me + p:not(.me),
+.cbl-turn p:not(.me) + p.me {
+  margin-top: 4px;
+}
+
 /* 語りの欄：ターンの出来事を、敵の絵の下から画面の下まで使って出す（見本） */
 .cb-tell.card {
   position: fixed;
@@ -3199,9 +3245,10 @@ span.detail-icon.empty-icon {
 }
 .cbt-body p {
   margin: 0;
+  text-wrap: pretty;
 }
 .cbt-body p.note {
-  margin: 0 0 10px 0.8em;
+  margin: 0 0 8px 0.8em;
   font-size: 0.82em;
   color: var(--dim);
 }

@@ -20,7 +20,7 @@ import {
   onCallerDefeated,
 } from './companions';
 import { byId } from './content';
-import { attackLine, band, signLine, tell, whoOf } from './narrate';
+import { asFoe, attackLine, band, meOf, signLine, tell, whoOf } from './narrate';
 import { currentSpeech, mutterLine, type SpeechKind, speechLine } from './speech';
 import {
   addAreaNoise,
@@ -148,7 +148,7 @@ export function enemyLine(s: RunState, c: Content, e: EnemyState): { kind: Speec
 function say(ctx: Ctx, e: EnemyState, kind: SpeechKind, log: string[]): void {
   const line = speechLine(ctx.s, ctx.c, e, kind);
   if (!line || log[log.length - 1]?.includes(`「${line}」`)) return;
-  log.push(`${enemyName(ctx, e)}「${line}」`);
+  log.push(asFoe(`${enemyName(ctx, e)}「${line}」`, e));
 }
 
 /** 初めて傷ついて、まだ倒れていないときの台詞 */
@@ -161,9 +161,9 @@ function react(ctx: Ctx, e: EnemyState, before: number, log: string[]): void {
   const def = byId(ctx.c.enemies, e.enemyId);
   if (!def.narration || e.hp <= 0) return;
   const now = band(e, def);
-  const first = log.filter((l) => l.startsWith(`（${def.name}に`)).length <= 1;
+  const first = log.filter((l) => l.startsWith(`（${enemyName(ctx, e)}に`)).length <= 1;
   if (!first && now === band({ ...e, hp: before }, def)) return;
-  log.push(tell(ctx.s, `${e.enemyId}.react.${now}`, def.narration.react[now]));
+  log.push(asFoe(tell(ctx, `${e.enemyId}.react.${now}`, def.narration.react[now], { who: enemyName(ctx, e) }), e));
 }
 
 /** 人間の敵：倒すと精神力−2・絶望値+2。逃げ出すのは毎ターン50% */
@@ -310,18 +310,24 @@ export function startCombat(
   };
   ctx.s.combat = cs;
   ctx.s.flags['lastCombatReinforced'] = false;
-  opts.enemies.forEach((id, i) => {
+  opts.enemies.forEach((id) => {
     const def = byId(ctx.c.enemies, id);
     if (def.isBoss) cs.bossFight = true;
-    const e = spawnEnemy(ctx, cs, id, opts.stunRounds ?? 0);
+    spawnEnemy(ctx, cs, id, opts.stunRounds ?? 0);
+  });
+  // 全員そろってから語る（同じ種類が2体なら「A」「B」と呼び分けるため）
+  opts.enemies.forEach((id, i) => {
+    const def = byId(ctx.c.enemies, id);
+    const e = cs.enemies[i] as EnemyState;
+    const who = enemyName(ctx, e);
     if (opts.enemies.indexOf(id) < i) {
-      cs.roundLog.push(tell(ctx.s, 'another', ctx.c.combatText.another));
+      cs.roundLog.push(asFoe(tell(ctx, 'another', ctx.c.combatText.another, { enemy: who })));
     } else {
       // 語りのある敵は、始まり方（先制・ふつう・不意打ち）で文が変わる。決まってから入れかえる
-      cs.roundLog.push(def.narration ? `${OPEN_SLOT}${id}` : def.introText);
-      cs.roundLog.push(`「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`);
+      cs.roundLog.push(def.narration ? `${OPEN_SLOT}${id}` : asFoe(def.introText));
+      cs.roundLog.push(asFoe(`${who}「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`));
     }
-    if (e.stun > 0) cs.roundLog.push(`${def.name}は、まだ動かない。`);
+    if (e.stun > 0) cs.roundLog.push(asFoe(`${who}は、まだ動かない。`));
   });
   cs.opening = rollOpening(ctx, opts.start, opts.careful);
   if (cs.opening === 'first') {
@@ -334,7 +340,7 @@ export function startCombat(
   } else if (cs.opening === 'ambush') {
     // 不意打ち：開始した瞬間に、敵が1回ずつ攻撃してくる
     // 語りのある敵は、出会いの文 → 攻撃 → 台詞 の順にする
-    const lead = cs.roundLog[0]?.startsWith(OPEN_SLOT) ? cs.roundLog.splice(0, 1) : ['気づいたときには、もう目の前にいた。'];
+    const lead = cs.roundLog[0]?.startsWith(OPEN_SLOT) ? cs.roundLog.splice(0, 1) : [asFoe('気づいたときには、もう目の前にいた。')];
     const log: string[] = [...lead, '（不意打ち：先に攻撃を受ける）'];
     const outer = ctx.changes;
     ctx.changes = [];
@@ -350,7 +356,9 @@ export function startCombat(
   cs.roundLog = cs.roundLog.map((l) => {
     if (!l.startsWith(OPEN_SLOT)) return l;
     const id = l.slice(OPEN_SLOT.length);
-    return tell(ctx.s, `${id}.open`, byId(ctx.c.enemies, id).narration?.open[cs.opening]);
+    const n = byId(ctx.c.enemies, id).narration;
+    const e = cs.enemies.find((x) => x.enemyId === id);
+    return asFoe(tell(ctx, `${id}.open`, n?.open[cs.opening], { who: e ? enemyName(ctx, e) : '' }));
   });
   if (!cs.over) tellSigns(ctx, cs, cs.roundLog);
 }
@@ -361,8 +369,8 @@ const OPEN_SLOT = '\u0000open:';
 /** ターンの終わりに、次の動きを語る */
 function tellSigns(ctx: Ctx, cs: CombatState, log: string[]): void {
   for (const e of alive(cs)) {
-    const line = signLine(ctx.s, ctx.c, cs, e);
-    if (line) log.push(line);
+    const line = signLine(ctx, cs, e);
+    if (line) log.push(asFoe(line, e));
   }
 }
 
@@ -483,8 +491,10 @@ function addNoise(ctx: Ctx, cs: CombatState, value: number): void {
   cs.noise = Math.max(0, Math.min(10, cs.noise + v));
 }
 
+/** 語りとダメージの知らせで使う名前（「帰宅者」「帰宅者A」） */
 function enemyName(ctx: Ctx, e: EnemyState): string {
-  return byId(ctx.c.enemies, e.enemyId).name;
+  const cs = ctx.s.combat;
+  return cs ? whoOf(ctx.c, cs, e) : byId(ctx.c.enemies, e.enemyId).name;
 }
 
 function alive(cs: CombatState): EnemyState[] {
@@ -521,7 +531,7 @@ function wearWeapon(ctx: Ctx, log: string[]): void {
   if (!w || w.durability === undefined) return;
   w.durability -= 1;
   if (w.durability <= 0) {
-    log.push(tell(ctx.s, 'weaponBreak', ctx.c.combatText.weaponBreak, { item: byId(ctx.c.items, w.itemId).name }));
+    log.push(tell(ctx, 'weaponBreak', ctx.c.combatText.weaponBreak, { item: byId(ctx.c.items, w.itemId).name }));
     ctx.s.equipment.weapon = null;
   }
 }
@@ -531,7 +541,7 @@ function releaseGrab(ctx: Ctx, e: EnemyState, log: string[]): void {
   const cs = ctx.s.combat;
   if (!cs || !cs.restrained || cs.grabber !== e.uid) return;
   cs.restrained = false;
-  log.push(tell(ctx.s, 'release', ctx.c.combatText.release));
+  log.push(tell(ctx, 'release', ctx.c.combatText.release));
 }
 
 function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
@@ -543,7 +553,7 @@ function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
   // 応えられた相手は穏やかに、そうでない相手は言いかけで途切れる
   say(ctx, e, e.calm ? 'fallCalm' : 'fall', log);
   const fall = byId(ctx.c.enemies, e.enemyId).narration?.fall;
-  log.push(fall ? tell(ctx.s, `${e.enemyId}.fall`, fall) : `${enemyName(ctx, e)}は動かなくなった。`);
+  log.push(asFoe(fall ? tell(ctx, `${e.enemyId}.fall`, fall, { who: enemyName(ctx, e) }) : `${enemyName(ctx, e)}は動かなくなった。`));
   releaseGrab(ctx, e, log);
   // 人を殺した重さ（P4後半③）
   if (byId(ctx.c.enemies, e.enemyId).human) {
@@ -588,21 +598,21 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         const dmg = Math.max(1, weaponDamage(s, c, strong) - (byId(c.enemies, target.enemyId).human?.armor ?? 0));
         const before = target.hp;
         target.hp -= dmg;
-        log.push(attackLine(s, c, who, strong ? 'strong' : 'hit'), `（${enemyName(ctx, target)}に${dmg}ダメージ）`);
+        log.push(attackLine(ctx, who, strong ? 'strong' : 'hit'), `（${enemyName(ctx, target)}に${dmg}ダメージ）`);
         sayHurt(ctx, target, before, log);
         react(ctx, target, before, log);
         wearWeapon(ctx, log);
         // 叫ぶ敵は、狙って当てると喉を打たれて叫べなくなる（GDD 8.4 叫び手）
         if (aimed && !target.silenced && byId(c.enemies, target.enemyId).screamNoise && target.hp > 0) {
           target.silenced = true;
-          log.push(tell(s, 'throat', t.throat), '（もう叫べない）');
+          log.push(tell(ctx, 'throat', t.throat, { who }), '（もう叫べない）');
         }
         if (target.hp <= 0) killEnemy(ctx, target, log);
       } else {
         if (strong) {
           cs.offBalance = true;
-          log.push(tell(s, 'strongMiss', t.strongMiss), '（外れた・次のターンのAP−2）');
-        } else log.push(attackLine(s, c, who, 'miss'), '（外れた）');
+          log.push(tell(ctx, 'strongMiss', t.strongMiss, { who }), '（外れた・次のターンのAP−2）');
+        } else log.push(attackLine(ctx, who, 'miss'), '（外れた）');
       }
       return;
     }
@@ -616,21 +626,22 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         target.stun = Math.max(target.stun, 1);
         target.intent = 'stunned';
         cs.restrained = false;
-        log.push(tell(s, 'push', t.push, { who }), `（${enemyName(ctx, target)}に2ダメージ・次の攻撃は空振り）`);
+        log.push(tell(ctx, 'push', t.push, { who }), `（${who}に2ダメージ）`);
+        if (target.hp > 0) log.push(asFoe(tell(ctx, 'pushed', t.pushed, { who }), target), asFoe('（次の攻撃は空振り）', target));
         sayHurt(ctx, target, before, log);
         if (target.hp <= 0) killEnemy(ctx, target, log);
       } else {
-        log.push(tell(s, 'pushFail', t.pushFail, { who }), '（突き飛ばせなかった）');
+        log.push(tell(ctx, 'pushFail', t.pushFail, { who }), '（突き飛ばせなかった）');
       }
       return;
     }
     case 'guard':
       cs.guard = true;
-      log.push(tell(s, 'guard', t.guard), '（このターンのダメージ半分）');
+      log.push(tell(ctx, 'guard', t.guard), '（このターンのダメージ半分）');
       return;
     case 'aim':
       cs.aim = Math.min(4, cs.aim + 2);
-      log.push(tell(s, 'aim', t.aim, { who: who || '相手' }), '（次の攻撃の命中+2）');
+      log.push(tell(ctx, 'aim', t.aim, { who: who || '相手' }), '（次の攻撃の命中+2）');
       return;
     case 'decoy': {
       if (!target) return;
@@ -645,7 +656,8 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       target.intent = 'stunned';
       if (cs.restrained) cs.restrained = false;
       cs.noise = Math.max(0, cs.noise - 2);
-      log.push(tell(s, 'decoy', t.decoy, { who, item: item.name }), `（${enemyName(ctx, target)}は動かない・騒音−2）`);
+      log.push(tell(ctx, 'decoy', t.decoy, { item: item.name }), '（騒音−2）');
+      log.push(asFoe(tell(ctx, 'lured', t.lured, { who }), target), asFoe(`（${who}は動かない）`, target));
       return;
     }
     case 'throw': {
@@ -657,7 +669,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const item = byId(c.items, entry.itemId);
       const hit = item.throw ?? { damage: 0, noise: 0 };
       removeItem(ctx, entry.itemId, 1);
-      log.push(tell(s, 'throw', t.throw, { item: item.name }));
+      log.push(tell(ctx, 'throw', t.throw, { item: item.name }));
       for (const e of alive(cs)) {
         e.hp -= hit.damage;
         log.push(`（${enemyName(ctx, e)}に${hit.damage}ダメージ）`);
@@ -677,7 +689,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const hpBefore = s.player.hp;
       useItemEffect(ctx, entry.itemId);
       removeItem(ctx, entry.itemId, 1);
-      log.push(tell(s, 'heal', t.heal, { item: byId(c.items, entry.itemId).name }), `（体力+${s.player.hp - hpBefore}）`);
+      log.push(tell(ctx, 'heal', t.heal, { item: byId(c.items, entry.itemId).name }), `（体力+${s.player.hp - hpBefore}）`);
       return;
     }
     case 'shake': {
@@ -687,8 +699,8 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const glove = s.equipment.armor ? (byId(c.items, s.equipment.armor.itemId).armor?.shakeBonus ?? 0) : 0;
       if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + glove, HIT_TARGET)) {
         cs.restrained = false;
-        log.push(tell(s, 'shake', t.shake), '（振りほどいた）');
-      } else log.push(tell(s, 'shakeFail', t.shakeFail), '（掴まれたまま）');
+        log.push(tell(ctx, 'shake', t.shake), '（振りほどいた）');
+      } else log.push(tell(ctx, 'shakeFail', t.shakeFail), '（掴まれたまま）');
       return;
     }
     case 'talk': {
@@ -708,12 +720,21 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         const wasDecoded = s.decoded.includes(enemy.id);
         const opt = revealStep(ctx, target);
         if (opt === null) return;
-        log.push(enemy.echo.answer.hints[opt] ?? '');
+        const n = enemy.narration;
+        const hint = n?.hints[opt];
+        log.push(tell(ctx, 'observe', t.observe, { who }));
+        if (hint) {
+          // 様子を語ってから、分かった手を知らせる
+          log.push(asFoe(tell(ctx, `${enemy.id}.hint${opt}`, [hint], { who }), target), `（${target.known}手目が分かった：${enemy.echo.answer.options[opt] ?? ''}）`);
+        } else log.push(asFoe(enemy.echo.answer.hints[opt] ?? '', target));
         if (!wasDecoded && s.decoded.includes(enemy.id)) {
           for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
-          log.push(`正体が分かった——${enemy.echo.revealText}`);
+          log.push(`${meOf(s, c)}は、${who}の正体に気づいた。`, asFoe(enemy.echo.revealText, target));
         }
-      } else log.push(`「${mutterLine(s, c, target, rng.int(0, enemy.echo.speech.murmur.length - 1))}」`, tell(s, 'observeFail', t.observeFail));
+      } else {
+        const said = mutterLine(s, c, target, rng.int(0, enemy.echo.speech.murmur.length - 1));
+        log.push(tell(ctx, 'observe', t.observe, { who }), asFoe(`${who}「${said}」`, target), tell(ctx, 'observeFail', t.observeFail));
+      }
       return;
     }
     case 'answer': {
@@ -723,11 +744,14 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const w = enemy.echo.weakness;
       const ans = enemy.echo.answer;
       if (target.answered >= MAX_ANSWERS) {
-        log.push(tell(s, 'noEffect', t.noEffect), '（応えられるのは、1体に2回まで）');
+        log.push(tell(ctx, 'noEffect', t.noEffect, { who }), '（応えられるのは、1体に2回まで）');
         return;
       }
       const seq = a.sequence ?? [];
-      log.push(seq.map((i) => ans.options[i] ?? '……').join(' → '));
+      const n = enemy.narration;
+      // 相手の台詞 → 応えた → 1手目・2手目… → 相手の様子、の順に語る（合っていたかは、最後にまとめて分かる）
+      log.push(asFoe(`${who}「${currentSpeech(s, c, target).text}」`, target), tell(ctx, 'answer', t.answer, { who }));
+      seq.forEach((i, k) => log.push(`${k + 1}手目　${ans.options[i] ?? '……'}`));
       const correct = seq.length === target.answer.length && seq.every((v, i) => v === target.answer[i]);
       if (!correct) {
         // 失敗：激昂して攻撃力が上がり、すぐに襲ってくる（GDD v0.5 8.2）
@@ -735,9 +759,9 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         target.stun = 0;
         target.intent = 'bite';
         target.calm = false;
-        log.push(ans.wrongText);
+        log.push(asFoe(n ? tell(ctx, `${enemy.id}.wrong`, n.wrong, { who }) : ans.wrongText, target));
         say(ctx, target, 'wrong', log);
-        log.push(`（${enemy.name}が激昂した：攻撃力+${target.rage}）`);
+        log.push(asFoe(`（${who}が激昂した：攻撃力+${target.rage}）`, target));
         return;
       }
       target.answered++;
@@ -745,14 +769,15 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       target.intent = 'stunned';
       cs.restrained = false;
       target.calm = true;
-      log.push(w.text);
+      log.push(asFoe(n ? tell(ctx, `${enemy.id}.answered`, n.answered, { who }) : w.text, target));
       say(ctx, target, 'right', log);
+      if (!w.leaves) log.push(asFoe(`（${who}は${target.stun}ターン動かない）`, target));
       if (w.leaves) {
         // 応えると、戦闘から離れていく（倒したことにはならない）
         target.dead = true;
         target.gone = true;
         target.intent = 'left';
-        log.push(`${enemy.name}は、どこかへ去っていった。`);
+        log.push(asFoe(`${who}は、どこかへ去っていった。`, target));
       }
       // 正解した1体の応え方は全部分かる。種類としては、決まった手（正体）だけを覚える
       target.known = target.answer.length;
@@ -831,9 +856,9 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       if (d10(ctx, mod, FLEE_TARGET)) {
         cs.over = 'fled';
         const place = cs.indoor ? 'indoor' : byId(c.calamities, s.calamityId).noiseReduce > 0 ? 'rain' : 'outdoor';
-        log.push(tell(s, 'flee', t.flee[place]));
+        log.push(tell(ctx, 'flee', t.flee[place]));
       } else {
-        log.push(tell(s, 'fleeFail', t.fleeFail), '（逃げられなかった）');
+        log.push(tell(ctx, 'fleeFail', t.fleeFail), '（逃げられなかった）');
         const biter = living.find((e) => e.intent !== 'stunned');
         if (biter) enemyBite(ctx, cs, biter, log);
       }
@@ -896,13 +921,13 @@ function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   if (n) {
     // 掴まれている → 構えている → 防具がある → それ以外、の順に、いちばん合う文を選ぶ
     const how = cs.restrained ? 'held' : cs.guard ? 'guard' : armored ? 'armor' : 'any';
-    log.push(tell(s, `${e.enemyId}.bite.${how}`, n.bite[how], { item: armor ? byId(c.items, armor.itemId).name : '' }));
-  } else log.push(hit);
-  if (broke) log.push(tell(s, 'armorBreak', c.combatText.armorBreak, { item: broke }));
+    log.push(asFoe(tell(ctx, `${e.enemyId}.bite.${how}`, n.bite[how], { who: enemyName(ctx, e), item: armor ? byId(c.items, armor.itemId).name : '' }), e));
+  } else log.push(asFoe(hit, e));
+  if (broke) log.push(tell(ctx, 'armorBreak', c.combatText.armorBreak, { item: broke }));
   const before = s.player.hp;
   if (def.damageType !== 'mind') changeHp(ctx, -dmg);
   if (def.damageType !== 'hp') changeMind(ctx, -1);
-  log.push(`（体力−${before - s.player.hp}${def.damageType !== 'hp' ? '、精神力−1' : ''}）`);
+  log.push(asFoe(`（${meOf(s, c)}の体力−${before - s.player.hp}${def.damageType !== 'hp' ? '、精神力−1' : ''}）`, e));
   // 噛まれると感染することがある（GDD 6.3）。防具があると半分。人間は噛まない
   if (!def.human && def.damageType !== 'mind' && s.player.hp > 0) infectionCheck(ctx, armored ? BITE_INFECT_CHANCE / 2 : BITE_INFECT_CHANCE, log);
 }
@@ -913,6 +938,7 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
   // 人間は、追い詰められると逃げ出す（ボスは逃げない）
   const h = def.human;
   const n = def.narration;
+  const who = enemyName(ctx, e);
   if (h && !def.isBoss && e.intent !== 'left' && e.hp <= def.hp * h.fleeBelow && rng.next() < HUMAN_FLEE_CHANCE) {
     humanLeaves(ctx, e, h.fleeText, log);
     return;
@@ -921,29 +947,29 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
     case 'left':
       return;
     case 'stunned':
-      log.push(n ? tell(s, `${e.enemyId}.${e.calm ? 'calm' : 'still'}`, e.calm ? n.calm : n.still) : `${def.name}は動かない。`);
+      log.push(asFoe(n ? tell(ctx, `${e.enemyId}.${e.calm ? 'calm' : 'still'}`, e.calm ? n.calm : n.still, { who }) : `${who}は動かない。`, e));
       return;
     case 'echo': {
       const lines = h?.lines ?? def.echo?.speech.murmur ?? [];
       const i = rng.int(0, lines.length - 1);
-      log.push(`${def.name}「${h ? (lines[i] ?? '……') : mutterLine(s, c, e, i)}」`);
+      log.push(asFoe(`${who}「${h ? (lines[i] ?? '……') : mutterLine(s, c, e, i)}」`, e));
       if (def.damageType !== 'hp') {
         const before = s.player.mind;
         changeMind(ctx, -1);
-        if (before !== s.player.mind) log.push('（精神力−1）');
+        if (before !== s.player.mind) log.push(asFoe(`（${meOf(s, c)}の精神力−1）`, e));
       }
       return;
     }
     case 'knock':
       addNoise(ctx, cs, 1);
-      log.push(`${def.name}が近くの扉を叩いた。（騒音+1）`);
+      log.push(asFoe(`${who}が、大きな音を立てた。`, e), asFoe('（騒音+1）', e));
       return;
     case 'grab': {
-      if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + (cs.guard ? 3 : 0), GRAB_RESIST_TARGET)) log.push(n ? tell(s, `${e.enemyId}.grabMiss`, n.grabMiss) : `${def.name}の腕を払いのけた。`);
+      if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + (cs.guard ? 3 : 0), GRAB_RESIST_TARGET)) log.push(n ? tell(ctx, `${e.enemyId}.grabMiss`, n.grabMiss, { who }) : `${meOf(s, c)}は、${who}の腕を払いのけた。`);
       else {
         cs.restrained = true;
         cs.grabber = e.uid;
-        log.push(n ? tell(s, `${e.enemyId}.grab`, n.grab) : `${def.name}に掴まれた。`, '（掴まれた：逃げる・突き飛ばすができない）');
+        log.push(asFoe(n ? tell(ctx, `${e.enemyId}.grab`, n.grab, { who }) : `${who}が、${meOf(s, c)}の腕をつかんだ。`, e), asFoe('（掴まれた：逃げる・突き飛ばすができない）', e));
         // 略奪者は、掴んだすきに素材を1つ奪っていく
         if (h?.robs) {
           const owned = Object.keys(s.materials).filter((id) => (s.materials[id] ?? 0) > 0).sort();
@@ -970,7 +996,7 @@ function screamAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   if (n <= 0 || e.dead || e.gone || e.silenced || e.intent === 'stunned' || e.intent === 'left') return;
   const before = cs.noise;
   addNoise(ctx, cs, n);
-  log.push(`${enemyName(ctx, e)}の叫び声が響きわたる。（騒音+${cs.noise - before}）`);
+  log.push(asFoe(`${enemyName(ctx, e)}の叫び声が響きわたる。`, e), asFoe(`（騒音+${cs.noise - before}）`, e));
 }
 
 /** 戦闘の結末と、見出しに出す敵を決める。主がいればその主、いなければ最後に倒した敵 */
@@ -1101,7 +1127,7 @@ export function executeRound(ctx: Ctx, actions: CombatAction[]): void {
         spawnEnemy(ctx, cs, id);
         cs.reinforcements++;
         s.flags['lastCombatReinforced'] = true;
-        log.push(tell(s, 'reinforce', c.combatText.reinforce, { enemy: byId(c.enemies, id).name }));
+        log.push(asFoe(tell(ctx, 'reinforce', c.combatText.reinforce, { enemy: enemyName(ctx, cs.enemies[cs.enemies.length - 1] as EnemyState) })));
         changeDespair(ctx, 1);
       }
     }

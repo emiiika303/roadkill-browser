@@ -317,7 +317,7 @@ export interface HumanDef {
 
 /** 敵ごとの戦闘の語り。どれも、いくつかの文から順ぐりに1つ選ぶ */
 export interface Narration {
-  /** 語りでの呼び方（「男」など） */
+  /** 語りでの呼び方（長い名前は短くする。「小百合」など） */
   who: string;
   open: Record<'first' | 'normal' | 'ambush', string[]>;
   /** こちらの攻撃が当たったあとの様子（弱り具合ごと） */
@@ -332,11 +332,16 @@ export interface Narration {
   calm: string[];
   /** 次の動き（予兆） */
   sign: Partial<Record<IntentKind, string[]>>;
+  /** 観察で応え方が分かったときの様子（echo.answer.options と同じ順） */
+  hints: string[];
+  /** 残響に正しく応えたとき・間違えたとき */
+  answered: string[];
+  wrong: string[];
 }
 
 export type WeaponStyle = 'fist' | 'light' | 'blunt' | 'heavy' | 'blade' | 'axe' | 'nail' | 'spear';
 
-/** こちらの行動の語り（data/text/combat.json）。{who} 相手、{weapon} 武器、{item} 使った物、{enemy} 敵の名前 */
+/** こちらの行動の語り（data/text/combat.json）。{me} 自分、{who} 相手、{weapon} 武器、{item} 使った物、{enemy} 敵の名前 */
 export interface CombatText {
   /** 武器の id → 文の種類 */
   styles: Record<string, WeaponStyle>;
@@ -347,10 +352,12 @@ export interface CombatText {
   strongMiss: string[];
   throat: string[];
   push: string[];
+  pushed: string[];
   pushFail: string[];
   guard: string[];
   aim: string[];
   decoy: string[];
+  lured: string[];
   throw: string[];
   heal: string[];
   shake: string[];
@@ -361,7 +368,9 @@ export interface CombatText {
   armorBreak: string[];
   reinforce: string[];
   another: string[];
+  observe: string[];
   observeFail: string[];
+  answer: string[];
   noEffect: string[];
 }
 
@@ -1066,8 +1075,10 @@ export interface CombatState {
   history?: CombatTurn[];
   /** 戦闘が始まったときの自分のようす（結果画面で比べる。古いセーブにはない） */
   before?: CombatBefore;
-  /** 語りの文を、それぞれ何回使ったか（続けて同じ文を出さないため） */
+  /** 語りの文で、それぞれ最後に使った番号（続けて同じ文を出さないため） */
   said?: Record<string, number>;
+  /** 直前の文の始まり方（「葵は」が続かないように） */
+  saidHead?: string;
   /** 倒した敵の uid（倒した順） */
   felled?: number[];
   /** 戦闘が終わったときの結果（結果画面に出す） */

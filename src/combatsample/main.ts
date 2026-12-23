@@ -10,7 +10,6 @@ import { Rng } from '../core/rng';
 import type { Ctx } from '../core/rules';
 import type { RunState } from '../core/types';
 import { mountGame } from '../ui/game';
-import { settings } from '../ui/settings';
 
 const app = document.getElementById('app') as HTMLElement;
 const WEAPONS: [string, string][] = [
@@ -24,11 +23,7 @@ const STARTS: ['first' | 'normal' | 'ambush', string][] = [
   ['first', '先制'],
   ['ambush', '不意打ち'],
 ];
-const TELLS: [string, string][] = [
-  ['1', '大きな欄で1行ずつ'],
-  ['', '今のログの欄のまま'],
-];
-const pick = { weapon: 'w_crowbar', start: 'normal' as (typeof STARTS)[number][0], tell: '1' };
+const pick = { weapon: 'w_crowbar', start: 'normal' as (typeof STARTS)[number][0] };
 let seed = (Date.now() % 90000) + 1;
 let ctl: AbortController | null = null;
 
@@ -50,12 +45,12 @@ function fight(): RunState {
 function menu(): void {
   ctl?.abort();
   ctl = null;
-  const group = <T extends string>(key: 'weapon' | 'start' | 'tell', title: string, list: [T, string][]): string =>
+  const group = <T extends string>(key: 'weapon' | 'start', title: string, list: [T, string][]): string =>
     `<fieldset><legend>${title}</legend>${list
       .map(([v, label]) => `<label><input type="radio" name="${key}" value="${v}"${pick[key] === v ? ' checked' : ''}><span>${label}</span></label>`)
       .join('')}</fieldset>`;
   app.innerHTML = `<main class="cs-menu"><h1>戦闘の語りの見本</h1><p>感染者「帰宅者」1体と戦います。</p>
-    ${group('weapon', '武器', WEAPONS)}${group('start', '始まり方', STARTS)}${group('tell', '語りの出し方', TELLS)}
+    ${group('weapon', '武器', WEAPONS)}${group('start', '始まり方', STARTS)}
     <button type="button" class="cs-go">戦う ▶</button></main>`;
   app.querySelectorAll('input').forEach((x) =>
     x.addEventListener('change', () => {
@@ -66,7 +61,6 @@ function menu(): void {
 }
 
 function play(): void {
-  settings.tell = pick.tell === '1';
   ctl = new AbortController();
   app.innerHTML = '<div class="cs-game"></div>';
   // 戦いが終わって次へ進んだら（ほかの画面に移ったら）、選ぶ画面に戻る

@@ -233,7 +233,7 @@ export function validate(root) {
     if (!combatText.hit?.[style] || !combatText.strong?.[style]) errors.push(`combat.json: 武器の種類 ${style} の文（hit・strong）がない`);
   }
   for (const i of items) if (i.category === 'weapon' && !combatText.styles?.[i.id]) errors.push(`combat.json: 武器 ${i.id} の種類（styles）がない`);
-  checkNarration({ ...combatText, styles: undefined }, 'combat.json', ['who', 'weapon', 'item', 'enemy'], errors);
+  checkNarration({ ...combatText, styles: undefined }, 'combat.json', ['me', 'who', 'weapon', 'item', 'enemy'], errors);
   for (const e of enemies) {
     if (e.groupChance !== undefined && !(e.groupChance > 0 && e.groupChance <= 1)) errors.push(`enemy ${e.id}: いっしょに現れる確率（groupChance）は0より大きく1以下`);
     if (e.groupChance !== undefined && e.isBoss) errors.push(`enemy ${e.id}: ボスに groupChance は使わない`);
@@ -241,7 +241,8 @@ export function validate(root) {
     if (typeof e.fallText !== 'string' || !e.fallText || e.fallText.length > 70) errors.push(`enemy ${e.id}: 倒れたときの描写（fallText）は1〜70字`);
     else if (e.fallText.includes('雨')) errors.push(`enemy ${e.id}: 倒れたときの描写に雨を書かない（雨は長雨の回だけ）`);
     if (!Array.isArray(e.hitTexts) || e.hitTexts.length !== 3) errors.push(`enemy ${e.id}: 攻撃文は3種`);
-    if (e.narration) checkNarration(e.narration, `enemy ${e.id} narration`, ['item'], errors);
+    if (e.narration) checkNarration(e.narration, `enemy ${e.id} narration`, ['me', 'who', 'item'], errors);
+    if (e.narration && e.narration.hints?.length !== e.echo?.answer?.options?.length) errors.push(`enemy ${e.id} narration: hints は応え方（options）と同じ数`);
     for (const d of e.drop ?? []) ref('material', d.materialId, `enemy ${e.id}`);
     if (!Number.isInteger(e.xp) || e.xp < 0) errors.push(`enemy ${e.id}: 経験値（xp）がない`);
     if (e.isBoss && e.canFlee) errors.push(`enemy ${e.id}: クエストの主からは逃走できない設定にする`);
