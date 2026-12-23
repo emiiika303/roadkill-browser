@@ -3,7 +3,8 @@
  * どれも状態を読むだけで、状態も乱数も変えない。
  */
 import { evalCondition } from './rules';
-import type { Content, LocationDef, PageDef, QuestEndingDef, RunState } from './types';
+import { Rng } from './rng';
+import type { AreaLine, ArrivalDef, Content, LocationDef, PageDef, QuestEndingDef, RunState } from './types';
 
 /** 結末の知らせの見出し */
 export const endingTitle = (e: QuestEndingDef): string => `結末（${e.route}ルート）：${e.title}`;
@@ -52,15 +53,31 @@ export function pageView(pages: readonly PageDef[], at: number, jump = true): Pa
 /** 場所の描写につなげる文の数の上限（スマホで、枠の中をスクロールせずに読める量） */
 export const AREA_LINES_MAX = 3;
 
-/** 場所の描写。枠ごとに、条件に合う最初の1つを選んで、並んだ順に3つまでつなげる */
+/** 着いた時に出す場面：条件に合う、まだ読んでいない最初の1つ */
+export const pickArrival = (s: RunState, c: Content, loc: LocationDef): ArrivalDef | null =>
+  loc.arrivals?.find((a) => !(s.arrivals ?? []).includes(a.id) && (a.if ?? []).every((x) => evalCondition(s, c, x))) ?? null;
+
+/** いま読んでいる、着いた時の場面 */
+export const arrivalOf = (s: RunState, c: Content): ArrivalDef | null =>
+  (s.arriving && c.locations.find((l) => l.id === s.locationId)?.arrivals?.find((a) => a.id === s.arriving)) || null;
+
+/** 描写の mix の選び方：シード・時刻・場所・枠から決まる（ゲームの乱数は使わない。画面を見るだけでは変わらない） */
+const mixIndex = (s: RunState, key: string, n: number): number => {
+  const h = [...key].reduce((x, ch) => Math.imul(x, 31) + ch.charCodeAt(0), 7);
+  return Math.floor(new Rng((s.seed ^ Math.imul(s.clock + 1, 2654435761) ^ h) >>> 0).next() * n);
+};
+
+/** 場所の描写。枠ごとに、条件に合う最初の1つ（mix なら、合うものから1つ）を選んで、並んだ順に3つまでつなげる */
 export function areaText(s: RunState, c: Content, loc: LocationDef): string {
   const used = new Set<string>();
   const out: string[] = [];
+  const fits = (l: AreaLine): boolean => (l.if ?? []).every((x) => evalCondition(s, c, x));
   for (const l of loc.lines ?? []) {
     if (out.length >= AREA_LINES_MAX) break;
-    if (used.has(l.slot) || !(l.if ?? []).every((x) => evalCondition(s, c, x))) continue;
+    if (used.has(l.slot) || !fits(l)) continue;
     used.add(l.slot);
-    out.push(l.text);
+    const mix = l.mix ? (loc.lines ?? []).filter((x) => x.mix && x.slot === l.slot && fits(x)) : [l];
+    out.push((mix[mixIndex(s, loc.id + l.slot, mix.length)] ?? l).text);
   }
   return out.length ? out.join('\n') : loc.description;
 }

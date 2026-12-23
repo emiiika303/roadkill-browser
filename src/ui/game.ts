@@ -77,7 +77,7 @@ import {
   type PageDef,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
+import { areaText, arrivalOf, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
@@ -111,6 +111,9 @@ function changeTone(text: string): string {
   return '';
 }
 
+/** 上の欄の「タイトルに戻る」：開いたドアから外へ出る矢印（16×14のドット絵、本作オリジナル） */
+const EXIT_ICON =
+  '<svg class="exit-icon" viewBox="0 1 16 14" shape-rendering="crispEdges" aria-hidden="true"><path fill-rule="evenodd" d="M1 1h5v14H1zM4 7v2h1V7zM6 1h4v4H9V2H6zM9 11h1v3H6v-1h3zM7 7h4V5h1v1h1v1h1v2h-1v1h-1v1h-1V9H7z"/></svg>';
 const esc = (t: string): string => t.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[ch] ?? ch);
 
 /** アイテムの説明。武器には重さとAPを添える（P4） */
@@ -223,7 +226,7 @@ export function mountGame(
   root.innerHTML = `
     <main class="screen game-screen" data-view="explore">
       <section class="card hud">
-        <div class="hud-top"><span class="brand">ROADKILL</span><span class="hud-clock"></span><button type="button" class="menu-btn" aria-label="タイトルへ">≡</button></div>
+        <div class="hud-top"><span class="brand">ROADKILL</span><span class="hud-clock"></span><button type="button" class="menu-btn" aria-label="タイトルに戻る" title="タイトルに戻る">${EXIT_ICON}</button></div>
         <div class="hud-body">
           <img class="portrait" alt="" width="96" height="96">
           <div class="hud-bars"></div>
@@ -645,11 +648,15 @@ export function mountGame(
     if (s.shop.inside && s.phase === 'area') return 'pawnshop';
     return here;
   };
+  /** 絵の上の黒い帯に出す名前。地名と、依頼・出来事・店の名前はここだけに出し、本文の欄ではくり返さない */
   const sceneName = (): string => {
     const s = state;
     const loc = byId(c.locations, s.locationId).name.replace(/（.*）/, '');
     if (s.event) return `${loc} / ${byId(c.events, s.event.eventId).title}`;
     if (s.shop.inside && s.phase === 'area') return `${loc} / ${c.shop.shopName}`;
+    // 後日談のあいだも、どの依頼の話かを帯に出す
+    const ep = s.phase === 'notice' ? epilogueOf(s, c) : null;
+    if (ep) return `${loc} / ${ep.title}`;
     if (s.phase === 'hub') return c.text.safehouse.rooms[artRoom()].name;
     return byId(c.locations, s.locationId).name;
   };
@@ -877,15 +884,18 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 場面のページ（めくるだけで、ゲームの状態は変えない）
   /** いまの場面のページ。なければ null */
-  const currentPages = (): { key: string; title: string; pages: PageDef[] } | null => {
+  const currentPages = (): { key: string; pages: PageDef[] } | null => {
     const ae = state.phase === 'event' ? state.event : null;
     if (ae && !ae.result) {
       const ev = byId(c.events, ae.eventId);
       const pages = shownPages(state, c, ev.nodes[ae.nodeId]?.pages ?? []);
-      return pages.length ? { key: `${ev.id}/${ae.nodeId}`, title: ev.title, pages } : null;
+      return pages.length ? { key: `${ev.id}/${ae.nodeId}`, pages } : null;
     }
+    // 着いた時の場面（レベルアップがあれば、選んだあとに出す）
+    const ar = state.phase === 'area' && state.player.pendingLevelUps === 0 ? arrivalOf(state, c) : null;
+    if (ar) return { key: `${state.locationId}/arrive/${ar.id}`, pages: shownPages(state, c, ar.pages) };
     const ep = state.phase === 'notice' ? epilogueOf(state, c) : null;
-    return ep ? { key: `${ep.questId}/epilogue`, title: ep.title, pages: ep.pages } : null;
+    return ep ? { key: `${ep.questId}/epilogue`, pages: ep.pages } : null;
   };
   /** 描く前に、いまのページの絵・音楽・血しぶきを決め、はじめて開いたページなら効果音と演出を出す */
   const updatePage = (): void => {
@@ -946,13 +956,18 @@ export function mountGame(
     const cur = currentPages();
     const p = cur?.pages[pageAt];
     if (!cur || !p) return false;
-    typeText(cur.title, jumpWait === undefined ? p.text : '', []);
+    typeText('', jumpWait === undefined ? p.text : '', []);
     renderCmds([
       {
         label: `${p.next ?? '次へ'} ▶`,
         primary: true,
         run: () => {
           if (jumpWait !== undefined || skipTyping()) return;
+          // 着いた時の場面を読み終わったら、もう出さないように記録して、行動を選ぶ画面へ
+          if (state.phase === 'area' && pageAt >= cur.pages.length - 1) {
+            act({ type: 'arrive' });
+            return;
+          }
           pageAt++;
           render();
           focusFirst();
@@ -1148,7 +1163,7 @@ export function mountGame(
   const renderShop = (): void => {
     const s = state;
     const shop = c.shop;
-    showResultOr(shop.shopName, shop.texts.again, s.lastResult);
+    showResultOr('', shop.texts.again, s.lastResult);
     const wanted = shopWanted(s, c);
     const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
     const box = document.createElement('div');
@@ -1199,12 +1214,13 @@ export function mountGame(
   };
 
   const renderArea = (): void => {
+    if (renderPage()) return;
     if (state.shop.inside) {
       renderShop();
       return;
     }
     const loc = byId(c.locations, state.locationId);
-    showResultOr(loc.name, areaText(state, c, loc), state.lastResult);
+    showResultOr('', areaText(state, c, loc), state.lastResult);
     const home = travelCost(state, c, 'base');
     const stages = availableQuestStages(state, c);
     const hereStages = stages.filter((st) => st.stage.area === state.locationId);
@@ -1255,13 +1271,13 @@ export function mountGame(
     if (!ae) return;
     const ev = byId(c.events, ae.eventId);
     if (ae.result) {
-      typeText(ev.title, ae.result.text, ae.result.changes);
+      typeText('', ae.result.text, ae.result.changes);
       renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) }]);
       return;
     }
     if (renderPage()) return;
     const node = ev.nodes[ae.nodeId];
-    typeText(ev.title, node?.text ?? '', []);
+    typeText('', node?.text ?? '', []);
     const cmds: Cmd[] = visibleChoices(state, c).map((ch) => {
       const ok = choiceAvailable(state, c, ch);
       let sub = '';

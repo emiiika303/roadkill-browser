@@ -399,6 +399,12 @@ export type Condition =
   | { type: 'decoded'; enemyId: string }
   | { type: 'trait'; tag: string }
   | { type: 'night'; value: boolean }
+  /** 時間帯（朝・昼・夕・夜） */
+  | { type: 'period'; is: ('朝' | '昼' | '夕' | '夜')[] }
+  /** いまいる場所の気配（騒音の残り、0〜10）が min 以上か。高いほど遭遇しやすい */
+  | { type: 'areaNoise'; min: number }
+  /** 着いた時の場面（arrivals）を、このランで読んだか。ids のどれか1つでも読んでいれば「読んだ」 */
+  | { type: 'arrived'; ids: string[]; value: boolean }
   | { type: 'worldChange'; id: string; value: boolean }
   | { type: 'calamity'; id: string }
   | { type: 'hasVehicleUpgrade'; id: string }
@@ -598,6 +604,18 @@ export interface AreaLine {
   slot: string;
   if?: Condition[];
   text: string;
+  /** 同じ枠の、条件に合う mix の文から1つを選ぶ（時間がたつと変わる。同じ文が続くのを防ぐ） */
+  mix?: boolean;
+}
+
+/** その場所に着いた時の場面。1回のランで1度だけ読む。上から見て、条件に合う、まだ読んでいない最初の1つを出す */
+export interface ArrivalDef {
+  id: string;
+  if?: Condition[];
+  /** 1枚ずつ読むページ */
+  pages: PageDef[];
+  /** 読み終わったあと、行動を選ぶ画面に出す文 */
+  text: string;
 }
 
 export interface LocationDef {
@@ -613,6 +631,8 @@ export interface LocationDef {
   description: string;
   /** 状況で変わる描写（なければ description）。並んだ順に枠を見て、3つまでつなげる */
   lines?: AreaLine[];
+  /** 着いた時の場面（なければ「〇〇に着いた。」だけ） */
+  arrivals?: ArrivalDef[];
   encounterPool: { enemyId: string; weight: number }[];
   lootPool: string;
 }
@@ -1162,6 +1182,9 @@ export interface RunState {
   log: string[];
   /** 拠点やエリアで、直前の行動の結果を表示する */
   lastResult: ResultView | null;
+  /** 着いた時の場面：いま読んでいる場面のid（なければ null）と、このランで読んだ場面のid。前の版のセーブにはない */
+  arriving?: string | null;
+  arrivals?: string[];
   /** 直前の操作でサイコロを振ったときだけ入る（次の操作で消える） */
   lastRoll?: RollView;
   /** tags：選ばれた結末以外に達成した結末（GDD 14.3） */
@@ -1185,6 +1208,8 @@ export interface RunState {
 export type Command =
   | { type: 'begin' }
   | { type: 'travel'; to: string }
+  /** 着いた時の場面を読み終わった */
+  | { type: 'arrive' }
   | { type: 'explore'; careful: boolean }
   | { type: 'questDepart'; questId: string; stageId: string }
   | { type: 'repair' }

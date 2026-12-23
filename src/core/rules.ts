@@ -525,6 +525,12 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
       return traitEffects(s, c).some((t) => t.type === 'extraEvents' && t.tag === cond.tag);
     case 'night':
       return isNight(s.clock) === cond.value;
+    case 'period':
+      return cond.is.includes(periodOf(s.clock));
+    case 'areaNoise':
+      return (s.areaNoise[s.locationId] ?? 0) >= cond.min;
+    case 'arrived':
+      return cond.ids.some((id) => (s.arrivals ?? []).includes(id)) === cond.value;
     case 'worldChange':
       return s.worldChanges.includes(cond.id) === cond.value;
     case 'calamity':
