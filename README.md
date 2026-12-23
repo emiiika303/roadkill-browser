@@ -6,7 +6,7 @@
 
 8bit・ファミコンADV風のサバイバルホラー／ローグライト（ブラウザゲーム）。
 
-- **遊ぶ**：https://emiiika303.github.io/roadkill-browser/
+- **遊ぶ**：https://yoiyami-soft.github.io/roadkill-browser/
 - **現在の段階**：P1 縦切り試作（クエスト「閉ざされたガレージ」を最初から最後まで遊べる）
 
 ## 操作
