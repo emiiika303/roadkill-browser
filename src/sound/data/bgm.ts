@@ -1261,6 +1261,125 @@ const boss: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// pursuit「追いつかれる」：戦闘曲の新しい案（ディレクターの4つ目の参考音源の解析をもとにした、ゲームボーイ風の音源のための曲）
+//   参考音源は市販のゲームの曲なので、音の並びは写していない。取ったのは「作り」だけ：
+//   約129BPM、16分の刻みが最後まで止まらない、4小節のまとまりを積む、強弱をほとんどつけない、低めの音が中心。
+//   旋律・和音の進み方・低音の型・調（ニ短調にミ♭とソ♯を混ぜる）は本作オリジナル。
+//   ・前奏2小節 → A（8小節）：短く呼びかける旋律 → B（8小節）：長くのびる旋律
+//     → C（4小節）：全部の音がそろって半音ずつ這い上がる → D（4小節）：16分の震えを、もう1つのパルスが遅れて追いかける
+//   ・波形メモリ：「タンタタ」と走る低音。パルス2：低い16分の分散和音。ノイズ：16分の刻みと2・4拍の打ちこみ
+// ─────────────────────────────────────────────
+const PU_CH: Record<string, [string, string, string, string]> = {
+  // 低音・上の低音・分散和音の3つ目と5つ目
+  Dm: ['d2', 'd3', 'f3', 'a3'],
+  Bb: ['bb2', 'bb2', 'd3', 'f3'],
+  A: ['a2', 'a2', 'c#3', 'e3'],
+  Gm: ['g2', 'g2', 'bb2', 'd3'],
+  Eb: ['eb2', 'eb3', 'g3', 'bb3'],
+  C: ['c3', 'c3', 'e3', 'g3'],
+  E: ['e2', 'e3', 'g#3', 'b3'],
+};
+const PU_A = ['Dm', 'Dm', 'Bb', 'A', 'Dm', 'Gm', 'Eb', 'A'];
+const PU_B = ['Bb', 'C', 'Dm', 'Dm', 'Eb', 'Eb', 'A', 'A'];
+const puBass = (list: string[]): string =>
+  list
+    .map((c) => {
+      const [lo, hi] = pick(PU_CH, c);
+      return `@bass ${lo}:2 @run ${lo}:1 ${lo}:1 @bass ${hi}:2 @run ${lo}:1 ${lo}:1 @bass ${lo}:2 @run ${lo}:1 ${lo}:1 @bass ${hi}:2 ${lo}:2`;
+    })
+    .join(' | ');
+/** 16分の分散和音：根音のまわりを3・3・2・3・3・2で回る */
+const puArp = (list: string[]): string =>
+  list
+    .map((c) => {
+      const [, r, t, f] = pick(PU_CH, c);
+      return `[${f}:1 ${r}:1 ${t}:1 ${f}:1 ${r}:1 ${t}:1 ${f}:1 ${t}:1]2`;
+    })
+    .join(' | ');
+/** C：全員でそろって打つ型。x＝土台の音、h＝半音上、t＝三全音下、f＝4度下 */
+const puRiff = (x: string, h: string, t: string, f: string): string => `${x}:2 ${x}:1 ${x}:1 ${h}:2 ${x}:2 ${t}:2 ${f}:2 ${x}:2 ${h}:2`;
+const PU_TREM = 'a4:1 bb4:1 a4:1 e4:1 a4:1 bb4:1 a4:1 f4:1 a4:1 bb4:1 a4:1 e4:1 bb4:1 a4:1 g#4:1 a4:1';
+const PU_TREM2 = 'bb4:1 b4:1 bb4:1 f4:1 bb4:1 b4:1 bb4:1 g4:1 bb4:1 b4:1 bb4:1 f4:1 b4:1 bb4:1 a4:1 bb4:1';
+const PU_BEAT = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1';
+const PU_FILL = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 @snare n10:1 n10:1 n9:1 n9:1 n8:1 n8:1 n7:1 n7:1';
+const PU_KICK = '$punch:6 $punch:2 $punch:3 $punch:5';
+
+const pursuit: SongData = {
+  id: 'pursuit',
+  title: '追いつかれる',
+  note: '戦闘曲の新しい案（ディレクターの4つ目の参考音源の「作り」をもとにしたオリジナル）。止まらない16分の刻みと走る低音の上で、短調の旋律が追い立てる。約129BPM・前奏2小節＋24小節',
+  speed: 7,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    call: { vol: hold(...ramp(14, 9, 30)), duty: hold(1) },
+    cry: { vol: hold(...ramp(13, 9, 70)), duty: hold(2) },
+    riff: { vol: hold(...ramp(14, 6, 12)), duty: hold(1) },
+    trem: { vol: hold(...ramp(12, 7, 7)), duty: hold(0) },
+    arp: { vol: hold(...ramp(11, 5, 7)), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 11), 0) },
+    run: { vol: hold(...stretch([15], 5), 0) },
+    hat: { vol: hold(8, 5, 2, 0) },
+    snare: { vol: hold(...ramp(15, 1, 12), 0), arp: hold(2, 0, 0, -1) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'call',
+      notes: `
+        r:16 | r:8 @riff v11 a3:2 bb3:2 b3:2 c#4:2
+        @call v10 r:2 d4:2 f4:3 r:1 e4:2 f4:2 d4:4 | r:2 d4:2 g#4:3 r:1 a4:6 r:2
+        r:2 bb4:2 a4:3 r:1 f4:2 e4:2 f4:4 | c#4:6 e4:2 g4:4 e4:2 c#4:2
+        r:2 d4:2 f4:3 r:1 e4:2 f4:2 d4:4 | r:2 d4:2 bb4:3 r:1 a4:6 g4:2
+        r:2 eb4:2 g4:3 r:1 bb4:4 a4:2 g4:2 | a4:8 g#4:2 a4:2 c#5:4
+        @cry v9 d5:12 c5:2 bb4:2 | c5:12 bb4:2 g4:2 | a4:6 f4:2 a4:4 d5:4 | a4:8 g#4:8
+        g4:6 eb4:2 g4:4 bb4:4 | bb4:8 a4:4 g4:4 | a4:6 g4:2 e4:4 c#4:4 | @call v10 a4:2 r:2 a4:2 r:2 bb4:2 r:2 c#5:2 r:2
+        @riff v11 ${puRiff('d4', 'eb4', 'g#3', 'a3')} | ${puRiff('eb4', 'e4', 'a3', 'bb3')} | ${puRiff('e4', 'f4', 'bb3', 'b3')} | ${puRiff('f4', 'f#4', 'b3', 'c4')}
+        @trem v11 ${PU_TREM} | ${PU_TREM2} | ${PU_TREM} | @riff v11 a4:2 r:4 a4:2 r:4 g#4:2 c#4:2`,
+    },
+    {
+      ch: 'p2',
+      inst: 'arp',
+      notes: `
+        v11 ${puArp(['Dm', 'Dm'])}
+        ${puArp(PU_A)}
+        ${puArp(PU_B)}
+        @riff v11 ${puRiff('a3', 'bb3', 'd3', 'e3')} | ${puRiff('bb3', 'b3', 'eb3', 'f3')} | ${puRiff('b3', 'c4', 'e3', 'f#3')} | ${puRiff('c4', 'c#4', 'f3', 'g3')}
+        @trem v7 r:3 ${PU_TREM} ${PU_TREM2} a4:1 bb4:1 a4:1 e4:1 a4:1 bb4:1 a4:1 f4:1 a4:1 bb4:1 a4:1 e4:1 bb4:1 | @riff v12 e4:2 r:4 e4:2 r:4 d4:2 g3:2`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        ${puBass(['Dm', 'Dm'])}
+        ${puBass(PU_A)}
+        ${puBass(PU_B)}
+        ${puRiff('d3', 'eb3', 'g#2', 'a2')} | ${puRiff('eb3', 'e3', 'a2', 'bb2')} | ${puRiff('e3', 'f3', 'bb2', 'b2')} | ${puRiff('f3', 'f#3', 'b2', 'c3')}
+        ${puBass(['A', 'Bb', 'A'])} | @bass a2:2 r:4 a2:2 r:4 g#2:2 a2:2`,
+    },
+    {
+      ch: 'noise',
+      inst: 'hat',
+      notes: `
+        v15 [n14:1]16 ${PU_FILL}
+        [${PU_BEAT}]7 ${PU_FILL}
+        [${PU_BEAT}]7 ${PU_FILL}
+        [${PU_BEAT}]3 ${PU_FILL}
+        [${PU_BEAT}]3 @snare n9:2 r:4 n9:2 r:4 n9:1 n9:1 n8:1 n8:1`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        [$punch:4]8
+        [${PU_KICK}]23
+        $punch:6 $punch:6 $punch:4`,
+    },
+  ],
+};
+
 /** 試作した曲 */
 export const BGM: Record<string, SongData> = {
   title,
@@ -1275,6 +1394,7 @@ export const BGM: Record<string, SongData> = {
   gameover,
   ending,
   boss,
+  pursuit,
   boss_v1: bossV1,
   battle_v1: battleV1,
   battle_v2: battleV2,
@@ -1283,7 +1403,7 @@ export const BGM: Record<string, SongData> = {
 };
 
 /** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
-export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [];
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'pursuit', use: '戦闘曲の案' }];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
 export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'boss_v1', 'safehouse_v1'];

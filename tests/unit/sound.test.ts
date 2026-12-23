@@ -330,14 +330,14 @@ describe('ゲームボーイ風の音源（DMGのまね）', () => {
       expect(w.length).toBe(32);
       for (const v of w) expect(Number.isInteger(v) && v >= 0 && v <= 15).toBe(true);
     }
-    for (const b of BGM_PLAN) {
+    for (const b of [...BGM_PLAN, ...BGM_CANDIDATES]) {
       expect(GB_TONES[b.id], b.id).toBeDefined();
       for (const ev of compile(BGM[b.id]!).tracks.get('dpcm')?.events ?? []) if (ev.sample) expect(GB_DRUMS[ev.sample], `${b.id} ${ev.sample}`).toBeDefined();
     }
   });
 
   it('音量の動きをエンベロープに直しても、もとの形から大きくずれず、終わりの値で止まる', () => {
-    for (const b of BGM_PLAN) {
+    for (const b of [...BGM_PLAN, ...BGM_CANDIDATES]) {
       for (const [name, inst] of Object.entries(BGM[b.id]!.instruments)) {
         const seq = inst.vol?.seq;
         if (!seq) continue;
@@ -360,7 +360,7 @@ describe('ゲームボーイ風の音源（DMGのまね）', () => {
       for (const v of w) e += v * v;
       return 10 * Math.log10(e / w.length);
     };
-    for (const b of BGM_PLAN) {
+    for (const b of [...BGM_PLAN, ...BGM_CANDIDATES]) {
       const nes = renderSong(BGM[b.id]!, 11025);
       const gb = renderSong(BGM[b.id]!, 11025, { chip: 'gb' });
       expect(gb.samples.length, b.id).toBe(nes.samples.length);
