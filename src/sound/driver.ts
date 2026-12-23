@@ -144,7 +144,7 @@ function silent(): ChanOut {
   return { on: false, volume: 0, period: 0, duty: 2, restart: false, sweep: null, noiseIndex: 0, short: false, dmcStart: null, dmcStop: false };
 }
 
-function macroAt(m: Macro | undefined, pos: number, fallback: number): number {
+export function macroAt(m: Macro | undefined, pos: number, fallback: number): number {
   if (!m || m.seq.length === 0) return fallback;
   return m.seq[Math.min(pos, m.seq.length - 1)] ?? fallback;
 }
@@ -269,6 +269,8 @@ export class Sequencer {
   }
 }
 
+export type Chip = 'nes' | 'gb';
+
 export interface DriverParams {
   /** 速さの倍率（危険な状況で上げる） */
   tempo: number;
@@ -282,6 +284,8 @@ export interface DriverParams {
   loop: boolean;
   bgmGain: number;
   sfxGain: number;
+  /** BGMを鳴らす音源：nes＝ファミコン風、gb＝ゲームボーイ風（効果音はいつもファミコン風） */
+  chip: Chip;
 }
 
 export function defaultParams(): DriverParams {
@@ -293,6 +297,7 @@ export function defaultParams(): DriverParams {
     loop: true,
     bgmGain: 1,
     sfxGain: 1,
+    chip: 'nes',
   };
 }
 
@@ -500,7 +505,7 @@ export class Driver {
   }
 }
 
-function advance(v: Voice): void {
+export function advance(v: Voice): void {
   const i = v.inst;
   v.pos.vol = macroNext(i.vol, v.pos.vol, v.released);
   v.pos.arp = macroNext(i.arp, v.pos.arp, v.released);

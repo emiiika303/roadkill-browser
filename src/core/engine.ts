@@ -78,6 +78,7 @@ import type {
   QuestEndingId,
   QuestStageDef,
   QuestState,
+  RollView,
   RunState,
   Stat,
   VehicleDef,
@@ -199,19 +200,25 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
   return s;
 }
 
+/** 1周に出る、大きな依頼（謎を解く依頼）の数。残りの部品は小さな依頼になる */
+export const BIG_QUESTS = 2;
+
 /**
  * クエストの制約付き抽選（GDD 9.2）：部品5種それぞれに1件ずつ。
+ * 大きな依頼になる部品を2つ選び、残りは小さな依頼から選ぶ（どちらかがなければ、ある方から）。
  * 災厄の型の専用クエストがあれば、その部品の枠に優先して入れる。
  * 候補のない部品があれば、検証済みの固定構成（各部品の最初の1件）に戻す。
  */
 export function pickQuests(c: Content, rng: Rng, calamityId: string): string[] {
+  const left = c.parts.filter((p) => c.quests.some((q) => q.partId === p.id && !q.calamity && q.mystery)).map((p) => p.id);
+  const big = new Set<string>();
+  while (big.size < BIG_QUESTS && left.length) big.add(left.splice(rng.int(0, left.length - 1), 1)[0]!);
   const picked: string[] = [];
   for (const part of c.parts) {
     const all = c.quests.filter((q) => q.partId === part.id && (!q.calamity || q.calamity === calamityId));
     const special = all.filter((q) => q.calamity === calamityId);
-    // 見本の依頼（sample）は、その部品の枠に必ず入れる。抽選の回数は変えない
-    const sample = all.filter((q) => q.sample);
-    const pool = special.length ? special : sample.length ? sample : all;
+    const sized = all.filter((q) => !!q.mystery === big.has(part.id));
+    const pool = special.length ? special : sized.length ? sized : all;
     const id = rng.weighted(pool.map((q) => ({ value: q.id, weight: 1 })));
     if (!id) return fixedQuests(c);
     picked.push(id);
@@ -234,6 +241,7 @@ export function step(state: RunState, cmd: Command, c: Content): RunState {
   const rng = Rng.fromState(s.rng);
   const ctx: Ctx = { s, c, rng, changes: [] };
   const before = s.clock;
+  delete s.lastRoll;
   dispatch(ctx, cmd);
   afterStep(ctx, before);
   s.rng = rng.toState();
@@ -625,7 +633,9 @@ function choose(ctx: Ctx, choiceId: string): void {
   let outcome: OutcomeDef = ch.success;
   let prefix = '';
   if (ch.kind === 'check' && ch.check) {
-    let r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+    const mod = choiceCheckMod(s, c, ch);
+    let r = rollCheck(ctx, mod, ch.check.difficulty);
+    const view: RollView = { stat: ch.check.stat, mod, target: ch.check.difficulty, dice: [{ roll: r.roll, result: r.result }] };
     const statName: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
     // 律の「調べもの」：1依頼に1回、失敗したらもう一度だけ振り直す
     let helper = '';
@@ -633,8 +643,11 @@ function choose(ctx: Ctx, choiceId: string): void {
     if (sage && !sage.st.usedThisQuest) {
       sage.st.usedThisQuest = true;
       helper = `［${sage.def.name}の助言で、もう一度］\n`;
-      r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+      r = rollCheck(ctx, mod, ch.check.difficulty);
+      view.dice.push({ roll: r.roll, result: r.result });
+      view.helper = sage.def.name;
     }
+    s.lastRoll = view;
     const label = r.result === 'success' ? '成功' : r.result === 'partial' ? 'かろうじて成功' : '失敗';
     prefix = `${helper}［${statName[ch.check.stat]}の判定：${label}］\n`;
     if (r.result === 'failure' && ch.failure) outcome = ch.failure;
@@ -1092,7 +1105,9 @@ function repair(ctx: Ctx): void {
   addTime(ctx, minutes);
   changeDespair(ctx, Math.max(1, Math.round(minutes / 60)));
   if (checkDefeat(ctx)) return;
-  const r = rollCheck(ctx, repairMod(s, c), v.repairTarget);
+  const mod = repairMod(s, c);
+  const r = rollCheck(ctx, mod, v.repairTarget);
+  s.lastRoll = { stat: 'INT', mod, target: v.repairTarget, dice: [{ roll: r.roll, result: r.result }] };
   let text: string;
   if (r.result === 'failure') {
     text = `［知力の判定：失敗］\n${t.failure}`;

@@ -206,6 +206,7 @@ export function mountTitle(
     { id: 'jump', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.jump = NEXT_LEVEL[settings.jump])) },
     { id: 'shake', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.shake = !settings.shake)) },
     { id: 'blink', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.blink = !settings.blink)) },
+    { id: 'dice', label: '', enabled: () => true, run: change(() => (settings.dice = !settings.dice)) },
     { id: 'back', label: 'もどる', enabled: () => true, run: () => closeFxMenu() },
   ];
   let items = mainItems;
@@ -238,6 +239,7 @@ export function mountTitle(
     if (item.id === 'jump') return `驚かせる演出：${JUMP_LABEL[settings.jump]}`;
     if (item.id === 'shake') return `画面の揺れ：${settings.shake ? 'あり' : 'なし'}`;
     if (item.id === 'blink') return `点滅・反転：${settings.blink ? 'あり' : 'なし'}`;
+    if (item.id === 'dice') return `サイコロ：${settings.dice ? '自分で振る' : '自動'}`;
     if (item.id === 'text') return `文字送り：${settings.fastText ? '一瞬' : 'ふつう'}`;
     return item.label;
   };

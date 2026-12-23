@@ -1,6 +1,6 @@
 /**
  * ゲームの効果音（本作オリジナル）。ディレクターの指示（2026-12-22）で、ホラーゲームにふさわしい暗い音色だけで作り直した。
- * 指示書の33種と、このゲームだけの9種（起動画面の2つは2026-12-23に追加）。前の効果音は sfx-v1.ts（聴き比べ用）。
+ * 指示書の33種と、このゲームだけの13種。前の効果音は sfx-v1.ts（聴き比べ用）。
  *
  * 決めごと（テストでも確かめる）：
  *   ・パルス波はミの4（約330Hz）より上を使わない。高い「ピッ」「キラッ」をなくす
@@ -190,6 +190,19 @@ const LIST: readonly SfxData[] = [
     stab: { vol: hold(...stretch([15], 14), ...fade(14, 44)), duty: hold(1), arp: looped([0, 1, 6, 7], 0) },
     burst: { vol: hold(15, 15, 14, 13, 12, 11, 10, ...fade(9, 40)), arp: hold(...ramp(0, -7, 34)) },
   }, { p2: '@stab a2:16 p8 e2:44', noise: '@burst n9:60', dpcm: '$shock:60' }),
+  fx('chime', '院内放送のチャイム', 4, '低い「ポーン」が1つだけ。最後に半音下がって濁る', {
+    tone: { vol: hold(...ramp(5, 11, 3), ...stretch([10, 9], 8), ...fade(9, 48)), duty: hold(2) },
+  }, { p2: '~6,3 e4:50 d#4:18' }),
+  fx('doorbell', '呼び鈴', 4, '「ピン・ポーン」の2音（長3度下がる）。電池が切れかけたように低く、わずかにゆれる', {
+    bell: { vol: hold(12, 11, 10, 9, 9, 8, 8, 7, 7, ...fade(7, 42)), duty: hold(2) },
+  }, { p2: 'd#4:22 ~10,4 b3:46' }),
+  fx('schoolbell', '学校のチャイム', 4, '「キン・コン・カン・コン」の4音を1オクターブ低く。機械が古く、少しずつ間のびする', {
+    bell: { vol: hold(11, 10, 10, 9, 8, 8, 7, ...fade(7, 30)), duty: hold(2) },
+  }, { p2: '~10,3 a3:14 f3:15 g3:16 c3:23' }),
+  fx('firebell', '半鐘', 5, '火の見櫓の鐘を続けて3回たたく。鉄の打つ音と、にごった響き', {
+    ring: { vol: hold(13, 11, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 1, 0), duty: hold(0, 1), arp: looped([0, 6], 0) },
+    hit: { vol: hold(10, 5, 2, 0), arp: hold(0, -2) },
+  }, { p2: 'a#3:21 a#3:21 a#3:26', noise: '@hit n8:21 n8:21 n8:26', dpcm: '$iron:21 $iron:21 $iron:26' }),
 
   // ── 起動画面 ──
   fx('powerOn', '電源を入れる', 3, '固いスイッチを押しこむ「カチッ」と、低くうなりだす電気の音', {
@@ -205,7 +218,7 @@ const LIST: readonly SfxData[] = [
 /** ゲームの効果音（idごと） */
 export const SFX: Record<string, SfxData> = Object.fromEntries(LIST.map((s) => [s.id, s]));
 
-/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの9種 */
+/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの13種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [
   {
     group: 'UI',
@@ -270,6 +283,10 @@ export const SFX_PLAN: readonly { group: string; items: readonly { id: string; n
     items: [
       { id: 'knock', name: '戸を叩く音' },
       { id: 'jump', name: '驚かせる音' },
+      { id: 'chime', name: '院内放送のチャイム' },
+      { id: 'doorbell', name: '呼び鈴' },
+      { id: 'schoolbell', name: '学校のチャイム' },
+      { id: 'firebell', name: '半鐘' },
     ],
   },
   {

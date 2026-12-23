@@ -6,6 +6,10 @@ import { SFX_EARLIER } from '../../src/sound/data/sfx-v1';
 import { CUE_ORDER, cueTimeline } from '../../src/ui/audio/cues';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
+import { DMG_HZ, GbApu, gbNoiseClock, gbPulseFreq, gbPulseX, gbWaveFreq, gbWaveX } from '../../src/sound/gb/apu';
+import { envelopeAt, toEnvelopes } from '../../src/sound/gb/driver';
+import { GB_DRUMS, GB_TONES, WAVES } from '../../src/sound/gb/songs';
+import { GAME_CHIP, player as gamePlayer } from '../../src/ui/audio/output';
 import { parseTrack } from '../../src/sound/mml';
 import { renderSfx, renderSong } from '../../src/sound/render';
 import { levelGain, parseSettings } from '../../src/sound/settings';
@@ -96,15 +100,15 @@ describe('曲と効果音のデータ', () => {
     }
   });
 
-  it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの9種）で、そろっている', () => {
+  it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの13種）で、そろっている', () => {
     expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending', 'boss']);
     for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id) || BGM_CANDIDATES.some((b) => b.id === id)).toBe(true);
     const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
     expect(SFX_PLAN.slice(0, 3).flatMap((g) => g.items).length).toBe(33);
-    expect(ids.length).toBe(42);
+    expect(ids.length).toBe(46);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
-    expect(Object.keys(SFX).length).toBe(42);
+    expect(Object.keys(SFX).length).toBe(46);
     for (const id of ids) expect(SFX[id]).toBeDefined();
     expect(Object.keys(BGM).length - BGM_EARLIER.length - BGM_CANDIDATES.length).toBe(12);
     for (const b of BGM_PLAN) expect(BGM[b.id]).toBeDefined();
@@ -126,8 +130,8 @@ describe('曲と効果音のデータ', () => {
 });
 
 describe('効果音の音色（ホラー調）', () => {
-  it('前の効果音と同じ40種と、起動画面の2種がそろい、どれも聞こえる大きさで鳴る', () => {
-    expect(Object.keys(SFX).sort()).toEqual([...Object.keys(SFX_EARLIER), 'powerOn', 'boot'].sort());
+  it('前の効果音の40種と、あとから足した6種がそろい、どれも聞こえる大きさで鳴る', () => {
+    expect(Object.keys(SFX).sort()).toEqual([...Object.keys(SFX_EARLIER), 'chime', 'doorbell', 'schoolbell', 'firebell', 'powerOn', 'boot'].sort());
     for (const s of Object.values(SFX)) {
       const w = renderSfx(s, SR);
       let peak = 0;
@@ -311,4 +315,116 @@ describe('音量の設定', () => {
     expect(levelGain(10)).toBe(1);
     expect(levelGain(5)).toBeLessThan(0.5);
   });
+});
+
+describe('ゲームボーイ風の音源（DMGのまね）', () => {
+  it('音程は11ビットの整数に丸め、ノイズは実機にある速さだけを使う', () => {
+    expect(gbPulseX(440)).toBe(Math.round(2048 - 131072 / 440));
+    expect(Math.abs(gbPulseFreq(gbPulseX(440)) - 440)).toBeLessThan(1);
+    expect(Math.abs(gbWaveFreq(gbWaveX(55)) - 55)).toBeLessThan(0.2);
+    expect(gbNoiseClock(DMG_HZ / 100)).toBe(96);
+  });
+
+  it('波形メモリは4ビット×32個。曲の割り当てと太鼓がそろっている', () => {
+    for (const w of Object.values(WAVES)) {
+      expect(w.length).toBe(32);
+      for (const v of w) expect(Number.isInteger(v) && v >= 0 && v <= 15).toBe(true);
+    }
+    for (const b of BGM_PLAN) {
+      expect(GB_TONES[b.id], b.id).toBeDefined();
+      for (const ev of compile(BGM[b.id]!).tracks.get('dpcm')?.events ?? []) if (ev.sample) expect(GB_DRUMS[ev.sample], `${b.id} ${ev.sample}`).toBeDefined();
+    }
+  });
+
+  it('音量の動きをエンベロープに直しても、もとの形から大きくずれず、終わりの値で止まる', () => {
+    for (const b of BGM_PLAN) {
+      for (const [name, inst] of Object.entries(BGM[b.id]!.instruments)) {
+        const seq = inst.vol?.seq;
+        if (!seq) continue;
+        const env = toEnvelopes(seq);
+        const at = (f: number): number => {
+          const e = [...env].reverse().find((x) => x.frame <= f)!;
+          return envelopeAt(e, f - e.frame);
+        };
+        let sum = 0;
+        seq.forEach((v, f) => (sum += (at(f) - v) ** 2));
+        expect(Math.sqrt(sum / seq.length), `${b.id} ${name}`).toBeLessThan(2);
+        expect(at(seq.length + 300), `${b.id} ${name} の終わり`).toBe(seq[seq.length - 1]);
+      }
+    }
+  });
+
+  it('全曲が割れず、長さは今の音源と同じで、毎回同じ波形になる。大きさも今の音源に近い', () => {
+    const db = (w: Float32Array): number => {
+      let e = 0;
+      for (const v of w) e += v * v;
+      return 10 * Math.log10(e / w.length);
+    };
+    for (const b of BGM_PLAN) {
+      const nes = renderSong(BGM[b.id]!, 11025);
+      const gb = renderSong(BGM[b.id]!, 11025, { chip: 'gb' });
+      expect(gb.samples.length, b.id).toBe(nes.samples.length);
+      expect(gb.loopStart).toBe(nes.loopStart);
+      let peak = 0;
+      for (const v of gb.samples) peak = Math.max(peak, Math.abs(v));
+      expect(peak, b.id).toBeLessThan(0.95);
+      expect(Math.abs(db(gb.samples) - db(nes.samples)), b.id).toBeLessThan(3.5);
+    }
+    const a = renderSong(BGM['battle']!, SR, { chip: 'gb', loop: false });
+    const c = renderSong(BGM['battle']!, SR, { chip: 'gb', loop: false });
+    expect(a.samples.every((v, i) => v === c.samples[i])).toBe(true);
+  }, 60000);
+
+  it('ブラウザで鳴らす流れ（Stream）と書き出しは同じ音。効果音が鳴っても曲のチャンネルは消えない', () => {
+    const song = BGM['battle']!;
+    const st = new Stream(SR);
+    st.setParams({ chip: 'gb', loop: false });
+    st.playMusic(compile(song));
+    const n = SR * 4;
+    const out = new Float32Array(n);
+    for (let i = 0; i < n; i += 128) {
+      const block = new Float32Array(Math.min(128, n - i));
+      st.fill(block, block.length);
+      out.set(block, i);
+    }
+    const r = renderSong(song, SR, { chip: 'gb', loop: false });
+    let diff = 0;
+    for (let i = 0; i < n; i++) diff = Math.max(diff, Math.abs((out[i] ?? 0) - (r.samples[i] ?? 0)));
+    expect(diff).toBeLessThan(1e-6);
+    st.driver.playSfx(compile(SFX['critical']!));
+    let both = 0;
+    const block = new Float32Array(Math.round(SR / 60));
+    for (let f = 0; f < 20; f++) {
+      st.fill(block, block.length);
+      if (st.meters()[1]?.owner === 'sfx' && st.gb.meters[1]?.owner === 'bgm') both += 1;
+    }
+    expect(both).toBeGreaterThan(3);
+    // 音源を戻すと、同じ曲が今の音源で続く
+    st.setParams({ chip: 'nes' });
+    expect(st.driver.music?.seq.data.id).toBe('battle');
+    expect(st.gb.music).toBeNull();
+  });
+
+  it('何も鳴らしていないときは無音', () => {
+    const apu = new GbApu(SR);
+    const out = new Float32Array(4000);
+    apu.add(out, 0, out.length);
+    expect(Math.max(...out.map(Math.abs))).toBeLessThan(0.001);
+  });
+
+  it('ゲームのBGMはこの音源で鳴らし、音量をいちばん大きくして効果音を重ねても割れない', () => {
+    expect(GAME_CHIP).toBe('gb');
+    expect(gamePlayer.params.chip).toBe('gb');
+    const st = new Stream(SR);
+    st.setParams({ chip: GAME_CHIP, bgmGain: 1.3, sfxGain: 0.7 });
+    st.playMusic(compile(BGM['boss']!));
+    let peak = 0;
+    const block = new Float32Array(Math.round(SR * 0.6));
+    for (const s of Object.values(SFX)) {
+      st.driver.playSfx(compile(s));
+      st.fill(block, block.length);
+      for (const v of block) peak = Math.max(peak, Math.abs(v));
+    }
+    expect(peak).toBeLessThan(1);
+  }, 30000);
 });

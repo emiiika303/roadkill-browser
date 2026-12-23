@@ -104,6 +104,19 @@
 
 物語の要所で、ページに合わせて出す絵。まず「閉ざされたガレージ」の18枚。場面・絵の内容・AIへの頼み方は `docs/garage-illustrations.md`。
 
+### 大きな依頼の挿絵 512×288 — 52枚（全部組み込み済み、2026-12-23）
+
+場面・絵の内容・AIへの頼み方は、それぞれの一覧に書いた。
+
+| 依頼 | 枚数 | 一覧 |
+|---|---|---|
+| 23時の院内放送 | 16（組み込み済み） | `docs/quest-hospital-illustrations.md` |
+| 屋上からのSOS | 13（組み込み済み） | `docs/quest-school-illustrations.md` |
+| 帰らない父親 | 11（組み込み済み） | `docs/quest-father-illustrations.md` |
+| 川沿いの農機具小屋 | 12（組み込み済み） | `docs/quest-river-illustrations.md` |
+
+同じ4つの一覧に、持ち物の絵10枚（64×64）もある（全部組み込み済み）。
+
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。
@@ -218,6 +231,16 @@
 | item_c_food.png | 食料 | 食べ物 |
 | item_k_letter.png | 妻の手紙 | 大事な物 |
 | item_k_bundle.png | 風呂敷包み（結び目に無地の名札） | 大事な物 |
+| item_k_dose.png | さとみちゃんの薬（紙の薬袋と折り鶴） | 大事な物 |
+| item_k_request.png | リクエストの葉書（音符の絵つき） | 大事な物 |
+| item_k_exchange.png | 交換日記（鉛筆をひもで結んだノート） | 大事な物 |
+| item_k_gift.png | リボンのかかったレコード | 大事な物 |
+| item_k_cap.png | 黄色い帽子（あごのゴムひもつき） | 大事な物 |
+| item_k_fever.png | 子どもの熱さまし（薬局の紙袋） | 大事な物 |
+| item_k_mallet.png | 半鐘の木槌 | 大事な物 |
+| item_k_gate_handle.png | 水門のハンドル（荷札つき） | 大事な物 |
+| item_k_tenugui.png | 『とめ』の手ぬぐい | 大事な物 |
+| item_k_strap_key.png | 革の帯の鍵（木の札つき） | 大事な物 |
 | item_k_couple_photo.png | 退院祝いの写真（老人と妻が並んだ、台紙つきの写真。挿絵から作った） | 大事な物 |
 | item_k_parcel.png | 宛先のない小包 | 大事な物 |
 | item_w_wrench.png | レンチ | 武器 |
@@ -240,7 +263,6 @@
 | item_x_notebook.png | 律の手帳 | 装身具 |
 | item_w_kitchen_knife.png | 千鶴の包丁 | 武器 |
 | item_k_tunnel_key.png | 地下通路の鍵 | 大事な物 |
-| item_k_chime_key.png | 放送室の合鍵 | 大事な物 |
 | item_w_big_wrench.png | 特注の大型レンチ | 武器 |
 | item_k_photo.png | 家族写真 | 大事な物 |
 | item_w_crowbar.png | バール | 武器 |

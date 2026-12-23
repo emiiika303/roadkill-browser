@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { INDOOR_SCENES } from '../../src/core/scenes';
-import { applyTone, FIRE_AT, hideSkyBody, isDark, lightsOut, SKY_BODY, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
+import { applyTone, FIRE_AT, hideSkyBody, isDark, lightsOut, SKY_BODY, skyAround, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
 
 describe('用意された場面の絵の組み立て', () => {
   it('夜は夕方より暗く、停電の夜はもっと暗い。昼と、明かりのついた屋内は暗くしない', () => {
@@ -54,6 +54,17 @@ describe('用意された場面の絵の組み立て', () => {
     expect(cells[(y + bh - 1) * w + x + bw - 1]).toBe(0);
     expect(cells[y * w + x - 1]).toBe(1);
     expect(cells.reduce((n, v) => n + (v === 0 ? 1 : 0), 0)).toBe(bw * bh);
+  });
+
+  it('月や太陽を隠す色は、まわりの空の色に合わせる', () => {
+    const w = 512;
+    const [x, y] = SKY_BODY['hospital']!;
+    const cells = new Uint8Array(w * 288);
+    expect(skyAround(cells, w, 'hospital')).toBe(0);
+    cells.fill(1);
+    cells[y * w + x] = 0;
+    expect(skyAround(cells, w, 'hospital')).toBe(1);
+    expect(skyAround(cells, w, 'residential')).toBe(0);
   });
 
   it('停電の夜は、白く塗られた面の内側だけを黒くする。細い線と、月の範囲は残す', () => {

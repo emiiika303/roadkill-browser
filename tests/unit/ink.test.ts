@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INK, lineTones, RED, rgb } from '../../src/ui/art/ink';
-import { blockTones } from '../../src/ui/art/sceneArt';
+import { blockTones, redNeeded } from '../../src/ui/art/sceneArt';
 
 const lum = (hex: string): number => {
   const [r, g, b] = rgb(hex).map((v) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4)) as [number, number, number];
@@ -37,6 +37,12 @@ describe('緑の4段階', () => {
     expect(one([1, 1, 1, 0])).toBe(2);
     expect(one([1, 1, 1, 1])).toBe(3);
     expect(one([2, 2, 1, 0])).toBe(RED);
+  });
+
+  it('物語の挿絵だけは、赤い点が1つでも赤のまま残る（感染者の小さな目）', () => {
+    const one = new Uint8Array([2, 1, 0, 0]);
+    expect(blockTones(one, one, 2, 2, redNeeded('ev_school_yard_near'))[0]).toBe(RED);
+    expect(blockTones(one, one, 2, 2, redNeeded('school'))[0]).not.toBe(RED);
   });
 
   it('場面：暗さの網点は、線と見分けられる濃い緑になる', () => {

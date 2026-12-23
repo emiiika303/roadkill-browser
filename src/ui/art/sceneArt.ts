@@ -21,9 +21,10 @@ const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => 
 
 /**
  * 白黒のマスを2×2ずつまとめて、4段階にする（返すのは半分の大きさの段階の番号）。
+ * minRed は、赤にするのに要る赤いマスの数。
  * plain は暗さの網点を打つ前のマス。網点で黒くしたところは、線より1段明るい「濃い緑」に寄せて、線と見分けられるようにする
  */
-export function blockTones(cells: Cells, plain: Cells, w: number, h: number): Uint8Array {
+export function blockTones(cells: Cells, plain: Cells, w: number, h: number, minRed = 2): Uint8Array {
   const W = w >> 1;
   const out = new Uint8Array(W * (h >> 1));
   for (let y = 0; y < h >> 1; y++)
@@ -38,10 +39,13 @@ export function blockTones(cells: Cells, plain: Cells, w: number, h: number): Ui
         else if (plain[i] === 0) light += 0.3;
       }
       const v = light / 4;
-      out[y * W + x] = red >= 2 ? RED : v > 0.8 ? 0 : v >= 0.5 ? 1 : v >= 0.2 ? 2 : 3;
+      out[y * W + x] = red >= minRed ? RED : v > 0.8 ? 0 : v >= 0.5 ? 1 : v >= 0.2 ? 2 : 3;
     }
   return out;
 }
+
+/** 物語の挿絵（ev_○○）は、感染者の小さな赤い目が消えないように、赤い点が1つでもあれば赤にする */
+export const redNeeded = (sceneId: string): number => (sceneId.startsWith('ev_') ? 1 : 2);
 
 /** 網点の濃さ（上の端と、下のほう）。null なら網点なし */
 export type Tone = { top: number; bottom: number } | null;
@@ -136,7 +140,17 @@ export const SKY_BODY: Record<string, Box> = {
   school_night: [417, 12, 22, 26],
   escape_road: [300, 80, 17, 13],
   ev_garage_end_car: [134, 13, 14, 19],
+  ev_school_end_bro: [317, 59, 20, 11],
+  ev_river_end_tome: [130, 0, 382, 48],
 };
+/** 範囲の上のふちで多いほうの色。そこの空の色とみなす（1が黒） */
+export function skyAround(cells: Cells, w: number, sceneId: string): 0 | 1 {
+  const box = SKY_BODY[sceneId];
+  if (!box) return 0;
+  let n = 0;
+  for (let x = box[0]; x < box[0] + box[2]; x++) n += cells[box[1] * w + x] === 1 ? 1 : 0;
+  return n * 2 > box[2] ? 1 : 0;
+}
 export function hideSkyBody(cells: Cells, w: number, sceneId: string, sky: 0 | 1): void {
   fillBox(cells, w, SKY_BODY[sceneId], sky);
 }
@@ -258,7 +272,7 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   if (!d || !g) return null;
   let base = toCells(d);
   const dark = isDark(base);
-  if (o.rainy) hideSkyBody(base, ART_W, sceneId, dark ? 1 : 0);
+  if (o.rainy) hideSkyBody(base, ART_W, sceneId, skyAround(base, ART_W, sceneId));
   if (unlit) {
     base = lightsOut(base, ART_W, ART_H, [o.rainy ? undefined : SKY_BODY[sceneId], KEEP_LIT[sceneId]].filter((b) => b !== undefined));
     fillBox(base, ART_W, GLOW[sceneId], 1);
@@ -275,7 +289,7 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
       }
   }
   const image = g.createImageData(ART_W, ART_H);
-  const tones = blockTones(out, base, ART_W, ART_H);
+  const tones = blockTones(out, base, ART_W, ART_H, redNeeded(sceneId));
   for (let i = 0; i < out.length; i++) {
     const col = TONE_RGB[tones[(i / ART_W >> 1) * (ART_W >> 1) + ((i % ART_W) >> 1)] ?? 3] ?? TONE_RGB[3];
     image.data.set([col[0], col[1], col[2], 255], i * 4);

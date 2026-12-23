@@ -4,59 +4,295 @@
     "title": "帰らない父親",
     "partId": "tire",
     "area": "residential",
-    "summary": "住宅街の物置に隠れていた少年が、父親を探してほしいと頼んできた。父親は、通りの角のタイヤ店の店主だという。",
+    "summary": "タイヤ店の裏の物置から、男の子の声がした。帰ってこない父親を、探してほしいという。その父親は、感染した姿で、近所を歩きまわっている。",
     "completionDespair": 6,
     "stages": [
       {
         "id": "d1",
         "area": "residential",
         "eventId": "ev_q_fat_1",
-        "label": "物置の少年の話を聞く"
+        "label": "タイヤ店の裏庭へ向かう"
       },
       {
         "id": "d2",
         "area": "residential",
         "eventId": "ev_q_fat_2",
-        "label": "タイヤ店への通りを進む"
+        "label": "店の奥の住まいを調べる"
       },
       {
         "id": "d3",
         "area": "residential",
         "eventId": "ev_q_fat_3",
-        "label": "タイヤ店の前へ",
-        "boss": true
+        "label": "タイヤ店の前へ向かう",
+        "boss": true,
+        "side": [
+          "b1",
+          "b2"
+        ]
+      },
+      {
+        "id": "b1",
+        "area": "school",
+        "eventId": "ev_q_fat_b1",
+        "label": "悠太の小学校を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_father",
+            "id": "class",
+            "value": false
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "area": "station",
+        "eventId": "ev_q_fat_b2",
+        "label": "駅前の交番を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_father",
+            "id": "koban",
+            "value": false
+          }
+        ]
       }
     ],
-    "sub": {
-      "id": "q_father_sub",
-      "title": "家族写真",
-      "summary": "少年の家に、父親と撮った写真があるという。家は、エコーズのいる通りの向こうだ。",
-      "rewardText": "父親の残響（名前→写真→「無事です」）が最初から分かる。特殊な結末（Aルート）になる。",
-      "rewardItemId": "k_photo",
-      "stages": [
+    "mystery": {
+      "truths": [
         {
-          "id": "s1",
-          "area": "residential",
-          "eventId": "ev_q_fat_s1",
-          "label": "少年の家で写真を探す"
+          "id": "safe",
+          "weight": 1,
+          "itemId": "k_photo",
+          "stageId": "b1",
+          "answer": "son"
+        },
+        {
+          "id": "other",
+          "weight": 1,
+          "itemId": "k_cap",
+          "stageId": "b1",
+          "answer": "friend"
+        },
+        {
+          "id": "fever",
+          "weight": 1,
+          "itemId": "k_fever",
+          "stageId": "b2",
+          "answer": "sick"
         }
-      ]
+      ],
+      "clues": [
+        {
+          "id": "diary",
+          "place": "店の日誌",
+          "spot": true,
+          "texts": {
+            "safe": "健一は噛まれたあと、悠太を物置に隠した。かくれんぼだ、と言って。",
+            "other": "『物置から声がした。だが、悠太の声とは違う気がする』",
+            "fever": "噛まれた悠太を、健一が物置に入れ、外から釘を打った。"
+          }
+        },
+        {
+          "id": "height",
+          "place": "柱のしるし",
+          "spot": true,
+          "texts": {
+            "safe": "柱の身長のしるし。物置の子の背は、悠太とぴったり同じ。",
+            "other": "柱の身長のしるし。物置の子は、悠太よりずっと背が低い。",
+            "fever": "柱に、悠太の熱の記録。三十八度五分から、四十度八分まで。"
+          }
+        },
+        {
+          "id": "dish",
+          "place": "台所の皿",
+          "spot": true,
+          "texts": {
+            "safe": "健一は、感染してからも、物置へおにぎりを運んでいる。",
+            "other": "悠太は卵を食べられない。物置の子は、卵焼きだけ残さず食べていた。",
+            "fever": "物置の子は、何も食べない。皿のふちに、かじった跡がある。"
+          }
+        },
+        {
+          "id": "shoes",
+          "place": "玄関の靴",
+          "spot": true,
+          "texts": {
+            "safe": "悠太の靴は、きれいなまま玄関にある。外へは出ていない。",
+            "other": "玄関の靴の名前は『しんじ』。悠太の靴は、どこにもない。",
+            "fever": "悠太の靴の、かかとに噛み跡。中が、血で固まっていた。"
+          }
+        },
+        {
+          "id": "phone",
+          "place": "留守番電話",
+          "spot": true,
+          "texts": {
+            "safe": "健一の声。『父さんの声でも、三回叩かなければ、戸を開けるな』",
+            "other": "学校の先生の声。『悠太くんのことで、すぐに来てください』",
+            "fever": "診療所の声。『噛まれたお子さんから、離れてください』"
+          }
+        },
+        {
+          "id": "class",
+          "place": "小学校",
+          "keyFor": [
+            "safe",
+            "other",
+            "fever"
+          ],
+          "texts": {
+            "safe": "『父さんは、いつも最後にぼくを見つけます。わざとです』という作文。",
+            "other": "悠太は、学校の保健室で亡くなっていた。しんじが、父親を呼びに走った。",
+            "fever": "悠太は校門で噛まれた。父親が、抱いて連れて帰った。"
+          }
+        },
+        {
+          "id": "koban",
+          "place": "駅前の交番",
+          "keyFor": [
+            "safe",
+            "other",
+            "fever"
+          ],
+          "texts": {
+            "safe": "噛まれた健一の言葉。『息子は隠した。おれを、家へ帰さないでくれ』",
+            "other": "健一の言葉。『よその子が、息子のふりをしてる。叱らないでやってくれ』",
+            "fever": "健一は、子どもの熱さましを持ったまま、交番で感染した。"
+          }
+        }
+      ],
+      "offerSpots": 4,
+      "alwaysSpots": [
+        "diary"
+      ],
+      "searchLimit": 3,
+      "keyDespair": -2
     },
     "endings": [
       {
         "id": "normal",
-        "title": "店のタイヤ",
+        "title": "見つけてほしい人たち",
         "route": "B",
         "xp": 30,
-        "text": "タイヤ店の棚から、ハッチバックに合うタイヤを一本選んだ。\n物置に戻って、少年に父親のことを伝えた。\n少年は何も言わず、うなずいた。それから、店の鍵を差し出した。「……父さんの店の、全部」",
-        "effects": []
+        "text": "タイヤを、手に入れた。\n手のひらに、ゴムの匂いが残った。",
+        "effects": [],
+        "epilogue": [
+          {
+            "text": "合う大きさのタイヤを、一本選んだ。\n転がして、通りへ出る。"
+          },
+          {
+            "text": "隠れていた人たちが、道に立っていた。\n襲ってはこない。ただ、見ている。\n「…ダレカァ……ミツケテェ……」",
+            "illust": "father_end_row",
+            "sfx": "heartbeat"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "裏庭の戸を、三回叩いた。\n出てきたのは、はだしの男の子だった。\n澄んだ目で、鍵束を見て言った。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "「ぼく、すき間から、見てたよ」\nそれ以上は、何も言わなかった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "裏庭の戸が開いて、小さな子が出てきた。\n「ぼく、ほんとは、しんじっていうの。\n　おじさんが泣いてたから、\n　悠太くんのふり、してたんだ」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              },
+              {
+                "type": "clue",
+                "questId": "q_father",
+                "id": "class",
+                "value": true
+              }
+            ],
+            "text": "帽子は、渡せないまま残った。\nしんじは、それを見て泣きだした。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "男の子の手を引いて、\n大人たちが集まる公民館へ送った。\n別れぎわに、小さな声で聞かれた。\n「もう、終わったの？　かくれんぼ」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "しんじの手を引いて、\n大人たちが集まる公民館へ送った。\n「おじさん、もう探してない？」\nうなずくことしか、できなかった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "物置から、戸を叩く音がした。\n三回。少し待って、また三回。",
+            "music": "stop",
+            "next": "裏庭へ行く"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "「…トウサァン……モォ……イイヨォ…」\nすき間の向こうで、赤い目が光った。\n抜けかけた釘を、拾った石で\nもう一度、打ちこんだ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "一本打つたびに、中の声は、\nうれしそうに笑った。\n父親が来たと、思っているのだ。"
+          }
+        ]
       },
       {
         "id": "special",
-        "title": "名前を呼ぶ声",
+        "title": "もういいよ",
         "route": "A",
         "xp": 50,
-        "text": "最後に名前で呼ばれた父親は、写真を胸に抱いたまま、穏やかな顔で座りこんでいた。\n少年を連れてくると、少年は父親の作業着の袖を、長いあいだ握っていた。\n「父さん、ぼく、大丈夫だから」\n店のタイヤを一本、少年と二人で転がして運んだ。",
+        "text": "タイヤを、手に入れた。\n車が、少しずつ直っていく。",
         "effects": [
           {
             "type": "despair",
@@ -66,14 +302,198 @@
             "type": "mind",
             "value": 2
           }
+        ],
+        "epilogue": [
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "健一は、また電柱に顔をつけた。\n「……百まで、数えるからな」\n今度は、とてもゆっくりだった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "悠太と、タイヤを転がして走った。\n角で、一度だけ悠太が振り返る。\n「父さん、数えるの、おそいなあ」\n泣きながら、笑っていた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "公民館に、近所の大人たちがいた。\n悠太をあずけて、来た道を戻る。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "健一の声が、まだ聞こえていた。",
+            "music": "stop",
+            "next": "耳をすます"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "「…キュウジュウ……ハチィ……」\n少し待って、また同じ声がした。\n「…キュウジュウ……ハチィ……」",
+            "illust": "father_end_count"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "safe"
+              }
+            ],
+            "text": "百まで数えたら、探しに行くことになる。\nだから、いつまでも数え終わらない。",
+            "illust": "father_end_count"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "帽子を胸に、健一は歩きだした。\n隠れていた人たちが、道をあける。\n学校へ、息子を迎えに行くのだ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "しんじと二人で、タイヤを転がした。\n「悠太くんはね、かくれんぼ、\n　いちばん上手だったんだよ」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "しんじを、公民館の大人にあずけた。\n帰り道、学校の前を通りかかる。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "「……もう、いいかい」\n二階の窓から、健一の声がした。",
+            "music": "stop",
+            "next": "門の前で止まる"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "「もういいよ」\n小さな声が、答えた。\nあの子はもう、答えられないはずだった。\n二階で、白いカーテンが揺れた。",
+            "illust": "father_end_desk"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "other"
+              }
+            ],
+            "text": "それきり、街のどこでも、\n健一の声を聞くことはなかった。\nどの家の戸も、もう叩かれない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "二人は、物置の前に並んで座った。\n健一が、さじで薬を飲ませている。\n悠太は、苦そうな顔をして、\nそれでも、残さず飲んだ。",
+            "illust": "father_end_two"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "薬で治る病気ではない。\nでも、二人はもう誰も探していない。",
+            "illust": "father_end_two"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "タイヤを一本、棚から下ろした。\n健一が来て、作業着の袖で\nほこりを拭いてくれた。店の人の手だ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "「…モォ……イイカァイ……」\nうしろで、二人の声が重なった。",
+            "music": "stop",
+            "next": "足を速める"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_father",
+                "id": "fever"
+              }
+            ],
+            "text": "「…モォ……イイヨォ……」\n屋根の上から。塀の陰から。\n何十人もの声が、いっせいに答えた。\n足もとの、マンホールの中からも。",
+            "sfx": "heartbeat"
+          }
         ]
       },
       {
         "id": "cost",
-        "title": "呼び続ける声",
+        "title": "四本の指の跡",
         "route": "C",
         "xp": 20,
-        "text": "店の裏口から、タイヤを一本転がし出した。\n通りの向こうで、父親がまだ息子の名前を呼んでいる。\n物置の少年には、何も言えなかった。",
+        "text": "タイヤを、手に入れた。\n物置の子のことは、誰にも話せない。",
         "effects": [
           {
             "type": "despair",
@@ -82,6 +502,32 @@
           {
             "type": "mind",
             "value": -2
+          }
+        ],
+        "epilogue": [
+          {
+            "text": "裏庭を通るとき、物置から声がした。\n「父さん、見つかった？」",
+            "next": "足を止める"
+          },
+          {
+            "text": "返事が、できなかった。\nタイヤの転がる音だけが、続いた。\nしばらくして、小さな声が言った。\n「……そっか」"
+          },
+          {
+            "text": "拠点に戻り、タイヤを明かりに向けた。\n内側のほこりに、何かが見える。"
+          },
+          {
+            "text": "指の跡だった。",
+            "music": "stop",
+            "next": "顔を近づける"
+          },
+          {
+            "text": "四本の跡が、内側まで深く入っていた。\n顔の、すぐ横を通っている。\n暗い中で、髪に触れていたのだ。",
+            "illust": "father_end_hand",
+            "sfx": "heartbeat"
+          },
+          {
+            "text": "あのとき、もう見つかっていた。\nそれなのに、何も言わなかった。\n「違う子」だと、分かったのだろう。",
+            "illust": "father_end_hand"
           }
         ]
       }
@@ -98,45 +544,101 @@
         "maxPerRun": 99
       },
       "conditions": [],
-      "sceneId": "livingroom",
+      "sceneId": "residential",
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "住宅街の物置。毛布にくるまった少年が、こちらを見上げた。\n「……父さん、タイヤ屋なんだ。ぼくを迎えに行くって出ていって、帰ってこない」\n少年は、通りの角を指さした。",
-          "choices": [
+          "pages": [
             {
-              "id": "photo",
-              "label": "「お父さんの写真はある？」と聞く",
-              "kind": "auto",
-              "success": {
-                "text": "少年は首を振った。「家にある。……でも、家の前に、あいつらがいる」",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subActivate"
-                  },
-                  {
-                    "type": "flag",
-                    "key": "fat_photo",
-                    "value": true
-                  }
-                ],
-                "next": "photo"
-              },
-              "visibleIf": [
-                {
-                  "type": "flag",
-                  "key": "fat_photo",
-                  "value": false
-                }
-              ]
+              "text": "住宅街の角に、タイヤ店がある。\n父親と息子、二人だけの店だった。\nその裏庭の物置から、声がした。"
             },
             {
-              "id": "go",
-              "label": "「探してくる」と約束する",
+              "text": "「だれか、いるの？」\n板のすき間から、指が一本出ている。\n小さな、子どもの指だった。"
+            },
+            {
+              "text": "「ぼく、悠太。父さんが帰ってこないの。\n　さがしてきて。そうしたら、\n　お店のタイヤ、あげるから」"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "aoi"
+                }
+              ],
+              "text": "『落ち着いた声だ。山で迷った子は、\n　たいてい、泣くか黙りこむ。\n　この子は、何かを待っているのか？』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "miho"
+                }
+              ],
+              "text": "『悠太くん。店によく来る子だ。\n　いつも、当たりつきのガムを二つ。\n　お父さんの分だよ、って』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "takuya"
+                }
+              ],
+              "text": "『健一さんの店だ。タイヤのことなら、\n　街であの人にかなう者はいない。\n　息子の自慢ばかり、していたな』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "nanami"
+                }
+              ],
+              "text": "『暗い所に、ひとりきり。\n　いつから、水を飲んでいないの？\n　せめて、顔色だけでも見たい』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "toko"
+                }
+              ],
+              "text": "『戸を開けてくれない。\n　顔を見せられない訳があるのか。\n　それとも、見られて困るのか』"
+            },
+            {
+              "text": "戸に手をかけると、内側から\n強く押さえられた。「あけちゃだめ。\n　かくれんぼ、してるんだから」",
+              "next": "耳をすます"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "戸のまわりに、新しい釘が\n何本も打ってあった。\n中からではない。外側から、だ。"
+            },
+            {
+              "text": "「…モォ……イイカァイ……」\n遠くで、男の声がした。\n物置の指が、すっと引っこむ。",
+              "music": "stop"
+            },
+            {
+              "text": "「答えないで」と、男の子が言った。\n「だれかが答えると、来るの。\n　どこにいても、見つけにくるの」",
+              "next": "表の通りを見る"
+            },
+            {
+              "text": "作業着の男が、電柱に顔をつけていた。\n両腕で目をかくして、数えている。\n「…キュウゥ……ジュウゥ……」",
+              "illust": "father_pole",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "男が、こちらを向いた。赤い目だった。\nとなりの家へ入り、戸を一つずつ\n開けていく。「あれ、父さん」と、\n物置の声が、うれしそうに言った。",
+          "choices": [
+            {
+              "id": "enter",
+              "label": "店の奥の住まいを調べる",
               "kind": "auto",
               "success": {
-                "text": "少年は、毛布の端をぎゅっと握った。\n「父さんの名前、健一っていうんだ」",
+                "text": "息子を探しているのに、父親は\n物置にだけ近づかない。\n本当のことが分かれば、\nあの人を止められるかもしれない。",
                 "effects": [
                   {
                     "type": "quest",
@@ -148,11 +650,37 @@
               }
             },
             {
+              "id": "chute",
+              "label": "タイヤだけ取りに行く",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "父親が三軒先へ行くまで、待った。\nシャッターの下をくぐって、\n店の作業場へ入る。",
+                "next": "cage"
+              },
+              "failure": {
+                "text": "シャッターが、大きな音を立てた。\n「…モォ……イイカァイ……」\n声が、すぐとなりの庭から聞こえた。\n植え込みで、じっと息を止めた。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            },
+            {
               "id": "leave",
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "物置の戸を、そっと閉めた。",
+                "text": "「見つけたら、おしえてね」\n物置の声が、うしろで言った。\n「ぼく、ずっと、ここにいるから」",
                 "effects": [
                   {
                     "type": "time",
@@ -163,20 +691,170 @@
             }
           ]
         },
-        "photo": {
-          "text": "「父さんと、店の前で撮った写真。居間のテレビの上にある」\n少年の家は、通りの反対側だ。",
+        "cage": {
+          "pages": [
+            {
+              "text": "作業場に、タイヤが積んであった。\n車に合う大きさは、いちばん奥だ。\nシャッターの外で、足音が止まった。",
+              "art": "garage"
+            },
+            {
+              "text": "「…モォ……イイカァイ……」\n人が隠れられる所は、ひとつだけ。\n高く積んだ、タイヤの山の中だった。",
+              "music": "stop",
+              "next": "タイヤの中に隠れる"
+            },
+            {
+              "text": "ゴムの匂いの中に、しゃがみこむ。\n見上げると、天井が丸く見えた。\nとなりの山を、のぞきこむ音がする。",
+              "next": "息を止める"
+            },
+            {
+              "text": "丸い穴のふちに、指が四本かかった。",
+              "illust": "father_tire",
+              "sfx": "heartbeat"
+            },
+            {
+              "text": "まだ、顔は見えない。\nこわくて、たまらない。それなのに、\n笑い声が、のどまで上がってきた。\n子どものころ、隠れたときのように。",
+              "illust": "father_tire"
+            }
+          ],
+          "text": "声を出したら、見つかる。\n指は、まだ離れない。",
           "choices": [
             {
-              "id": "go",
-              "label": "先にタイヤ店へ向かう",
+              "id": "grab",
+              "label": "声を出さずに待つ",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 13
+              },
+              "success": {
+                "text": "指が、ゆっくりと離れた。\n足音が遠ざかるのを待って、\n奥のタイヤを一本、転がして出た。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "cost"
+                  }
+                ]
+              },
+              "failure": {
+                "text": "「…ミィツケタァァ……」\n穴の上に、笑った顔があった。\nタイヤの山ごと倒して、\n表の通りまで走った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d3"
+                  }
+                ],
+                "next": "@quest",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "back",
+              "label": "山を倒して奥へ逃げる",
               "kind": "auto",
               "success": {
-                "text": "物置を出て、通りを進んだ。",
+                "text": "肩で押すと、タイヤの山がくずれた。\nその音にまぎれて、奥の住まいへ\n駆けこみ、戸を閉めた。",
                 "effects": [
                   {
                     "type": "quest",
                     "action": "setStage",
                     "stageId": "d2"
+                  },
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fat_2",
+      "title": "タイヤ店の住まい",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "livingroom",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "店の奥が、そのまま住まいだった。\n壁に、作業着が二枚かけてある。\n大きいのと、おもちゃのように\n小さいのと。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n外で、父親の声がする。\n「…マダァ……マダダナァ……」\nどこか、ほっとしたような声だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n外で、父親の声がする。\n「…ユウタァ……モウ……カエロウゥ…」\n泣いているようにも聞こえた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n外で、父親の声がする。\n「…スグゥ……クスリ……ノモウナァ…」\n誰に、言っているのだろう。"
+            },
+            {
+              "text": "声がするたびに、家の中のどこかで、\nことり、と小さな音がした。"
+            },
+            {
+              "text": "父親は、感染している。\nそれでも、毎日ここへ帰ってきて、\n近所じゅうの戸を開けて回っている。"
+            },
+            {
+              "text": "物置の前だけは、いつも通りすぎる。\nあの子がいることを、知らないのか。\nそれとも、知っているのか。"
+            },
+            {
+              "text": "正しい言葉で応えてやれば、\n感染者は、おとなしくなることがある。\nあの父親にも、何かあるはずだ。"
+            }
+          ],
+          "text": "茶の間のちゃぶ台に、茶碗が二つ、\n伏せてあった。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "住まいを調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              }
+            },
+            {
+              "id": "straight",
+              "label": "調べずに店の前へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "店のほうへ戻ろうとして、\nふすまのすき間が、さっきより\n開いているのに気づいた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d3"
                   }
                 ],
                 "next": "@quest"
@@ -184,10 +862,10 @@
             },
             {
               "id": "leave",
-              "label": "いったん戻る",
+              "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "いったん物置を離れた。",
+                "text": "裏口から、静かに外へ出た。\n物置の前を通ると、中から\n「まだ？」と、小さな声がした。",
                 "effects": [
                   {
                     "type": "time",
@@ -197,12 +875,1996 @@
               }
             }
           ]
+        },
+        "search": {
+          "text": "どこを調べる？\n父親は、近所の家を順番に回っている。\nここへ来るまでに、\n三か所が限度だろう。",
+          "choices": [
+            {
+              "id": "diary",
+              "label": "店の日誌",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "diary"
+                  }
+                ],
+                "next": "s_diary"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_father",
+                  "id": "diary"
+                }
+              ]
+            },
+            {
+              "id": "height",
+              "label": "柱のしるし",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "height"
+                  }
+                ],
+                "next": "s_height"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_father",
+                  "id": "height"
+                }
+              ]
+            },
+            {
+              "id": "dish",
+              "label": "台所の皿",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "dish"
+                  }
+                ],
+                "next": "s_dish"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_father",
+                  "id": "dish"
+                }
+              ]
+            },
+            {
+              "id": "shoes",
+              "label": "玄関の靴",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "shoes"
+                  }
+                ],
+                "next": "s_shoes"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_father",
+                  "id": "shoes"
+                }
+              ]
+            },
+            {
+              "id": "phone",
+              "label": "留守番電話",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "phone"
+                  }
+                ],
+                "next": "s_phone"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_father",
+                  "id": "phone"
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_diary": {
+          "pages": [
+            {
+              "text": "売れたタイヤの数と、父親の短い字。\n名前は、健一というらしい。\n『悠太が、空気の入れ方を覚えた』\n最後の一行は、いつも息子のことだ。",
+              "next": "最後のページを開く"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『おれは噛まれた。悠太は無事だ。\n　かくれんぼだと言って、物置に隠した。\n　おれが何を言っても、出てくるなと\n　約束させた』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "『学校から、悠太が帰らない。\n　迎えに出ようとしたら、物置から\n　「父さん」と呼ぶ声がした。\n　なんだ、帰っていたのか』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "その下に、字がもう一行あった。\n『でも、あれは　悠太の声か？』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "『悠太が噛まれた。誰にも渡さない。\n　物置に入れて、外から釘を打った。\n　かくれんぼだぞ、と言うと、\n　悠太は、うん、とうなずいた』"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n父親の声が、すぐ表まで来ている。",
+              "music": "stop",
+              "next": "息を止める"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…マァダダヨォ……」\nうしろの押し入れが、答えた。",
+              "illust": "father_closet",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "日誌を閉じると、表紙の裏に\n子どもの字があった。\n『しょうらい　二代目に　なる』",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_height": {
+          "pages": [
+            {
+              "text": "茶の間の柱に、横線がたくさんある。\n『ゆうた　五さい』『六さい』\n背が伸びるたびに、つけた線だ。",
+              "next": "いちばん上を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "いちばん新しい線は、こちらの\n胸の高さ。日付は、騒ぎの朝だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "物置のすき間から、指が出ていた所と\nぴったり同じ高さだ。\nあの子は、悠太に間違いない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "いちばん新しい線は、こちらの\n胸の高さ。日付は、騒ぎの朝だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "物置の指は、もっと低い所から出ていた。\nひざを曲げて、立っていたのだろうか。\nそれとも、悠太より小さい子なのか。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "横に、赤い字で数字が書いてある。\n『三十八度五分』『三十九度二分』\n身長ではない。熱の記録だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "最後の数字は『四十度八分』。\nその下に、震えた字があった。\n『もう、はからせてくれない』"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n父親の声が、すぐ表まで来ている。",
+              "music": "stop",
+              "next": "息を止める"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…マァダダヨォ……」\nうしろの押し入れが、答えた。",
+              "illust": "father_closet",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "柱には、父親の線も一本だけあった。\n『とうさん　もう　のびない』",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_dish": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "流しに、小さな皿が重ねてあった。\n物置の子に、運んだ物らしい。\nどの皿にも、米粒ひとつ残っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "台の上に、次のおにぎりが置いてある。\n父親が、今日にぎったものだ。",
+              "next": "台の上を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "泥を、ていねいに丸めてあった。\n感染して、米と土の区別も\nつかなくなっている。それでも、\n息子の分を、作り続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "冷蔵庫に、父親の字の紙があった。\n『ゆうた　たまごは　だめ。\n　食べると、体じゅう　かゆくなる』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "流しに、物置へ運んだ弁当箱がある。",
+              "next": "弁当箱を開ける"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "煮物は、手つかずで残っていた。\n卵焼きだけが、きれいにない。\nおいしそうに食べた、箸の跡がある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "流しのそばに、皿が五枚並んでいる。\nどれも、物置へ運んだ食事だ。\n四枚目までは、手つかずだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "五枚目だけが、からになっている。",
+              "next": "五枚目を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "皿のふちが、半円の形に欠けていた。\n料理ではなく、皿をかじったのだ。\n小さな歯の跡が、並んでいた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n父親の声が、すぐ表まで来ている。",
+              "music": "stop",
+              "next": "息を止める"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…マァダダヨォ……」\nうしろの押し入れが、答えた。",
+              "illust": "father_closet",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "水道の蛇口から、しずくが落ちた。\n誰かが、さっきまで使っていた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_shoes": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "玄関に、子どもの靴がそろえてあった。\n『ゆうた』と、かかとに書いてある。\n泥も、血も、ついていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "靴の中に、折った紙が入っていた。",
+              "next": "中の紙を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『かくれんぼが　おわったら　はく』\nはだしで物置に入ったまま、\n悠太は、終わるのを待っている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "玄関に、子どもの靴が一足あった。\n急いで脱いだらしく、片方が\n裏返っている。悠太の靴だろうか。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "かかとに、名前が書いてある。",
+              "next": "名前を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "『しんじ』\n知らない名前だった。\n靴箱を全部開けても、\n『ゆうた』の靴は、一足もなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "玄関に、子どもの靴がそろえてあった。\n『ゆうた』と、かかとに書いてある。\n片方だけ、色が黒い。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "持ち上げると、ずしりと重かった。",
+              "next": "黒いほうを持つ"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "かかとに、歯の形の穴が開いていた。\n中は、固まった血でいっぱいだ。\n噛まれたのは、\n父親だけではなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n父親の声が、すぐ表まで来ている。",
+              "music": "stop",
+              "next": "息を止める"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…マァダダヨォ……」\nうしろの押し入れが、答えた。",
+              "illust": "father_closet",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "父親の靴は、三足とも残っていた。\nあの人は、はだしで歩きまわっている。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_phone": {
+          "pages": [
+            {
+              "text": "電話台で、赤いランプがついていた。\n留守番電話に、伝言が残っている。\n騒ぎの日の、夕方の時刻だった。",
+              "next": "再生のボタンを押す"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『悠太、父さんだ。よく聞け』\n公衆電話からの、父親の声だった。\n息が、ひどく荒い。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『父さんの声でも、信じるな。\n　三回叩かなければ、戸を開けるな。\n　……かくれんぼ、上手だもんな』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "『四年二組の担任です。\n　悠太くんのことで、すぐに学校へ\n　来てください。どうか、急いで』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "二件目も、同じ先生の声だった。\n三件目は、何も言わない。\n長いあいだ、泣く声だけが\n入っていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "『診療所です。噛まれたお子さんは、\n　夜には、親の顔も分からなくなります。\n　お父さん、どうか離れてください』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "二件目は、ノイズだけだった。\nそのうしろで、子どもの笑い声がする。\nこの家の中で、録音された声だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…モォ……イイカァイ……」\n父親の声が、すぐ表まで来ている。",
+              "music": "stop",
+              "next": "息を止める"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…マァダダヨォ……」\nうしろの押し入れが、答えた。",
+              "illust": "father_closet",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "テープが巻き戻り、応答の声が流れた。\n『はい、タイヤの健一と、二代目です』\n二人で、笑いをこらえている声だった。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "out": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "逃げなければいけない。それなのに、\n目が、押し入れから離れなかった。",
+              "next": "押し入れをのぞく"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "店の若い見習いが、体を折りたたんで\n入っていた。赤い目で笑っている。\n感染しても、隠れているのだ。\n見つけてもらうのを、待っている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "一人ではなかった。机の下。カーテンの\nうしろ。近所の人たちが、こちらを見て\n指を口に当てている。「…シィィ……」"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "玄関の戸が開いた。もう、逃げられない。",
+              "sfx": "step",
+              "next": "押し入れに入る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "見習いのとなりに、体を押しこんだ。\n熱い息が、耳にかかる。\n「…セマイネェ……」"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "足音が、茶の間を一周して止まった。\nふすまの、すぐ前だった。",
+              "music": "stop",
+              "next": "すき間をのぞく"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "「…ミィツケタァ……」",
+              "illust": "father_find",
+              "sfx": "heartbeat"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "大きな手が、見習いの頭をなでた。\n見習いは、子どものように喜んでいる。",
+              "illust": "father_find"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": false
+                }
+              ],
+              "text": "父親の顔が、こちらを向いた。\n「…チガウゥ……ユウタジャ…ナイィ…」\nそれだけ言って、出ていった。",
+              "illust": "father_find"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_father",
+                  "value": true
+                }
+              ],
+              "text": "父親が戻ってくる前に、\n靴を持って、裏口へ回った。"
+            }
+          ],
+          "text": "電話台に、学校のプリントと、\n交番の預かり証が置いてあった。\nどちらかへ行けば、物置の子のことが\nはっきり分かるだろう。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "外へ出る",
+              "kind": "auto",
+              "success": {
+                "text": "物置の戸は、閉まったままだった。\nすき間から、目がひとつ、\nじっとこちらを見ていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "straight",
+              "label": "そのまま店の前へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "店を抜けて、表の通りへ出た。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
         }
       }
     },
     {
-      "id": "ev_q_fat_2",
-      "title": "タイヤ店への通り",
+      "id": "ev_q_fat_b1",
+      "title": "悠太の小学校",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "rabbit",
+            "weight": 1
+          },
+          {
+            "value": "flag",
+            "weight": 1
+          },
+          {
+            "value": "swim",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "school",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "プリントにあった小学校は、\n中学校のとなりだった。\n門の横に、朝顔の鉢が並んでいる。",
+              "next": "耳をすます"
+            },
+            {
+              "text": "オルガンの音がする。\n同じ曲の、同じところで間違えて、\nまた、はじめから弾き直していた。",
+              "music": "stop"
+            }
+          ],
+          "text": "四年二組は、二階の奥だ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "校舎へ向かう",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "rabbit": "i_rabbit",
+                    "flag": "i_flag",
+                    "swim": "i_swim"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "オルガンが、また間違えた。\n今度は、弾き直さなかった。\n窓から見られている気がして、\n振り返らずに門を出た。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_rabbit": {
+          "text": "うさぎ小屋の前に、人がしゃがんでいる。\n感染した、用務員のおじいさんだ。\n金網のすき間に、キャベツの葉を\n一枚ずつ、差しこんでいた。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "小屋の中をのぞく",
+              "kind": "auto",
+              "success": {
+                "text": "うさぎは三羽とも、丸々と太っていた。\n人の顔は忘れても、餌の時間だけは、\n忘れなかったのだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "うしろを通りすぎる",
+              "kind": "auto",
+              "success": {
+                "text": "しゃり、しゃり、と葉をかむ音がする。\nうさぎの音にしては、大きすぎた。\nおじいさんの口も、動いていた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_flag": {
+          "text": "門の前の横断歩道に、黄色い旗を\n持った女の人が立っている。\n「…ワタリマショウゥ……」\n赤い目で、旗を上げて待っていた。",
+          "choices": [
+            {
+              "id": "hand",
+              "label": "手を上げて渡る",
+              "kind": "auto",
+              "success": {
+                "text": "女の人は、満足そうにうなずいた。\n渡りきるまで、車の来ない道で\nずっと、右と左を見てくれていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "dash",
+              "label": "旗の横をすり抜ける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "旗が、背中をかすめた。\n「…テヲォ……アゲテェ……」\n悲しそうな声だった。",
+                "next": "door"
+              },
+              "failure": {
+                "text": "旗の棒が、目の前に下りてきた。\n「…マダァ……アカデスゥッ！」\n夢中でくぐって、校舎まで走った。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "door",
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "i_swim": {
+          "text": "廊下の窓から、プールが見えた。\n服を着たままの大人が大勢、\n胸まで水につかって、並んでいる。\nみんな、熱い体を冷やしているのだ。",
+          "choices": [
+            {
+              "id": "wait",
+              "label": "目を合わせずに歩く",
+              "kind": "auto",
+              "success": {
+                "text": "一人の生徒が、水の中で歌っていた。\nチャイムの節だ。歌いおわると、\n全員が静かになって、頭まで沈んだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN05"
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "窓の下をはっていく",
+              "kind": "auto",
+              "success": {
+                "text": "立ち上がると、水面は平らだった。\n誰もいない。\n窓ガラスの内側に、ぬれた手の跡が\nひとつ、ついていた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "door": {
+          "pages": [
+            {
+              "text": "『四年二組』の教室から、声がする。\n「…ユウタクゥン……ユウタクゥン…」\n誰かが、出席をとっていた。",
+              "art": "corridor",
+              "next": "教室をのぞく"
+            },
+            {
+              "text": "感染した中学生が、教壇に立っている。\nとなりの学校から来たのだろう。\n返事がないので、名簿の同じ所から、\n先へ進めずにいるのだ。",
+              "illust": "father_roll"
+            }
+          ],
+          "text": "教室のうしろの壁に、作文が見える。\nその向こうは、保健室だ。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "うしろの戸から入る",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "「…ユウタクゥン……」\n名前が呼ばれるたびに、一歩ずつ。\n机の陰を伝って、奥へ抜けた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "study"
+              },
+              "failure": {
+                "text": "椅子の脚が鳴った。\n中学生が、ぱっと顔を上げた。\n「…ユウタクンン……イルジャナイィ…」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05"
+                    ],
+                    "start": "ambush",
+                    "onWin": "study"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "教壇の前を通る",
+              "kind": "auto",
+              "success": {
+                "text": "名簿が、床に落ちた。\n「…席ニィ……ツイテェェッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05"
+                    ],
+                    "start": "random",
+                    "onWin": "study"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bell",
+              "label": "チャイムの節を口ずさむ",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN05"
+                },
+                "label": "［要：生徒の解読］"
+              },
+              "success": {
+                "text": "中学生は、名簿を閉じて頭を下げた。\n「……これで、朝の会を終わります」\n廊下に出て、足音が遠ざかった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "study"
+              }
+            }
+          ]
+        },
+        "study": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "壁の作文に、『ゆうた』の名前があった。\n『ぼくの父さんは、かくれんぼの\n　名人です。ぼくを物置にかくして、\n　いつも、いちばん最後に見つけます』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "横に、店の前で笑う二人の写真がある。",
+              "next": "続きを読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『本当は、すぐ分かっているのに、\n　ちがう所ばかり、さがします。\n　ぼくがよろこぶから、わざとです』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "保健室のベッドに、札が下がっていた。\n『四年二組　ゆうた』\n白いカーテンが、閉めてある。",
+              "next": "カーテンを開ける"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "白い布が、小さくふくらんでいた。\nめくらなくても、分かった。\n枕もとに、黄色い帽子が置いてある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "先生の字で、紙が添えてあった。\n『最後まで、お父さんを待っていました。\n　友だちのしんじくんが、いま、\n　お父さんを呼びに走っています』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "保健室の机に、日誌が開いてあった。\n騒ぎの日の、夕方のページだ。",
+              "next": "日誌を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "『四年二組、悠太。校門で噛まれる。\n　傷は深い。救急車は来ない』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "『お父さんが、抱いて連れて帰った。\n　止めたが、聞かなかった。\n　「噛まれてもいい。おれの子だ」と』"
+            }
+          ],
+          "text": "オルガンの音が、止まっていた。",
+          "choices": [
+            {
+              "id": "photo",
+              "label": "写真を持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "写真を、上着の内側にしまった。\nあの父親は、わざと見つけないのだ。\nいまでも、ずっと。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "class"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_photo",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ]
+            },
+            {
+              "id": "photo_read",
+              "label": "作文を最後まで読む",
+              "kind": "auto",
+              "success": {
+                "text": "『見つけたら、だっこしてくれます。\n　だから、かくれんぼが好きです』\n写真を、上着の内側にしまった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "class"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_photo",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ]
+            },
+            {
+              "id": "cap",
+              "label": "黄色い帽子を持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "帽子の内側に、『ゆうた』とある。\n物置にいるのは、悠太ではない。\n知らせに走った、しんじのほうだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "class"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_cap",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ]
+            },
+            {
+              "id": "cap_pray",
+              "label": "手を合わせてから持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "カーテンを、元どおりに閉めた。\n帽子の内側に、『ゆうた』とある。\nお父さんに、必ず届けよう。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "class"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_cap",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ]
+            },
+            {
+              "id": "note",
+              "label": "悠太の傷のことを覚える",
+              "kind": "auto",
+              "success": {
+                "text": "あの物置にいるのは、噛まれた子だ。\nかくれんぼをしよう、と言われて、\n父親を信じて、待っている。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "class"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ]
+            },
+            {
+              "id": "note_desk",
+              "label": "悠太の机も見ていく",
+              "kind": "auto",
+              "success": {
+                "text": "机に、ひらがなが彫ってあった。\n『ゆうた　タイヤの　二代目』\nその横に、小さな車の絵もあった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "class"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fat_b2",
+      "title": "駅前の交番",
+      "area": "station",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "locker",
+            "weight": 1
+          },
+          {
+            "value": "taxi",
+            "weight": 1
+          },
+          {
+            "value": "board",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "station",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "預かり証には、『駅前交番』の印。\nあの日の夕方、健一は\nここへ来ていたらしい。",
+              "next": "駅前へ出る"
+            },
+            {
+              "text": "駅前のロータリーに、人はいなかった。\nかわりに、靴が並んでいる。\n何十足も、きちんとそろえて、\nどれも、つま先を駅へ向けていた。",
+              "music": "stop"
+            }
+          ],
+          "text": "交番の赤い灯が、まだついている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "交番へ向かう",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "locker": "i_locker",
+                    "taxi": "i_taxi",
+                    "board": "i_board"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "来た道を引き返した。\n並んだ靴が、一足だけ、\nこちらを向いていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_locker": {
+          "text": "コインロッカーの前で、足が止まった。\nこつ、こつ。\nいちばん大きな扉の中から、\n誰かが、やさしく叩いている。",
+          "choices": [
+            {
+              "id": "open",
+              "label": "扉を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "中にいたのは、一匹の猫だった。\n鳴きもせず、旅行鞄の上から下りて、\nしっぽを立てて、歩いていった。\n鞄に、使える物が残っていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "loot",
+                    "pool": "station"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "開けずに通る",
+              "kind": "auto",
+              "success": {
+                "text": "こつ、こつ、が後ろをついてくる。\nひとつ先の扉。また、ひとつ先の扉。\nロッカーの端まで来ると、\nことり、と鍵の回る音がした。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_taxi": {
+          "text": "タクシーが一台、乗り場に止まっていた。\n近づくと、うしろのドアが\nひとりでに開いた。\n「…ドチラマデェ……」",
+          "choices": [
+            {
+              "id": "far",
+              "label": "行き先を告げて、ドアを閉める",
+              "kind": "auto",
+              "success": {
+                "text": "「三つ先の町まで、空のまま」\n感染した運転手は、うなずいた。\n車は、ゆっくりと走りだし、\n角を曲がって、見えなくなった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "車のうしろを回る",
+              "kind": "auto",
+              "success": {
+                "text": "ドアが閉まり、また開いた。\n閉まって、開いて。\n客が乗るまで、続けるのだろう。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_board": {
+          "text": "改札の横に、伝言板があった。\n待ち合わせの言葉が、並んでいる。\n『五時まで待った』『先に行く』\nいちばん下の字だけが、新しい。",
+          "choices": [
+            {
+              "id": "read",
+              "label": "いちばん下を読む",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "『うしろに　います』\nゆっくり振り返ると、小さな子が一人、\nチョークを持って立っていた。\n感染していない。笑って、走り去った。",
+                "next": "counter"
+              },
+              "failure": {
+                "text": "『うしろに　います』\n読んだとたん、背中に何かが触れた。\n悲鳴を上げて、交番まで走った。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "counter",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "読まずに通る",
+              "kind": "auto",
+              "success": {
+                "text": "チョークの音が、かつかつと鳴った。\n誰もいない伝言板に、いま、\n新しい字が書かれている。",
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "counter": {
+          "pages": [
+            {
+              "text": "交番の戸は、開いたままだった。\nペンを走らせる音がしている。",
+              "art": "koban",
+              "next": "中をのぞく"
+            },
+            {
+              "text": "机に、駅の警備員が座っていた。\n警官の帽子を、かぶっている。\n感染した目で、書類を書いていた。\n紙は、もう何百枚もたまっている。"
+            }
+          ],
+          "text": "「…オ名前ハァ……ナンデスカァ……」\n顔を上げずに、警備員が言った。\n奥の引き出しに、\n『預かり品』の札が見える。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "机の下をくぐる",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "警備員の靴の先を、よけて進む。\n「…オ年ハァ……」\n質問は、いなくなった場所へ\n続いていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "shelf"
+              },
+              "failure": {
+                "text": "頭が、机の裏に当たった。\n警備員が、ゆっくりと身をかがめ、\n机の下をのぞきこんだ。\n「…オ名前ハァ……？」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN06"
+                    ],
+                    "start": "ambush",
+                    "onWin": "shelf"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "机を回りこむ",
+              "kind": "auto",
+              "success": {
+                "text": "「…書イテナイィ……人ハァ……」\n「…通セマセンンッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN06"
+                    ],
+                    "start": "random",
+                    "onWin": "shelf"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "pass",
+              "label": "通行証を見せるしぐさをする",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN06"
+                },
+                "label": "［要：警備員の解読］"
+              },
+              "success": {
+                "text": "「……はい、けっこう。お気をつけて」\n警備員は帽子を直して、敬礼した。\nまた、書類の続きにもどっていく。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "shelf"
+              }
+            }
+          ]
+        },
+        "shelf": {
+          "pages": [
+            {
+              "text": "引き出しに、書きかけの書類があった。\n警官が書いた、本物のほうだ。\n『タイヤ店の男性、健一。\n　腕に、噛まれた傷』",
+              "art": "koban"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『本人の言葉を、そのまま記す』",
+              "next": "続きを読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "『息子は、物置に隠してきた。\n　おれは、もうすぐ変わってしまう。\n　頼む。縛ってでもいい。\n　おれを、家へ帰さないでくれ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "『本人の言葉を、そのまま記す』",
+              "next": "続きを読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "『よその子が、息子のふりをしている。\n　おれを、悲しませたくないんだろう。\n　どうか、叱らないでやってくれ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "『だから、おれも気づかないふりをする。\n　悠太は、きっとどこかで\n　待っている。見つけてやらないと』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "『薬局から、薬を一つだけ持って出た。\n　金は、置いてあった』\n横に、小さな紙袋がある。",
+              "next": "袋を開ける"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "子どもの、熱さましだった。\n『ゆうたくん　一日三回』\n飲ませる回数のところに、\n丸が三つ、書いてある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "薬を持って帰る途中で、感染したのだ。\n息子が、いちばん苦しいときに。"
+            }
+          ],
+          "text": "書類の最後に、大きな字があった。\n『縄を切って、逃走。家のほうへ』",
+          "choices": [
+            {
+              "id": "note",
+              "label": "健一の言葉を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "帰りたくなかったのに、体は\n家へ帰ってしまった。\nそれでも、物置の戸だけは、\n一度も開けていない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "koban"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ]
+            },
+            {
+              "id": "note_key",
+              "label": "帽子を机に戻していく",
+              "kind": "auto",
+              "success": {
+                "text": "落ちていた警官の帽子を、机に置いた。\n最後まで、人の話を聞いていた人だ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "koban"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ]
+            },
+            {
+              "id": "note2",
+              "label": "健一の言葉を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "健一は、はじめから気づいていた。\n物置の子は、悠太ではない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "koban"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ]
+            },
+            {
+              "id": "note2_seal",
+              "label": "書類をきれいにそろえる",
+              "kind": "auto",
+              "success": {
+                "text": "書類をそろえて、引き出しに戻した。\nだまされたふりをする、\nやさしい人だったのだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "koban"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ]
+            },
+            {
+              "id": "med",
+              "label": "熱さましを持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "紙袋を、上着の内側にしまった。\nいまからでも、届けてやれる。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "koban"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_fever",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ]
+            },
+            {
+              "id": "med_spoon",
+              "label": "小さなさじも探す",
+              "kind": "auto",
+              "success": {
+                "text": "警官の机に、プリンのさじがあった。\n紙袋に、いっしょに入れた。\n苦い薬は、さじで飲むほうがいい。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "koban"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_fever",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_fat_3",
+      "title": "タイヤ店の前",
       "area": "residential",
       "kind": "quest",
       "weight": 0,
@@ -214,189 +2876,78 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "タイヤ店へ続く通り。家々の玄関の前で、帰宅者たちが鍵を探すしぐさを繰り返している。\n通りの向こうから、男の声が聞こえた。「悠太……悠太……」",
-          "choices": [
+          "pages": [
             {
-              "id": "yards",
-              "label": "庭づたいに、玄関の前を避けて進む",
-              "kind": "check",
-              "check": {
-                "stat": "AGI",
-                "difficulty": 12
-              },
-              "success": {
-                "text": "塀を乗り越え、庭から庭へ移った。\n声が、だんだん近づいてくる。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "d3"
-                  }
-                ],
-                "next": "@quest"
-              },
-              "failure": {
-                "text": "植木鉢を蹴り倒した。\n玄関の前の帰宅者が、こちらへ振り向いた。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN01"
-                    ],
-                    "start": "ambush",
-                    "onWin": "through"
-                  }
-                ],
-                "fx": "shake"
-              }
+              "text": "タイヤ店の前の電柱に、健一がいた。\n顔をつけて、両腕で目をかくしている。\nはだしの足から、血が出ていた。"
             },
             {
-              "id": "street",
-              "label": "通りを真っすぐ進む",
-              "kind": "auto",
-              "success": {
-                "text": "帰宅者が一人、こちらへ走ってきた。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN01"
-                    ],
-                    "start": "normal",
-                    "onWin": "through"
-                  }
-                ]
-              }
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "safe"
+                }
+              ],
+              "text": "裏庭の物置は、静かだった。\nすき間から、澄んだ目がひとつ、\n父親の背中を、じっと見ている。"
             },
             {
-              "id": "leave",
-              "label": "今は離れる",
-              "kind": "auto",
-              "success": {
-                "text": "通りの手前で引き返した。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "other"
+                }
+              ],
+              "text": "「もういいよ」\n物置の声が、小さく言った。\n健一の背中が、びくりと震える。\nそれでも、振り向かなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_father",
+                  "id": "fever"
+                }
+              ],
+              "text": "裏庭で、釘が一本、抜けて落ちた。\n物置が、内側から押されている。\nさっきまで話していた子の声は、\nもう、言葉になっていなかった。"
+            },
+            {
+              "text": "「…シチィ……ハチィ……」\n車の下に、近所の人が隠れている。\n塀の陰にも、屋根の上にも。\nみんな、笑いをこらえていた。",
+              "music": "stop"
+            },
+            {
+              "text": "「…キュウゥ……」\nどこをのぞいても、先に誰かがいた。",
+              "next": "隠れる場所を探す"
+            },
+            {
+              "text": "数える声が、やんだ。",
+              "next": "振り返る"
+            },
+            {
+              "text": "健一が、目の前に立っていた。",
+              "illust": "father_face",
+              "sfx": "heartbeat"
+            },
+            {
+              "text": "目を閉じたまま、にっこり笑っている。\n「…モォ……イイカァイ……」",
+              "illust": "father_face"
             }
-          ]
-        },
-        "through": {
-          "text": "帰宅者が、玄関の前に倒れた。\n「悠太……」の声は、通りの角から聞こえる。",
+          ],
+          "text": "健一は、返事を待っているのだ。\n答えてやれることが、あるだろうか。",
           "choices": [
             {
-              "id": "go",
-              "label": "通りの角へ",
+              "id": "think",
+              "label": "物置の子のことを考える",
               "kind": "auto",
               "success": {
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "d3"
-                  }
-                ],
-                "next": "@quest"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "いったん戻る",
-              "kind": "auto",
-              "success": {
-                "text": "いったん引き返した。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_fat_3",
-      "title": "タイヤ店",
-      "area": "residential",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "garage",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "通りの角のタイヤ店。作業着の男が、閉まったシャッターを叩いている。\n「悠太……悠太……父サンダ……開ケテクレ……」\n店の奥に、タイヤが積まれているのが見えた。",
-          "choices": [
-            {
-              "id": "go",
-              "label": "男に近づく",
-              "kind": "auto",
-              "success": {
-                "effects": [],
-                "next": "boss"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "今は離れる",
-              "kind": "auto",
-              "success": {
-                "text": "角を曲がって、通りを戻った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "boss": {
-          "text": "男が、シャッターを叩く手を止めた。\nこちらを振り向いた顔は、泣いているようにも見えた。\n「……悠太ヲ……知ラナイカ……」",
-          "choices": [
-            {
-              "id": "photo",
-              "label": "写真を見せて、名前で呼ぶ",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "hasItem",
-                  "itemId": "k_photo"
-                },
-                "label": "［要：家族写真］"
-              },
-              "success": {
-                "text": "「健一さん」と呼び、写真を差し出した。\n男の動きが、ぴたりと止まった。——今だ。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_FATHER"
-                    ],
-                    "start": "first",
-                    "onWin": "won_a",
-                    "stunRounds": 2,
-                    "predecoded": true
-                  }
-                ]
+                "next": "gate"
               }
             },
             {
               "id": "fight",
-              "label": "シャッターの前から引き離す",
+              "label": "腰の鍵束に手をのばす",
               "kind": "auto",
               "success": {
-                "text": "男が、タイヤレバーを振り上げた。",
+                "text": "店の鍵さえあれば、タイヤが取れる。\n指が触れたとき、健一の目が開いた。\n「…オニハァ……オレダヨォォッ！」",
                 "effects": [
                   {
                     "type": "combat",
@@ -410,25 +2961,262 @@
               }
             },
             {
-              "id": "back",
-              "label": "声が遠ざかるすきに、店の裏口へ回る",
-              "kind": "check",
-              "check": {
-                "stat": "PER",
-                "difficulty": 13
-              },
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
               "success": {
-                "text": "男が通りの反対側へ呼びに行くのを待って、裏口から店に入った。\nタイヤを一本、転がし出す。",
+                "text": "声を出さずに、一歩ずつ下がった。\n健一は、まだ笑っている。\n返事を、いつまでも待っていた。",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "cost"
+                    "type": "time",
+                    "minutes": 10
                   }
                 ]
-              },
-              "failure": {
-                "text": "裏口の戸がきしんだ。\n「……悠太？」男が、こちらへ走ってきた。",
+              }
+            }
+          ]
+        },
+        "gate": {
+          "pages": [
+            {
+              "text": "健一の両手は、皮がむけていた。\n何百回も、近所の戸を叩いた手だ。\n悠太を見つけるまで、やめられない。"
+            }
+          ],
+          "text": "本当のことを、伝えなければならない。\n物置の中にいるのは、誰なのか。\n答えをまちがえれば、\nもう止められない。",
+          "choices": [
+            {
+              "id": "son",
+              "label": "父親が隠した、無事な悠太",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_father",
+                          "id": "safe"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_photo"
+                        }
+                      ],
+                      "next": "a_safe"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_father",
+                          "id": "safe"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "friend",
+              "label": "悠太のふりをした友だち",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_father",
+                          "id": "other"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_cap"
+                        }
+                      ],
+                      "next": "a_other"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_father",
+                          "id": "other"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "sick",
+              "label": "感染して、閉じこめられた悠太",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_father",
+                          "id": "fever"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_fever"
+                        }
+                      ],
+                      "next": "a_fever"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_father",
+                          "id": "fever"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "unsure",
+              "label": "まだ分からない",
+              "kind": "auto",
+              "success": {
+                "next": "unsure"
+              }
+            }
+          ]
+        },
+        "unsure": {
+          "pages": [
+            {
+              "text": "言葉が、出てこなかった。\n健一の笑顔が、少しずつ近づく。",
+              "next": "返事を考える"
+            },
+            {
+              "text": "額と額が、ぶつかりそうになる。\nまぶたの下で、目玉が動いていた。\n「…モォ……イイノカァイ……？」",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "のどが、勝手に動きそうになる。\n口を、両手で強く押さえた。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "腰の鍵束に手をのばす",
+              "kind": "auto",
+              "success": {
+                "text": "指が触れたとき、健一の目が開いた。\n「…オニハァ……オレダヨォォッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FATHER"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "口を押さえたまま、うしろへ下がった。\n角を曲がるまで、息もしなかった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "lack": {
+          "pages": [
+            {
+              "text": "「物置の子のことを、知っています」\n健一の笑顔が、すっと消えた。"
+            },
+            {
+              "text": "「…ドコニィ……イルゥ……」\n「…ミセテェ……ミセテクレェ……」\n肩をつかむ手に、力が入る。"
+            }
+          ],
+          "text": "言葉だけでは、信じてもらえない。\nだが、見せられる物は何もなかった。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "手を振りほどく",
+              "kind": "auto",
+              "success": {
+                "text": "「…ウソツキハァ……ダレダァァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FATHER"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "作業着の胸を押して、逃げた。\n健一は追ってこない。電柱に戻って、\nまた、はじめから数えだした。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "wrong": {
+          "pages": [
+            {
+              "text": "思ったとおりに、答えた。\n健一は、うんうんとうなずいた。",
+              "next": "様子を見る"
+            },
+            {
+              "text": "肩をつかまれて、向きを変えられる。\n目の前に、電柱があった。\n「…ツギハァ……キミガァ……オニダァ」",
+              "music": "stop"
+            },
+            {
+              "text": "うしろから、熱い手が目をふさいだ。\nまわりで、何十人もの足音がする。\nみんな、隠れに行くのだ。",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "「…カゾエテェ……」\n指が、まぶたを押しはじめた。",
+          "choices": [
+            {
+              "id": "pull",
+              "label": "手を引きはがす",
+              "kind": "auto",
+              "success": {
+                "text": "びくともしない。\n「…ズルハァ……ダメダヨォォッ！」",
                 "effects": [
                   {
                     "type": "combat",
@@ -440,19 +3228,212 @@
                   }
                 ],
                 "fx": "shake"
+              }
+            },
+            {
+              "id": "stepback",
+              "label": "体を沈めて抜ける",
+              "kind": "auto",
+              "success": {
+                "text": "しゃがんだところに、膝が落ちてきた。\n「…ズルハァ……ダメダヨォォッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_FATHER"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "a_safe": {
+          "pages": [
+            {
+              "text": "「悠太くんは、上手に隠れてるよ」\n写真を見せると、健一の指が、\n息子の顔にそっと触れた。"
+            },
+            {
+              "text": "「…ミツケテハァ……イケナイィ……」\nだから、ほかの家ばかり探していたのだ。\n感染して、名前しか残っていなくても、\n息子を噛まないように。"
+            }
+          ],
+          "text": "裏庭のほうで、ことりと音がした。\n健一は、そちらを見ようとしない。",
+          "choices": [
+            {
+              "id": "knock",
+              "label": "物置の戸を三回叩く",
+              "kind": "auto",
+              "success": {
+                "text": "「もういいよ」と、中から声がした。\n健一は、長い長い息をはいた。\n「……よし。上手に、隠れたな」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_photo",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "tell",
+              "label": "かわりに「もういいよ」と言う",
+              "kind": "auto",
+              "success": {
+                "text": "健一は、笑って首を振った。\n「……まだだ。父さんが遠くへ行くまで」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_photo",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_other": {
+          "pages": [
+            {
+              "text": "黄色い帽子を渡すと、健一は、\n内側の名前を何度もなでた。\n「…ユウタァ……ユウタァァ……」"
+            },
+            {
+              "text": "裏庭で、物置の戸が開いた。\n小さな男の子が立っている。\n目は、澄んでいる。感染していない。"
+            },
+            {
+              "text": "「おじさん、ごめんなさい。\n　ぼく、しんじです。悠太くんのこと、\n　言えなくて……だから、ぼくが\n　返事、してたの」"
+            }
+          ],
+          "text": "健一は、しんじの前にしゃがんだ。",
+          "choices": [
+            {
+              "id": "wait",
+              "label": "黙って見守る",
+              "kind": "auto",
+              "success": {
+                "text": "大きな手が、しんじの頭をなでた。\n「……返事を、ありがとうな」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_cap",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "school",
+              "label": "「学校で待っています」と言う",
+              "kind": "auto",
+              "success": {
+                "text": "健一は、帽子を胸に当てて立った。\n「……遅くなった。迎えに、行かないと」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_cap",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_fever": {
+          "pages": [
+            {
+              "text": "「…クスリィ……アッタァ……」\n紙袋を見て、健一の目が開いた。\n裏庭へ走り、物置の釘を、\n素手で抜きはじめる。"
+            },
+            {
+              "text": "爪がはがれても、やめなかった。\n板の向こうから、小さな声がする。\n「…トウサァン……モォ……イイヨォ…」"
+            }
+          ],
+          "text": "残った釘は、一本だけだ。\n開ければ、中の子も出てくる。",
+          "choices": [
+            {
+              "id": "pull",
+              "label": "最後の釘を抜いてやる",
+              "kind": "auto",
+              "success": {
+                "text": "戸が開き、男の子がころがり出た。\n赤い目で、父親の胸に顔をうずめる。\n「……悠太。待たせたな」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_fever",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "away",
+              "label": "離れて見守る",
+              "kind": "auto",
+              "success": {
+                "text": "最後の釘が、抜けた。\n赤い目の男の子を、健一が抱きとめる。\n「……悠太。待たせたな」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_fever",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
               }
             }
           ]
         },
         "won": {
-          "text": "男が、シャッターにもたれて座りこんだ。\n胸ポケットから、色あせた写真の端がのぞいていた。",
+          "pages": [
+            {
+              "text": "健一が、シャッターの前に倒れた。\n目を閉じて、唇だけを動かしている。"
+            },
+            {
+              "text": "「……もう、いいかい」\nはっきりと、人間の声だった。",
+              "next": "返事をする"
+            },
+            {
+              "text": "「もういいよ」と、答えた。\n健一は、うれしそうに笑った。\nそれきり、動かなくなった。"
+            }
+          ],
+          "text": "腰から、店の鍵束が落ちている。\nどこかで、誰かがくすくす笑った。",
           "choices": [
             {
               "id": "take",
-              "label": "店のタイヤを選ぶ",
+              "label": "鍵を拾って店に入る",
               "kind": "auto",
               "success": {
-                "text": "シャッターを上げて、店に入った。",
+                "text": "鍵束に、小さな車の飾りがついていた。\n悠太が、作ったものらしい。",
                 "effects": [
                   {
                     "type": "quest",
@@ -464,10 +3445,10 @@
             },
             {
               "id": "close",
-              "label": "男の目を閉じさせてから",
+              "label": "両手を胸の上に重ねてやる",
               "kind": "auto",
               "success": {
-                "text": "まぶたをそっと下ろした。\nそれから、店に入った。",
+                "text": "すり切れた手を、胸の上に重ねた。\nもう、戸を叩かなくていい。\nそれから、鍵束を拾った。",
                 "effects": [
                   {
                     "type": "mind",
@@ -477,175 +3458,6 @@
                     "type": "quest",
                     "action": "complete",
                     "ending": "normal"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "won_a": {
-          "text": "男は写真を受け取り、胸に抱いて座りこんだ。\n「……悠太……無事か……」\nもう、名前を呼ぶ声はしなかった。",
-          "choices": [
-            {
-              "id": "take",
-              "label": "少年を呼びに行く",
-              "kind": "auto",
-              "success": {
-                "text": "物置まで、走って戻った。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "tell",
-              "label": "「悠太くんは、無事です」ともう一度言う",
-              "kind": "auto",
-              "success": {
-                "text": "男は、小さくうなずいた気がした。",
-                "effects": [
-                  {
-                    "type": "mind",
-                    "value": 1
-                  },
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_fat_s1",
-      "title": "少年の家",
-      "area": "residential",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "livingroom",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "少年の家の居間。テレビの上の写真立ては、床に落ちていた。\n台所のほうで、エプロンの女がコンロの前に立っている。\n「……御帰リ……御飯……出来テルヨ……」",
-          "choices": [
-            {
-              "id": "crawl",
-              "label": "床を這って、写真立てを拾う",
-              "kind": "check",
-              "check": {
-                "stat": "AGI",
-                "difficulty": 12
-              },
-              "success": {
-                "text": "ソファの陰を這って、写真立てを拾い上げた。\n女は、コンロのほうを向いたままだった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
-                "next": "found"
-              },
-              "failure": {
-                "text": "ガラスの破片を踏んだ。\n女が、ゆっくりと振り返った。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN01"
-                    ],
-                    "start": "ambush",
-                    "onWin": "found"
-                  }
-                ],
-                "fx": "shake"
-              }
-            },
-            {
-              "id": "fight",
-              "label": "女を台所から引き離す",
-              "kind": "auto",
-              "success": {
-                "text": "女が、菜箸を握ったまま走ってきた。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN01"
-                    ],
-                    "start": "normal",
-                    "onWin": "found"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "home",
-              "label": "「ただいま」と言う",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "decoded",
-                  "enemyId": "EN01"
-                },
-                "label": "［要：帰宅者の解読］"
-              },
-              "success": {
-                "text": "「ただいま」と言うと、女は「おかえり」と微笑んで、台所へ戻っていった。\nその間に、写真立てを拾った。",
-                "effects": [
-                  {
-                    "type": "despair",
-                    "value": -2
-                  }
-                ],
-                "next": "found"
-              }
-            }
-          ]
-        },
-        "found": {
-          "text": "写真の中で、作業着の男と少年が、タイヤ店の前で笑っている。\n裏に、鉛筆で「健一・悠太」。",
-          "choices": [
-            {
-              "id": "take",
-              "label": "写真を持っていく",
-              "kind": "auto",
-              "success": {
-                "text": "写真を、上着の内ポケットにしまった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "look",
-              "label": "台所の女のことを考える",
-              "kind": "auto",
-              "success": {
-                "text": "少年の母親のことは、聞かないでおこうと思った。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  },
-                  {
-                    "type": "mind",
-                    "value": -1
                   }
                 ]
               }

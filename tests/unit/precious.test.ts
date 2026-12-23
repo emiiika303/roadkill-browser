@@ -38,17 +38,17 @@ function finishSub(questId: string): { s: RunState; reward: string | undefined }
 
 describe('大事な物', () => {
   it('持ち物がいっぱいでも、サブの依頼の報酬（本編の鍵）は必ず受け取る', () => {
-    let checked = 0;
+    const checked = new Set<string>();
     for (const q of c.quests) {
       for (const { s, reward } of finishSub(q.id)) {
         expect(s.quests[0]!.sub, q.id).toBe('done');
         if (!reward) continue;
         expect(countItem(s, reward), `${q.id} の ${reward}`).toBe(1);
         expect(s.inventory).toHaveLength(9);
-        checked++;
+        checked.add(q.id);
       }
     }
-    expect(checked).toBeGreaterThanOrEqual(14);
+    expect([...checked].sort()).toEqual(c.quests.filter((q) => q.sub?.rewardItemId).map((q) => q.id).sort());
   });
 
   it('ふつうの物は、いっぱいなら持てない。遺品は持てる', () => {
@@ -59,17 +59,17 @@ describe('大事な物', () => {
   });
 
   it('依頼が終わるまでは捨てられない。終わったら捨てても預けてもよい', () => {
-    const { s: at } = finishSub('q_hospital')[0]!;
+    const { s: at } = finishSub('q_station')[0]!;
     const s = structuredClone(at);
     s.event = null;
     s.phase = 'hub';
-    const index = s.inventory.findIndex((e) => e.itemId === 'k_chart');
-    expect(neededForQuest(s, c, 'k_chart')).toBe(true);
+    const index = s.inventory.findIndex((e) => e.itemId === 'k_tunnel_key');
+    expect(neededForQuest(s, c, 'k_tunnel_key')).toBe(true);
     expect(() => step(s, { type: 'dropItem', index }, c)).toThrow();
     expect(() => step(s, { type: 'deposit', index }, c)).toThrow();
     s.quests[0]!.done = true;
-    expect(countItem(step(s, { type: 'dropItem', index }, c), 'k_chart')).toBe(0);
-    expect(step(s, { type: 'deposit', index }, c).base.storage.map((e) => e.itemId)).toEqual(['k_chart']);
+    expect(countItem(step(s, { type: 'dropItem', index }, c), 'k_tunnel_key')).toBe(0);
+    expect(step(s, { type: 'deposit', index }, c).base.storage.map((e) => e.itemId)).toEqual(['k_tunnel_key']);
   });
 });
 
