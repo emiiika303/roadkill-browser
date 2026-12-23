@@ -1,21 +1,8 @@
-/* 台詞の「■」「□」「※」：japanese-400 に入っていないので、同じ DotGothic16 の小分けのファイルから足す */
+/* 画面の文字：M+ BITMAP FONTS 12ドット。scripts/mplus-to-woff2.py で変換。太字は細字をブラウザが少し太らせる（専用の太字は漢字がつぶれる） */
 @font-face {
-  font-family: 'VoiceMarks';
+  font-family: 'MPlus12';
   font-display: swap;
-  src: url('@fontsource/dotgothic16/files/dotgothic16-105-400-normal.woff2') format('woff2');
-  unicode-range: U+25A0;
-}
-@font-face {
-  font-family: 'VoiceMarks';
-  font-display: swap;
-  src: url('@fontsource/dotgothic16/files/dotgothic16-80-400-normal.woff2') format('woff2');
-  unicode-range: U+25A1;
-}
-@font-face {
-  font-family: 'VoiceMarks';
-  font-display: swap;
-  src: url('@fontsource/dotgothic16/files/dotgothic16-113-400-normal.woff2') format('woff2');
-  unicode-range: U+203B;
+  src: url('../assets/fonts/mplus-12.woff2') format('woff2');
 }
 
 :root {
@@ -26,7 +13,7 @@
   --accent: #9a3428;
   --window: #0b0e10;
   --border: #e8e2cf;
-  --font: 'DotGothic16', 'MS Gothic', 'Osaka-Mono', monospace;
+  --font: 'MPlus12', 'DotGothic16', 'MS Gothic', 'Osaka-Mono', monospace;
   color-scheme: dark;
 }
 
@@ -1584,7 +1571,7 @@ button.chip.alert:focus-visible {
 }
 .cbp-line.voice,
 .cb-log {
-  font-family: 'VoiceMarks', var(--font);
+  font-family: var(--font);
 }
 .voice .hot {
   color: var(--accent);
@@ -3292,4 +3279,12 @@ span.detail-icon.empty-icon {
 .set-name {
   flex: none;
   white-space: nowrap;
+}
+
+/* 12ドットの字は、16pxだとスマホでドットの大きさがそろう */
+@media (min-width: 375px) and (max-width: 759px) {
+  .text-window .message,
+  .select-detail .ch-profile {
+    font-size: 16px;
+  }
 }

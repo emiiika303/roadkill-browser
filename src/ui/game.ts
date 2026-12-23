@@ -409,8 +409,9 @@ export function mountGame(
         const on = p.text.slice(0, Math.max(0, left));
         const off = p.text.slice(on.length);
         left -= p.text.length;
-        const wrap = (t: string): string => esc(t).replaceAll('……', '……<wbr>');
-        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
+        // 「……」のあとで行を変える。ただし、閉じかっこだけが次の行に落ちないようにする
+        const wrap = (t: string, rest = ''): string => esc(t).replace(/……/g, (m, at: number, all: string) => ((all.slice(at + 2) + rest).startsWith('」') ? m : `${m}<wbr>`));
+        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on, off)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
       });
       el.innerHTML = `<span class="visually-hidden">${esc(line)}</span><span aria-hidden="true">${html.join('')}</span>`;
     };
