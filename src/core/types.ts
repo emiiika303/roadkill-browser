@@ -582,9 +582,7 @@ export interface QuestDef {
   completionDespair: number;
   /** 災厄の型の専用クエスト（その型のランで優先して選ぶ） */
   calamity?: string;
-  /** 見本：この部品の枠に、必ず選ぶ（試遊が終わったら外す） */
-  sample?: boolean;
-  /** 謎を解く依頼（真相・手がかり） */
+  /** 謎を解く依頼（真相・手がかり）。これがある依頼は「大きな依頼」（1周に2本） */
   mystery?: MysteryDef;
 }
 

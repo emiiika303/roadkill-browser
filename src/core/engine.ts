@@ -199,19 +199,25 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
   return s;
 }
 
+/** 1周に出る、大きな依頼（謎を解く依頼）の数。残りの部品は小さな依頼になる */
+export const BIG_QUESTS = 2;
+
 /**
  * クエストの制約付き抽選（GDD 9.2）：部品5種それぞれに1件ずつ。
+ * 大きな依頼になる部品を2つ選び、残りは小さな依頼から選ぶ（どちらかがなければ、ある方から）。
  * 災厄の型の専用クエストがあれば、その部品の枠に優先して入れる。
  * 候補のない部品があれば、検証済みの固定構成（各部品の最初の1件）に戻す。
  */
 export function pickQuests(c: Content, rng: Rng, calamityId: string): string[] {
+  const left = c.parts.filter((p) => c.quests.some((q) => q.partId === p.id && !q.calamity && q.mystery)).map((p) => p.id);
+  const big = new Set<string>();
+  while (big.size < BIG_QUESTS && left.length) big.add(left.splice(rng.int(0, left.length - 1), 1)[0]!);
   const picked: string[] = [];
   for (const part of c.parts) {
     const all = c.quests.filter((q) => q.partId === part.id && (!q.calamity || q.calamity === calamityId));
     const special = all.filter((q) => q.calamity === calamityId);
-    // 見本の依頼（sample）は、その部品の枠に必ず入れる。抽選の回数は変えない
-    const sample = all.filter((q) => q.sample);
-    const pool = special.length ? special : sample.length ? sample : all;
+    const sized = all.filter((q) => !!q.mystery === big.has(part.id));
+    const pool = special.length ? special : sized.length ? sized : all;
     const id = rng.weighted(pool.map((q) => ({ value: q.id, weight: 1 })));
     if (!id) return fixedQuests(c);
     picked.push(id);

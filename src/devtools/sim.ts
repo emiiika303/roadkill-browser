@@ -313,7 +313,7 @@ export function pickCommand(s: RunState, c: Content, cmds: Command[], rng: Rng, 
     if (q?.mystery && inMain) {
       const t = truthOf(s, c, q.id);
       const ready = !!t && countItem(s, t.itemId) > 0;
-      const order = policy === 'questSub' ? ['backdoor', 'look', 'phone', 'more', 'go', 'think', ...(ready && t ? [t.answer] : ['unsure'])] : ['fight', 'straight', 'belt'];
+      const order = policy === 'questSub' ? ['backdoor', 'enter', 'look', ...q.mystery.alwaysSpots, 'more', 'go', 'think', ...(ready && t ? [t.answer] : ['unsure'])] : ['fight', 'straight', 'belt'];
       const pick = order.map((id) => choices.find((x) => x.choiceId === id)).find((x) => x);
       if (pick) return pick;
     }
