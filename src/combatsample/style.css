@@ -1,0 +1,72 @@
+.cs-menu {
+  box-sizing: border-box;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 16px 32px;
+  color: var(--ink);
+}
+.cs-menu h1 {
+  margin: 0 0 4px;
+  font-size: 22px;
+}
+.cs-menu p {
+  margin: 0 0 16px;
+}
+.cs-menu fieldset {
+  margin: 0 0 14px;
+  padding: 10px;
+  border: 2px solid var(--ink);
+  background: var(--card);
+  display: grid;
+  gap: 6px;
+}
+.cs-menu legend {
+  padding: 0 6px;
+  font-weight: 700;
+}
+.cs-menu label {
+  position: relative;
+  display: block;
+  cursor: pointer;
+}
+.cs-menu input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+.cs-menu label span {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--ink);
+}
+.cs-menu input:checked + span {
+  background: var(--ink);
+  color: var(--card);
+}
+.cs-menu input:checked + span::before {
+  content: '▶';
+  margin-right: 6px;
+}
+.cs-menu input:focus-visible + span {
+  outline: 2px dashed var(--ink);
+  outline-offset: 2px;
+}
+.cs-go {
+  all: unset;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 52px;
+  display: grid;
+  place-items: center;
+  background: var(--ink);
+  color: var(--card);
+  font-family: var(--font);
+  font-size: 18px;
+  cursor: pointer;
+}
+.cs-go:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: 3px;
+}

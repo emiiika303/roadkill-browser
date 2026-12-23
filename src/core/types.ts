@@ -315,6 +315,56 @@ export interface HumanDef {
   robs?: boolean;
 }
 
+/** 敵ごとの戦闘の語り。どれも、いくつかの文から順ぐりに1つ選ぶ */
+export interface Narration {
+  /** 語りでの呼び方（「男」など） */
+  who: string;
+  open: Record<'first' | 'normal' | 'ambush', string[]>;
+  /** こちらの攻撃が当たったあとの様子（弱り具合ごと） */
+  react: Record<'fresh' | 'hurt' | 'weak', string[]>;
+  fall: string[];
+  /** 噛まれた（掴まれているとき・構えたとき・防具があるときで変わる。{item} は防具） */
+  bite: { any: string[]; guard: string[]; armor: string[]; held: string[] };
+  grab: string[];
+  grabMiss: string[];
+  /** 動けない・正しく応えられて止まっている */
+  still: string[];
+  calm: string[];
+  /** 次の動き（予兆） */
+  sign: Partial<Record<IntentKind, string[]>>;
+}
+
+export type WeaponStyle = 'fist' | 'light' | 'blunt' | 'heavy' | 'blade' | 'axe' | 'nail' | 'spear';
+
+/** こちらの行動の語り（data/text/combat.json）。{who} 相手、{weapon} 武器、{item} 使った物、{enemy} 敵の名前 */
+export interface CombatText {
+  /** 武器の id → 文の種類 */
+  styles: Record<string, WeaponStyle>;
+  hit: Record<WeaponStyle, string[]>;
+  strong: Record<WeaponStyle, string[]>;
+  miss: Record<'fist' | 'swing' | 'spear', string[]>;
+  flee: Record<'rain' | 'outdoor' | 'indoor', string[]>;
+  strongMiss: string[];
+  throat: string[];
+  push: string[];
+  pushFail: string[];
+  guard: string[];
+  aim: string[];
+  decoy: string[];
+  throw: string[];
+  heal: string[];
+  shake: string[];
+  shakeFail: string[];
+  release: string[];
+  fleeFail: string[];
+  weaponBreak: string[];
+  armorBreak: string[];
+  reinforce: string[];
+  another: string[];
+  observeFail: string[];
+  noEffect: string[];
+}
+
 export interface EnemyDef {
   id: string;
   name: string;
@@ -346,6 +396,8 @@ export interface EnemyDef {
   /** 倒したあとの結果画面の描写 */
   fallText: string;
   hitTexts: [string, string, string];
+  /** 戦闘の語り（いまは帰宅者だけの見本。ない敵は introText・hitTexts を使う） */
+  narration?: Narration;
   drop: { materialId: string; qty: number; chance: number }[];
   spriteId: string;
   areas: string[];
@@ -879,6 +931,7 @@ export interface Content {
   fragments: FragmentDef[];
   levelTraits: LevelTraitDef[];
   shop: ShopDef;
+  combatText: CombatText;
   text: {
     prologue: string[];
     broadcasts: { id: string; maxDespair: number; text: string }[];
@@ -1013,6 +1066,8 @@ export interface CombatState {
   history?: CombatTurn[];
   /** 戦闘が始まったときの自分のようす（結果画面で比べる。古いセーブにはない） */
   before?: CombatBefore;
+  /** 語りの文を、それぞれ何回使ったか（続けて同じ文を出さないため） */
+  said?: Record<string, number>;
   /** 倒した敵の uid（倒した順） */
   felled?: number[];
   /** 戦闘が終わったときの結果（結果画面に出す） */

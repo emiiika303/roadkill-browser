@@ -12,6 +12,9 @@ export interface LogPart {
   tone: '' | 'hurt' | 'dealt';
 }
 
+/** 数字の知らせ（（ ）だけの行）。語りの下に小さく出す */
+export const isNote = (line: string): boolean => /^（[^（）]*）$/.test(line);
+
 /** ログの1行を、色分けする部分ごとに分ける。つなげると元の文に戻る */
 export function logParts(line: string): LogPart[] {
   const out: LogPart[] = [];

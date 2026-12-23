@@ -18,6 +18,8 @@ export interface Settings {
   fastText: boolean;
   /** イベントと車の修理で、サイコロを自分で振る（なしなら、すぐに結果を出す） */
   dice: boolean;
+  /** 戦闘の1ターンを、大きな欄で語る（見本。まだ設定の画面には出していない。保存もしない） */
+  tell?: boolean;
 }
 
 const SETTINGS_KEY = 'roadkill.settings.v1';
