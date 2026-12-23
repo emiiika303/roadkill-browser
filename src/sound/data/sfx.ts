@@ -1,6 +1,6 @@
 /**
  * ゲームの効果音（本作オリジナル）。ディレクターの指示（2026-12-22）で、ホラーゲームにふさわしい暗い音色だけで作り直した。
- * 指示書の33種と、このゲームだけの7種。前の効果音は sfx-v1.ts（聴き比べ用）。
+ * 指示書の33種と、このゲームだけの9種（起動画面の2つは2026-12-23に追加）。前の効果音は sfx-v1.ts（聴き比べ用）。
  *
  * 決めごと（テストでも確かめる）：
  *   ・パルス波はミの4（約330Hz）より上を使わない。高い「ピッ」「キラッ」をなくす
@@ -190,12 +190,22 @@ const LIST: readonly SfxData[] = [
     stab: { vol: hold(...stretch([15], 14), ...fade(14, 44)), duty: hold(1), arp: looped([0, 1, 6, 7], 0) },
     burst: { vol: hold(15, 15, 14, 13, 12, 11, 10, ...fade(9, 40)), arp: hold(...ramp(0, -7, 34)) },
   }, { p2: '@stab a2:16 p8 e2:44', noise: '@burst n9:60', dpcm: '$shock:60' }),
+
+  // ── 起動画面 ──
+  fx('powerOn', '電源を入れる', 3, '固いスイッチを押しこむ「カチッ」と、低くうなりだす電気の音', {
+    hum: { vol: hold(0, 0, 0, ...ramp(4, 13, 8), ...fade(13, 16)), duty: hold(0), arp: looped([0, 0, 1, 1], 0) },
+    click: { vol: hold(15, 9, 3, 0) },
+  }, { p2: '@hum a1:27', noise: '@click n8:4 n5:6 r:17' }),
+  fx('boot', '起動音', 4, '電池の切れかけた機械が、無理に鳴らす低い音。にごって、下がりきらずに消える。奥で鐘が鳴る', {
+    sag: { vol: hold(...ramp(8, 14, 3), 13, 12, 12, 11, 11, 10, 10, ...fade(10, 52)), duty: hold(1), arp: looped([0, 0, 1, 0, 0, -1], 0) },
+    crackle: { vol: hold(7, 2, 0, 0, 5, 1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 2, 0) },
+  }, { p2: '~18,3 a3:10 p9 e3:56', noise: '@crackle n6:20 r:46', dpcm: '$bell:66' }),
 ];
 
 /** ゲームの効果音（idごと） */
 export const SFX: Record<string, SfxData> = Object.fromEntries(LIST.map((s) => [s.id, s]));
 
-/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの7種 */
+/** 効果音の一覧（試聴画面に出す）。指示書の33種と、このゲームだけの9種 */
 export const SFX_PLAN: readonly { group: string; items: readonly { id: string; name: string }[] }[] = [
   {
     group: 'UI',
@@ -260,6 +270,13 @@ export const SFX_PLAN: readonly { group: string; items: readonly { id: string; n
     items: [
       { id: 'knock', name: '戸を叩く音' },
       { id: 'jump', name: '驚かせる音' },
+    ],
+  },
+  {
+    group: '起動画面',
+    items: [
+      { id: 'powerOn', name: '電源を入れる' },
+      { id: 'boot', name: '起動音' },
     ],
   },
 ];

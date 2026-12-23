@@ -6,6 +6,7 @@ import { newRun } from './core/engine';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from './core/meta';
 import type { RunState } from './core/types';
 import { installAudio } from './ui/audio/output';
+import { mountBoot } from './ui/boot';
 import { mountGame } from './ui/game';
 import { mountRecords } from './ui/records';
 import { mountSelect } from './ui/select';
@@ -82,4 +83,5 @@ function showGame(s: RunState): void {
 
 installAudio();
 forgetOldSave();
-showTitle();
+// 起動画面は、開いたときに1回だけ（途中でタイトルに戻ったときは出さない）
+mountBoot(app, freshSeed(), showTitle, next());

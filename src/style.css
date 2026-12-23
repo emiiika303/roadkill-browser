@@ -3483,3 +3483,51 @@ span.detail-icon.empty-icon {
     animation: none;
   }
 }
+
+/* =================================================================
+   起動画面（src/ui/boot.ts）
+   ================================================================= */
+.boot {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+  place-content: center;
+  overflow: hidden;
+  background: var(--g3);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.boot-lcd {
+  grid-area: 1 / 1;
+  max-width: none;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+.boot-off {
+  grid-area: 1 / 1;
+  z-index: 1;
+  text-align: center;
+  color: var(--g1);
+}
+.boot-off p {
+  margin: 8px 0 0;
+  font-size: 12px;
+}
+.boot-power {
+  all: unset;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 12px 20px;
+  font-family: var(--font);
+  font-size: 18px;
+  color: var(--g0);
+  cursor: pointer;
+}
+.boot-power:focus-visible {
+  outline: 2px dashed var(--g2);
+}
