@@ -16,6 +16,8 @@ export interface Settings {
   /** 点滅・反転 */
   blink: boolean;
   fastText: boolean;
+  /** イベントと車の修理で、サイコロを自分で振る（なしなら、すぐに結果を出す） */
+  dice: boolean;
 }
 
 const SETTINGS_KEY = 'roadkill.settings.v1';
@@ -44,11 +46,12 @@ export function readSettings(raw: unknown, base: Settings): Settings {
   if (typeof r['shake'] === 'boolean') out.shake = r['shake'];
   if (typeof r['blink'] === 'boolean') out.blink = r['blink'];
   if (typeof r['fastText'] === 'boolean') out.fastText = r['fastText'];
+  if (typeof r['dice'] === 'boolean') out.dice = r['dice'];
   return out;
 }
 
 export const settings: Settings = (() => {
-  let s: Settings = { bgm: DEFAULT_LEVEL, sfx: DEFAULT_LEVEL, fx: reduceMotion ? 'weak' : 'full', jump: reduceMotion ? 'weak' : 'full', shake: !reduceMotion, blink: !reduceMotion, fastText: false };
+  let s: Settings = { bgm: DEFAULT_LEVEL, sfx: DEFAULT_LEVEL, fx: reduceMotion ? 'weak' : 'full', jump: reduceMotion ? 'weak' : 'full', shake: !reduceMotion, blink: !reduceMotion, fastText: false, dice: true };
   try {
     const raw = storage()?.getItem(SETTINGS_KEY);
     if (raw) s = readSettings(JSON.parse(raw), s);

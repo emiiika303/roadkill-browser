@@ -3483,3 +3483,171 @@ span.detail-icon.empty-icon {
     animation: none;
   }
 }
+
+/* ---- サイコロのウィンドウ（イベントの選択肢・車の修理） ---- */
+.dice {
+  width: min(calc(100vw - 24px), 340px);
+  max-height: calc(100dvh - 16px);
+  box-sizing: border-box;
+  margin: auto;
+  padding: 10px 12px 12px;
+  border: 6px double var(--g3);
+  background: var(--g0);
+  color: var(--g3);
+  font-family: var(--font);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.dice::backdrop {
+  background: repeating-conic-gradient(#141f16 0 25%, transparent 0 50%) 0 0 / 4px 4px;
+}
+.dice p {
+  margin: 0;
+}
+.dice-head {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--g3);
+  font-size: 16px;
+}
+.dice-head span {
+  color: var(--g2);
+  font-size: 14px;
+}
+.dice .dice-need {
+  margin-top: 8px;
+  font-size: 22px;
+  font-weight: 700;
+}
+.dice-stage {
+  height: 164px;
+  display: grid;
+  place-items: center;
+}
+.die {
+  position: relative;
+  width: 144px;
+  height: 144px;
+}
+.die canvas {
+  width: 144px;
+  height: 144px;
+  image-rendering: pixelated;
+}
+.die-num {
+  position: absolute;
+  inset: 0 0 18px;
+  display: grid;
+  place-items: center;
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1;
+}
+.die.rolling .die-num {
+  inset: 0;
+}
+.die.rolling {
+  animation: die-hop 0.28s steps(3) infinite alternate;
+}
+.die.landed {
+  animation: die-land 0.18s steps(3);
+}
+@keyframes die-hop {
+  from {
+    transform: translateY(4px);
+  }
+  to {
+    transform: translateY(-8px);
+  }
+}
+@keyframes die-land {
+  from {
+    transform: translateY(-10px);
+  }
+}
+.dice-faces {
+  list-style: none;
+  margin: 0;
+  padding: 10px 0 0;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  gap: 2px;
+  font-size: 14px;
+}
+.dice-faces li {
+  position: relative;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--g3);
+}
+.dice-faces .success,
+.dice-legend .success {
+  background: var(--g3);
+  color: var(--g0);
+}
+.dice-faces .partial,
+.dice-legend .partial {
+  background: var(--g1);
+}
+.dice-faces .failure {
+  border-color: var(--g2);
+  color: var(--g2);
+}
+.dice-faces .hit::before {
+  content: '▼';
+  position: absolute;
+  top: -15px;
+  left: 0;
+  right: 0;
+  color: var(--g3);
+  font-size: 12px;
+  line-height: 1;
+}
+.dice-faces .hit {
+  outline: 2px solid var(--g3);
+  outline-offset: 0;
+}
+.dice .dice-legend {
+  margin-top: 4px;
+  font-size: 12px;
+}
+.dice-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin: 0 3px 0 10px;
+  border: 1px solid var(--g3);
+  vertical-align: -1px;
+}
+.dice .dice-result {
+  min-height: 56px;
+  margin: 8px 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 4px;
+  font-size: 14px;
+}
+.dice-result b {
+  font-size: 20px;
+}
+.dice-result b:empty {
+  display: none;
+}
+.dice-result.failure b {
+  background: var(--g3);
+  color: var(--g0);
+  padding: 0 10px;
+}
+.dice-go.cmd {
+  display: block;
+  width: 100%;
+  min-height: 48px;
+  text-align: center;
+  font-size: 16px;
+}
