@@ -16,13 +16,13 @@
   },
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/emiiika303/roadkill-browser.git"
+    "url": "git+https://github.com/yoiyami-soft/roadkill-browser.git"
   },
   "license": "UNLICENSED",
   "bugs": {
-    "url": "https://github.com/emiiika303/roadkill-browser/issues"
+    "url": "https://github.com/yoiyami-soft/roadkill-browser/issues"
   },
-  "homepage": "https://github.com/emiiika303/roadkill-browser#readme",
+  "homepage": "https://github.com/yoiyami-soft/roadkill-browser#readme",
   "devDependencies": {
     "typescript": "^7.1.2",
     "vite": "^8.4.4",
