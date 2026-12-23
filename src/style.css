@@ -865,9 +865,15 @@ table.stats td {
   min-width: 44px;
   min-height: 44px;
   margin: -10px -8px -10px 0;
+  align-self: center;
   display: grid;
   place-items: center;
   font-size: 18px;
+}
+.menu-btn .exit-icon {
+  width: 32px;
+  height: 28px;
+  fill: currentColor;
 }
 .menu-btn:focus-visible {
   outline: 2px solid var(--ink);
