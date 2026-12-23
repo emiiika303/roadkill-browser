@@ -3845,3 +3845,11 @@ span.detail-icon.empty-icon {
 .boot-power:focus-visible {
   outline: 2px dashed var(--g2);
 }
+
+/* 導入：能力値と時計を隠す */
+.in-prologue :is(.hud-body, .hud-foot, .hud-clock) {
+  display: none;
+}
+.in-prologue .menu-btn {
+  margin-left: auto;
+}

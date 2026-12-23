@@ -24,6 +24,7 @@ import shopEvents from '../../data/events/shopping.json';
 import stationEvents from '../../data/events/station.json';
 import items from '../../data/items/items.json';
 import locations from '../../data/locations/locations.json';
+import prologue from '../../data/text/prologue.json';
 import materials from '../../data/materials/materials.json';
 import qBus from '../../data/quests/q_bus.json';
 import qDelivery from '../../data/quests/q_delivery.json';
@@ -110,7 +111,7 @@ export const CONTENT: Content = {
   levelTraits: as<LevelTraitDef[]>(levelTraits),
   shop: as<ShopDef>(shopData),
   combatText: as<Content['combatText']>(combatText),
-  text: as<Content['text']>(story),
+  text: as<Content['text']>({ ...story, prologue }),
 };
 
 /** id から定義を引く。見つからなければ例外（データの不備はすぐ分かるように） */

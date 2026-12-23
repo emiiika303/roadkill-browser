@@ -541,6 +541,29 @@ export interface PageDef {
   next?: string;
 }
 
+/** 導入の場面。ask があれば、ページのあとで1つ選ぶ（続きの文が変わるだけで、状態は変えない） */
+export interface PrologueScene {
+  /** 絵の上の帯に出す、時と場所 */
+  title: string;
+  period: '朝' | '昼' | '夕' | '夜';
+  pages: PageDef[];
+  /** 長雨の回でも、雨を降らせない（雨が降りはじめる前の話） */
+  dry?: boolean;
+  ask?: { text: string; choices: { label: string; pages: PageDef[] }[] };
+}
+
+/** 導入：前ぶれ → キャラごとの話 → 夜 → 街を出る理由 → 車。short は、2回目からの短い話 */
+export interface PrologueText {
+  omen: PrologueScene[];
+  stories: Record<string, PrologueScene[]>;
+  /** まだ話のないキャラ */
+  other: PrologueScene[];
+  night: PrologueScene[];
+  why: Record<string, PrologueScene>;
+  car: PrologueScene;
+  short: PrologueScene;
+}
+
 export interface EventNodeDef {
   /** text と選択肢の前に、1枚ずつ読むページ */
   pages?: PageDef[];
@@ -949,7 +972,7 @@ export interface Content {
   shop: ShopDef;
   combatText: CombatText;
   text: {
-    prologue: string[];
+    prologue: PrologueText;
     broadcasts: { id: string; maxDespair: number; text: string }[];
     safehouse: SafehouseText;
     escape: EscapeText;

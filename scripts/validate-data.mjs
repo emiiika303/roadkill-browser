@@ -366,6 +366,26 @@ export function validate(root) {
       if (p.fx !== undefined && !PAGE_FX.includes(p.fx)) errors.push(`${w}: 知らない演出 "${p.fx}"`);
     });
   };
+  // 導入：場面ごとに、読むページと時間帯。続けて読むのは9ページまで
+  const pro = get('text/prologue.json') ?? {};
+  const scenes = [['car', pro.car], ['short', pro.short], ...Object.entries(pro.why ?? {}).map(([k, x]) => [`why/${k}`, x])];
+  for (const [k, list] of [...Object.entries(pro.stories ?? {}), ['omen', pro.omen], ['other', pro.other], ['night', pro.night]]) (list ?? []).forEach((x, i) => scenes.push([`${k}/${i}`, x]));
+  for (const id of [...Object.keys(pro.stories ?? {}), ...Object.keys(pro.why ?? {})]) if (!characters.some((x) => x.id === id)) errors.push(`prologue: 知らないキャラ "${id}"`);
+  for (const [k, x] of scenes) {
+    const w = `prologue ${k}`;
+    if (!x?.title || !['朝', '昼', '夕', '夜'].includes(x.period)) errors.push(`${w}: title と period（朝・昼・夕・夜）がいる`);
+    if (!x?.pages) errors.push(`${w}: ページ（pages）がない`);
+    if (x?.pages?.length > 9) errors.push(`${w}: 続けて読むのは9ページまで`);
+    checkPages(x?.pages, w);
+    if (x?.ask) {
+      checkRows(x.ask.text, `${w} ask`);
+      if (!(x.ask.choices?.length >= 2)) errors.push(`${w}: 選択肢は2つ以上`);
+      for (const ch of x.ask.choices ?? []) {
+        if (!ch.label || ch.label.length > 15) errors.push(`${w}: 選択肢は15文字まで（${ch.label}）`);
+        checkPages(ch.pages, `${w}/${ch.label}`);
+      }
+    }
+  }
   const usedFragments = new Set();
   const checkEffectRefs = (e, ew) => {
     if (e.type === 'fragment') {

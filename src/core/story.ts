@@ -4,7 +4,17 @@
  */
 import { evalCondition } from './rules';
 import { Rng } from './rng';
-import type { AreaLine, ArrivalDef, Content, LocationDef, PageDef, QuestEndingDef, RunState } from './types';
+import type { AreaLine, ArrivalDef, Content, LocationDef, PageDef, PrologueScene, QuestEndingDef, RunState } from './types';
+
+/** 導入で読む場面を、順に並べる。short なら、2回目からの短い話 */
+export function prologueScenes(s: RunState, c: Content, short = false): PrologueScene[] {
+  const t = c.text.prologue;
+  const characterId = s.player.characterId;
+  const why = t.why[characterId];
+  const head = short ? [t.short] : [...t.omen, ...(t.stories[characterId] ?? t.other), ...t.night];
+  // 出すページが1枚もない場面（ほかの災厄の回の話など）は飛ばす
+  return [...head, ...(why ? [why] : []), t.car].filter((x) => shownPages(s, c, x.pages).length > 0);
+}
 
 /** 結末の知らせの見出し */
 export const endingTitle = (e: QuestEndingDef): string => `結末（${e.route}ルート）：${e.title}`;

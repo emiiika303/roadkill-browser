@@ -5,7 +5,7 @@ import { applyEffect, newRun, step } from '../../src/core/engine';
 import { truthOf } from '../../src/core/mystery';
 import { Rng } from '../../src/core/rng';
 import { wrapRun, parseSave } from '../../src/core/save';
-import { AREA_LINES_MAX, areaText, epilogueOf, pageView, shownPages } from '../../src/core/story';
+import { AREA_LINES_MAX, areaText, epilogueOf, pageView, prologueScenes, shownPages } from '../../src/core/story';
 import type { PageDef, RunState } from '../../src/core/types';
 import { BGM } from '../../src/sound/data/bgm';
 import { SFX } from '../../src/sound/data/sfx';
@@ -20,9 +20,11 @@ const garageSeed = (truth: string): number => {
 /** 用意された絵のファイル名 */
 const FILES = new Set(Object.keys({ ...import.meta.glob('../../assets/scenes/*.png'), ...import.meta.glob('../../assets/enemies/*.png') }).map((x) => x.split('/').pop()));
 
+const PROLOGUE = [...c.characters.flatMap((x) => prologueScenes(newRun(c, x.id, x.traitSets[0]!.id, 1), c)), c.text.prologue.short];
 const ALL: { where: string; pages: PageDef[] }[] = [
   ...c.events.flatMap((e) => Object.entries(e.nodes).flatMap(([id, n]) => (n.pages ? [{ where: `${e.id}/${id}`, pages: n.pages }] : []))),
   ...c.quests.flatMap((q) => q.endings.flatMap((e) => (e.epilogue ? [{ where: `${q.id}/${e.id}`, pages: e.epilogue }] : []))),
+  ...PROLOGUE.flatMap((x) => [x.pages, ...(x.ask?.choices.map((ch) => ch.pages) ?? [])].map((pages) => ({ where: `導入 ${x.title}`, pages }))),
   ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => ({ where: a.id, pages: a.pages }))),
 ];
 
@@ -66,6 +68,24 @@ describe('ページのデータ', () => {
         expect(len, `${truth} ${e.id}`).toBeGreaterThanOrEqual(130);
         expect(len, `${truth} ${e.id}`).toBeLessThanOrEqual(400);
       }
+  });
+});
+
+describe('導入の話', () => {
+  it('どのキャラも、前ぶれから車まで読める。短い話は、理由と車だけになる', () => {
+    for (const ch of c.characters) {
+      const s = newRun(c, ch.id, ch.traitSets[0]!.id, 1);
+      const full = prologueScenes(s, c);
+      expect(full[0]).toBe(c.text.prologue.omen[0]);
+      expect(full.at(-1)).toBe(c.text.prologue.car);
+      const short = prologueScenes(s, c, true);
+      expect(short[0]).toBe(c.text.prologue.short);
+      expect(short.at(-1)).toBe(c.text.prologue.car);
+      expect(short.length).toBeLessThan(full.length);
+    }
+  });
+  it('感染の真相は、導入では明かさない', () => {
+    expect(JSON.stringify(c.text.prologue)).not.toMatch(/院長|隠し|隠ぺい|隠蔽|他言/);
   });
 });
 
