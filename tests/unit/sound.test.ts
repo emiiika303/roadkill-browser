@@ -100,15 +100,15 @@ describe('曲と効果音のデータ', () => {
     }
   });
 
-  it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの11種）で、そろっている', () => {
+  it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの13種）で、そろっている', () => {
     expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending', 'boss']);
     for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id) || BGM_CANDIDATES.some((b) => b.id === id)).toBe(true);
     const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
     expect(SFX_PLAN.slice(0, 3).flatMap((g) => g.items).length).toBe(33);
-    expect(ids.length).toBe(44);
+    expect(ids.length).toBe(46);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
-    expect(Object.keys(SFX).length).toBe(44);
+    expect(Object.keys(SFX).length).toBe(46);
     for (const id of ids) expect(SFX[id]).toBeDefined();
     expect(Object.keys(BGM).length - BGM_EARLIER.length - BGM_CANDIDATES.length).toBe(12);
     for (const b of BGM_PLAN) expect(BGM[b.id]).toBeDefined();
@@ -130,8 +130,8 @@ describe('曲と効果音のデータ', () => {
 });
 
 describe('効果音の音色（ホラー調）', () => {
-  it('前の効果音の40種と、あとから足した4種がそろい、どれも聞こえる大きさで鳴る', () => {
-    expect(Object.keys(SFX).sort()).toEqual([...Object.keys(SFX_EARLIER), 'chime', 'doorbell', 'schoolbell', 'firebell'].sort());
+  it('前の効果音の40種と、あとから足した6種がそろい、どれも聞こえる大きさで鳴る', () => {
+    expect(Object.keys(SFX).sort()).toEqual([...Object.keys(SFX_EARLIER), 'chime', 'doorbell', 'schoolbell', 'firebell', 'powerOn', 'boot'].sort());
     for (const s of Object.values(SFX)) {
       const w = renderSfx(s, SR);
       let peak = 0;
