@@ -116,7 +116,16 @@ export const SKY_BODY: Record<string, Box> = {
   escape_road: [300, 80, 17, 13],
   ev_garage_end_car: [134, 13, 14, 19],
   ev_school_end_bro: [317, 59, 20, 11],
+  ev_river_end_tome: [130, 0, 382, 48],
 };
+/** 範囲の上のふちで多いほうの色。そこの空の色とみなす（1が黒） */
+export function skyAround(cells: Cells, w: number, sceneId: string): 0 | 1 {
+  const box = SKY_BODY[sceneId];
+  if (!box) return 0;
+  let n = 0;
+  for (let x = box[0]; x < box[0] + box[2]; x++) n += cells[box[1] * w + x] === 1 ? 1 : 0;
+  return n * 2 > box[2] ? 1 : 0;
+}
 export function hideSkyBody(cells: Cells, w: number, sceneId: string, sky: 0 | 1): void {
   fillBox(cells, w, SKY_BODY[sceneId], sky);
 }
@@ -238,7 +247,7 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   if (!d || !g) return null;
   let base = toCells(d);
   const dark = isDark(base);
-  if (o.rainy) hideSkyBody(base, ART_W, sceneId, dark ? 1 : 0);
+  if (o.rainy) hideSkyBody(base, ART_W, sceneId, skyAround(base, ART_W, sceneId));
   if (unlit) {
     base = lightsOut(base, ART_W, ART_H, [o.rainy ? undefined : SKY_BODY[sceneId], KEEP_LIT[sceneId]].filter((b) => b !== undefined));
     fillBox(base, ART_W, GLOW[sceneId], 1);
