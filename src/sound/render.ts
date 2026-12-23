@@ -3,6 +3,8 @@
  * ブラウザで鳴らすときも同じ Driver と Apu を使うので、書き出した音と同じ音になる。
  */
 import { Apu, FRAME_HZ } from './apu';
+import { GbApu } from './gb/apu';
+import { GbDriver } from './gb/driver';
 import { compile, Driver, defaultParams, type DriverParams, type Sequence } from './driver';
 
 /** 1フレームぶんを鳴らす（半フレームごとにスイープを進める） */
@@ -28,10 +30,13 @@ export interface SongRender {
  * 1回で終わる曲は、終わりのあとに余韻を足す。
  */
 export function renderSong(song: Sequence, sampleRate: number, params: Partial<DriverParams> = {}, maxSeconds = 600): SongRender {
-  const driver = new Driver(new Apu(sampleRate));
-  driver.params = { ...defaultParams(), ...params };
-  const loop = song.loop && driver.params.loop;
-  driver.params.loop = loop;
+  const full: DriverParams = { ...defaultParams(), ...params };
+  const loop = song.loop && full.loop;
+  full.loop = loop;
+  const gb = full.chip === 'gb' ? new GbDriver(new GbApu(sampleRate)) : null;
+  const nes = gb ? null : new Driver(new Apu(sampleRate));
+  const driver = (gb ?? nes) as GbDriver | Driver;
+  driver.params = full;
   driver.playMusic(compile(song));
   const spf = sampleRate / FRAME_HZ;
   const max = Math.round(maxSeconds * sampleRate);
@@ -44,7 +49,11 @@ export function renderSong(song: Sequence, sampleRate: number, params: Partial<D
     const music = driver.music;
     const before = music?.loops ?? 0;
     const end = Math.min(max, Math.round((frame + 1) * spf));
-    renderFrame(driver, buf, pos, end - pos);
+    if (nes) renderFrame(nes, buf, pos, end - pos);
+    else if (gb) {
+      gb.frame();
+      gb.apu.add(buf, pos, end - pos);
+    }
     if (music && music.loops !== before) marks.push(pos);
     frame += 1;
     pos = end;

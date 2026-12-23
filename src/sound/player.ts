@@ -180,7 +180,7 @@ export class SoundPlayer {
   }
 
   setParams(p: Partial<DriverParams>): void {
-    const needRender = this.mode === 'buffer' && (['tempo', 'despair', 'night', 'mutes', 'loop'] as const).some((k) => k in p);
+    const needRender = this.mode === 'buffer' && (['tempo', 'despair', 'night', 'mutes', 'loop', 'chip'] as const).some((k) => k in p);
     this.params = { ...this.params, ...p, mutes: { ...this.params.mutes, ...(p.mutes ?? {}) } };
     this.sendParams();
     if (needRender && this.musicId) this.renderBufferMusic();
