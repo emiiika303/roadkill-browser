@@ -1,9 +1,11 @@
 /** 謎を解く依頼（ガレージのほか）：どの真相でも、手がかり・行き先・答え・結末がつながる */
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
-import { availableQuestStages, newRun, questState, step, visibleChoices } from '../../src/core/engine';
+import { availableQuestStages, BIG_QUESTS, newRun, pickQuests, questState, step, visibleChoices } from '../../src/core/engine';
 import { clueNotes, hasClue, offeredSpots, searchesLeft, truthOf } from '../../src/core/mystery';
+import { Rng } from '../../src/core/rng';
 import { countItem, neededForQuest } from '../../src/core/rules';
+import { parseSave, wrapRun } from '../../src/core/save';
 import { epilogueOf, shownPages } from '../../src/core/story';
 import type { MysteryDef, RunState } from '../../src/core/types';
 
@@ -41,6 +43,12 @@ function settle(s0: RunState): RunState {
   }
   throw new Error('進まない');
 }
+/** 街の崩壊の知らせが出ていたら閉じる */
+function ack(s0: RunState): RunState {
+  let s = s0;
+  while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
+  return s;
+}
 const choose = (s: RunState, id: string): RunState => settle(step(s, { type: 'choose', choiceId: id }, c));
 const ids = (s: RunState): string[] => visibleChoices(s, c).map((x) => x.id);
 
@@ -51,7 +59,7 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
   const seedOf = (truth: string): number => {
     for (let seed = 1; ; seed++) if (truthOf(newRun(c, 'aoi', 'aoi_a', seed), c, Q)?.id === truth) return seed;
   };
-  const depart = (s: RunState, stageId: string): RunState => settle(step(s, { type: 'questDepart', questId: Q, stageId }, c));
+  const depart = (s: RunState, stageId: string): RunState => settle(step(ack(s), { type: 'questDepart', questId: Q, stageId }, c));
   const stages = (s: RunState): string[] => availableQuestStages(s, c).filter((x) => x.questId === Q).map((x) => x.stage.id);
   const sides = quest.stages.find((x) => x.id === main[2])!.side!;
   const search = (seed: number): RunState => choose(choose(depart(hub(Q, seed), main[0]), 'enter'), 'look');
@@ -144,6 +152,8 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
           expect(e.event?.nodeId).toBe('won');
           e = choose(e, ids(e)[0]!);
           expect(questState(e, Q).endingId).toBe('normal');
+          // 戦いで噛まれたときは、感染の知らせが先に出る
+          while (e.phase === 'notice' && !epilogueOf(e, c)) e = step(e, { type: 'ackNotice' }, c);
           expect(epilogueOf(e, c)!.pages.length).toBeGreaterThanOrEqual(3);
         }
         s = depart(searched(seedOf(t.id)), main[2]);
@@ -216,5 +226,47 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
       }
       expect(len('special')).toBeGreaterThan(len('cost'));
     }
+  });
+});
+
+describe('1周の依頼の選び方', () => {
+  it('大きな依頼が2本、小さな依頼が3本。部品は5種そろい、どの依頼も出る', () => {
+    const seen = new Map<string, number>();
+    for (let seed = 1; seed <= 400; seed++) {
+      const picked = pickQuests(c, new Rng(seed), 'none').map((id) => c.quests.find((q) => q.id === id)!);
+      expect(picked.filter((q) => q.mystery)).toHaveLength(BIG_QUESTS);
+      expect(new Set(picked.map((q) => q.partId)).size).toBe(c.parts.length);
+      for (const q of picked) seen.set(q.id, (seen.get(q.id) ?? 0) + 1);
+    }
+    // 大きな依頼は1本につき約40%、小さな依頼は約60%
+    for (const q of c.quests) expect(seen.get(q.id) ?? 0, q.id).toBeGreaterThan(q.mystery ? 115 : 195);
+  });
+});
+
+describe('作り直す前の途中データ', () => {
+  it.each([
+    ['q_school', 'ev_q_sch_1', 'gym', 'k_chime_key'],
+    ['q_father', 'ev_q_fat_3', 'boss', 'k_photo'],
+    ['q_river', 'ev_q_riv_1', 'house', 'k_chime_key'],
+    ['q_hospital', 'ev_q_hosp_3', 'boss', 'k_chart'],
+  ])('%s：なくなった場面・寄り道・大事な物を外して、続きから遊べる', (questId, eventId, nodeId, itemId) => {
+    const old = structuredClone(hub(questId, 7));
+    const qs = old.quests.find((x) => x.questId === questId)!;
+    qs.sub = 'done';
+    old.currentQuestId = questId;
+    old.locationId = c.events.find((e) => e.id === eventId)!.area;
+    old.phase = 'event';
+    old.event = { eventId, nodeId, hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] };
+    old.inventory.push({ itemId, qty: 1 }, { itemId: 'm_bandage', qty: 1 });
+    const back = parseSave(JSON.parse(JSON.stringify(wrapRun(old))), c);
+    expect(back.ok).toBe(true);
+    if (!back.ok) return;
+    const s = back.save.run;
+    expect(s.phase).toBe('area');
+    expect(s.event).toBeNull();
+    expect(s.inventory.some((x) => x.itemId === itemId)).toBe(false);
+    expect(s.inventory.length).toBe(old.inventory.length - 1);
+    expect(s.quests.find((x) => x.questId === questId)!.sub).toBe('hidden');
+    expect(() => step(s, { type: 'questDepart', questId, stageId: qs.stageId! }, c)).not.toThrow();
   });
 });
