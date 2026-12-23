@@ -47,8 +47,8 @@ root.innerHTML = `
     <section class="win" aria-labelledby="h-bgm">
       <h2 id="h-bgm">BGM</h2>
       <div class="row" role="group" aria-label="BGMを鳴らす音源">
-        <button class="btn" id="chip-gb" aria-pressed="true">ゲームボーイ風（試聴待ち）</button>
-        <button class="btn" id="chip-nes" aria-pressed="false">今のゲームの音源</button>
+        <button class="btn" id="chip-gb" aria-pressed="true">ゲームの音源（ゲームボーイ風）</button>
+        <button class="btn" id="chip-nes" aria-pressed="false">前の音源（ファミコン風）</button>
       </div>
       <p class="note" style="margin-bottom:10px">曲を鳴らしたまま切りかえると、同じ曲を頭から、選んだ音源で鳴らす。</p>
       <div class="list" id="bgm-list">

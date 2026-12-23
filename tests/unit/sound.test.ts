@@ -9,6 +9,7 @@ import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src
 import { DMG_HZ, GbApu, gbNoiseClock, gbPulseFreq, gbPulseX, gbWaveFreq, gbWaveX } from '../../src/sound/gb/apu';
 import { envelopeAt, toEnvelopes } from '../../src/sound/gb/driver';
 import { GB_DRUMS, GB_TONES, WAVES } from '../../src/sound/gb/songs';
+import { GAME_CHIP, player as gamePlayer } from '../../src/ui/audio/output';
 import { parseTrack } from '../../src/sound/mml';
 import { renderSfx, renderSong } from '../../src/sound/render';
 import { levelGain, parseSettings } from '../../src/sound/settings';
@@ -410,4 +411,20 @@ describe('ゲームボーイ風の音源（DMGのまね）', () => {
     apu.add(out, 0, out.length);
     expect(Math.max(...out.map(Math.abs))).toBeLessThan(0.001);
   });
+
+  it('ゲームのBGMはこの音源で鳴らし、音量をいちばん大きくして効果音を重ねても割れない', () => {
+    expect(GAME_CHIP).toBe('gb');
+    expect(gamePlayer.params.chip).toBe('gb');
+    const st = new Stream(SR);
+    st.setParams({ chip: GAME_CHIP, bgmGain: 1.3, sfxGain: 0.7 });
+    st.playMusic(compile(BGM['boss']!));
+    let peak = 0;
+    const block = new Float32Array(Math.round(SR * 0.6));
+    for (const s of Object.values(SFX)) {
+      st.driver.playSfx(compile(s));
+      st.fill(block, block.length);
+      for (const v of block) peak = Math.max(peak, Math.abs(v));
+    }
+    expect(peak).toBeLessThan(1);
+  }, 30000);
 });

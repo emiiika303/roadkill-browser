@@ -7,6 +7,7 @@ import { BGM } from '../../src/sound/data/bgm';
 import { SFX } from '../../src/sound/data/sfx';
 import { renderSfx, renderSong, withLoopPreview } from '../../src/sound/render';
 import { encodeWav } from '../../src/sound/wav';
+import { GAME_CHIP } from '../../src/ui/audio/output';
 import { renderRadio, renderRain } from '../../src/ui/audio/noise';
 
 const SR = 44100;
@@ -32,7 +33,7 @@ it.runIf(import.meta.env['SOUND_WAV'] === '1')('試作の音をWAVに書き出�
   for (const song of Object.values(BGM)) {
     for (const [suffix, params] of variants) {
       if (suffix === '_night' && !song.night) continue;
-      const r = renderSong(song, SR, params);
+      const r = renderSong(song, SR, { ...params, chip: GAME_CHIP });
       const name = `bgm/${song.id}${suffix}_${song.title}.wav`;
       writeFileSync(`${OUT}/${name}`, encodeWav(withLoopPreview(r, SR), SR));
       const loop = r.loopStart !== null && r.loopEnd !== null ? `くり返し ${((r.loopEnd - r.loopStart) / SR).toFixed(1)}秒` : '1回';

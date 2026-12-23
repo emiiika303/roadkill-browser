@@ -3,6 +3,7 @@
  * ブラウザの決まりに合わせ、最初の操作（タップ・キー）のあとに音を出し始める（GDD 4.3）。
  * BGMと効果音は新しい8bit音源（src/sound/）が鳴らす。雨音とラジオはこれまでどおり musicBus を通る。
  */
+import type { Chip } from '../../sound/driver';
 import { SoundPlayer } from '../../sound/player';
 
 /** 音量の段階（0〜5）。0は消音 */
@@ -21,6 +22,9 @@ const NEW_SFX_TRIM = 0.7;
 
 /** 新しい8bit音源。音量の保存はゲームの設定（settings.ts）がするので、ここでは保存しない */
 export const player = new SoundPlayer(null, { bgm: NEW_BGM_TRIM, sfx: NEW_SFX_TRIM });
+/** BGMはゲームボーイ風の4チャンネルの音源で鳴らす（効果音はファミコン風のまま、別に鳴る） */
+export const GAME_CHIP: Chip = 'gb';
+player.setParams({ chip: GAME_CHIP });
 
 let ctx: AudioContext | null = null;
 let musicBus: GainNode | null = null;

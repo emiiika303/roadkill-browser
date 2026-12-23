@@ -1,7 +1,7 @@
 # 音の一覧（BGM・効果音・環境音と、使いどころ）
 
 いま公開しているゲーム（版0.4.2以降）で鳴る音と、どこで鳴るかの一覧（2026-12-22 時点）。
-音はすべて本作オリジナル。曲と効果音は8bit音源（`src/sound/`）、雨音とラジオは環境音（`src/ui/audio/noise.ts`）で作っている。
+音はすべて本作オリジナル。曲はゲームボーイ風の4チャンネルの音源、効果音はファミコン風の音源（どちらも `src/sound/`）、雨音とラジオは環境音（`src/ui/audio/noise.ts`）で作っている。
 試聴は `soundtest.html`（`npm run soundtest`）。どの場面でどの曲かを決めているのは `src/ui/audio/choose.ts`、効果音は `src/ui/audio/cues.ts`。
 
 ## 1. BGM（12曲）
