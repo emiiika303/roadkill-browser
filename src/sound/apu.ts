@@ -18,7 +18,7 @@ export const FRAME_HZ = 60.0988;
 
 export type Duty = 0 | 1 | 2 | 3;
 /** デューティ比（0=12.5%, 1=25%, 2=50%, 3=75%）。高い区間の [始まり, 終わり)（1周期を1とする） */
-const DUTY_EDGES: readonly (readonly [number, number])[] = [
+export const DUTY_EDGES: readonly (readonly [number, number])[] = [
   [1 / 8, 2 / 8],
   [1 / 8, 3 / 8],
   [1 / 8, 5 / 8],
@@ -59,7 +59,7 @@ export function midiFreq(midi: number): number {
 }
 
 /** 帯域制限のための小さな補正（PolyBLEP）。角の部分のギザギザ（折り返しの雑音）を抑える */
-function polyBlep(t: number, dt: number): number {
+export function polyBlep(t: number, dt: number): number {
   if (t < dt) {
     const x = t / dt;
     return x + x - x * x - 1;

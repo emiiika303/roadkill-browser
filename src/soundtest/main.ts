@@ -8,7 +8,7 @@ import './style.css';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
 import { SFX, SFX_PLAN } from '../sound/data/sfx';
 import { EARLIER_PREFIX, SFX_EARLIER } from '../sound/data/sfx-v1';
-import { CHANNELS, type ChannelId, type SfxData } from '../sound/driver';
+import { CHANNELS, type ChannelId, type Chip, type SfxData } from '../sound/driver';
 import { LEVEL_MAX, SoundPlayer } from '../sound/player';
 import { renderSfx, renderSong, withLoopPreview } from '../sound/render';
 import { encodeWav } from '../sound/wav';
@@ -42,10 +42,15 @@ const esc = (s: string): string => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeA
 
 root.innerHTML = `
   <h1>ROADKILL サウンドテスト</h1>
-  <p class="sub">2A03風の音源（パルス波2・三角波1・ノイズ1・DPCM1）。「ゲームの曲」はゲームで鳴っている曲、「新しい案」はまだゲームに入れていない曲。</p>
+  <p class="sub">ファミコン（2A03）風の5チャンネルの音源と、ゲームボーイ（DMG）風の4チャンネルの音源。BGMはどちらでも聴ける。効果音はファミコン風。「ゲームの曲」はゲームで鳴っている曲、「新しい案」はまだゲームに入れていない曲。</p>
   <div class="grid">
     <section class="win" aria-labelledby="h-bgm">
       <h2 id="h-bgm">BGM</h2>
+      <div class="row" role="group" aria-label="BGMを鳴らす音源">
+        <button class="btn" id="chip-gb" aria-pressed="true">ゲームの音源（ゲームボーイ風）</button>
+        <button class="btn" id="chip-nes" aria-pressed="false">前の音源（ファミコン風）</button>
+      </div>
+      <p class="note" style="margin-bottom:10px">曲を鳴らしたまま切りかえると、同じ曲を頭から、選んだ音源で鳴らす。</p>
       <div class="list" id="bgm-list">
         ${[...BGM_CANDIDATES.map((b) => ({ id: b.id, sub: `${b.use}・試聴待ち`, tag: '新しい案' })),
           ...BGM_PLAN.filter((b) => BGM[b.id]).map((b) => ({ id: b.id, sub: `${b.use}・${b.mood}`, tag: 'ゲームの曲' })),
@@ -69,7 +74,7 @@ root.innerHTML = `
       <div class="meters" id="meters">
         ${CHANNELS.map(
           (ch) => `<button class="meter" data-ch="${ch}" aria-pressed="false" title="${CH_LABEL[ch]}：押すとBGMのこのチャンネルを消す" aria-label="${CH_LABEL[ch]}">
-            <span>${CH_SHORT[ch]}</span><span class="bar">${'<i></i>'.repeat(15)}</span><span class="who"></span></button>`,
+            <span class="ch">${CH_SHORT[ch]}</span><span class="bar">${'<i></i>'.repeat(15)}</span><span class="who"></span></button>`,
         ).join('')}
       </div>
       <p class="note">チャンネルを押すと、BGMのそのチャンネルを消せる。点線のメーターは効果音が使っている。</p>
@@ -151,6 +156,24 @@ const $ = <T extends HTMLElement>(id: string): T => {
   return el as T;
 };
 
+/** ゲームボーイの音源では、三角波のところが波形メモリ、DPCMのところが太鼓（波形メモリとノイズで鳴らす）になる */
+const GB_SHORT: Record<ChannelId, string> = { p1: 'P1', p2: 'P2', tri: '波形', noise: 'ノイズ', dpcm: '太鼓' };
+const GB_LABEL: Record<ChannelId, string> = { p1: 'パルス1', p2: 'パルス2', tri: '波形メモリ', noise: 'ノイズ', dpcm: '太鼓（波形メモリとノイズで鳴らす）' };
+
+function chooseChip(chip: Chip): void {
+  player.setParams({ chip });
+  $('chip-gb').setAttribute('aria-pressed', String(chip === 'gb'));
+  $('chip-nes').setAttribute('aria-pressed', String(chip === 'nes'));
+  document.querySelectorAll<HTMLButtonElement>('.meter').forEach((el) => {
+    const ch = el.dataset['ch'] as ChannelId;
+    const label = (chip === 'gb' ? GB_LABEL : CH_LABEL)[ch];
+    const name = el.querySelector('.ch');
+    if (name) name.textContent = (chip === 'gb' ? GB_SHORT : CH_SHORT)[ch];
+    el.title = `${label}：押すとBGMのこのチャンネルを消す`;
+    el.setAttribute('aria-label', label);
+  });
+}
+
 function selectBgm(id: string): void {
   selected = id;
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-bgm]')) b.classList.toggle('sel', b.dataset['bgm'] === id);
@@ -220,6 +243,8 @@ document.querySelectorAll<HTMLButtonElement>('[data-bgm]').forEach((b) =>
     play();
   }),
 );
+$('chip-gb').addEventListener('click', () => chooseChip('gb'));
+$('chip-nes').addEventListener('click', () => chooseChip('nes'));
 $('play').addEventListener('click', play);
 $('stop').addEventListener('click', stop);
 $('loop').addEventListener('click', (e) => {
@@ -356,7 +381,7 @@ $('wav-bgm').addEventListener('click', () => {
   exportLater(`BGM「${data.title}」`, () => {
     const p = { ...player.params, bgmGain: 1, sfxGain: 1 };
     const r = renderSong(data, SR, p);
-    const tags = [p.tempo !== 1 ? `tempo${Math.round(p.tempo * 100)}` : '', p.despair > 0 ? `despair${Math.round(p.despair * 100)}` : '', p.night ? 'night' : '']
+    const tags = [p.chip === 'gb' ? 'gb' : '', p.tempo !== 1 ? `tempo${Math.round(p.tempo * 100)}` : '', p.despair > 0 ? `despair${Math.round(p.despair * 100)}` : '', p.night ? 'night' : '']
       .filter(Boolean)
       .join('_');
     offerWav(`${data.id}${tags ? `_${tags}` : ''}.wav`, withLoopPreview(r, SR));
@@ -384,5 +409,6 @@ document.addEventListener('keydown', (e) => {
 });
 
 selectBgm('title');
+chooseChip('gb');
 renderVolumes();
 renderMeters();
