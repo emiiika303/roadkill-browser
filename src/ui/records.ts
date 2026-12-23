@@ -62,7 +62,7 @@ export function mountRecords(root: HTMLElement, opts: { meta: MetaState; onBack:
   const truth = (): string => {
     const rows = c.fragments.map((f, i) =>
       m.fragments.includes(f.id)
-        ? `<div class="info-card"><div class="info-name">${i + 1}. ${esc(f.title)}</div><div>${br(f.text)}</div></div>`
+        ? `<div class="info-card"><div class="info-name">${i + 1}. ${esc(f.title)}</div><div class="story-text">${br(f.text)}</div></div>`
         : `<div class="info-card unknown"><div class="info-name">${i + 1}. ？？？</div><div class="dim">手がかり：${esc(f.hint)}</div></div>`,
     );
     return `<h3>真相の断片（${m.fragments.length} / ${c.fragments.length}）</h3>

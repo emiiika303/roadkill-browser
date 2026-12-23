@@ -2155,7 +2155,7 @@ export function mountGame(
           <div class="pv-job">${def.age}歳／${esc(def.role)}</div>
           <div class="pv-state${x.status === 'with' ? '' : x.status === 'bitten' ? ' danger' : ' off'}">${STATUS[x.status]}${x.status === 'bitten' ? '（数時間で去る）' : ''}</div>
           ${here ? meter('信頼', x.trust, '') + meter('恐怖', x.fear, x.warned ? ' 去りそう' : '', true) : ''}
-        </div></div>${ability}${foldHtml(`mate:${x.id}`, 'プロフィール', `<p>${esc(def.profile)}</p>`, 'pv-fold-in')}`;
+        </div></div>${ability}${foldHtml(`mate:${x.id}`, 'プロフィール', `<p class="story-text">${esc(def.profile)}</p>`, 'pv-fold-in')}`;
       infoEl.appendChild(card);
     }
   };
@@ -2454,7 +2454,7 @@ export function mountGame(
       s.fragments.length
         ? s.fragments
             .map((id) => byId(c.fragments, id))
-            .map((f) => `<div class="rec-item"><div class="rec-name">${esc(f.title)}</div><div>${esc(f.text).replaceAll('\n', '<br>')}</div></div>`)
+            .map((f) => `<div class="rec-item"><div class="rec-name">${esc(f.title)}</div><div class="story-text">${esc(f.text).replaceAll('\n', '<br>')}</div></div>`)
             .join('')
         : '<p class="dim rec-none">このランでは、まだ見つけていない。</p>',
     );

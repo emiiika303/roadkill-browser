@@ -1,3 +1,16 @@
+/* 物語の文章の明朝体（東雲フォント、パブリックドメイン）。scripts/shinonome-to-woff2.py で変換 */
+@font-face {
+  font-family: 'ShinonomeMincho';
+  font-weight: 400;
+  font-display: swap;
+  src: url('../assets/fonts/shinonome-mincho-16.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'ShinonomeMincho';
+  font-weight: 700;
+  font-display: swap;
+  src: url('../assets/fonts/shinonome-mincho-16-bold.woff2') format('woff2');
+}
 /* 台詞の「■」「□」「※」：japanese-400 に入っていないので、同じ DotGothic16 の小分けのファイルから足す */
 @font-face {
   font-family: 'VoiceMarks';
@@ -27,6 +40,8 @@
   --window: #0b0e10;
   --border: #e8e2cf;
   --font: 'DotGothic16', 'MS Gothic', 'Osaka-Mono', monospace;
+  /* 読む文章（物語・人物の背景・手がかり）だけ明朝。足りない記号は --font で補う */
+  --font-story: 'ShinonomeMincho', var(--font);
   color-scheme: dark;
 }
 
@@ -3292,4 +3307,23 @@ span.detail-icon.empty-icon {
 .set-name {
   flex: none;
   white-space: nowrap;
+}
+
+/* =================================================================
+   物語の文章は明朝、操作する所はゴシック
+   ================================================================= */
+.text-window .message,
+.message-window .message,
+.ch-quote,
+.ch-profile,
+.story-text,
+.clues dd {
+  font-family: var(--font-story);
+}
+/* 16ドットの字なので、16pxだとドットの大きさがそろう */
+@media (min-width: 375px) and (max-width: 759px) {
+  .text-window .message,
+  .select-detail .ch-profile {
+    font-size: 16px;
+  }
 }

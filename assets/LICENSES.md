@@ -5,6 +5,7 @@
 | 素材 | 用途 | 出典 | ライセンス | 備考 |
 |---|---|---|---|---|
 | DotGothic16 | 日本語・英字フォント | Fontworks（@fontsource/dotgothic16 経由） | SIL Open Font License 1.1 | npmパッケージから同梱 |
+| 東雲フォント 明朝16ドット（`fonts/shinonome-mincho-16.woff2`・`-bold.woff2`） | 物語の文章・人物の背景・手がかりの文字 | Yasuyuki Furukawa、/efont/ プロジェクト（Ubuntu の xfonts-shinonome から取得） | パブリックドメイン（改造・変換・組込み・再配布は自由、無保証） | `scripts/shinonome-to-woff2.py` で形式だけを変換。ドットの形は変えていない |
 | タイトル背景 | タイトル画面のドット絵 | 本作オリジナル（`src/ui/titleScene.ts` でコード描画） | 本作 | |
 | 効果音（前の音源） | カーソル・決定・文字送り・噛まれた・火炎瓶・叫び声・増援・レベルアップ・仲間・部品・脱出 | 本作オリジナル（`src/ui/sfx.ts` で生成） | 本作 | P4後半⑥で9つ追加。版0.4.2で新しい8bit音源に置きかえ、2026-12-22にファイルを消した |
 | ファビコン | ブラウザのタブ | 本作オリジナル（`index.html` 内のSVG） | 本作 | |
