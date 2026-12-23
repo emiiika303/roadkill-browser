@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
-import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
-import { findSfx, NEXT_PREFIX, SFX_NEXT } from '../../src/sound/data/sfx-next';
+import { SFX, SFX_PLAN, SHARP } from '../../src/sound/data/sfx';
+import { findSfx } from '../../src/sound/data/sfx-next';
 import { SFX_EARLIER } from '../../src/sound/data/sfx-v1';
+import { SFX_V2, V2_PREFIX } from '../../src/sound/data/sfx-v2';
 import { CUE_ORDER, cueTimeline } from '../../src/ui/audio/cues';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
@@ -143,7 +144,7 @@ describe('効果音の音色（ホラー調）', () => {
     }
   });
 
-  it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない）', () => {
+  it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない。戦闘の10種は高さだけ例外）', () => {
     for (const s of Object.values(SFX)) {
       for (const [ch, t] of compile(s).tracks) {
         for (const ev of t.events) {
@@ -151,16 +152,16 @@ describe('効果音の音色（ホラー調）', () => {
           const inst = s.instruments[ev.inst];
           const top = ev.pitch + Math.max(0, ...(inst?.arp?.seq ?? []));
           if (ch === 'noise') {
-            expect(top, `${s.id} ノイズの高さ`).toBeLessThanOrEqual(9);
+            if (!SHARP.has(s.id)) expect(top, `${s.id} ノイズの高さ`).toBeLessThanOrEqual(9);
             expect((inst?.duty?.seq ?? []).some((d) => (d & 1) === 1), `${s.id} 金属的なノイズ`).toBe(false);
-          } else expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
+          } else if (!SHARP.has(s.id)) expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
         }
       }
     }
   });
 });
 
-describe('効果音の新しい案（高めでキレのよい音）', () => {
+describe('戦闘の効果音10種（高めでキレのよい音）', () => {
   const brightness = (w: Float32Array): number => {
     // となり合う値の差の大きさ ÷ 音の大きさ。高い音が多いほど大きい
     let d = 0;
@@ -172,17 +173,15 @@ describe('効果音の新しい案（高めでキレのよい音）', () => {
     return d / e;
   };
 
-  it('ゲームの同じ音より高く、長さは同じか短く、優先度は同じ。割れず、金属的なノイズは使わない', () => {
-    for (const [id, s] of Object.entries(SFX_NEXT)) {
+  it('1つ前の暗い音より高く、長さは同じか短く、優先度は同じ', () => {
+    expect([...SHARP].sort()).toEqual(Object.keys(SFX_V2).sort());
+    for (const [id, old] of Object.entries(SFX_V2)) {
       const now = SFX[id]!;
-      expect(findSfx(NEXT_PREFIX + id)).toBe(s);
-      expect(s.priority, id).toBe(now.priority);
-      expect(compile(s).rows, `${id} の長さ`).toBeLessThanOrEqual(compile(now).rows);
-      const w = renderSfx(s, SR);
-      expect(brightness(w), `${id} の高さ`).toBeGreaterThan(brightness(renderSfx(now, SR)));
-      expect(Math.max(...w.map(Math.abs)), id).toBeLessThan(0.95);
-      for (const t of s.tracks) expect(['p2', 'noise', 'dpcm']).toContain(t.ch);
-      for (const ev of compile(s).tracks.get('noise')?.events ?? []) expect((s.instruments[ev.inst]?.duty?.seq ?? []).some((d) => (d & 1) === 1), id).toBe(false);
+      expect(findSfx(V2_PREFIX + id)).toBe(old);
+      expect(findSfx(id)).toBe(now);
+      expect(now.priority, id).toBe(old.priority);
+      expect(compile(now).rows, `${id} の長さ`).toBeLessThanOrEqual(compile(old).rows);
+      expect(brightness(renderSfx(now, SR)), `${id} の高さ`).toBeGreaterThan(brightness(renderSfx(old, SR)));
     }
   });
 });

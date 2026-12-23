@@ -9,6 +9,7 @@ import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../sound/data/bgm';
 import { SFX, SFX_PLAN } from '../sound/data/sfx';
 import { NEXT_PREFIX, SFX_NEXT } from '../sound/data/sfx-next';
 import { EARLIER_PREFIX, SFX_EARLIER } from '../sound/data/sfx-v1';
+import { SFX_V2, V2_PREFIX } from '../sound/data/sfx-v2';
 import { CHANNELS, type ChannelId, type Chip, type SfxData } from '../sound/driver';
 import { LEVEL_MAX, SoundPlayer } from '../sound/player';
 import { renderSfx, renderSong, withLoopPreview } from '../sound/render';
@@ -35,7 +36,8 @@ const HEART_LABEL = ['なし', 'ゆっくり', '速い'];
 let selected = BGM_CANDIDATES[0]?.id ?? 'title';
 let lastSfx: string | null = null;
 /** 試聴する効果音の組：前の音（聴き比べ用）か、ゲームの音か */
-type SfxSet = 'next' | 'game' | 'earlier';
+const SET_IDS = ['next', 'game', 'v2', 'earlier'] as const;
+type SfxSet = (typeof SET_IDS)[number];
 /** 試聴待ちの新しい案がある効果音 */
 const NEXT_IDS = Object.keys(SFX_NEXT);
 let sfxSet: SfxSet = NEXT_IDS.length ? 'next' : 'game';
@@ -117,7 +119,8 @@ root.innerHTML = `
         <div class="row" role="group" aria-label="聴く効果音の組">
           ${NEXT_IDS.length ? `<button class="btn" id="set-next" aria-pressed="true">新しい案（${NEXT_IDS.length}種）</button>` : ''}
           <button class="btn" id="set-game" aria-pressed="false">ゲームの音</button>
-          <button class="btn" id="set-earlier" aria-pressed="false">前の音</button>
+          <button class="btn" id="set-v2" aria-pressed="false">1つ前の音（${Object.keys(SFX_V2).length}種）</button>
+          <button class="btn" id="set-earlier" aria-pressed="false">最初の音</button>
         </div>
         <p class="note">組を切りかえると、最後に押した音をその組で鳴らす（聴き比べ用）。</p>
         ${SFX_PLAN.map(
@@ -329,10 +332,11 @@ $('mute').addEventListener('click', () => {
 const SETS: Record<SfxSet, { name: string; prefix: string; list: Record<string, SfxData> }> = {
   next: { name: '新しい案', prefix: NEXT_PREFIX, list: SFX_NEXT },
   game: { name: 'ゲームの音', prefix: '', list: SFX },
-  earlier: { name: '前の音', prefix: EARLIER_PREFIX, list: SFX_EARLIER },
+  v2: { name: '1つ前の音', prefix: V2_PREFIX, list: SFX_V2 },
+  earlier: { name: '最初の音', prefix: EARLIER_PREFIX, list: SFX_EARLIER },
 };
-/** 選んだ組にその音がなければ、ゲームの音を鳴らす（新しい案は一部の音だけなので） */
-const setFor = (id: string): (typeof SETS)[SfxSet] => (sfxSet === 'next' && !SFX_NEXT[id] ? SETS.game : SETS[sfxSet]);
+/** 選んだ組にその音がなければ、ゲームの音を鳴らす（新しい案と1つ前の音は、一部の音だけなので） */
+const setFor = (id: string): (typeof SETS)[SfxSet] => ((sfxSet === 'next' || sfxSet === 'v2') && !SETS[sfxSet].list[id] ? SETS.game : SETS[sfxSet]);
 const sfxData = (id: string): SfxData | undefined => setFor(id).list[id];
 /** 選んだ組の効果音を鳴らすときのid */
 const sfxKey = (id: string): string => setFor(id).prefix + id;
@@ -351,12 +355,16 @@ document.querySelectorAll<HTMLButtonElement>('[data-sfx]').forEach((b) => b.addE
 
 function chooseSet(next: SfxSet): void {
   sfxSet = next;
-  for (const k of ['next', 'game', 'earlier'] as const) document.getElementById(`set-${k}`)?.setAttribute('aria-pressed', String(k === sfxSet));
-  // 新しい案があるものに印を付ける
-  document.querySelectorAll<HTMLButtonElement>('[data-sfx]').forEach((b) => b.classList.toggle('new', sfxSet === 'next' && !!SFX_NEXT[b.dataset['sfx'] ?? '']));
+  for (const k of SET_IDS) document.getElementById(`set-${k}`)?.setAttribute('aria-pressed', String(k === sfxSet));
+  // 新しい案・1つ前の音があるものに印を付ける
+  document.querySelectorAll<HTMLButtonElement>('[data-sfx]').forEach((b) => {
+    const has = (sfxSet === 'next' || sfxSet === 'v2') && !!SETS[sfxSet].list[b.dataset['sfx'] ?? ''];
+    b.classList.toggle('new', has && sfxSet === 'next');
+    b.classList.toggle('old', has && sfxSet === 'v2');
+  });
   if (lastSfx) playSfx(lastSfx);
 }
-for (const k of ['next', 'game', 'earlier'] as const) document.getElementById(`set-${k}`)?.addEventListener('click', () => chooseSet(k));
+for (const k of SET_IDS) document.getElementById(`set-${k}`)?.addEventListener('click', () => chooseSet(k));
 chooseSet(sfxSet);
 
 const SR = 44100;
