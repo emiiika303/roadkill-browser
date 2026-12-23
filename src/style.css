@@ -720,18 +720,25 @@ table.stats td {
 }
 
 /* =================================================================
-   P1手直し（GDD v0.6）：紙とインクのカード＋差し色1色
+   P1手直し（GDD v0.6）のカード。色は携帯ゲーム機の白黒液晶をイメージした緑の4段階
    ================================================================= */
 :root {
-  --bg: #bdbb9c;
-  --card: #d6d3b6;
-  --ink: #1c1e19;
-  --paper: #1c1e19; /* 文字の色（インク） */
-  --dim: #5b5d4f;
-  --disabled: #8f8e79;
-  --accent: #8e3a26;
-  --window: #d6d3b6;
-  --border: #1c1e19;
+  /* 緑の4段階（src/ui/art/ink.ts の INK と同じ色） */
+  --g0: #c9d3a0;
+  --g1: #9bab72;
+  --g2: #46593a;
+  --g3: #141f16;
+  /* 赤は「異常なとき」だけ（激昂・流血・感染・絶望値75以上） */
+  --red: #962618;
+  --bg: var(--g1);
+  --card: var(--g0);
+  --ink: var(--g3);
+  --paper: var(--g3); /* 文字の色（インク） */
+  --dim: var(--g2);
+  --disabled: var(--g2);
+  --accent: var(--g3); /* 危険・注意。色ではなく、白黒の反転で目立たせる */
+  --window: var(--g0);
+  --border: var(--g3);
   color-scheme: light;
 }
 
@@ -739,7 +746,7 @@ table.stats td {
 .card {
   background: var(--card);
   border: 2px solid var(--ink);
-  border-radius: 8px;
+  border-radius: 0;
   color: var(--ink);
 }
 
@@ -768,7 +775,7 @@ table.stats td {
 
 .cmd {
   border: 2px solid var(--ink);
-  border-radius: 4px;
+  border-radius: 0;
   background: var(--card);
   color: var(--ink);
   padding-left: 12px;
@@ -790,7 +797,7 @@ table.stats td {
   justify-content: center;
 }
 .cmd.primary .cmd-sub {
-  color: #b9b69b;
+  color: var(--g1);
 }
 .cmd.selected {
   background: var(--ink);
@@ -798,13 +805,13 @@ table.stats td {
 }
 .cmd:hover:not(:disabled),
 .cmd:focus-visible {
-  background: #c4c1a2;
+  background: var(--g0);
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
 .cmd.primary:hover:not(:disabled),
 .cmd.primary:focus-visible {
-  background: #34372f;
+  background: var(--g2);
 }
 .cmd:focus-visible::before,
 .cmd:hover:not(:disabled)::before {
@@ -812,11 +819,11 @@ table.stats td {
 }
 .cmd:disabled {
   color: var(--disabled);
-  border-color: #a3a18b;
-  background: #cfccaf;
+  border-color: var(--g2);
+  background: var(--g0);
 }
 .cmd:disabled .cmd-sub {
-  color: #9a9884;
+  color: var(--g2);
 }
 .cmd-num {
   min-width: 1.8em;
@@ -959,7 +966,7 @@ table.stats td {
   font-family: var(--font);
   font-size: clamp(11px, 3vw, 13px);
   border: 1px solid var(--ink);
-  border-radius: 3px;
+  border-radius: 0;
   padding: 1px 6px;
 }
 button.chip {
@@ -1048,7 +1055,7 @@ button.chip.alert:focus-visible {
   display: grid;
   grid-template-columns: repeat(5, 1fr);
   background: var(--ink);
-  border-radius: 10px 10px 0 0;
+  border-radius: 0;
   padding: 4px 4px calc(4px + env(safe-area-inset-bottom));
   z-index: 10;
 }
@@ -1064,7 +1071,7 @@ button.chip.alert:focus-visible {
   gap: 2px;
   min-height: 48px;
   justify-content: center;
-  color: #b9b69b;
+  color: var(--g1);
   font-family: var(--font);
   font-size: 12px;
 }
@@ -1097,7 +1104,7 @@ button.chip.alert:focus-visible {
   padding: 8px 10px;
   background: var(--card);
   border: 2px solid var(--ink);
-  border-radius: 8px;
+  border-radius: 0;
   cursor: pointer;
   font-family: var(--font);
   font-size: clamp(12px, 3.4vw, 15px);
@@ -1136,8 +1143,8 @@ button.chip.alert:focus-visible {
 .ap-bar i {
   flex: 1;
   height: 10px;
-  background: #b3b096;
-  border-radius: 1px;
+  background: var(--g1);
+  border-radius: 0;
 }
 .ap-bar i.on {
   background: var(--ink);
@@ -1187,10 +1194,10 @@ button.chip.alert:focus-visible {
   position: relative;
   aspect-ratio: 1 / 1;
   border: 2px solid var(--ink);
-  background-color: #c9c6a8;
+  background-color: var(--g0);
   background-image:
-    linear-gradient(#b6b396 2px, transparent 2px),
-    linear-gradient(90deg, #b6b396 2px, transparent 2px);
+    linear-gradient(var(--g1) 2px, transparent 2px),
+    linear-gradient(90deg, var(--g1) 2px, transparent 2px);
   background-size: calc(100% / var(--cols) / 2) calc(100% / var(--rows) / 2);
 }
 .cm-lines {
@@ -1209,7 +1216,7 @@ button.chip.alert:focus-visible {
   stroke-width: 2;
 }
 .cm-lines line.closed {
-  stroke: #8f8e79;
+  stroke: var(--g2);
 }
 .cm-node {
   all: unset;
@@ -1250,13 +1257,13 @@ button.chip.alert:focus-visible {
   white-space: nowrap;
 }
 .cm-node.locked .cm-icon {
-  background: #b3b096;
-  color: #77765f;
-  border-color: #8f8e79;
+  background: var(--g1);
+  color: var(--g2);
+  border-color: var(--g2);
 }
 .cm-node.locked .cm-name {
-  color: #77765f;
-  border-color: #8f8e79;
+  color: var(--g2);
+  border-color: var(--g2);
 }
 .cm-node.here .cm-icon {
   background: var(--accent);
@@ -1307,7 +1314,7 @@ button.chip.alert:focus-visible {
 }
 .cond-card {
   border: 1px solid var(--accent);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 6px 8px;
   margin-bottom: 6px;
 }
@@ -1318,7 +1325,7 @@ button.chip.alert:focus-visible {
 /* 仲間・図鑑・記録のカード（差し色は使わない） */
 .info-card {
   border: 1px solid currentColor;
-  border-radius: 4px;
+  border-radius: 0;
   padding: 6px 8px;
   margin-bottom: 6px;
 }
@@ -1355,7 +1362,7 @@ button.chip.alert:focus-visible {
   font-family: var(--font);
   font-size: clamp(11px, 3vw, 13px);
   border: 1px solid var(--card);
-  border-radius: 3px;
+  border-radius: 0;
   padding: 0 6px;
   white-space: nowrap;
   cursor: pointer;
@@ -1464,7 +1471,7 @@ button.chip.alert:focus-visible {
   min-height: 44px;
   padding: 0 10px;
   border: 2px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--card);
   color: var(--ink);
   font-family: var(--font);
@@ -1473,7 +1480,7 @@ button.chip.alert:focus-visible {
   cursor: pointer;
 }
 .cb-target:hover {
-  background: #cdcaac;
+  background: var(--g0);
 }
 .cb-target:focus-visible {
   outline: 2px dashed var(--ink);
@@ -1504,7 +1511,7 @@ button.chip.alert:focus-visible {
 .cbp-art {
   border-right: 2px solid var(--ink);
   /* 絵の紙の色（INK.paper）と同じにして、絵の上の余白とつなげる */
-  background: #dcd8bd;
+  background: var(--g0);
   display: grid;
   place-items: center;
 }
@@ -1614,7 +1621,7 @@ button.chip.alert:focus-visible {
   cursor: pointer;
 }
 .cbp-echo:hover {
-  background: #cdcaac;
+  background: var(--g0);
 }
 .cbp-echo:focus-visible {
   outline: 2px dashed var(--ink);
@@ -1742,8 +1749,8 @@ button.chip.alert:focus-visible {
   min-height: 44px;
   padding-left: 8px;
   border: 1px solid var(--ink);
-  border-radius: 4px;
-  background: #c9c6a8;
+  border-radius: 0;
+  background: var(--g0);
   font-size: clamp(12px, 3.4vw, 15px);
 }
 .q-row small {
@@ -2022,7 +2029,7 @@ details.plan > summary:focus-visible {
   gap: 8px;
   background: var(--ink);
   color: var(--card);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 6px 12px;
 }
 .eh-brand,
@@ -2033,7 +2040,7 @@ details.plan > summary:focus-visible {
 .eh-vitals {
   margin-left: auto;
   font-size: clamp(11px, 3vw, 13px);
-  color: #b9b69b;
+  color: var(--g1);
   white-space: nowrap;
 }
 .game-screen[data-view='equip'] .cmd-window {
@@ -2065,7 +2072,7 @@ details.plan > summary:focus-visible {
   background: var(--card);
   border: 2px solid var(--ink);
   border-bottom: none;
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
   font-size: clamp(15px, 4.2vw, 18px);
   font-weight: 700;
 }
@@ -2091,7 +2098,7 @@ details.plan > summary:focus-visible {
   min-height: 44px;
   padding: 0 2px 6px;
   border: 2px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 0;
   background: var(--card);
   color: var(--ink);
   font-family: var(--font);
@@ -2100,7 +2107,7 @@ details.plan > summary:focus-visible {
   overflow: hidden;
 }
 .slot:hover {
-  background: #cdcaac;
+  background: var(--g0);
 }
 .slot:focus-visible {
   outline: 2px dashed var(--ink);
@@ -2134,7 +2141,7 @@ details.plan > summary:focus-visible {
   height: 44px;
   margin: 14px 0 6px;
   border: 2px dashed var(--dim);
-  border-radius: 2px;
+  border-radius: 0;
 }
 .slot-name {
   font-size: clamp(12px, 3.4vw, 14px);
@@ -2163,7 +2170,7 @@ details.plan > summary:focus-visible {
   background: transparent;
 }
 .slot.candidate {
-  background: #c9c6a8;
+  background: var(--g0);
 }
 .slot-mark {
   font-size: 10px;
@@ -2171,12 +2178,12 @@ details.plan > summary:focus-visible {
   background: var(--ink);
   color: var(--card);
   padding: 0 4px;
-  border-radius: 2px;
+  border-radius: 0;
 }
 .eq-summary {
   margin-top: 6px;
   border: 1px solid var(--ink);
-  border-radius: 4px;
+  border-radius: 0;
   padding: 4px 6px;
   text-align: center;
   font-size: clamp(12px, 3.4vw, 14px);
@@ -2234,7 +2241,7 @@ details.plan > summary:focus-visible {
   padding: 2px;
   box-sizing: content-box;
   border: 2px solid var(--ink);
-  border-radius: 4px;
+  border-radius: 0;
   image-rendering: pixelated;
   image-rendering: crisp-edges;
 }
@@ -2322,7 +2329,7 @@ span.detail-icon.empty-icon {
   gap: 8px;
   background: var(--ink);
   color: var(--card);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 6px 12px;
 }
 .game-screen[data-view='person'] .cmd-window {
@@ -2361,14 +2368,14 @@ span.detail-icon.empty-icon {
   justify-content: center;
   min-height: 46px;
   border: 2px solid var(--ink);
-  border-radius: 8px 8px 0 0;
+  border-radius: 0;
   background: var(--card);
   font-size: clamp(16px, 4.6vw, 20px);
   font-weight: 700;
   letter-spacing: 0.2em;
 }
 .pv-tab:hover {
-  background: #cdcaac;
+  background: var(--g0);
 }
 .pv-tab.on {
   background: var(--ink);
@@ -2575,7 +2582,7 @@ span.detail-icon.empty-icon {
 }
 .pv-fold {
   border: 2px solid var(--ink);
-  border-radius: 8px;
+  border-radius: 0;
   background: var(--card);
 }
 .pv-more {
@@ -2589,8 +2596,8 @@ span.detail-icon.empty-icon {
   font-weight: 700;
 }
 .pv-more:hover {
-  background: #cdcaac;
-  border-radius: 6px;
+  background: var(--g0);
+  border-radius: 0;
 }
 .pv-fold-body {
   padding: 2px 12px 10px;
@@ -2779,7 +2786,7 @@ span.detail-icon.empty-icon {
   gap: 8px;
   background: var(--ink);
   color: var(--card);
-  border-radius: 8px;
+  border-radius: 0;
   padding: 6px 12px;
 }
 .game-screen[data-view='act'] .text-window {
@@ -2866,7 +2873,7 @@ span.detail-icon.empty-icon {
   display: inline-block;
   margin-right: 8px;
   padding: 0 6px;
-  border-radius: 3px;
+  border-radius: 0;
   background: var(--ink);
   color: var(--card);
   font-size: 0.75em;
@@ -3065,7 +3072,7 @@ span.detail-icon.empty-icon {
 }
 .cbl-zoom:hover,
 .clf-close:hover {
-  background: #cdcaac;
+  background: var(--g0);
 }
 .cbl-zoom:focus-visible,
 .clf-close:focus-visible {
@@ -3286,5 +3293,193 @@ span.detail-icon.empty-icon {
   .text-window .message,
   .select-detail .ch-profile {
     font-size: 16px;
+  }
+}
+
+/* =================================================================
+   携帯ゲーム機風の見た目（緑の4段階、角の四角い枠、▶のカーソル）
+   ================================================================= */
+/* ---- 二重線の枠（中の文が送られても、線に重ならない） ---- */
+.hud.card,
+.cb-head.card,
+.map-head.card,
+.text-window.card,
+.queue.card,
+.window {
+  border: 6px double var(--g3);
+  outline: none;
+}
+.hud.card,
+.cb-head.card,
+.map-head.card,
+.queue.card {
+  padding: 4px 6px;
+}
+.queue.card {
+  padding: 2px 5px;
+}
+.text-window.card {
+  padding: 6px 10px;
+}
+.title-footer {
+  color: var(--g3);
+}
+
+/* ---- 目盛りつきの棒。絶望値は市松模様、75以上で赤 ---- */
+.bar {
+  border: 2px solid var(--g3);
+  background: var(--g0);
+  min-height: 10px;
+}
+.bar i {
+  background: repeating-linear-gradient(90deg, var(--g3) 0 6px, var(--g0) 6px 8px);
+}
+.bar.accent i {
+  background: repeating-conic-gradient(var(--g3) 0 25%, var(--g1) 0 50%) 0 0 / 4px 4px;
+}
+.bar.accent.hot {
+  border-color: var(--red);
+}
+.bar.accent.hot i {
+  background: repeating-conic-gradient(var(--red) 0 25%, var(--g3) 0 50%) 0 0 / 4px 4px;
+}
+.vital.hot .bar-row {
+  color: var(--red);
+  font-weight: 700;
+}
+
+/* ---- ボタン ---- */
+.cmd {
+  box-shadow: 0 2px 0 var(--g2);
+}
+.cmd:hover:not(:disabled),
+.cmd:focus-visible {
+  outline: none;
+}
+.cmd:focus-visible {
+  box-shadow:
+    inset 0 0 0 2px var(--g3),
+    0 2px 0 var(--g2);
+}
+.cmd.primary:focus-visible {
+  background: var(--g3);
+  box-shadow:
+    inset 0 0 0 2px var(--g3),
+    inset 0 0 0 4px var(--g0);
+}
+.cmd:focus-visible::before {
+  content: '▶';
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  font-size: 10px;
+  line-height: 1;
+}
+.cmds.numbered .cmd {
+  padding-left: 18px;
+}
+.cmd.primary:hover:not(:disabled) {
+  background: var(--g3);
+}
+.cmd.primary .cmd-num,
+.cmd.selected .cmd-num,
+.cmd.selected .cmd-sub {
+  color: var(--g1);
+}
+.cmd:active:not(:disabled) {
+  background: var(--g3);
+  color: var(--g0);
+}
+.cmd:active:not(:disabled) .cmd-sub,
+.cmd:active:not(:disabled) .cmd-num {
+  color: var(--g1);
+}
+/* 押せないボタン：字は読める濃さのまま、点線の枠と影なしで見分ける */
+.cmd:disabled {
+  border-style: dashed;
+  box-shadow: none;
+}
+.menu-item:focus-visible {
+  outline: none;
+}
+.menu-item:disabled {
+  color: var(--g2);
+}
+
+/* ---- 注意の言葉：反転 ---- */
+.changes .bad,
+.cbp-intent .danger,
+.cbp-row .bad,
+.cbp-noise-note,
+.cbl-turn b.hurt,
+.eq-note .bad,
+.pv-stat-notes .bad,
+.pv-abil .bad,
+.af-extra dd.bad {
+  background: var(--g3);
+  color: var(--g0);
+  padding: 0 4px;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.cbp-intent .danger {
+  justify-self: start;
+  width: fit-content;
+}
+
+/* ---- 赤：異常なときだけ ---- */
+.cb-panel.enraged,
+.cb-panel.enraged .cbp-art {
+  border-color: var(--red);
+}
+.cb-panel.enraged .cbp-intent b,
+.voice .hot {
+  color: var(--red);
+}
+.cbp-row .bad.hot,
+.chip.alert[data-cond='infection'],
+.chip.alert[data-cond='bleeding'],
+.pv-infect-head {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+/* ---- 地図：現在地は人型の印 ---- */
+.cm-node.here .cm-icon::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--g3);
+  background: var(--g0) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'%3E%3Cpath fill='%23141f16' d='M3 0h2v2H3zM1 3h6v1H6v1H5v1h1v2H5V6H3v2H2V6h1V5H2V4H1z'/%3E%3C/svg%3E") center / 16px 16px no-repeat;
+  image-rendering: pixelated;
+  box-sizing: border-box;
+  animation: here-hop 1s steps(2, jump-none) infinite alternate;
+}
+@keyframes here-hop {
+  to {
+    transform: translateY(-3px);
+  }
+}
+.cm-node.here .cm-name {
+  background: var(--g3);
+  color: var(--g0);
+}
+.cm-mark {
+  background: var(--g3);
+  color: var(--g0);
+  width: 14px;
+  text-align: center;
+}
+.cm-node.locked .cm-icon {
+  background: var(--g0);
+  border-style: dashed;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cm-node.here .cm-icon::after {
+    animation: none;
   }
 }
