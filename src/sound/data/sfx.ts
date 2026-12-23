@@ -19,7 +19,7 @@ const fade = (from: number, frames: number): number[] => ramp(from, 0, frames);
 const swell = (peak: number, up: number, down: number): number[] => [...ramp(1, peak, up), ...fade(peak, down)];
 
 /** 1行＝1フレーム（1/60秒）の効果音 */
-function fx(id: string, title: string, priority: number, note: string, instruments: Record<string, Instrument>, parts: Partial<Record<ChannelId, string>>): SfxData {
+export function fx(id: string, title: string, priority: number, note: string, instruments: Record<string, Instrument>, parts: Partial<Record<ChannelId, string>>): SfxData {
   const first = Object.keys(instruments)[0] ?? 'dmc';
   return {
     id,

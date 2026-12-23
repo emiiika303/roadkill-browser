@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
 import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
+import { findSfx, NEXT_PREFIX, SFX_NEXT } from '../../src/sound/data/sfx-next';
 import { SFX_EARLIER } from '../../src/sound/data/sfx-v1';
 import { CUE_ORDER, cueTimeline } from '../../src/ui/audio/cues';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
@@ -155,6 +156,33 @@ describe('効果音の音色（ホラー調）', () => {
           } else expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
         }
       }
+    }
+  });
+});
+
+describe('効果音の新しい案（高めでキレのよい音）', () => {
+  const brightness = (w: Float32Array): number => {
+    // となり合う値の差の大きさ ÷ 音の大きさ。高い音が多いほど大きい
+    let d = 0;
+    let e = 0;
+    for (let i = 1; i < w.length; i++) {
+      d += ((w[i] ?? 0) - (w[i - 1] ?? 0)) ** 2;
+      e += (w[i] ?? 0) ** 2;
+    }
+    return d / e;
+  };
+
+  it('ゲームの同じ音より高く、長さは同じか短く、優先度は同じ。割れず、金属的なノイズは使わない', () => {
+    for (const [id, s] of Object.entries(SFX_NEXT)) {
+      const now = SFX[id]!;
+      expect(findSfx(NEXT_PREFIX + id)).toBe(s);
+      expect(s.priority, id).toBe(now.priority);
+      expect(compile(s).rows, `${id} の長さ`).toBeLessThanOrEqual(compile(now).rows);
+      const w = renderSfx(s, SR);
+      expect(brightness(w), `${id} の高さ`).toBeGreaterThan(brightness(renderSfx(now, SR)));
+      expect(Math.max(...w.map(Math.abs)), id).toBeLessThan(0.95);
+      for (const t of s.tracks) expect(['p2', 'noise', 'dpcm']).toContain(t.ch);
+      for (const ev of compile(s).tracks.get('noise')?.events ?? []) expect((s.instruments[ev.inst]?.duty?.seq ?? []).some((d) => (d & 1) === 1), id).toBe(false);
     }
   });
 });
