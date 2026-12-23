@@ -108,7 +108,9 @@ describe('着いた時の場面', () => {
             const pages = shownPages(s, c, a.pages);
             expect(pages.length, a.id).toBeGreaterThanOrEqual(3);
             expect(pages.length, a.id).toBeLessThanOrEqual(9);
-            if (dark) expect(pages.map((p) => p.text).join(''), a.id).not.toMatch(/いくつかの窓に、明かりが|通りの明かりは、ついて/);
+            // 停電の前にしか出ない場面は、停電中を調べない
+            const beforeOnly = a.if?.some((x) => x.type === 'worldChange' && x.id === 'WC01' && !x.value);
+            if (dark && !beforeOnly) expect(pages.map((p) => p.text).join(''), a.id).not.toMatch(/いくつかの窓に、明かりが|通りの明かりは、ついて/);
             if (a.id.endsWith('_first')) expect(pages.filter((p) => p.if?.some((x) => x.type === 'character')).length, ch.id).toBe(1);
             if (dark && a.id === 'shop_news') expect(pages.map((p) => p.text).join('')).not.toContain('砂嵐');
           }
