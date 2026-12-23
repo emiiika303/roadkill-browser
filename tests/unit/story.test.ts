@@ -126,6 +126,7 @@ describe('住宅街の描写', () => {
               ...base,
               clock: hour * 60,
               despair,
+              arrivals: bits % 3 === 0 ? [] : loc.arrivals!.map((a) => a.id),
               worldChanges: wc.filter((_, i) => bits & (1 << i)),
               quests: base.quests.map((x) => (x.questId === 'q_garage' ? { ...x, done: q !== null, endingId: q } : x)),
             };

@@ -6,6 +6,8 @@ import { AREA_LINES_MAX, areaText, arrivalOf, pickArrival, shownPages } from '..
 import type { RunState } from '../../src/core/types';
 
 const shop = c.locations.find((l) => l.id === 'shopping')!;
+/** 着いた時の場面がある場所 */
+const PLACES = c.locations.filter((l) => l.arrivals);
 const rows = (text: string): number => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
 
 /** 拠点にいて、すぐ出かけられる状態 */
@@ -68,10 +70,25 @@ describe('着いた時の場面', () => {
     expect(pickArrival({ ...base, arrivals: ['shop_first_dark'] }, c, shop)?.id).toBe('shop_battery');
     expect(pickArrival({ ...base, arrivals: ['shop_first_dark', 'shop_battery'] }, c, shop)).toBeNull();
   });
-  it('用意されている崩壊には、すべて場面がある', () => {
-    const ids = c.worldChanges.map((wc) => pickArrival({ ...atHub(1), locationId: 'shopping', worldChanges: [wc.id], arrivals: ['shop_first'] }, c, shop)?.id);
-    expect(ids).not.toContain(undefined);
-    expect(new Set(ids).size).toBe(c.worldChanges.length);
+  it('用意されている崩壊には、どの場所でも、別々の場面がある', () => {
+    expect(PLACES.length).toBeGreaterThanOrEqual(2);
+    for (const l of PLACES) {
+      const first = pickArrival({ ...atHub(1), locationId: l.id }, c, l)!.id;
+      const ids = c.worldChanges.map((wc) => pickArrival({ ...atHub(1), locationId: l.id, worldChanges: [wc.id], arrivals: [first] }, c, l)?.id);
+      expect(ids, l.id).not.toContain(undefined);
+      expect(new Set(ids).size, l.id).toBe(c.worldChanges.length);
+    }
+  });
+  it('回覧板：来るたびに先の家へ進み、最後は拠点の番になる', () => {
+    const res = c.locations.find((l) => l.id === 'residential')!;
+    let s: RunState = { ...atHub(1), locationId: 'residential' };
+    const seen: string[] = [];
+    for (let a = pickArrival(s, c, res); a; a = pickArrival(s, c, res)) {
+      seen.push(a.id);
+      s = { ...s, arrivals: [...(s.arrivals ?? []), a.id] };
+    }
+    expect(seen).toEqual(['res_first', 'res_board2', 'res_board3']);
+    expect(res.arrivals!.at(-1)!.text).toContain('ガレージのある空き家');
   });
   it('途中でセーブしても続きから読める。前の版のセーブも読める', () => {
     const s = arrive();
@@ -82,7 +99,7 @@ describe('着いた時の場面', () => {
     expect(was.ok && arrivalOf(was.save.run, c)).toBeNull();
   });
   it('どの時間帯・主人公でも、ページがあり、停電中に明かりのついた物を書かない', () => {
-    for (const a of shop.arrivals!)
+    for (const a of PLACES.flatMap((l) => l.arrivals!))
       for (const hour of [7, 12, 17, 22])
         for (const ch of c.characters)
           for (const dark of [false, true]) {
@@ -91,7 +108,8 @@ describe('着いた時の場面', () => {
             const pages = shownPages(s, c, a.pages);
             expect(pages.length, a.id).toBeGreaterThanOrEqual(3);
             expect(pages.length, a.id).toBeLessThanOrEqual(9);
-            if (a.id === 'shop_first') expect(pages.filter((p) => p.text.startsWith('『')).length, ch.id).toBe(1);
+            if (dark) expect(pages.map((p) => p.text).join(''), a.id).not.toMatch(/いくつかの窓に、明かりが|通りの明かりは、ついて/);
+            if (a.id.endsWith('_first')) expect(pages.filter((p) => p.if?.some((x) => x.type === 'character')).length, ch.id).toBe(1);
             if (dark && a.id === 'shop_news') expect(pages.map((p) => p.text).join('')).not.toContain('砂嵐');
           }
   });
