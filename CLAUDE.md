@@ -51,7 +51,7 @@
 - **着いた時の場面と場所の描写**（GDD C65、2026-12-23）：全8か所の文章を公開済み・試遊待ち。挿絵は、届いたら組み込む。データは `locations.json` の `arrivals`・`lines`、選び方は `src/core/story.ts`（`pickArrival`・`areaText`）、書き方は `data/README.md`、読む用の文章は `docs/area-（shopping・residential・hospital・station・school・highway・industrial・river）.md`（`scripts/area-doc.py` で作る）。挿絵の案は `docs/area-illustrations.md`（51枚・承認待ち。商店街の頼み方だけ `docs/area-shopping-illustrations.md`）
 - **小さな依頼5本と［サブ］の文章の書き直し**（GDD C66、2026-12-23）：公開済み・試遊待ち。読む用の文章は `docs/quest-small.md`（`scripts/quest-doc.py` で作る）
 - **戦闘の文章をGMの語りに直す**（GDD C67、2026-12-23）：全37種の敵・仲間に頼む時・勝敗の文を公開済み・試遊待ち。文章は `data/text/combat.json`・敵の `narration`、選び方は `src/core/narrate.ts`、帰宅者だけの見本のページは `npm run build:combatsample`。どの文にも「誰が」を入れる（`{me}`・`{who}`）、自分の行は左に線、敵の行は右に寄せて薄い緑の下地・激昂は赤（`asFoe`）、ターンごとに大きな欄で1行ずつ出す（`game.ts` の `openTell`）。敵を足すときは `narration` が必須（足りない文と26字をこえる行は `validate:data`、主語のない文は `npm test` が見つける）
-- **導入の話**（2026-12-24）：美穂の1人分と共通の部分を見本として実装・未公開（ディレクターの確認待ち）。文章は `data/text/prologue.json`、並べ方は `src/core/story.ts` の `prologueScenes`、画面は `game.ts` の `renderPrologue`。読む用は `docs/prologue.md`（`scripts/prologue-doc.py` で作る）、見本のページは `npm run build:prologuesample`。残りは葵・拓也・七海・透子の話と「街を出る理由」
+- **導入の話**（2026-12-24）：5人全員の話と共通の部分を実装・未公開（ディレクターの確認待ち。美穂の分は承認済みで、質の手本）。文章は `data/text/prologue.json`、並べ方は `src/core/story.ts` の `prologueScenes`、画面は `game.ts` の `renderPrologue`。読む用は `docs/prologue.md`（`scripts/prologue-doc.py` で作る）、見本のページは `npm run build:prologuesample`。専用の挿絵の案はまだ
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 

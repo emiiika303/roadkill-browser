@@ -84,6 +84,15 @@ describe('導入の話', () => {
       expect(short.length).toBeLessThan(full.length);
     }
   });
+  it('全員に、自分の話と、街を出る理由がある。長さは、だいたいそろっている', () => {
+    for (const ch of c.characters) {
+      const list = c.text.prologue.stories[ch.id] ?? [];
+      expect(c.text.prologue.why[ch.id], ch.id).toBeDefined();
+      const pages = list.flatMap((x) => [...x.pages, ...(x.ask?.choices[0]?.pages ?? [])]);
+      expect(pages.length, ch.id).toBeGreaterThanOrEqual(11);
+      expect(pages.length, ch.id).toBeLessThanOrEqual(15);
+    }
+  });
   it('感染の真相は、導入では明かさない', () => {
     expect(JSON.stringify(c.text.prologue)).not.toMatch(/院長|隠し|隠ぺい|隠蔽|他言/);
   });
