@@ -5,6 +5,7 @@
  */
 import { BGM } from './data/bgm';
 import { SFX } from './data/sfx';
+import { earlierSfx } from './data/sfx-v1';
 import { compile, type CompiledSeq, type DriverParams } from './driver';
 import { FRAME_HZ } from './apu';
 import { Stream } from './stream';
@@ -40,7 +41,7 @@ function get(kind: 'bgm' | 'sfx', id: string): CompiledSeq | null {
   const key = `${kind}:${id}`;
   const hit = compiled.get(key);
   if (hit) return hit;
-  const data = kind === 'bgm' ? BGM[id] : SFX[id];
+  const data = kind === 'bgm' ? BGM[id] : (SFX[id] ?? earlierSfx(id));
   if (!data) return null;
   const c = compile(data);
   compiled.set(key, c);

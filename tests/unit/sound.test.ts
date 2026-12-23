@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
-import { BGM, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
+import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
 import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
+import { SFX_EARLIER } from '../../src/sound/data/sfx-v1';
+import { CUE_ORDER, cueTimeline } from '../../src/ui/audio/cues';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
 import { parseTrack } from '../../src/sound/mml';
@@ -96,7 +98,7 @@ describe('曲と効果音のデータ', () => {
 
   it('一覧のIDは指示書どおり（BGM 11曲＋主との戦い・効果音33種＋このゲームだけの11種）で、そろっている', () => {
     expect(BGM_PLAN.map((b) => b.id)).toEqual(['title', 'exploration', 'indoor', 'battle', 'dangerous', 'safehouse', 'night', 'despair', 'escape', 'gameover', 'ending', 'boss']);
-    for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id)).toBe(true);
+    for (const id of Object.keys(BGM)) expect(BGM_PLAN.some((b) => b.id === id) || BGM_EARLIER.includes(id) || BGM_CANDIDATES.some((b) => b.id === id)).toBe(true);
     const ids = SFX_PLAN.flatMap((g) => g.items.map((i) => i.id));
     expect(SFX_PLAN.slice(0, 3).flatMap((g) => g.items).length).toBe(33);
     expect(ids.length).toBe(44);
@@ -104,7 +106,7 @@ describe('曲と効果音のデータ', () => {
     for (const id of Object.keys(SFX)) expect(ids).toContain(id);
     expect(Object.keys(SFX).length).toBe(44);
     for (const id of ids) expect(SFX[id]).toBeDefined();
-    expect(Object.keys(BGM).length - BGM_EARLIER.length).toBe(12);
+    expect(Object.keys(BGM).length - BGM_EARLIER.length - BGM_CANDIDATES.length).toBe(12);
     for (const b of BGM_PLAN) expect(BGM[b.id]).toBeDefined();
   });
 
@@ -119,6 +121,36 @@ describe('曲と効果音のデータ', () => {
       const w = renderSfx(s, SR);
       expect(w.length / SR).toBeLessThan(1.5);
       expect(w.length).toBeGreaterThan(0);
+    }
+  });
+});
+
+describe('効果音の音色（ホラー調）', () => {
+  it('前の効果音の40種と、あとから足した4種がそろい、どれも聞こえる大きさで鳴る', () => {
+    expect(Object.keys(SFX).sort()).toEqual([...Object.keys(SFX_EARLIER), 'chime', 'doorbell', 'schoolbell', 'firebell'].sort());
+    for (const s of Object.values(SFX)) {
+      const w = renderSfx(s, SR);
+      let peak = 0;
+      for (const v of w) peak = Math.max(peak, Math.abs(v));
+      expect(peak, s.id).toBeGreaterThan(0.04);
+      expect(peak, s.id).toBeLessThan(0.95);
+      expect(w.length / SR, s.id).toBeLessThan(1.5);
+    }
+  });
+
+  it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない）', () => {
+    for (const s of Object.values(SFX)) {
+      for (const [ch, t] of compile(s).tracks) {
+        for (const ev of t.events) {
+          if (ev.kind !== 'note' || ch === 'dpcm') continue;
+          const inst = s.instruments[ev.inst];
+          const top = ev.pitch + Math.max(0, ...(inst?.arp?.seq ?? []));
+          if (ch === 'noise') {
+            expect(top, `${s.id} ノイズの高さ`).toBeLessThanOrEqual(9);
+            expect((inst?.duty?.seq ?? []).some((d) => (d & 1) === 1), `${s.id} 金属的なノイズ`).toBe(false);
+          } else expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
+        }
+      }
     }
   });
 });
@@ -242,6 +274,28 @@ describe('ドライバ（BGMと効果音のチャンネルの取り合い）', (
       big = Math.max(big, Math.abs(despairCents('p1', f, 1)));
     }
     expect(big).toBeGreaterThan(small * 3);
+  });
+});
+
+describe('続けて起きた音の鳴らし方', () => {
+  it('どの2つが続けて起きても、あとの音が前の音に負けずに鳴る', () => {
+    const played = CUE_ORDER.filter((x) => x !== 'radio');
+    // 同時には起きない組（武器は1つ、当たりは1とおり、とどめは最後の1体だけ、出入りはどちらか）
+    const never = [['punch', 'blade', 'blunt'], ['hit', 'critical', 'miss'], ['kill', 'lastFall', 'battleEnd'], ['damage', 'dodge'], ['door', 'step']];
+    const lost: string[] = [];
+    for (const a of played) {
+      for (const b of played) {
+        const line = cueTimeline([a, b]);
+        if (a === b || line.length < 2 || never.some((g) => g.includes(a) && g.includes(b))) continue;
+        const d = new Driver(new Apu(SR));
+        let frame = 0;
+        for (const { cue, at } of line) {
+          for (; frame < Math.floor((at / 1000) * 60) - 1; frame++) d.frame();
+          if (!d.playSfx(compile(SFX[cue]!))) lost.push(line.map((x) => x.cue).join(' → '));
+        }
+      }
+    }
+    expect([...new Set(lost)]).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
+// 予備の文字（M+ にない字が出たときだけ読み込まれる）
 import '@fontsource/dotgothic16/japanese-400.css';
-import '@fontsource/dotgothic16/latin-400.css';
 import './style.css';
 import { CONTENT } from './core/content';
 import { newRun } from './core/engine';

@@ -9,6 +9,7 @@
 import workletUrl from './worklet.ts?worker&url';
 import { BGM } from './data/bgm';
 import { SFX } from './data/sfx';
+import { earlierSfx } from './data/sfx-v1';
 import { defaultParams, type DriverParams } from './driver';
 import { renderSfx, renderSong } from './render';
 import type { MeterMsg, ToWorklet } from './worklet';
@@ -154,7 +155,7 @@ export class SoundPlayer {
       this.post({ type: 'sfx', id });
       return;
     }
-    const data = SFX[id];
+    const data = SFX[id] ?? earlierSfx(id);
     if (!data) return;
     const ctx = this.ctx;
     const samples = renderSfx(data, ctx.sampleRate);

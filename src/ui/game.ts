@@ -76,6 +76,7 @@ import {
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
 import { areaText, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
+import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
@@ -91,7 +92,7 @@ import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './room
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
-import { playCue, playSound, sfx } from './audio/sound';
+import { playCues, playSound, sfx, stopCues } from './audio/sound';
 
 const c = CONTENT;
 const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
@@ -180,6 +181,7 @@ export function mountGame(
   /** 後日談のあとの知らせで鳴らす音 */
   const END_CUES: ReadonlySet<Cue> = new Set<Cue>(['questDone', 'itemGet', 'found', 'levelUp']);
   let heldCues: Cue[] = [];
+  signal.addEventListener('abort', stopCues);
   let queue: CombatAction[] = [];
   let target: number | null = null;
   /** 戦闘：残響の詳しい欄を開いているか */
@@ -407,8 +409,9 @@ export function mountGame(
         const on = p.text.slice(0, Math.max(0, left));
         const off = p.text.slice(on.length);
         left -= p.text.length;
-        const wrap = (t: string): string => esc(t).replaceAll('……', '……<wbr>');
-        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
+        // 「……」のあとで行を変える。ただし、閉じかっこだけが次の行に落ちないようにする
+        const wrap = (t: string, rest = ''): string => esc(t).replace(/……/g, (m, at: number, all: string) => ((all.slice(at + 2) + rest).startsWith('」') ? m : `${m}<wbr>`));
+        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on, off)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
       });
       el.innerHTML = `<span class="visually-hidden">${esc(line)}</span><span aria-hidden="true">${html.join('')}</span>`;
     };
@@ -499,10 +502,8 @@ export function mountGame(
     const cues = soundCues(before, state, cmd, c);
     // クエストの後日談は静かに読ませて、達成の音は、そのあとの知らせで鳴らす
     const hold = epilogueOf(state, c) !== null;
-    for (const cue of cues) {
-      if (hold && END_CUES.has(cue)) heldCues.push(cue);
-      else playCue(cue);
-    }
+    if (hold) heldCues.push(...cues.filter((x) => END_CUES.has(x)));
+    playCues(hold ? cues.filter((x) => !END_CUES.has(x)) : cues);
     if (state.phase !== 'combat') {
       queue = [];
       target = null;
@@ -882,7 +883,7 @@ export function mountGame(
     } else bloodKey = null;
     bloodEl.hidden = bloodKey === null || screenEl.dataset.view !== 'explore';
     if (heldCues.length && (cur ? pageAt >= cur.pages.length : !epilogueOf(state, c))) {
-      for (const cue of heldCues) playCue(cue);
+      playCues(heldCues);
       heldCues = [];
     }
     if (!p || !fresh) return;
@@ -2026,6 +2027,7 @@ export function mountGame(
     prof.className = 'pv-profile card';
     prof.innerHTML = `<div class="pv-top">${face ? `<img class="pv-face" src="${face}" alt="${esc(ch.name)}" width="96" height="96">` : ''}<div class="pv-id">
         <div class="pv-name">${esc(ch.name)}</div>
+        ${kanaHtml(ch)}
         <div class="pv-job">${ch.age}歳／${esc(ch.job)}</div>
         <div class="pv-lv">Lv <b>${p.level}</b>${p.pendingLevelUps ? '<span class="pv-up">↑ 特性を選べる</span>' : ''}</div>
         <div class="pv-xp">経験値 ${p.xp}/${next}</div>
@@ -2106,7 +2108,7 @@ export function mountGame(
     if (p.mind <= 5) now.push('動揺 −1');
     if (infectionCheckMod(s)) now.push(`感染 ${signed(infectionCheckMod(s))}`);
     folds.innerHTML =
-      foldHtml('profile', '人物プロフィール', `<p><b>${esc(ch.name)}</b><span class="dim">（${esc(ch.kana)}）</span></p><p>${esc(ch.profile)}</p>`) +
+      foldHtml('profile', '人物プロフィール', quoteHtml(ch) + profileHtml(ch)) +
       foldHtml(
         'rules',
         '判定のしくみ',
