@@ -888,6 +888,20 @@ export interface ResultView {
   fx?: Fx;
 }
 
+export type CheckResult = 'success' | 'partial' | 'failure';
+
+/** 直前の操作で振ったサイコロ（イベントの選択肢と車の修理）。画面のサイコロの演出に使うだけで、ルールには効かない */
+export interface RollView {
+  stat: Stat;
+  /** 出目に足した値 */
+  mod: number;
+  target: number;
+  /** 振った順の出目。律の助言で振り直したときだけ2つになる */
+  dice: { roll: number; result: CheckResult }[];
+  /** 振り直しを助けた仲間の名前 */
+  helper?: string;
+}
+
 export interface ActiveEvent {
   eventId: string;
   nodeId: string;
@@ -1148,6 +1162,8 @@ export interface RunState {
   log: string[];
   /** 拠点やエリアで、直前の行動の結果を表示する */
   lastResult: ResultView | null;
+  /** 直前の操作でサイコロを振ったときだけ入る（次の操作で消える） */
+  lastRoll?: RollView;
   /** tags：選ばれた結末以外に達成した結末（GDD 14.3） */
   outcome: null | { kind: 'clear' | 'defeat'; endingId: string; routeId?: string; tags?: string[] };
   /** 拠点から依頼に出発し、途中で遭遇したときに、戦闘のあとで始める場面 */

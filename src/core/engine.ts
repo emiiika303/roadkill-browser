@@ -78,6 +78,7 @@ import type {
   QuestEndingId,
   QuestStageDef,
   QuestState,
+  RollView,
   RunState,
   Stat,
   VehicleDef,
@@ -240,6 +241,7 @@ export function step(state: RunState, cmd: Command, c: Content): RunState {
   const rng = Rng.fromState(s.rng);
   const ctx: Ctx = { s, c, rng, changes: [] };
   const before = s.clock;
+  delete s.lastRoll;
   dispatch(ctx, cmd);
   afterStep(ctx, before);
   s.rng = rng.toState();
@@ -631,7 +633,9 @@ function choose(ctx: Ctx, choiceId: string): void {
   let outcome: OutcomeDef = ch.success;
   let prefix = '';
   if (ch.kind === 'check' && ch.check) {
-    let r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+    const mod = choiceCheckMod(s, c, ch);
+    let r = rollCheck(ctx, mod, ch.check.difficulty);
+    const view: RollView = { stat: ch.check.stat, mod, target: ch.check.difficulty, dice: [{ roll: r.roll, result: r.result }] };
     const statName: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
     // 律の「調べもの」：1依頼に1回、失敗したらもう一度だけ振り直す
     let helper = '';
@@ -639,8 +643,11 @@ function choose(ctx: Ctx, choiceId: string): void {
     if (sage && !sage.st.usedThisQuest) {
       sage.st.usedThisQuest = true;
       helper = `［${sage.def.name}の助言で、もう一度］\n`;
-      r = rollCheck(ctx, choiceCheckMod(s, c, ch), ch.check.difficulty);
+      r = rollCheck(ctx, mod, ch.check.difficulty);
+      view.dice.push({ roll: r.roll, result: r.result });
+      view.helper = sage.def.name;
     }
+    s.lastRoll = view;
     const label = r.result === 'success' ? '成功' : r.result === 'partial' ? 'かろうじて成功' : '失敗';
     prefix = `${helper}［${statName[ch.check.stat]}の判定：${label}］\n`;
     if (r.result === 'failure' && ch.failure) outcome = ch.failure;
@@ -1098,7 +1105,9 @@ function repair(ctx: Ctx): void {
   addTime(ctx, minutes);
   changeDespair(ctx, Math.max(1, Math.round(minutes / 60)));
   if (checkDefeat(ctx)) return;
-  const r = rollCheck(ctx, repairMod(s, c), v.repairTarget);
+  const mod = repairMod(s, c);
+  const r = rollCheck(ctx, mod, v.repairTarget);
+  s.lastRoll = { stat: 'INT', mod, target: v.repairTarget, dice: [{ roll: r.roll, result: r.result }] };
   let text: string;
   if (r.result === 'failure') {
     text = `［知力の判定：失敗］\n${t.failure}`;

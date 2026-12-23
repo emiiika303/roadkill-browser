@@ -5,7 +5,7 @@
 import { byId } from './content';
 import { hasClue, offeredSpots, searchesLeft, truthOf } from './mystery';
 import type { Rng } from './rng';
-import type { CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, Stat, TraitEffect } from './types';
+import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -484,15 +484,17 @@ export function checkMod(s: RunState, c: Content, stat: Stat): number {
   return mod;
 }
 
-export type CheckResult = 'success' | 'partial' | 'failure';
+/** 出目＋補正 ≧ 目標値で成功、目標値−2以上で代償付き成功。出目1は必ず失敗 */
+export function judgeRoll(roll: number, mod: number, target: number): CheckResult {
+  if (roll === 1) return 'failure';
+  const total = roll + mod;
+  return total >= target ? 'success' : total >= target - 2 ? 'partial' : 'failure';
+}
 
-/** 1d10＋補正 ≧ 目標値で成功、目標値−2以上で代償付き成功。出目1は必ず失敗 */
+/** 10面サイコロを振って判定する */
 export function rollCheck(ctx: Ctx, mod: number, target: number): { roll: number; total: number; result: CheckResult } {
   const roll = ctx.rng.int(1, 10);
-  const total = roll + mod;
-  if (roll === 1) return { roll, total, result: 'failure' };
-  const result: CheckResult = total >= target ? 'success' : total >= target - 2 ? 'partial' : 'failure';
-  return { roll, total, result };
+  return { roll, total: roll + mod, result: judgeRoll(roll, mod, target) };
 }
 
 /** 成功（代償なし）する確率。出目1は必ず失敗なので最大90% */

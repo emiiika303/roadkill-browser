@@ -129,6 +129,9 @@ describe('仲間5人（P4後半④）', () => {
     const t = step(s, { type: 'choose', choiceId: 'show' }, c);
     expect(t.event!.result!.text).toContain('律の助言で、もう一度');
     expect(t.companions[0]!.usedThisQuest).toBe(true);
+    // 画面で2回振って見せるための記録
+    expect(t.lastRoll).toMatchObject({ helper: '律' });
+    expect(t.lastRoll!.dice).toHaveLength(2);
   });
 
   it('律：聞き取るはエコーズの応え方を1手明かす（人間には使えない）', () => {

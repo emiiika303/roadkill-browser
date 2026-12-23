@@ -45,6 +45,7 @@
 - **残りの依頼9本**（2026-12-23）：挿絵がそろったので公開済み・試遊待ち。大きな依頼4本（23時の院内放送・屋上からのSOS・帰らない父親・川沿いの農機具小屋）をガレージと同じ形で作り直し、小さな依頼5本は仕組みを変えずに文章を書き直した。1周は大2本＋小3本（`pickQuests`）。読む用の文章は `docs/quest-（hospital・school・father・river・small）.md`、挿絵の案は `docs/quest-○○-illustrations.md`（52枚と持ち物10枚。全部組み込み済み）。共通のテストは `tests/unit/mystery.test.ts`
 - **フォントを M+ 12ドットに変更**：公開済み・試遊待ち（2026-12-23）
 - **携帯ゲーム機風の見た目**（GDD C62、2026-12-23）：公開済み・試遊待ち。緑の4段階、赤は異常なときだけ。色と絵の変換は `src/ui/art/ink.ts`・`sceneArt.ts` の `blockTones`、画面の部品は `src/style.css` の最後のまとまり
+- **サイコロのウィンドウ**（GDD C63、2026-12-23）：実装済み・試遊待ち。イベントの判定と車の修理だけ（戦闘は出さない）。出目はエンジンが `lastRoll` に記録し、画面は `src/ui/dice.ts`
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 
@@ -101,7 +102,7 @@ pushする前に `npm run validate:data && npm test && npm run build` が通る�
 - `src/ui/audio/`：音。`choose.ts` 場面の曲と演出（夜・絶望値・速さ・心音）を選ぶ（純粋な関数）。`cues.ts` 操作の前後の状態から効果音と鳴らす順番を決める（純粋な関数）。`music.ts` 曲を鳴らす（倒れたときの間も）。`sound.ts` 効果音を鳴らす。`output.ts` 音の出口とBGM・効果音の音量（0〜5、新しい音源には2倍でわたす）、最初の操作で音を出す、新しい音源 `player`。`noise.ts` 雨・ラジオの波形（純粋な関数）。`ambience.ts` 雨音とラジオを鳴らす
 - `src/sound/`：新しい8bit音源（ゲームの曲と効果音を鳴らす）。`apu.ts` 2A03のまね（純粋）、`driver.ts` 楽譜を読み進めるドライバ・BGMと効果音のチャンネルの取り合い（純粋）、`mml.ts` 楽譜の書き方、`dpcm.ts` DPCMの録音をコードで作る、`data/` 曲と効果音、`render.ts`・`stream.ts` 波形にする、`worklet.ts`・`player.ts` ブラウザで鳴らす。試聴ページは `src/soundtest/`
 - `src/devtools/sim.ts`：自動周回（テストと `npm run sim` で使う。脱出率・部品の数・ルートを集計）
-- `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`select.ts` キャラ選択、`combatLog.ts` 戦闘ログの色分けと結果の表（純粋な関数）、`rooms.ts` 拠点の部屋とコマンドの専用の画面（純粋な関数）、`pages.ts` ページの演出を設定に合わせる、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`sceneArt.ts` 用意された場面の絵の組み立て、`blood.ts` 血しぶき、`ink.ts` 白黒変換と顔の絵）
+- `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`select.ts` キャラ選択、`combatLog.ts` 戦闘ログの色分けと結果の表（純粋な関数）、`rooms.ts` 拠点の部屋とコマンドの専用の画面（純粋な関数）、`dice.ts` サイコロのウィンドウ、`pages.ts` ページの演出を設定に合わせる、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`sceneArt.ts` 用意された場面の絵の組み立て、`blood.ts` 血しぶき、`ink.ts` 白黒変換と顔の絵）
 - `scripts/validate-data.mjs`：データ検証（参照先、選択肢の数、効果の数、数値の基準、到達可能性）
 
 ## 用語

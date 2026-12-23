@@ -17,6 +17,7 @@ import {
   canCraft,
   canRepair,
   choiceAvailable,
+  choiceCheckMod,
   craftCost,
   craftMinutes,
   currentMainStage,
@@ -90,6 +91,7 @@ import { chooseMusic, chooseRain, isRainy } from './audio/choose';
 import { type Cue, soundCues } from './audio/cues';
 import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './rooms';
+import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
@@ -455,17 +457,17 @@ export function mountGame(
   // ---------------------------------------------------------------- 保存（GDD 16.3）
   /** 保存に失敗したら、次の操作を止めて、再試行か書き出しを出す */
   let saveFailed = false;
-  const persist = (): void => {
-    const snapshot = state;
+  const persist = (snapshot: RunState = state): void => {
     if (snapshot.phase === 'result') {
       void clearRun();
       return;
     }
     void saveRun(snapshot).then((ok) => {
-      if (signal.aborted || snapshot !== state) return;
+      if (signal.aborted || (snapshot !== state && snapshot !== rolled)) return;
       if (ok === saveFailed) {
         saveFailed = !ok;
-        render();
+        // サイコロを振っているあいだは、振り終わってから知らせる
+        if (snapshot === state) render();
       }
     });
   };
@@ -479,12 +481,14 @@ export function mountGame(
   };
 
   // ---------------------------------------------------------------- エンジン呼び出し
+  /** サイコロを振っているあいだの、振ったあとの状態。止まって「次へ」を押すまで、画面は振る前のまま */
+  let rolled: RunState | null = null;
   const act = (cmd: Command): void => {
-    if (saveFailed) return;
-    const before = state;
+    if (saveFailed || rolled) return;
     const from = buttonKey(document.activeElement instanceof HTMLButtonElement ? document.activeElement : undefined);
+    let next: RunState;
     try {
-      state = step(state, cmd, c);
+      next = step(state, cmd, c);
     } catch (e) {
       sfx.cancel();
       toast = (e as Error).message;
@@ -492,7 +496,27 @@ export function mountGame(
       return;
     }
     toast = '';
-    persist();
+    if (!next.lastRoll || !settings.dice) {
+      persist(next);
+      commit(cmd, next, from);
+      return;
+    }
+    // 出目はもう決まっているので、先に保存する（閉じて開き直しても、振り直しにはならない）
+    rolled = next;
+    const over = next.phase === 'result';
+    if (!over) persist(next);
+    const ae = state.event;
+    const title = cmd.type === 'choose' && ae ? (visibleChoices(state, c).find((x) => x.id === cmd.choiceId)?.label ?? '') : `${vehicleDef(state, c).name}を直す`;
+    openDice(screenEl, { roll: next.lastRoll, title, statName: STAT_NAME[next.lastRoll.stat] }, signal, () => {
+      rolled = null;
+      if (over) persist(next);
+      commit(cmd, next, from);
+    });
+  };
+  /** 操作のあとの状態に進めて、音と画面を出す */
+  const commit = (cmd: Command, next: RunState, from: string | null): void => {
+    const before = state;
+    state = next;
     for (const id of onProgress(state)) if (!unlockedNow.includes(id)) unlockedNow.push(id);
     if (state.player.hp < before.player.hp) {
       playFx('shake');
@@ -1242,7 +1266,7 @@ export function mountGame(
       const ok = choiceAvailable(state, c, ch);
       let sub = '';
       if (ch.kind === 'check' && ch.check) {
-        const mod = checkMod(state, c, ch.check.stat);
+        const mod = choiceCheckMod(state, c, ch);
         sub = `［${STAT_NAME[ch.check.stat]}の判定・成功率 ${chancePercent(mod, ch.check.difficulty)}%］`;
       } else if (ch.kind === 'locked') sub = ok ? `${ch.lock?.label.replace('要：', '✓ ') ?? ''}` : (ch.lock?.label ?? '');
       return { label: ch.label, sub, disabled: !ok, run: () => act({ type: 'choose', choiceId: ch.id }) };
@@ -2675,6 +2699,8 @@ export function mountGame(
   // ---------------------------------------------------------------- キーボード
   const isGrid = (): boolean => cmdsEl.classList.contains('grid') || cmdsEl.classList.contains('grid3');
   const onKey = (e: KeyboardEvent): void => {
+    // サイコロのウィンドウが開いているあいだのキーは、dice.ts が受け取る
+    if (rolled) return;
     const buttons = cmdButtons().filter((b) => !b.disabled);
     const idx = buttons.indexOf(document.activeElement as HTMLButtonElement);
     const move = (d: number): void => {
