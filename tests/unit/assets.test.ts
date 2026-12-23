@@ -86,7 +86,7 @@ describe('アイテムの仮の絵', () => {
   });
 
   /** ディレクターの絵を待っているもの。それまでは種類ごとの仮の絵が出る */
-  const WAITING: string[] = ['item_k_dose.png', 'item_k_strap_key.png', 'item_k_request.png', 'item_k_exchange.png', 'item_k_gift.png'];
+  const WAITING: string[] = ['item_k_dose.png', 'item_k_strap_key.png', 'item_k_request.png', 'item_k_exchange.png', 'item_k_gift.png', 'item_k_cap.png', 'item_k_fever.png'];
   it('アイテムと素材の絵は64×64で、（待っているもののほかは）すべてのアイテム・素材に1枚ずつある', () => {
     const files = Object.keys(ITEM_FILES).map(fileName).sort();
     for (const [p, url] of Object.entries(ITEM_FILES)) expect(pngSize(url), p).toEqual([64, 64]);

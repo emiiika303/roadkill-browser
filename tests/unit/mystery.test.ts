@@ -11,6 +11,7 @@ import type { MysteryDef, RunState } from '../../src/core/types';
 const QUESTS = [
   { id: 'q_hospital', main: ['h1', 'h2', 'h3'], boss: ['BOSS_DIRECTOR'], cost: { event: 'ev_q_hosp_1', node: 'cage', choice: 'grab' } },
   { id: 'q_school', main: ['c1', 'c2', 'c3'], boss: ['BOSS_BROADCAST'], cost: { event: 'ev_q_sch_1', node: 'cage', choice: 'grab' } },
+  { id: 'q_father', main: ['d1', 'd2', 'd3'], boss: ['BOSS_FATHER'], cost: { event: 'ev_q_fat_1', node: 'cage', choice: 'grab' } },
 ] as const;
 
 /** その依頼が入っている周回。抽選で外れたときは、同じ部品の枠と入れかえる */

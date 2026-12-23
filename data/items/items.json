@@ -477,7 +477,21 @@
     "id": "k_photo",
     "name": "家族写真",
     "category": "key",
-    "description": "タイヤ店の前で撮った、父親と少年の写真。裏に「健一・悠太」と書いてある。",
+    "description": "タイヤ店の前で笑う、父親と息子の写真。裏に『いつも、わざと最後に見つける』とある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_cap",
+    "name": "黄色い帽子",
+    "category": "key",
+    "description": "小学生がかぶる帽子。内側に『ゆうた』と書いてある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_fever",
+    "name": "子どもの熱さまし",
+    "category": "key",
+    "description": "『ゆうたくん　一日三回』と書かれた、薬局の紙袋。まだ、ひとつも飲んでいない。",
     "stackLimit": 1
   },
   {

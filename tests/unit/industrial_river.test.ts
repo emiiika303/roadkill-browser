@@ -98,14 +98,6 @@ describe('工業地帯・河川（P4後半②）', () => {
     expect(s.combat?.onWin).toBe('won_a');
   });
 
-  it('住宅街：家族写真があれば、父親は先制・解読済みで止まる', () => {
-    let s = atBoss('q_father', 'd3', (r) => r.inventory.push({ itemId: 'k_photo', qty: 1 }));
-    expect(s.event?.eventId).toBe('ev_q_fat_3');
-    s = choose(s, 'photo');
-    expect(s.combat?.enemies[0]?.enemyId).toBe('BOSS_FATHER');
-    expect(s.combat?.enemies[0]?.decoded).toBe(true);
-  });
-
   it('巨体と消防士の体力は、重い武器の強攻撃で一撃の範囲（12以下）', () => {
     for (const id of ['EN08', 'EN12', 'EN16']) expect(c.enemies.find((e) => e.id === id)!.hp).toBeLessThanOrEqual(12);
     // 戦闘を始められる
