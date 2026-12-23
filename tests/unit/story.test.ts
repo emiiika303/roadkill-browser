@@ -141,8 +141,8 @@ describe('住宅街の描写', () => {
     expect(seen.size).toBeGreaterThan(50);
   });
   it('描写を用意していない場所は、これまでの説明のまま', () => {
-    const hospital = c.locations.find((l) => l.id === 'hospital')!;
-    expect(areaText(garageDone('normal'), c, hospital)).toBe(hospital.description);
+    const { lines: _lines, ...plain } = loc;
+    expect(areaText(garageDone('normal'), c, plain)).toBe(loc.description);
   });
   it('描写を読んでも、状態は変わらない', () => {
     const s = garageDone('normal');

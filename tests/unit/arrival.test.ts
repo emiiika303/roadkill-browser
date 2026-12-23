@@ -110,10 +110,25 @@ describe('着いた時の場面', () => {
             expect(pages.length, a.id).toBeLessThanOrEqual(9);
             // 停電の前にしか出ない場面は、停電中を調べない
             const beforeOnly = a.if?.some((x) => x.type === 'worldChange' && x.id === 'WC01' && !x.value);
-            if (dark && !beforeOnly) expect(pages.map((p) => p.text).join(''), a.id).not.toMatch(/いくつかの窓に、明かりが|通りの明かりは、ついて/);
+            if (dark && !beforeOnly) expect(pages.map((p) => p.text).join(''), a.id).not.toMatch(/玄関の灯がついて|いくつかの窓に、明かりが|通りの明かりは、ついて/);
             if (a.id.endsWith('_first')) expect(pages.filter((p) => p.if?.some((x) => x.type === 'character')).length, ch.id).toBe(1);
             if (dark && a.id === 'shop_news') expect(pages.map((p) => p.text).join('')).not.toContain('砂嵐');
           }
+  });
+});
+
+describe('場所の描写', () => {
+  it('どの場所でも、どの組み合わせでも、3つまで・4行に入る', () => {
+    for (const l of PLACES)
+      for (const hour of [6, 12, 17, 22])
+        for (const despair of [10, 60, 100])
+          for (const wcs of [[], c.worldChanges.map((w) => w.id)])
+            for (const arrivals of [[], l.arrivals!.map((a) => a.id)])
+              for (const noise of [0, 6])
+                for (let day = 0; day < 6; day++) {
+                  const text = areaText({ ...atHub(1), locationId: l.id, clock: day * 1440 + hour * 60, despair, worldChanges: wcs, arrivals, areaNoise: { [l.id]: noise } }, c, l);
+                  expect(rows(text), text).toBeLessThanOrEqual(4);
+                }
   });
 });
 
