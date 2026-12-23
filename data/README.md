@@ -44,7 +44,7 @@ calamities/ vehicles/ dialogue/ broadcasts/ schemas/
 
 ## 謎を解く依頼（アドベンチャー形式）
 
-いまは `quests/q_garage.json` だけ。クエストに `mystery` を書くと、周回ごとに真相が1つ選ばれる（シードから決まる）。
+大きな依頼5本（`q_garage`・`q_hospital`・`q_school`・`q_father`・`q_river`）で使う。1周に2本出て、残りの部品は `mystery` のない小さな依頼になる。クエストに `mystery` を書くと、周回ごとに真相が1つ選ばれる（シードから決まる）。
 
 - `truths`：真相。`itemId`＝届けるもの、`stageId`＝それが手に入る寄り道の段階、`answer`＝向き合う場面で正しい選択肢のid。
 - `clues`：手がかり。`texts` に**すべての真相の文**を書く（1つだけ変えて、つじつまが合わなくなるのを防ぐ）。`spot`＝調べる場面の場所、`keyFor`＝決め手になる真相。
