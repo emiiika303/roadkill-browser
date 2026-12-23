@@ -240,7 +240,6 @@
 | item_x_notebook.png | 律の手帳 | 装身具 |
 | item_w_kitchen_knife.png | 千鶴の包丁 | 武器 |
 | item_k_tunnel_key.png | 地下通路の鍵 | 大事な物 |
-| item_k_chime_key.png | 放送室の合鍵 | 大事な物 |
 | item_w_big_wrench.png | 特注の大型レンチ | 武器 |
 | item_k_photo.png | 家族写真 | 大事な物 |
 | item_w_crowbar.png | バール | 武器 |

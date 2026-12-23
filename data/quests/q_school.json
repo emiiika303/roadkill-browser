@@ -4,59 +4,268 @@
     "title": "屋上からのSOS",
     "partId": "plug",
     "area": "school",
-    "summary": "灰見第二中学校の屋上で、夜ごと光が点滅している。生存者がいる。用務員の軽トラックに、点火系の部品が残っているはずだ。",
+    "summary": "中学校の屋上で、光が点滅している。裏庭にある用務員の軽トラックには、点火プラグが残っているはずだ。だが、校庭には、感染した生徒たちが立っている。",
     "completionDespair": 6,
     "stages": [
       {
         "id": "c1",
         "area": "school",
         "eventId": "ev_q_sch_1",
-        "label": "校門から校庭へ"
+        "label": "中学校の校門へ向かう"
       },
       {
         "id": "c2",
         "area": "school",
         "eventId": "ev_q_sch_2",
-        "label": "校舎の3階を抜ける"
+        "label": "三階の教室を調べる"
       },
       {
         "id": "c3",
         "area": "school",
         "eventId": "ev_q_sch_3",
-        "label": "放送室の先、屋上へ",
-        "boss": true
+        "label": "屋上への階段へ向かう",
+        "boss": true,
+        "side": [
+          "b1",
+          "b2"
+        ]
+      },
+      {
+        "id": "b1",
+        "area": "residential",
+        "eventId": "ev_q_sch_b1",
+        "label": "ゆきえの家を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_school",
+            "id": "home",
+            "value": false
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "area": "shopping",
+        "eventId": "ev_q_sch_b2",
+        "label": "レコード店を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_school",
+            "id": "shop",
+            "value": false
+          }
+        ]
       }
     ],
-    "sub": {
-      "id": "q_school_sub",
-      "title": "体育館の先生",
-      "summary": "体育館に、生徒の帰りを待ち続けている先生がいる。説得できれば、力を貸してくれるかもしれない。",
-      "rewardText": "先生が放送室のチャイムを鳴らし、生徒たちを教室へ戻してくれる。放送委員の残響も最初から分かる。特殊な結末（Aルート）になる。",
-      "rewardItemId": "k_chime_key",
-      "stages": [
+    "mystery": {
+      "truths": [
         {
-          "id": "s1",
-          "area": "school",
-          "eventId": "ev_q_sch_s1",
-          "label": "体育館の先生を説得する"
+          "id": "gone",
+          "weight": 1,
+          "itemId": "k_request",
+          "stageId": "b2",
+          "answer": "dead"
+        },
+        {
+          "id": "lock",
+          "weight": 1,
+          "itemId": "k_exchange",
+          "stageId": "b1",
+          "answer": "friend"
+        },
+        {
+          "id": "bro",
+          "weight": 1,
+          "itemId": "k_gift",
+          "stageId": "b2",
+          "answer": "brother"
         }
-      ]
+      ],
+      "clues": [
+        {
+          "id": "desk",
+          "place": "窓ぎわの机",
+          "spot": true,
+          "texts": {
+            "gone": "みどりの机。花瓶の花は枯れているのに、水だけが新しい。",
+            "lock": "みどりの机。血のついた包帯と、『だれにも　いわないで』と書いた紙。",
+            "bro": "ゆきえの机。中に、男の子の弁当箱。『けんた　わすれもの』"
+          }
+        },
+        {
+          "id": "board",
+          "place": "黒板",
+          "spot": true,
+          "texts": {
+            "gone": "『欠席　みどり』が三週間、一度も消されていない。",
+            "lock": "『光を見たら、屋上へ来ないで』。みどりの字だった。",
+            "bro": "『ゆきえへ。弟くんが、放送室をさがしてたよ』"
+          }
+        },
+        {
+          "id": "script",
+          "place": "放送の原稿",
+          "spot": true,
+          "texts": {
+            "gone": "ゆきえは、屋上の人影に気づいていた。それでも、いつもの原稿を読んだ。",
+            "lock": "ゆきえは、みどりが噛まれたことを知っていた。先生には、言わなかった。",
+            "bro": "『けんた、先に帰って』という一行を、ゆきえは読まずに消していた。"
+          }
+        },
+        {
+          "id": "shoes",
+          "place": "靴箱",
+          "spot": true,
+          "texts": {
+            "gone": "みどりの上ばきが、ごみだらけで隠してあった。外ばきは、騒ぎの前からない。",
+            "lock": "みどりの靴が残っている。中に、屋上の鍵の札だけがあった。",
+            "bro": "一年生の靴箱に、けんたの靴。まだ、校舎の中にいる。"
+          }
+        },
+        {
+          "id": "code",
+          "place": "無線部の本",
+          "spot": true,
+          "texts": {
+            "gone": "屋上の光は、どの合図でもない。長さも間も、でたらめだった。",
+            "lock": "屋上の光は、助けを呼ぶ合図ではない。『ク、ル、ナ』と読めた。",
+            "bro": "屋上の光は、助けを呼ぶ合図。ときどき間違えて、打ち直している。"
+          }
+        },
+        {
+          "id": "home",
+          "place": "ゆきえの家",
+          "keyFor": [
+            "gone",
+            "lock",
+            "bro"
+          ],
+          "texts": {
+            "gone": "みどりの葬式の案内。騒ぎの三週間前だった。ゆきえは、行けなかったらしい。",
+            "lock": "二人の交換日記。みどりは噛まれて、自分から屋上に閉じこもった。",
+            "bro": "『けんたが帰らないので、学校へ迎えに行く　ゆきえ』という置き手紙。"
+          }
+        },
+        {
+          "id": "shop",
+          "place": "レコード店",
+          "keyFor": [
+            "gone",
+            "lock",
+            "bro"
+          ],
+          "texts": {
+            "gone": "みどりからの、お昼の放送へのリクエスト。ゆきえには、届いていなかった。",
+            "lock": "二人が吹きこんだテープ。帰れなくなったら光で合図する、と約束していた。",
+            "bro": "けんたが、姉のために取り置いたレコード。『ねえちゃん　そつぎょう　おめでとう』"
+          }
+        }
+      ],
+      "offerSpots": 4,
+      "alwaysSpots": [
+        "script"
+      ],
+      "searchLimit": 3,
+      "keyDespair": -2
     },
     "endings": [
       {
         "id": "normal",
-        "title": "屋上の少女",
+        "title": "止まったテープ",
         "route": "B",
         "xp": 30,
-        "text": "屋上にいたのは、ジャージ姿の女の子だった。懐中電灯を両手で握りしめている。\n「用務員さんの軽トラ……鍵、預かってたの」\nミオと名乗った女の子から鍵を受け取り、校庭の隅の軽トラックから、点火系の部品を外した。",
-        "effects": []
+        "text": "点火プラグを、手に入れた。\n屋上は、もう見上げられなかった。",
+        "effects": [],
+        "epilogue": [
+          {
+            "text": "「…下校ノォ……時刻デスゥ……」\n生徒たちが、教室へ戻っていく。\n軽トラックの荷台から、\nプラグの箱を持ち出した。"
+          },
+          {
+            "text": "校庭のまん中で、放送が終わった。\nテープを、巻き戻す人はもういない。",
+            "music": "stop",
+            "next": "足を速める"
+          },
+          {
+            "text": "三階の窓が、いっせいに開いた。\nどの窓からも、生徒がこちらを見ている。\nもう、止めてくれる声はなかった。",
+            "illust": "school_end_tape"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "走って、走って、校門を出た。\n屋上で、小さな手鏡が回っている。\n点滅していたのは、それだった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              },
+              {
+                "type": "clue",
+                "questId": "q_school",
+                "id": "shop",
+                "value": true
+              }
+            ],
+            "text": "上着の中に、葉書が残っている。\n読んであげる相手は、もういない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "走って、走って、校門を出た。\n屋上の光は、まだ点滅している。\nク、ル、ナ。ク、ル、ナ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "迎えに行くと言った子は、\nもう、階段の途中で動かない。\nあの光は、それを知らない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "走って、走って、校門を出た。\n屋上の光が、消えていた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "柵のところに、男の子が立っている。\nまっすぐ、こちらを見下ろしていた。\n「ねえちゃんの放送、どうして\n　終わっちゃったの？」",
+            "illust": "school_end_roof"
+          }
+        ]
       },
       {
         "id": "special",
         "title": "下校の時刻",
         "route": "A",
         "xp": 50,
-        "text": "屋上の女の子は、先生の姿を見るなり泣き出した。\n先生は名簿を開き、最後の名前の横に、震える手で丸をつけた。\n「……これで、全員です」\nミオと名乗った女の子から軽トラックの鍵を受け取り、点火系の部品を外した。",
+        "text": "点火プラグを、手に入れた。\n車が、少しずつ直っていく。",
         "effects": [
           {
             "type": "despair",
@@ -66,6 +275,198 @@
             "type": "mind",
             "value": 2
           }
+        ],
+        "epilogue": [
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "『最後の曲は、卒業式の歌です』\n古いレコードの音が、校舎に流れる。\n校庭の生徒たちが、ゆっくりと\n口を動かしはじめた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "声は、ほとんど出ていない。\nそれでも、三十人が歌っていた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "曲が終わるまで、誰も動かなかった。\nそのあいだに裏庭へ行き、\nプラグの箱を見つけた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "ゆきえに礼を言いに戻ると、\n放送室には、誰もいなかった。",
+            "next": "屋上へ上がる"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "屋上の柵に、手鏡が掛かっていた。\n風で回って、光っていたのだ。\nゆきえは、その横に座っている。\nもう一枚の鏡を、となりに掛けて。",
+            "illust": "school_end_gone"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "gone"
+              }
+            ],
+            "text": "二つの光が、並んで点滅していた。\n助けを呼ぶ合図には、もう見えない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "ゆきえは、扉をやさしく叩いた。\n光の音が、ふっと止まる。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "長い、長い時間がたって、\n内側から、鍵の外れる音がした。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "二人は、手をつないで下りてきた。\nどちらの目も、真っ赤だった。\n噛みつきもせず、こちらを見もせず、\n階段を、一段ずつ下りていく。",
+            "illust": "school_end_lock"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "二人が通ると、生徒たちが道をあけた。\nみんな、うしろに並んで歩きだす。\n裏庭にも、もう誰もいない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "プラグの箱を持って、校門を出た。",
+            "music": "stop",
+            "next": "屋上を見上げる"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "lock"
+              }
+            ],
+            "text": "光が、まだ点滅していた。\nク、ル、ナ。ク、ル、ナ。\n屋上には、もう一人いたのだ。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "扉が、細く開いた。\nゆきえは、すばやく背中を向けた。\n変わってしまった顔を、弟に\n見せたくなかったのだろう。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "「先生のところへ、行きなさい」\n「ねえちゃんは？」\n「……最後の放送が、あるから」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "体育館には、逃げのびた先生と、\n生徒が四人いた。先生は名簿を開き、\nけんたの名前に、大きな丸をつけた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "『下校の時刻になりました。\n　みなさん、気をつけて帰りましょう』\nきれいな、姉の声だった。",
+            "sfx": "schoolbell"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "校庭の生徒が、列を作って門を出る。\n最後に、ゆきえが歩いていった。\n弟のいる体育館を、一度だけ見て、\nそれきり、振り返らなかった。",
+            "illust": "school_end_bro"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_school",
+                "id": "bro"
+              }
+            ],
+            "text": "裏庭には、もう誰もいない。\n軽トラックの荷台に、プラグの箱と、\n外した腕章が置いてあった。"
+          },
+          {
+            "text": "誰も、傷つけずに済んだ。\nどこかの家で、夕飯の匂いがすれば\nいいのに、と思った。"
+          }
         ]
       },
       {
@@ -73,7 +474,7 @@
         "title": "点滅する光",
         "route": "C",
         "xp": 20,
-        "text": "下校の列にまぎれて、校庭に出た。\n用務員の軽トラックの窓を割り、点火系の部品を外す。\n振り返ると、屋上の光は、まだ点滅していた。短く三回、長く三回、短く三回。",
+        "text": "点火プラグを、手に入れた。\n光は、目を閉じても消えなかった。",
         "effects": [
           {
             "type": "despair",
@@ -82,6 +483,27 @@
           {
             "type": "mind",
             "value": -2
+          }
+        ],
+        "epilogue": [
+          {
+            "text": "路地を三つ曲がって、足を止めた。\n箱の中で、プラグが鳴っている。\n追ってくる足音は、聞こえない。"
+          },
+          {
+            "text": "聞こえないだけだ、と気づいた。",
+            "music": "stop",
+            "next": "振り返る"
+          },
+          {
+            "text": "路地の入口に、五人が並んでいた。\n片足を上げたまま、止まっている。\nどこかで、かすかに放送が鳴っていた。",
+            "sfx": "heartbeat"
+          },
+          {
+            "text": "「…気ヲツケテェ…帰リマショウゥ……」\n声が続くあいだに、走った。\nあの声に、助けられたのだ。",
+            "sfx": "schoolbell"
+          },
+          {
+            "text": "高い所から見ると、屋上の光は、\nまだ点滅していた。\n誰が、何を伝えたかったのか。\n確かめずに、帰ってきてしまった。"
           }
         ]
       }
@@ -102,229 +524,122 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "灰見第二中学校の校門。屋上で、懐中電灯の光が点滅している。\n短く三回、長く三回、短く三回。\n校庭の向こうの体育館から、かすかに人の話し声がした。",
-          "choices": [
+          "pages": [
             {
-              "id": "gym",
-              "label": "体育館の話し声を確かめる",
-              "kind": "auto",
-              "success": {
-                "text": "体育館の扉の隙間から、ジャージの男が見えた。生きている。\n名簿を開いたまま、扉の外を見張っていた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subActivate"
-                  },
-                  {
-                    "type": "flag",
-                    "key": "sch_gym",
-                    "value": true
-                  }
-                ],
-                "next": "gym"
-              },
-              "visibleIf": [
+              "text": "灰見第二中学校。夕方になると、\n部活の声と、吹奏楽の音が、\n街のどこにいても聞こえてきた。"
+            },
+            {
+              "text": "その屋上で、光が点滅している。\nついて、消えて、またついた。\n誰かが、合図を送っているのだ。",
+              "music": "stop"
+            },
+            {
+              "if": [
                 {
-                  "type": "flag",
-                  "key": "sch_gym",
-                  "value": false
+                  "type": "character",
+                  "id": "aoi"
                 }
-              ]
+              ],
+              "text": "『光の合図か。山なら、すぐに行く。\n　でも、あれは本当に、\n　助けを呼んでいる光なのか？』"
             },
             {
-              "id": "yard",
-              "label": "校庭を突っ切って昇降口へ",
+              "if": [
+                {
+                  "type": "character",
+                  "id": "miho"
+                }
+              ],
+              "text": "『あの制服の子たち、毎日来てたな。\n　部活の帰りに、菓子パンを買って。\n　みんな、よく食べる子だった』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "takuya"
+                }
+              ],
+              "text": "『裏庭の軽トラは、俺が直した車だ。\n　用務員さんは、古い部品も\n　捨てずに取っておく人だった』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "nanami"
+                }
+              ],
+              "text": "『あの熱で、立っていられるわけない。\n　それなのに、三十人も。\n　何が、あの子たちを立たせてるの』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "toko"
+                }
+              ],
+              "text": "『この学校の放送委員を、取材した。\n　三年のゆきえさん。県の大会で一番。\n　原稿を、一度も間違えない子だった』"
+            },
+            {
+              "text": "校庭に、制服の生徒が立っていた。\n三十人はいる。誰もしゃべらず、\n全員が、校舎のほうを向いている。\n赤い目をした、感染者だった。",
+              "illust": "school_yard"
+            },
+            {
+              "text": "「…下校ノォ……時刻デスゥ……」\nスピーカーから、女の子の声がした。\n流れているあいだ、誰も動かない。\nみんな、放送を聞いているのだ。",
+              "sfx": "schoolbell"
+            },
+            {
+              "text": "放送が、途切れた。\nほんの一瞬、屋上の光を見上げた。",
+              "next": "目を戻す"
+            },
+            {
+              "text": "生徒たちの列が、近くなっている。\n足音は、ひとつも聞こえなかった。",
+              "illust": "school_yard_near",
+              "sfx": "heartbeat",
+              "next": "もう一度見る"
+            },
+            {
+              "text": "「…残ッテイルゥ……生徒ハァ……」\nまた、全員が止まった。\nいちばん前の子は、片足を\n上げたまま、動きを止めている。",
+              "sfx": "schoolbell"
+            }
+          ],
+          "text": "声が流れているうちは、来ない。\n裏庭の軽トラックに、点火プラグが\nあるはずだ。だが、そのまわりにも、\n生徒が何人も立っている。",
+          "choices": [
+            {
+              "id": "enter",
+              "label": "昇降口まで走る",
+              "kind": "auto",
+              "success": {
+                "text": "あの声が「帰れ」と言えば、生徒たちは\nいなくなる。放送している子は、三階だ。\nあの子がどうして帰らないのかを、\n先に調べたほうがいい。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "chute",
+              "label": "裏庭の軽トラックへ回る",
               "kind": "check",
               "check": {
-                "stat": "AGI",
-                "difficulty": 11
-              },
-              "success": {
-                "text": "倒れた朝礼台の陰を伝って、昇降口に駆けこんだ。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "c2"
-                  }
-                ],
-                "next": "@quest"
-              },
-              "failure": {
-                "text": "白線の粉に足を取られた。\n校舎の陰から、制服の生徒たちが走ってくる。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN05"
-                    ],
-                    "start": "normal",
-                    "onWin": "inside"
-                  }
-                ],
-                "fx": "shake"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "今は離れる",
-              "kind": "auto",
-              "success": {
-                "text": "校門の陰から離れた。屋上の光が、背中で点滅し続けていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "gym": {
-          "text": "「……生徒が全員戻るまで、ここを離れるわけにはいかない」\n先生は、こちらを見ずにそう言った。\n屋上の光のことは、まだ知らないようだ。",
-          "choices": [
-            {
-              "id": "go",
-              "label": "裏門から校舎へ回りこむ",
-              "kind": "auto",
-              "success": {
-                "text": "フェンス沿いに裏門へ回った。用務員室の前に、軽トラックが止まっている。\n通用口から、校舎に入った。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "c2"
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 20
-                  }
-                ],
-                "next": "@quest"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "いったん戻って出直す",
-              "kind": "auto",
-              "success": {
-                "text": "校門の陰まで戻った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "inside": {
-          "text": "最後の生徒が、昇降口の床に倒れた。\n下駄箱の上履きは、どれもきちんとそろえてあった。",
-          "choices": [
-            {
-              "id": "go",
-              "label": "校舎の中へ",
-              "kind": "auto",
-              "success": {
-                "text": "階段を上った。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "c2"
-                  }
-                ],
-                "next": "@quest"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "いったん戻る",
-              "kind": "auto",
-              "success": {
-                "text": "いったん校門の外へ出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_sch_2",
-      "title": "3階の廊下",
-      "area": "school",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "corridor",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "3階の廊下。教室の中で、生徒たちが席についたまま揺れている。\n天井のスピーカーから、ざらついた声が流れた。\n「……下校ノ……時刻ニ……ナリマシタ……」\n屋上への階段は、廊下の突き当たり、放送室の先だ。",
-          "choices": [
-            {
-              "id": "sneak",
-              "label": "上履きを脱いで、廊下を抜ける",
-              "kind": "check",
-              "check": {
-                "stat": "AGI",
+                "stat": "PER",
                 "difficulty": 12
               },
               "success": {
-                "text": "靴下のまま、教室の引き戸の前を一つずつ通り過ぎた。\n誰も、こちらを見なかった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "c3"
-                  }
-                ],
-                "next": "@quest"
+                "text": "放送が流れるたびに、五歩ずつ進んだ。\n途切れたら、しゃがんで動かない。\nやがて、軽トラックが見えてきた。",
+                "next": "cage"
               },
               "failure": {
-                "text": "床板が鳴った。\n教室の椅子が、一斉に引かれる音がした。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN05"
-                    ],
-                    "start": "ambush",
-                    "onWin": "through"
-                  }
-                ],
-                "fx": "shake"
-              }
-            },
-            {
-              "id": "run",
-              "label": "一気に走り抜ける",
-              "kind": "auto",
-              "success": {
-                "text": "廊下を全力で走る。引き戸が開き、生徒が飛び出してきた。",
+                "text": "放送が、思ったより早く終わった。\nいくつもの首が、こちらを向く。\n次の放送が鳴るまで、\n物置の裏で、震えていた。",
                 "effects": [
                   {
                     "type": "noise",
                     "value": 2
                   },
                   {
-                    "type": "combat",
-                    "enemies": [
-                      "EN05"
-                    ],
-                    "start": "normal",
-                    "onWin": "through"
+                    "type": "time",
+                    "minutes": 10
                   }
                 ]
               }
@@ -334,7 +649,7 @@
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "階段を下りて、校舎を出た。",
+                "text": "校門を出て、振り返った。\nいちばん前の子が、門のすぐ内側で\n片足を上げて、止まっていた。",
                 "effects": [
                   {
                     "type": "time",
@@ -345,141 +660,33 @@
             }
           ]
         },
-        "through": {
-          "text": "放送室の扉の前まで来た。\n小窓の向こうで、赤いランプが灯っている。放送中だ。",
-          "choices": [
+        "cage": {
+          "pages": [
             {
-              "id": "go",
-              "label": "放送室の前へ",
-              "kind": "auto",
-              "success": {
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "c3"
-                  }
-                ],
-                "next": "@quest"
-              }
+              "text": "軽トラックを、五人の生徒が囲んでいた。\nみんな、こちらに背中を向けている。\n荷台の工具箱に、プラグの箱が見えた。",
+              "music": "stop"
             },
             {
-              "id": "leave",
-              "label": "いったん戻る",
-              "kind": "auto",
-              "success": {
-                "text": "いったん校舎を出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
+              "text": "「…下校ノォ……時刻デスゥ……」\n放送が始まった。あの声が終わるまでに、\n取って、離れなければならない。",
+              "sfx": "schoolbell",
+              "next": "箱に手をのばす"
+            },
+            {
+              "text": "生徒のあいだに、体を入れる。\n熱のこもった背中が、\n両側から、腕に触れた。"
             }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_sch_3",
-      "title": "放送室",
-      "area": "school",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "corridor",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "放送室の小窓。マイクの前に、腕章をつけた女子生徒が座っている。\nその奥の階段の上で、屋上の扉を誰かが内側から叩いていた。",
+          ],
+          "text": "放送が、最後の一行にさしかかる。\nとなりの子が、鼻歌を歌っていた。\n校歌だった。",
           "choices": [
             {
-              "id": "go",
-              "label": "放送室に入る",
-              "kind": "auto",
-              "success": {
-                "effects": [],
-                "next": "boss"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "今は離れる",
-              "kind": "auto",
-              "success": {
-                "text": "扉から離れ、階段を下りた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "boss": {
-          "text": "放送委員が、マイクから顔を上げた。\n「校内ニ……残ッテイル生徒ハ……速ヤカニ……」\n廊下の教室で、椅子が一斉に鳴った。",
-          "choices": [
-            {
-              "id": "chime",
-              "label": "先生の合図を待つ",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "hasItem",
-                  "itemId": "k_chime_key"
-                },
-                "label": "［要：放送室の合鍵］"
-              },
-              "success": {
-                "text": "スピーカーから、チャイムが鳴り響いた。\n廊下の椅子の音がやみ、生徒たちが席に戻っていく。\n放送委員が、マイクの前でぴたりと止まった。——今だ。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_BROADCAST"
-                    ],
-                    "start": "first",
-                    "onWin": "won_a",
-                    "stunRounds": 2,
-                    "predecoded": true
-                  }
-                ]
-              }
-            },
-            {
-              "id": "fight",
-              "label": "放送卓のスイッチを切りに行く",
-              "kind": "auto",
-              "success": {
-                "text": "放送委員が、マイクのコードをつかんで立ち上がった。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_BROADCAST"
-                    ],
-                    "start": "normal",
-                    "onWin": "won"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "line",
-              "label": "下校の列にまぎれる",
+              "id": "grab",
+              "label": "箱をつかんで走る",
               "kind": "check",
               "check": {
-                "stat": "CHA",
+                "stat": "AGI",
                 "difficulty": 13
               },
               "success": {
-                "text": "廊下に出てきた生徒たちの列に並び、うつむいて階段を下りた。\n誰も、こちらを見なかった。下校の時刻だからだ。",
+                "text": "声が途切れるのと、同時だった。\nプラグの箱をつかんで、走りだす。\n五人の首が、いっせいに回った。",
                 "effects": [
                   {
                     "type": "quest",
@@ -489,7 +696,2569 @@
                 ]
               },
               "failure": {
-                "text": "列の前の生徒が、ゆっくりと振り返った。\n放送委員の声が、割れるほど大きくなった。",
+                "text": "工具箱が落ちて、大きな音を立てた。\n五人が振り向く。逃げ道は、校舎しか\n残っていない。階段を、\n上へ上へと、走り続けた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c3"
+                  }
+                ],
+                "next": "@quest",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "back",
+              "label": "三階を調べに行く",
+              "kind": "auto",
+              "success": {
+                "text": "放送が終わる前に、昇降口へ戻った。\n校歌が、しばらく耳に残った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_2",
+      "title": "三階の教室",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "corridor",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "三階の廊下に、三年生の教室が並ぶ。\nどの教室の机も、きちんと\n黒板のほうを向いていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "「…残ッテイルゥ……生徒ハァ……」\n「…屋上ニィ……イル生徒ハァ……」\n泣きだしそうな、女の子の声だった。",
+              "sfx": "schoolbell"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "「…屋上ニハァ……近ヅカナイデェ……」\n同じ声が、今度はそう言った。\n帰れと言ったり、来るなと言ったり、\n何を伝えたいのだろう。",
+              "sfx": "schoolbell"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "「…一年生モォ……帰リナサイィ……」\n急に、姉のような口ぶりになった。\n「…ハヤクゥ……暗クナルカラァ……」",
+              "sfx": "schoolbell"
+            },
+            {
+              "text": "廊下の奥が、放送室だ。\nその横に、屋上へ上がる階段がある。"
+            },
+            {
+              "text": "あの声の子は、感染している。\nそれでも、誰かに「帰れ」と\n言い続けている。\nその相手は、誰なのだろう。"
+            },
+            {
+              "text": "正しい言葉で応えてやれば、\n感染者は、おとなしくなることがある。\nあの子と、戦わずに済むかもしれない。"
+            }
+          ],
+          "text": "三年二組。黒板に、日直の名前がある。\n『放送委員　ゆきえ』",
+          "choices": [
+            {
+              "id": "look",
+              "label": "教室を調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              }
+            },
+            {
+              "id": "straight",
+              "label": "調べずに階段へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "廊下を、いちばん奥まで歩いた。\n教室の戸が、一つだけ閉まっていく。\n誰が閉めたのかは、見なかった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "階段を下り、裏門から外へ出た。\n屋上の光が、背中で点滅していた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "search": {
+          "text": "どこを調べる？\n窓の外の校庭では、生徒たちが\nまだ立っている。校舎に入ってくる\n前に、三か所が限度だろう。",
+          "choices": [
+            {
+              "id": "desk",
+              "label": "窓ぎわの机",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "desk"
+                  }
+                ],
+                "next": "s_desk"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_school",
+                  "id": "desk"
+                }
+              ]
+            },
+            {
+              "id": "board",
+              "label": "黒板",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "board"
+                  }
+                ],
+                "next": "s_board"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_school",
+                  "id": "board"
+                }
+              ]
+            },
+            {
+              "id": "script",
+              "label": "放送の原稿",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "script"
+                  }
+                ],
+                "next": "s_script"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_school",
+                  "id": "script"
+                }
+              ]
+            },
+            {
+              "id": "shoes",
+              "label": "階段下の靴箱",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "shoes"
+                  }
+                ],
+                "next": "s_shoes"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_school",
+                  "id": "shoes"
+                }
+              ]
+            },
+            {
+              "id": "code",
+              "label": "無線部の本",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "code"
+                  }
+                ],
+                "next": "s_code"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_school",
+                  "id": "code"
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_desk": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "窓ぎわの机に、花瓶が置いてあった。\n机の名前は『みどり』。\n花は枯れて、茶色くなっている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "三週間は、たっているだろう。\nこの子は、騒ぎの前に亡くなったのだ。",
+              "next": "花瓶をのぞく"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "水だけが、新しかった。\n透きとおった、冷たい水だ。\n今日も、誰かが替えに来ている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "窓ぎわの机に、『みどり』とあった。\nふたのすき間から、何か白い物が\nはみ出している。",
+              "next": "机の中を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "丸めた包帯だった。\n血がにじんで、固くなっている。\n噛み跡の形が、くっきり残っていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "いっしょに、小さな紙がある。\n『だれにも　いわないで。\n　お母さんにも』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "窓ぎわの机に、『ゆきえ』とあった。\nあの声の子の席だ。\n中から、甘い匂いがする。",
+              "next": "机の中を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "青い弁当箱が入っていた。\n男の子の物だ。ふたの上に、\n『けんた　わすれもの』という紙。\n弟に、届けるつもりだったのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "弟は、同じ学校の一年生らしい。\n弁当は、手つかずだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "ふと、窓の外が静かだと気づいた。",
+              "music": "stop",
+              "next": "窓の外を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "校庭に、誰もいなかった。\n三十人が、一人もいない。",
+              "illust": "school_empty",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "机に、小さな落書きがある。\n先生の似顔絵だった。よく似ている。\n笑いそうになって、口を押さえた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_board": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "黒板のすみに、欠席の名前がある。\n『欠席　みどり』\n日付は、三週間前だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "その下に、毎日の日付が並ぶ。\n名前は、一度も消されていない。",
+              "next": "さわってみる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "チョークの粉が、指についた。\n何度も、上から書き直してあるのだ。\nいないことにされないように。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "黒板いっぱいに、大きな字があった。\n『光を見たら、屋上へ来ないで。\n　わたしは、もうすぐ　みんなを\n　噛むようになるから』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "書いたのは、みどりという子らしい。\nその下に、別の字があった。",
+              "next": "下の字を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "『いや。迎えに行く　ゆきえ』\n迎えに行く、の所だけ、\n何度もなぞって太くなっている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "黒板のすみに、伝言があった。\n『ゆきえへ。一年の弟くんが、\n　放送室をさがしてたよ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "書いた子は、笑った顔の絵を\nそえていた。ふだんの、学校の伝言だ。",
+              "next": "日付を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "騒ぎが起きた日の、夕方だった。\nゆきえは、これを読んだのだろうか。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "ふと、窓の外が静かだと気づいた。",
+              "music": "stop",
+              "next": "窓の外を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "校庭に、誰もいなかった。\n三十人が、一人もいない。",
+              "illust": "school_empty",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "黒板消しを、元の場所に戻した。\n粉が落ちるかすかな音に、\n廊下のどこかで、何かが止まった。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_script": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "先生の机に、放送の原稿があった。\n毎日、同じ文が印刷してある。\n『下校の時刻になりました』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "三週間前の一枚だけ、余白に\n小さな字が書きこんであった。",
+              "next": "余白を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "『屋上に、人がいた。みどりだった。\n　見えていたのに、わたしは、\n　いつもの原稿を読んだ』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "先生の机に、放送の原稿があった。\n毎日、同じ文が印刷してある。\n『下校の時刻になりました』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "騒ぎの日の一枚だけ、余白に\n小さな字が書きこんであった。",
+              "next": "余白を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "『みどりが噛まれた。先生に言えば、\n　連れていかれる。だから、言わない。\n　これは、二人の秘密』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "先生の机に、放送の原稿があった。\n毎日、同じ文が印刷してある。\n『下校の時刻になりました』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "騒ぎの日の一枚だけ、余白に\n一行、書き足してあった。",
+              "next": "余白を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "『けんた、先に帰って』\nその上に、赤い線が引いてある。\n放送を私用に使わない、と決めて、\n読むのをやめたのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "ふと、窓の外が静かだと気づいた。",
+              "music": "stop",
+              "next": "窓の外を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "校庭に、誰もいなかった。\n三十人が、一人もいない。",
+              "illust": "school_empty",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "原稿の束に、店の袋がはさんである。\n商店街のレコード店の物だった。\n放送で使う曲を、借りていたらしい。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_shoes": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "階段の下に、靴箱が並んでいる。\n『みどり』の所に、上ばきがあった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "奥へ押しこんで、隠してあるようだ。",
+              "next": "取り出してみる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "中に、ごみと画びょうが\n詰めこんであった。\n毎朝、これを履こうとしていたのか。\n見て見ぬふりをした子も、いたはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "階段の下に、靴箱が並んでいる。\n『みどり』の所に、外ばきがあった。\nまだ、校舎の中にいるのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "靴の中で、何かが光った。",
+              "next": "靴の中を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "鍵の札だった。『屋上』とある。\n鍵だけが、外してある。\n中から閉めて、出てこないつもりだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "階段の下に、靴箱が並んでいる。\n一年生の所に、小さな靴が一足だけ\n残っていた。『けんた』とある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "上ばきのほうは、なかった。\n履いたままで、まだ校舎の中にいる。",
+              "next": "靴にさわる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "靴の中に、折った紙が入っていた。\n『ねえちゃんの　こえが　へん。\n　こわいから　たかいところに\n　かくれる』"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "ふと、校庭が静かだと気づいた。",
+              "music": "stop",
+              "next": "外を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "校庭に、誰もいなかった。\n三十人が、一人もいない。",
+              "illust": "school_empty",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "靴箱の前の床が、ぬれている。\n雨の日の朝のように、\nたくさんの足跡がついていた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_code": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "理科室の棚に、無線部の本があった。\n光や音で言葉を送る、合図の表だ。\n窓から、屋上の光が見える。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "長い。短い。とても長い。短い。\n表と見くらべて、書き取ってみた。",
+              "next": "光と見くらべる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "どの字にもならなかった。\n長さも、間のあけ方も、でたらめだ。\n人の手で打っている光では、\nないのかもしれない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "理科室の棚に、無線部の本があった。\n光や音で言葉を送る、合図の表だ。\n窓から、屋上の光が見える。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "助けを呼ぶ合図とは、違っていた。\n一文字ずつ、表で調べてみる。",
+              "next": "光と見くらべる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "『ク』『ル』『ナ』\n助けてほしいのではない。\n来るな、と言っているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "理科室の棚に、無線部の本があった。\n光や音で言葉を送る、合図の表だ。\n窓から、屋上の光が見える。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "短く三回。長く三回。短く三回。\n助けを呼ぶ、いちばん有名な合図だ。",
+              "next": "光と見くらべる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "ときどき間違えて、はじめから\n打ち直している。\n本を読んで、覚えたばかりなのだ。\n表には、小さな指の跡があった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "ふと、窓の外が静かだと気づいた。",
+              "music": "stop",
+              "next": "窓の外を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "校庭に、誰もいなかった。\n三十人が、一人もいない。",
+              "illust": "school_empty",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "本を閉じると、かびの匂いがした。\n裏表紙に、部員の名前が並んでいる。\nみどりと、ゆきえの名前もあった。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "out": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "「…残ッテイルゥ……生徒ハァ……」\n放送が流れるうちに、廊下へ出た。\n帰るなら、いましかない。",
+              "sfx": "schoolbell"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "廊下の、いちばん向こうの端に、\n生徒が一人、立っている。\n校庭にいた子だ。片足を上げたまま、\nぴたりと止まっていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "放送が、途切れた。\n目をそらさなければ、大丈夫だ。\nそう思ったのに、目が乾いて、\n一度だけ、まばたきをした。",
+              "music": "stop",
+              "next": "次の放送を待つ"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "廊下の、まん中にいた。\n二人に、増えている。",
+              "sfx": "step",
+              "next": "まばたきをする"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "五人になった。\nいちばん前の子の、口が見える。\n「…オイテカナイデェ……」",
+              "sfx": "heartbeat",
+              "next": "動かない"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "あと三歩のところに、並んでいた。\nのばした手が、袖に届きそうだ。",
+              "illust": "school_hall"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "「…下校ノォ……時刻デスゥ……」\n指が、触れる前に止まった。\n袖を引き抜いて、横をすり抜ける。",
+              "sfx": "schoolbell"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": false
+                }
+              ],
+              "text": "すれちがうとき、小さな声がした。\n「…サヨウナラァ……」\nあいさつを、しただけだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_school",
+                  "value": true
+                }
+              ],
+              "text": "生徒たちが校舎に入る前に、\n廊下へ出た。"
+            }
+          ],
+          "text": "廊下に、落とし物の箱があった。\nゆきえの生徒手帳と、レコード店の袋。\n家と、店。どちらかへ行けば、\n誰を待っているのか、分かるだろう。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "外へ出る",
+              "kind": "auto",
+              "success": {
+                "text": "裏門から外へ出た。\n屋上では、まだ光が点滅している。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "straight",
+              "label": "そのまま階段へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "放送室の横の、暗い階段へ向かった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_b1",
+      "title": "ゆきえの家",
+      "area": "residential",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "swing",
+            "weight": 1
+          },
+          {
+            "value": "hand",
+            "weight": 1
+          },
+          {
+            "value": "sheet",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "residential",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "生徒手帳の住所は、団地の裏の\n小さな一軒家だった。\n玄関先に、自転車が二台ある。\n一台は、まだ補助輪の跡が残っていた。",
+              "next": "耳をすます"
+            },
+            {
+              "text": "家の中から、音がする。\nぷつ。すうっ。ぷつ。すうっ。\n同じ音が、休みなく続いていた。",
+              "music": "stop"
+            }
+          ],
+          "text": "糸を引く音だ。\n誰かが、縫い物をしている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "玄関へ回る",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "swing": "i_swing",
+                    "hand": "i_hand",
+                    "sheet": "i_sheet"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "ぷつ。すうっ。\n糸の音は、角を曲がるまで聞こえた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_swing": {
+          "text": "となりの公園で、ブランコが揺れている。\n三つとも、同じ高さまで上がって、\n同じ速さで戻ってくる。\n風は、少しも吹いていなかった。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "公園をのぞく",
+              "kind": "auto",
+              "success": {
+                "text": "小さな子が三人、下りたところだった。\n目は澄んでいる。感染していない。\nこちらを見て、口に指を当てると、\n生け垣の穴へ、順番に消えていった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "足を速める",
+              "kind": "auto",
+              "success": {
+                "text": "鎖の音が、うしろでやんだ。\n三つとも、同時に。\n砂の上に、足音は聞こえなかった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_hand": {
+          "pages": [
+            {
+              "text": "玄関の郵便受けから、手が出ていた。\n手のひらを上に向けて、\n何かを、じっと待っている。",
+              "illust": "school_mail"
+            }
+          ],
+          "text": "足もとに、古い新聞が積んである。\n毎朝、この手で受け取っていたのだろう。",
+          "choices": [
+            {
+              "id": "give",
+              "label": "新聞を手にのせる",
+              "kind": "auto",
+              "success": {
+                "text": "指が、そっと新聞をつかんだ。\n「…ゴクロウサマァ……」\n手は中へ引っこみ、しばらくして、\n紙をめくる音が聞こえてきた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "手の届かない所を通る",
+              "kind": "auto",
+              "success": {
+                "text": "通りすぎると、指が動きだした。\nおいで、おいで、と\n招いているように見えた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_sheet": {
+          "text": "路地いっぱいに、シーツが干してある。\n風もないのに、一枚だけが\n人の形にふくらんでいた。",
+          "choices": [
+            {
+              "id": "wait",
+              "label": "動くまで待つ",
+              "kind": "auto",
+              "success": {
+                "text": "ふくらみは、くるりと向きを変えて、\nとなりの庭へ入っていった。\nシーツをかぶったまま、\nまだ、干しているつもりなのだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "duck",
+              "label": "シーツの下をくぐる",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "白い布の下から、はだしの足が見えた。\nかかとを上げて、つま先で立っている。\nその横を、息を止めて通り抜けた。",
+                "next": "door"
+              },
+              "failure": {
+                "text": "洗濯ばさみが外れ、布が落ちてきた。\nシーツの向こうから、誰かに\nぎゅっと、抱きしめられた。\n夢中で振りほどいて、走った。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "door",
+                "fx": "shake"
+              }
+            }
+          ]
+        },
+        "door": {
+          "pages": [
+            {
+              "text": "庭のほうから、居間が見えた。\n母親が、うつむいて針を動かしている。\n膝に、男の子の制服があった。",
+              "next": "居間をのぞく"
+            },
+            {
+              "text": "糸が、左の指まで縫いつけていた。\n制服と手が、離れなくなっている。\nそれでも母親は、痛がりもせずに、\n次の一針を刺した。",
+              "illust": "school_mother"
+            }
+          ],
+          "text": "この人も、感染している。\n「…名札ァ……付ケナイトォ……」\n子ども部屋は、母親のうしろだ。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "勝手口から回る",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "ぷつ、で一歩。すうっ、で一歩。\n糸の音に合わせて、廊下を抜けた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "study"
+              },
+              "failure": {
+                "text": "床板が鳴った。\n糸の音が、やんだ。\n「…オカエリィ……オソカッタネェ……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "ambush",
+                    "onWin": "study"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "母親の横を通り抜ける",
+              "kind": "auto",
+              "success": {
+                "text": "制服を引きずったまま、母親が立った。\n「…アナタァ……ドコノ子ォ……」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "random",
+                    "onWin": "study"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "home",
+              "label": "ただいま、と言う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN01"
+                },
+                "label": "［要：帰宅者の解読］"
+              },
+              "success": {
+                "text": "「……おかえり。ごはん、もうすぐよ」\n母親は、顔も上げずに言った。\n針を持つ手は、少しだけ\nゆっくりになった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "study"
+              }
+            }
+          ]
+        },
+        "study": {
+          "pages": [
+            {
+              "text": "子ども部屋は、二つに分けてあった。\nカーテンのこちらが、姉。\n向こうが、弟だ。",
+              "art": "livingroom"
+            },
+            {
+              "text": "姉の机に、賞状が飾ってある。\n『放送コンクール　最優秀』\nその横に、原稿を読む練習のための\n小さな鏡が立ててあった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "引き出しに、黒いふちの封筒があった。\nみどりの、葬式の案内だ。\n騒ぎの、三週間前の日付だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "端が、くしゃくしゃになっている。\n握りしめたまま、行けなかったらしい。",
+              "next": "裏を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "裏に、同じ文が何度も書いてあった。\n『屋上に残っている人は、\n　すぐに下りてきてください』\n『すぐに下りてきてください』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "引き出しに、分厚いノートがあった。\n表紙に『みどり　と　ゆきえ』。\n二人で書いていた、交換日記だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "『きょうの給食、さいあく』\n『わかる』\nふざけた絵ばかりが、続いている。",
+              "next": "最後のページを開く"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "『かまれちゃった。わたし、屋上にいる。\n　鍵は中からかける。おかしくなっても、\n　ゆきえを噛まないように』\n返事の欄は、空いたままだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "机の上に、置き手紙があった。\n『けんたが帰らないので、\n　学校へ迎えに行きます　ゆきえ』\n騒ぎの日の、夕方の時刻だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "カーテンの向こうが、弟の場所だ。",
+              "next": "カーテンを開ける"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "壁に、作文が貼ってあった。\n『ぼくは、ねえちゃんの放送が好きです。\n　声をきくと、帰っていいんだと\n　思います』"
+            }
+          ],
+          "text": "居間の音が、いつのまにか止まっている。\n長くは、いられない。",
+          "choices": [
+            {
+              "id": "note",
+              "label": "案内の日付を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "封筒を、引き出しに戻した。\nゆきえは、ずっとひとりで\n抱えていたのだろう。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ]
+            },
+            {
+              "id": "note_mirror",
+              "label": "小さな鏡も見てみる",
+              "kind": "auto",
+              "success": {
+                "text": "鏡の裏に、『みどりとおそろい』と\n書いてあった。\nもう一枚は、みどりが持っていたのだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ]
+            },
+            {
+              "id": "diary",
+              "label": "交換日記を持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "ノートを、上着の内側にしまった。\n返事を書く人は、学校にいる。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_exchange",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ]
+            },
+            {
+              "id": "diary_pen",
+              "label": "鉛筆もはさんでおく",
+              "kind": "auto",
+              "success": {
+                "text": "日記に、短い鉛筆をはさんだ。\n返事を、書きたいかもしれない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_exchange",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ]
+            },
+            {
+              "id": "letter",
+              "label": "手紙の時刻を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "弟を迎えに行って、姉は感染した。\n弟は、まだ見つかっていない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ]
+            },
+            {
+              "id": "letter_read",
+              "label": "作文を最後まで読む",
+              "kind": "auto",
+              "success": {
+                "text": "『だから、ねえちゃんが卒業したら、\n　ぼくが放送委員になります』\n先生の、大きな花丸がついていた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "home"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_b2",
+      "title": "レコード店",
+      "area": "shopping",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "band",
+            "weight": 1
+          },
+          {
+            "value": "book",
+            "weight": 1
+          },
+          {
+            "value": "arrow",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "shopping",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "商店街の角に、レコード店がある。\n学校の帰りに、中学生が集まる店だ。\n小遣いで買えない子には、店の人が\nこっそり試聴させてくれた。",
+              "next": "歩きだす"
+            },
+            {
+              "text": "アーケードの奥から、太鼓の音がする。\nどん。どん。しゃん。",
+              "music": "stop"
+            }
+          ],
+          "text": "祭りの日のような音だった。\nいまの街で、誰が鳴らしているのか。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "レコード店へ向かう",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "band": "i_band",
+                    "book": "i_book",
+                    "arrow": "i_arrow"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "どん。どん。しゃん。\n太鼓は、同じ場所を回り続けていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_band": {
+          "text": "店の宣伝をする、ちんどん屋だった。\n白く塗った顔に、赤い目。\nそのうしろを、何十人もの感染者が\n手をたたきながら、ついて歩いている。",
+          "choices": [
+            {
+              "id": "join",
+              "label": "列にまぎれて進む",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "手をたたいて、同じ足どりで歩いた。\nとなりの人が、うれしそうに笑う。\n店の前で、そっと列を離れた。",
+                "next": "counter"
+              },
+              "failure": {
+                "text": "手をたたく拍子が、ひとつずれた。\n太鼓が、ぴたりとやむ。\nちんどん屋が、振り向いて笑った。\n夢中で、店の中へ駆けこんだ。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "counter",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "wait",
+              "label": "通りすぎるのを待つ",
+              "kind": "auto",
+              "success": {
+                "text": "列は、長いあいだ続いた。\n最後に、三輪車の跡が一本、\nどこまでものびていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_book": {
+          "text": "本屋の奥で、店主が本を読んでいた。\n眼鏡ごしの目は、澄んでいる。\n感染していない。\n「立ち読みなら、静かに頼むよ」",
+          "choices": [
+            {
+              "id": "ask",
+              "label": "中学校のことを聞く",
+              "kind": "auto",
+              "success": {
+                "text": "「あの子たちはね、放送には従うんだ。\n　チャイムを聞くと、教室へ戻る。\n　三年間、体で覚えたことは、\n　なかなか消えないものさ」",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN05"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "頭を下げて先を急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "店主は、またページをめくった。\n本が逆さまなのに、気づいてしまった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_arrow": {
+          "text": "地面に、チョークで矢印が描いてある。\n『こっち』\n子どもの字だ。矢印は、\n薄暗い路地へ続いている。",
+          "choices": [
+            {
+              "id": "follow",
+              "label": "矢印をたどる",
+              "kind": "auto",
+              "success": {
+                "text": "行き止まりに、箱が置いてあった。\n『ひつような　ひとへ』\n中に、使える物が入っている。\n誰かの、親切だった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "loot",
+                    "pool": "shopping"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "店へ急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "矢印の横に、小さな字があった。\n『おとなは　ひとりずつ』\n理由は、考えないことにした。",
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "counter": {
+          "pages": [
+            {
+              "text": "レコード店の戸は、開いていた。\n棚いっぱいに、レコードが並ぶ。\n針の音も、曲も、聞こえない。",
+              "art": "photoshop",
+              "next": "中に入る"
+            },
+            {
+              "text": "カウンターで、若い店員が\nレコードを拭いていた。\n布は、もうすり切れている。\n爪が、盤の溝を引っかいていた。"
+            }
+          ],
+          "text": "「…ゴ試聴ォ……デスカァ……」\n赤い目が、こちらを向く。\n取り置きの棚は、その足もとだ。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "棚の陰を伝っていく",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "演歌の棚。民謡の棚。童謡の棚。\nしゃがんで進み、カウンターの\n裏側へ回りこんだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "shelf"
+              },
+              "failure": {
+                "text": "肘が当たって、レコードが一枚\n床を転がっていった。\nくるくる回って、倒れるまで、\n店員は、じっとそれを見ていた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "ambush",
+                    "onWin": "shelf"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "カウンターを越える",
+              "kind": "auto",
+              "success": {
+                "text": "「…返品ハァ……デキマセンン……」\n店員が、割れた盤を握りしめた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN03"
+                    ],
+                    "start": "random",
+                    "onWin": "shelf"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "buy",
+              "label": "これをください、と言う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN03"
+                },
+                "label": "［要：店員の解読］"
+              },
+              "success": {
+                "text": "「……はい。いい曲ですよ、それ」\n店員は、何もない手もとを\nていねいに包みはじめた。\nこちらには、もう目もくれない。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "shelf"
+              }
+            }
+          ]
+        },
+        "shelf": {
+          "pages": [
+            {
+              "text": "取り置きの棚に、テープが一本あった。\n『第二中　放送委員　ゆきえ様』\n横に、電池で動くカセットの機械と、\n大きなヘッドホンがある。",
+              "art": "photoshop"
+            },
+            {
+              "text": "聞けば、何か分かるかもしれない。\nだが、耳をふさぐことになる。",
+              "next": "ヘッドホンをつける"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "『お昼の放送、いつも聞いてます』\nおとなしそうな、女の子の声だった。\n『リクエストの葉書を、お店に\n　預けました。みどり』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "『本日のゲストは、みどりさんです』\n女の子が二人、笑っている。\n『もし、帰れなくなったらさ。\n　光で合図するね。約束』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "『ねえちゃん、聞こえますか』\n男の子の声だ。『けんたです。\n　卒業のお祝いを、お店の人に\n　預けました。びっくりしたでしょ』"
+            },
+            {
+              "text": "ふいに、床が揺れた。\nみし。みし。\n足音は聞こえない。ヘッドホンの下で、\n足の裏にだけ、伝わってくる。",
+              "next": "そのまま聞く"
+            },
+            {
+              "text": "床の揺れが、すぐうしろで止まった。",
+              "illust": "school_phones",
+              "sfx": "heartbeat",
+              "next": "ヘッドホンを外す"
+            },
+            {
+              "text": "「…ラララァ……ラァ……」\n振り返ると、白髪の女の人が立っていた。\n感染している。テープの続きを、\n最後まで歌うと、また出ていった。"
+            }
+          ],
+          "text": "棚に、預かり物が残っていた。",
+          "choices": [
+            {
+              "id": "card",
+              "label": "葉書を持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "『お昼の放送があるから、\n　学校に来られます。　みどり』\nゆきえは、これを読んでいない。\n亡くなる前の日に、届いた葉書だった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "shop"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_request",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ]
+            },
+            {
+              "id": "card_song",
+              "label": "曲の名前も見ておく",
+              "kind": "auto",
+              "success": {
+                "text": "葉書に、合唱曲の名前があった。\n卒業式で、みんなで歌う曲だ。\n葉書を、折れないようにしまった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "shop"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_request",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ]
+            },
+            {
+              "id": "tape",
+              "label": "テープの約束を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "『来るな、の時は、ク、ル、ナね』\n『そんなの、使わないよ』\n二人は、また笑っていた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "shop"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ]
+            },
+            {
+              "id": "tape_end",
+              "label": "テープを最後まで聞く",
+              "kind": "auto",
+              "success": {
+                "text": "『来るなって言っても、行くけどね』\nゆきえの声だった。\nみどりが、ばか、と笑って、\nテープは、そこで終わっていた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "shop"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ]
+            },
+            {
+              "id": "gift",
+              "label": "包みを持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "『ねえちゃん　そつぎょう　おめでとう』\n弟が小遣いをためて、姉のために\n取り置いてもらった、レコードだった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "shop"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_gift",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ]
+            },
+            {
+              "id": "gift_ribbon",
+              "label": "リボンを直していく",
+              "kind": "auto",
+              "success": {
+                "text": "ほどけかけたリボンを、結び直した。\nカードに『ねえちゃんへ　けんた』。\n姉は、まだこれを知らない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "shop"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_gift",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_sch_3",
+      "title": "屋上への階段",
+      "area": "school",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "corridor",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "廊下の奥の、放送室の前に立った。\n『放送中』の赤い灯がついている。\n「…残ッテイルゥ……生徒ハァ……」"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                }
+              ],
+              "text": "扉の前に、枯れた花が落ちていた。\n花びらが、階段のほうへ続いている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                }
+              ],
+              "text": "扉に、赤い字で書いてある。\n『屋上へは、行かないで』\nその字を、爪で消そうとした跡があった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                }
+              ],
+              "text": "扉の前に、青い弁当箱のふたが\n落ちていた。小さな上ばきの跡が、\n階段のほうへ続いている。"
+            },
+            {
+              "text": "扉の小窓に、顔を近づける。\nマイクの前に、椅子が見えた。",
+              "next": "小窓をのぞく"
+            },
+            {
+              "text": "誰も、座っていない。\n机の上で、カセットテープが\nゆっくりと回っていた。\n放送は、録音だったのだ。",
+              "music": "stop"
+            },
+            {
+              "text": "それなら、あの子はどこにいるのか。",
+              "next": "階段を見上げる"
+            },
+            {
+              "text": "屋上へ続く階段の、いちばん上。\n腕章をつけた女の子が、扉を背にして\n座っていた。録音された声と、唇が\nぴったり同じに動いている。",
+              "illust": "school_stairs"
+            },
+            {
+              "text": "「…モウ……下校ノォ……時刻デス……」\n赤い目が、ゆっくりとこちらを見た。\nゆきえだった。",
+              "sfx": "step"
+            }
+          ],
+          "text": "ゆきえは、扉の前から動かない。\n屋上へ行かせたくないのか。それとも、\n誰かが下りてくるのを、待っているのか。",
+          "choices": [
+            {
+              "id": "think",
+              "label": "誰を待っているのか考える",
+              "kind": "auto",
+              "success": {
+                "next": "gate"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "放送室のテープを止める",
+              "kind": "auto",
+              "success": {
+                "text": "スイッチを切ったとたん、階段の上で\n悲鳴が上がった。\n「…マダァ……残ッテルノニィィッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "うしろ向きに、一段ずつ下りた。\nゆきえは、立ち上がらなかった。\n「…サヨウナラァ……」と言っただけだ。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "gate": {
+          "pages": [
+            {
+              "text": "「…残ッテイルゥ……生徒ハァ……」\nこの何日か、何千回も言ったのだろう。\n声は、もうかすれきっていた。"
+            }
+          ],
+          "text": "ゆきえは、誰に「帰ろう」と\n呼びかけているのか。\n答えをまちがえれば、\nもう止められない。",
+          "choices": [
+            {
+              "id": "dead",
+              "label": "屋上で亡くなった友だちに",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_school",
+                          "id": "gone"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_request"
+                        }
+                      ],
+                      "next": "a_gone"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_school",
+                          "id": "gone"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "friend",
+              "label": "屋上に閉じこもった友だちに",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_school",
+                          "id": "lock"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_exchange"
+                        }
+                      ],
+                      "next": "a_lock"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_school",
+                          "id": "lock"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "brother",
+              "label": "まだ帰らない弟に",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_school",
+                          "id": "bro"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_gift"
+                        }
+                      ],
+                      "next": "a_bro"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_school",
+                          "id": "bro"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "unsure",
+              "label": "まだ分からない",
+              "kind": "auto",
+              "success": {
+                "next": "unsure"
+              }
+            }
+          ]
+        },
+        "unsure": {
+          "pages": [
+            {
+              "text": "言葉が、出てこない。\nテープが途切れて、階段が静かになった。",
+              "next": "見上げる"
+            },
+            {
+              "text": "ゆきえが、二段下まで来ていた。\n足音は、聞こえなかった。\n「…アナタモォ……残ッテイルノォ……」",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "冷たい汗が、背中を流れる。\n次の放送が始まるまで、もたない。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "放送室のテープを止める",
+              "kind": "auto",
+              "success": {
+                "text": "スイッチを切ったとたん、うしろで\n悲鳴が上がった。\n「…マダァ……残ッテルノニィィッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "放送が鳴りだすのを待って、\n一気に階段を下りた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "lack": {
+          "pages": [
+            {
+              "text": "「誰を待っているのか、分かったよ」\nゆきえの唇が、止まった。\nテープの声だけが、流れていく。"
+            },
+            {
+              "text": "「…ドコォ……ドコニ……イルノォ……」\n両手を、こちらへ差し出してくる。\n言葉だけでは、信じてもらえない。"
+            }
+          ],
+          "text": "見せられる物が、何か一つあれば。\nだが、渡せる物は何もない。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "放送室のテープを止める",
+              "kind": "auto",
+              "success": {
+                "text": "スイッチを切ったとたん、うしろで\n悲鳴が上がった。\n「…ウソツキィ……ウソツキィィッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "次の放送が鳴るのを待って、下がった。\nゆきえに見せる物を見つけて、\nまた来よう。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "wrong": {
+          "pages": [
+            {
+              "text": "思ったとおりに、答えた。\nゆきえは、にっこりと笑った。",
+              "next": "様子を見る"
+            },
+            {
+              "text": "笑ったまま、腕章を外して、\nこちらの腕に巻きはじめた。\nきつく。もっと、きつく。",
+              "music": "stop"
+            },
+            {
+              "text": "「…ジャアァ……アナタガァ……」\n「…残ッテイルゥ……生徒ネェ……」",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "指の先が、しびれてきた。",
+          "choices": [
+            {
+              "id": "pull",
+              "label": "腕を引き抜く",
+              "kind": "auto",
+              "success": {
+                "text": "抜けない。ゆきえの指が、\n腕章の上から食いこんでいる。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_BROADCAST"
+                    ],
+                    "start": "ambush",
+                    "onWin": "won"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "stepback",
+              "label": "階段を駆け下りる",
+              "kind": "auto",
+              "success": {
+                "text": "一段目で、うしろへ引き戻された。\n腕章のはしを、ゆきえが\n両手で握っている。",
                 "effects": [
                   {
                     "type": "combat",
@@ -505,15 +3274,189 @@
             }
           ]
         },
-        "won": {
-          "text": "放送委員が、放送卓に突っ伏した。\nスピーカーが、ぷつりと黙る。\n屋上の扉を叩く音だけが、階段に響いていた。",
+        "a_gone": {
+          "pages": [
+            {
+              "text": "「リクエストが、届いてるよ」\n葉書を見せると、ゆきえは\n首をかしげて、受け取った。"
+            },
+            {
+              "text": "震える指が、名前の所で止まる。\n「…ミドリィ……ミドリィィ……」\n赤い目から、涙が落ちた。"
+            }
+          ],
+          "text": "葉書を持ったまま、ゆきえは\nどうしていいか分からずにいる。\n読みたいのに、もう読めないのだ。",
           "choices": [
             {
-              "id": "roof",
-              "label": "屋上の扉を開ける",
+              "id": "read",
+              "label": "葉書を読んであげる",
               "kind": "auto",
               "success": {
-                "text": "内鍵を外し、扉を押し開けた。",
+                "text": "『お昼の放送があるから、\n　学校に来られます』\n「……みどり。聞いて、くれてたんだ」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_request",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "mic",
+              "label": "マイクの前に連れていく",
+              "kind": "auto",
+              "success": {
+                "text": "手を引くと、ゆきえは椅子に座った。\n背筋が、すっとのびる。\n「……みどりさんの、リクエストです」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_request",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_lock": {
+          "pages": [
+            {
+              "text": "「日記の返事が、まだだよ」\nノートを見せると、ゆきえの指が\n表紙の二つの名前をなぞった。"
+            },
+            {
+              "text": "屋上の扉の向こうで、かちりと音がした。\n懐中電灯を、つけたり消したりする音だ。\nク、ル、ナ。ク、ル、ナ。"
+            }
+          ],
+          "text": "ゆきえは、扉とノートを\n何度も見くらべている。",
+          "choices": [
+            {
+              "id": "pen",
+              "label": "鉛筆を持たせる",
+              "kind": "auto",
+              "success": {
+                "text": "ゆきえは、長い時間をかけて、\nひらがなを四つ書いた。『かえろう』\n「……みどり。いっしょに、帰ろう」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_exchange",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "read",
+              "label": "みどりの最後のページを読む",
+              "kind": "auto",
+              "success": {
+                "text": "聞きおわると、ゆきえは首を振った。\n「……来るなって言われても、行くよ」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_exchange",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_bro": {
+          "pages": [
+            {
+              "text": "「けんたくんから、預かってきたよ」\nリボンの包みを見て、\nゆきえの唇が、止まった。"
+            },
+            {
+              "text": "屋上の扉が、小さく鳴った。\n「……ねえちゃん？　ねえちゃんなの？」\nふつうの、男の子の声だ。"
+            },
+            {
+              "text": "弟は、姉から隠れていたのだ。\n毎日流れる、変わってしまった声が、\n怖くて、下りてこられなかった。"
+            }
+          ],
+          "text": "ゆきえは、包みを胸に抱いている。",
+          "choices": [
+            {
+              "id": "card",
+              "label": "カードを読んであげる",
+              "kind": "auto",
+              "success": {
+                "text": "『ねえちゃん　そつぎょう　おめでとう』\nゆきえは、扉のほうへ顔を向けた。\n「……けんた。もう、帰っていいよ」\nそれは、いつもの姉の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_gift",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "knock",
+              "label": "扉の前をあけてもらう",
+              "kind": "auto",
+              "success": {
+                "text": "肩に触れると、ゆきえは素直に\n横へよけた。扉に、顔を寄せる。\n「……けんた。待たせて、ごめんね」\nそれは、いつもの姉の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_gift",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won": {
+          "pages": [
+            {
+              "text": "ゆきえは、階段の途中に倒れていた。\n腕章が外れて、床に落ちている。\n唇が、まだ動いていた。",
+              "next": "耳を近づける"
+            },
+            {
+              "text": "「……下校の、時刻に、なりました」\nはっきりと、人間の声だった。\n最後まで、間違えずに言った。\nそれきり、動かなくなった。"
+            },
+            {
+              "text": "病気になる前は、街でいちばん\nきれいな声の、中学生だった。\n手に、原稿を握りしめている。"
+            }
+          ],
+          "text": "放送室のテープを、巻き戻した。\nもう一度流せば、裏庭の生徒たちも\n教室へ戻っていくだろう。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "放送を流して裏庭へ急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "再生のボタンを押して、走った。\nもういない子の声が、校舎に響く。",
                 "effects": [
                   {
                     "type": "quest",
@@ -525,10 +3468,10 @@
             },
             {
               "id": "armband",
-              "label": "腕章をまっすぐに直してから",
+              "label": "腕章を胸にのせていく",
               "kind": "auto",
               "success": {
-                "text": "腕章の安全ピンを留め直した。それから、屋上へ上った。",
+                "text": "腕章のしわをのばして、胸にのせた。\nそれから、再生のボタンを押した。",
                 "effects": [
                   {
                     "type": "mind",
@@ -538,199 +3481,6 @@
                     "type": "quest",
                     "action": "complete",
                     "ending": "normal"
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "won_a": {
-          "text": "放送委員はマイクのスイッチを切り、小さく頭を下げた。\n「……さようなら」\n階段の上で、屋上の扉の内鍵が外れる音がした。",
-          "choices": [
-            {
-              "id": "roof",
-              "label": "屋上へ上る",
-              "kind": "auto",
-              "success": {
-                "text": "階段の下から、先生の足音が追いかけてきた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "bow",
-              "label": "「さようなら」と返す",
-              "kind": "auto",
-              "success": {
-                "text": "放送委員は、もう一度だけ頭を下げた。\n屋上へ続く階段を、先生と二人で上った。",
-                "effects": [
-                  {
-                    "type": "mind",
-                    "value": 1
-                  },
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
-            }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_sch_s1",
-      "title": "体育館の先生",
-      "area": "school",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "gym",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "体育館。毛布と段ボールが並ぶ床の真ん中で、ジャージの先生が名簿を広げている。\n「あと一人……あと一人、戻ってこない」\n扉の外を、生徒たちが走り回る音がする。",
-          "choices": [
-            {
-              "id": "persuade",
-              "label": "「屋上に生存者がいます」と伝える",
-              "kind": "check",
-              "check": {
-                "stat": "CHA",
-                "difficulty": 12
-              },
-              "success": {
-                "text": "屋上の光のことを話すと、先生の手が止まった。\n「……三回、長く三回。モールス信号だ。教えたのは、私だ」",
-                "effects": [],
-                "next": "found"
-              },
-              "failure": {
-                "text": "先生は首を振った。「全員そろうまで、ここを離れない」\n名簿をめくる指は、震えていた。",
-                "effects": [
-                  {
-                    "type": "mind",
-                    "value": -1
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            },
-            {
-              "id": "guard",
-              "label": "扉の外の生徒たちを追い払う",
-              "kind": "auto",
-              "success": {
-                "text": "扉を開けて、外に出た。\n走り回っていた生徒たちが、いっせいにこちらを向いた。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "EN05",
-                      "EN05"
-                    ],
-                    "start": "normal",
-                    "onWin": "won"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "chime",
-              "label": "チャイムの鳴らし方を相談する",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "decoded",
-                  "enemyId": "EN05"
-                },
-                "label": "［要：生徒の解読］"
-              },
-              "success": {
-                "text": "「チャイムが鳴れば、あの子たちは教室へ戻ります」\n先生は、うなずいた。「……知っています。毎日、見てきましたから」",
-                "effects": [
-                  {
-                    "type": "despair",
-                    "value": -2
-                  }
-                ],
-                "next": "found"
-              }
-            }
-          ]
-        },
-        "won": {
-          "text": "扉の前が静かになった。\n先生は名簿の名前を一つずつ指でたどり、倒れた生徒の顔を確かめた。\n「……この子じゃない。まだ、一人足りない」",
-          "choices": [
-            {
-              "id": "roof",
-              "label": "「屋上で、誰かが光で合図しています」",
-              "kind": "auto",
-              "success": {
-                "text": "先生の手が止まった。\n「……短く三回、長く三回。モールス信号だ。教えたのは、私だ」",
-                "effects": [],
-                "next": "found"
-              }
-            },
-            {
-              "id": "leave",
-              "label": "今は黙って離れる",
-              "kind": "auto",
-              "success": {
-                "text": "体育館を離れた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "found": {
-          "text": "先生は名簿を閉じ、鍵束から一本を外した。\n「放送室の合鍵です。チャイムは、私が鳴らす。体育館の非常放送から、校舎のスピーカーにつなげられるはずだ」",
-          "choices": [
-            {
-              "id": "take",
-              "label": "合鍵を受け取る",
-              "kind": "auto",
-              "success": {
-                "text": "先生は、配線の工具を抱えて体育館の放送卓へ向かった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "promise",
-              "label": "「その子を、連れて帰ります」",
-              "kind": "auto",
-              "success": {
-                "text": "先生は、深く頭を下げた。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subComplete"
-                  },
-                  {
-                    "type": "mind",
-                    "value": 1
                   }
                 ]
               }

@@ -436,10 +436,24 @@
     "stackLimit": 1
   },
   {
-    "id": "k_chime_key",
-    "name": "放送室の合鍵",
+    "id": "k_request",
+    "name": "リクエストの葉書",
     "category": "key",
-    "description": "体育館の先生から預かった鍵。「チャイムは私が鳴らす」と言っていた。",
+    "description": "『お昼の放送があるから、学校に来られます　みどり』と書いてある。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_exchange",
+    "name": "交換日記",
+    "category": "key",
+    "description": "みどりとゆきえのノート。最後のページの返事だけが、まだ書かれていない。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_gift",
+    "name": "リボンのかかったレコード",
+    "category": "key",
+    "description": "弟が、小遣いをためて姉のために取り置いたもの。カードに『ねえちゃんへ　けんた』。",
     "stackLimit": 1
   },
   {

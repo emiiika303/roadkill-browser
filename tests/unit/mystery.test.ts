@@ -8,7 +8,10 @@ import { epilogueOf, shownPages } from '../../src/core/story';
 import type { MysteryDef, RunState } from '../../src/core/types';
 
 /** 段階のidは、main＝入口・調べる場所・主の場所。boss＝答えをまちがえたときに戦う主。cost＝部品だけ取って逃げる場面 */
-const QUESTS = [{ id: 'q_hospital', main: ['h1', 'h2', 'h3'], boss: ['BOSS_DIRECTOR'], cost: { event: 'ev_q_hosp_1', node: 'cage', choice: 'grab' } }] as const;
+const QUESTS = [
+  { id: 'q_hospital', main: ['h1', 'h2', 'h3'], boss: ['BOSS_DIRECTOR'], cost: { event: 'ev_q_hosp_1', node: 'cage', choice: 'grab' } },
+  { id: 'q_school', main: ['c1', 'c2', 'c3'], boss: ['BOSS_BROADCAST'], cost: { event: 'ev_q_sch_1', node: 'cage', choice: 'grab' } },
+] as const;
 
 /** その依頼が入っている周回。抽選で外れたときは、同じ部品の枠と入れかえる */
 function hub(questId: string, seed: number, ch = 'aoi'): RunState {
