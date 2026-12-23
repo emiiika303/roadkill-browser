@@ -51,7 +51,8 @@ export const GB_TONES: Record<string, GbTone> = {
   gameover: { wave: 'organ', bass: [[0, 1], [60, 2]], master: 5 },
   ending: { wave: 'organ', bass: [[0, 1], [24, 2]], master: 6 },
   boss: { wave: 'growl', bass: FLAT, master: 5 },
-  pursuit: { wave: 'reed', bass: FLAT, master: 5 },
+  pursuit: { wave: 'growl', bass: FLAT, master: 5 },
+  pursuit_v1: { wave: 'reed', bass: FLAT, master: 5 },
 };
 
 export function gbTone(songId: string): GbTone {

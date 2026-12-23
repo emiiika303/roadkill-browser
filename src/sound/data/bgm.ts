@@ -1262,7 +1262,7 @@ const boss: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// pursuit「追いつかれる」：戦闘曲の新しい案（ディレクターの4つ目の参考音源の解析をもとにした、ゲームボーイ風の音源のための曲）
+// pursuit_v1「追いつかれる」の1つ目の案（旋律のある版。ディレクターの4つ目の参考音源の解析をもとにした、ゲームボーイ風の音源のための曲）
 //   参考音源は市販のゲームの曲なので、音の並びは写していない。取ったのは「作り」だけ：
 //   約129BPM、16分の刻みが最後まで止まらない、4小節のまとまりを積む、強弱をほとんどつけない、低めの音が中心。
 //   旋律・和音の進み方・低音の型・調（ニ短調にミ♭とソ♯を混ぜる）は本作オリジナル。
@@ -1305,10 +1305,10 @@ const PU_BEAT = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 n14:1
 const PU_FILL = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 @snare n10:1 n10:1 n9:1 n9:1 n8:1 n8:1 n7:1 n7:1';
 const PU_KICK = '$punch:6 $punch:2 $punch:3 $punch:5';
 
-const pursuit: SongData = {
-  id: 'pursuit',
-  title: '追いつかれる',
-  note: '戦闘曲の新しい案（ディレクターの4つ目の参考音源の「作り」をもとにしたオリジナル）。止まらない16分の刻みと走る低音の上で、短調の旋律が追い立てる。約129BPM・前奏2小節＋24小節',
+const pursuitV1: SongData = {
+  id: 'pursuit_v1',
+  title: '追いつかれる（前の案）',
+  note: '旋律のある1つ目の案（ディレクターの4つ目の参考音源の「作り」をもとにしたオリジナル）。止まらない16分の刻みと走る低音の上で、短調の旋律が追い立てる。約129BPM・前奏2小節＋24小節',
   speed: 7,
   loop: true,
   loopRow: 32,
@@ -1380,6 +1380,105 @@ const pursuit: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// pursuit「追いつかれる」：戦闘曲の新しい案（ディレクターの指示：もっと無機質に。旋律・怖さ・曲の流れを直す）
+//   歌う旋律も和音の進みもない。低いレの上で、機械が同じ動きをくり返し、半音（ミ♭・ド♯）と三全音（ソ♯）だけが濁る。
+//   ・前奏2小節：低音と太鼓だけ
+//   ・A（8小節）：3つの音の型が16分で回る。4拍子と合わないので、かみ合いが毎回ずれる。パルス1は同じ音の短い信号だけ
+//   ・B（8小節）：動かない1つの音。2小節ごとに、土台が半音だけずれる。回る型は5つの音になる
+//   ・C（4小節）：2つのパルスが1つずつ交互に打ち、1小節ごとに半音せり上がる
+//   ・D（4小節）：全部の音が1つの足音になる。間隔が 8・8・6・6・4・4・3・3・2・2・2・2・1… と詰まっていく
+//   ・E（2小節）：音が消える。遠い太鼓と、信号が1回だけ。頭にもどる
+// ─────────────────────────────────────────────
+/** 低音の1小節。x＝低い音、y＝1オクターブ上 */
+const p2Bass = (x: string, y: string): string => `[@long ${x}:2 @short ${y}:1 ${x}:1 r:1 ${x}:1 @long ${y}:2]2`;
+/** D：だんだん詰まる足音（4小節＝64行）。長さが6以上の音は、鳴ったあとを休みにする */
+const P2_STEPS = [8, 8, 6, 6, 4, 4, 3, 3, 2, 2, 2, 2, ...Array.from({ length: 14 }, () => 1)];
+const p2Steps = (note: string): string => P2_STEPS.map((n) => (n > 3 ? `${note}:3 r:${n - 3}` : `${note}:${n}`)).join(' ');
+const P2_KICK = '$punch:3 $punch:3 $punch:2 $punch:4 $punch:4';
+const P2_LOCK = '@tick n13:2 n13:2 @stamp n7:2 @tick n13:2 n13:2 n13:2 @stamp n7:2 @tick n13:2';
+const P2_LOCK16 = '@tick [n13:1]4 @stamp n7:2 @tick [n13:1]6 @stamp n7:2 @tick [n13:1]2';
+
+const pursuit: SongData = {
+  id: 'pursuit',
+  title: '追いつかれる',
+  note: '戦闘曲の新しい案（ディレクターの指示：もっと無機質に）。歌う旋律はなく、同じ音の信号と、かみ合わない機械のくり返しだけ。最後は足音の間隔が詰まり、追いつかれた瞬間に音が消える。約139BPM・前奏2小節＋26小節',
+  speed: [6, 7],
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    sig: { vol: hold(...stretch([12], 5), 0), duty: hold(0) },
+    drone: { vol: hold(8), duty: hold(0) },
+    cog: { vol: hold(...stretch([9], 4), 0), duty: hold(0) },
+    gear: { vol: hold(...stretch([11], 5), 0), duty: hold(1) },
+    step: { vol: hold(...ramp(14, 3, 12), 0), duty: hold(1) },
+    long: { vol: hold(...stretch([15], 10), 0) },
+    short: { vol: hold(...stretch([15], 5), 0) },
+    tick: { vol: hold(7, 4, 2, 0) },
+    // 重いものが押しつぶす、低く短い音
+    stamp: { vol: hold(...ramp(15, 1, 11), 0), arp: hold(1, 0, -1, -2, -3) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'sig',
+      notes: `
+        r:32
+        v13 [d4:1 r:1 d4:1 r:13]4
+        [d4:1 r:1 d4:1 r:5 d4:1 r:1 d4:1 r:5]3 d4:1 r:1 d4:1 r:5 eb4:1 r:1 eb4:1 r:5
+        @drone v12 g#3:64 a3:32 g#3:32
+        @gear v12 [d4:1 r:1]8 [eb4:1 r:1]8 [e4:1 r:1]8 [f4:1 r:1]8
+        @step v13 ${p2Steps('d4')}
+        r:16 @sig v9 d4:1 r:1 d4:1 r:13`,
+    },
+    {
+      ch: 'p2',
+      inst: 'cog',
+      notes: `
+        r:32
+        v14 [d3:1 a3:1 g#3:1]42 r:2
+        [d3:1 g#3:1 d3:1 eb3:1 a3:1]12 r:4 [c#3:1 g#3:1 c#3:1 d3:1 a3:1]6 r:2 [d3:1 g#3:1 d3:1 eb3:1 a3:1]6 r:2
+        @gear v11 [r:1 g#3:1]8 [r:1 a3:1]8 [r:1 bb3:1]8 [r:1 b3:1]8
+        @step v11 ${p2Steps('g#3')}
+        r:32`,
+    },
+    {
+      ch: 'tri',
+      inst: 'long',
+      notes: `
+        [${p2Bass('d2', 'd3')}]2
+        [${p2Bass('d2', 'd3')}]8
+        [${p2Bass('d2', 'd3')}]2 [${p2Bass('eb2', 'eb3')}]2 [${p2Bass('c#2', 'c#3')}]2 [${p2Bass('d2', 'd3')}]2
+        ${p2Bass('d2', 'd3')} ${p2Bass('eb2', 'eb3')} ${p2Bass('e2', 'e3')} ${p2Bass('f2', 'f3')}
+        @short ${p2Steps('d3')}
+        r:32`,
+    },
+    {
+      ch: 'noise',
+      inst: 'tick',
+      notes: `
+        v15 r:16 [n13:2]8
+        [${P2_LOCK}]8
+        [${P2_LOCK16}]8
+        [${P2_LOCK16}]4
+        @stamp ${p2Steps('n7')}
+        r:32`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        [${P2_KICK}]2
+        [${P2_KICK}]8
+        [${P2_KICK}]8
+        [$punch:4]16
+        ${P2_STEPS.map((n) => `$punch:${n}`).join(' ')}
+        $far:16 $far:16`,
+    },
+  ],
+};
+
 /** 試作した曲 */
 export const BGM: Record<string, SongData> = {
   title,
@@ -1395,6 +1494,7 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   pursuit,
+  pursuit_v1: pursuitV1,
   boss_v1: bossV1,
   battle_v1: battleV1,
   battle_v2: battleV2,
@@ -1406,7 +1506,7 @@ export const BGM: Record<string, SongData> = {
 export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'pursuit', use: '戦闘曲の案' }];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'boss_v1', 'safehouse_v1'];
+export const BGM_EARLIER: readonly string[] = ['pursuit_v1', 'battle_v1', 'battle_v2', 'battle_v3', 'boss_v1', 'safehouse_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
