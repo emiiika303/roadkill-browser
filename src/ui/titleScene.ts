@@ -1,6 +1,6 @@
 import { Rng } from '../core/rng';
 import { titleImage } from './art/images';
-import { inkify } from './art/ink';
+import { inkify, inkLineArt } from './art/ink';
 import { PAL } from './palette';
 
 /**
@@ -121,7 +121,7 @@ export class TitleScene {
       this.ctx.imageSmoothingEnabled = false;
       this.ctx.clearRect(0, 0, SCENE_W, SCENE_H);
       this.ctx.drawImage(img, 0, 0, SCENE_W, SCENE_H);
-      inkify(this.ctx, SCENE_W, SCENE_H, { lo: 0.08, hi: 0.5 });
+      inkLineArt(this.ctx, SCENE_W, SCENE_H);
       this.imageDrawn = true;
       return;
     }
@@ -242,7 +242,7 @@ export class TitleScene {
 
     this.drawCar(28, 118, frame);
 
-    // 白黒＋差し色の見た目に変換（P1手直し）
+    // 緑の4段階に変換
     inkify(this.ctx, SCENE_W, SCENE_H, { lo: 0.08, hi: 0.5 });
   }
 

@@ -12,11 +12,11 @@
  * - 胸から上：assets/busts/bust_（人物のid）.png（256×288、背景は透明。なければ顔の絵で代わりにする）
  *   仲間と話す画面・キャラ選択・八木質店で使う
  * 絵がない人物・敵・アイテムは、これまでのコードで描いた絵（アイテムは種類ごとの仮の絵）を使う。
- * どの絵も紙とインクの網点（inkify）に変えてから出す。
+ * どの絵も緑の4段階（ink.ts）に変えてから出す。
  */
 import type { ItemCategory } from '../../core/types';
 import { itemIconMap, materialIconMap } from './icons';
-import { drawMap, drawPortrait, faceMap, INK, inkify, inkLineArt, scale2x } from './ink';
+import { drawMap, drawPortrait, faceMap, INK, inkLineArt, scale2x } from './ink';
 
 const FACE_URLS = import.meta.glob<string>('../../../assets/faces/*.png', { eager: true, query: '?url', import: 'default' });
 const ENEMY_URLS = import.meta.glob<string>('../../../assets/enemies/*.png', { eager: true, query: '?url', import: 'default' });
@@ -95,7 +95,7 @@ export async function bustReady(id: string): Promise<void> {
   const url = bustUrls.get(id);
   if (url) await load(url);
 }
-/** 胸から上の絵（256×288、背景は透明）を紙・インク・差し色にしたdata URL。用意されていない・まだ読めていなければ空文字 */
+/** 胸から上の絵（256×288、背景は透明）を緑の4段階にしたdata URL。用意されていない・まだ読めていなければ空文字 */
 export function bustUrl(id: string): string {
   const hit = bustCache.get(id);
   if (hit !== undefined) return hit;
@@ -140,7 +140,7 @@ export function titleImage(): HTMLImageElement | null {
 
 const faceCache = new Map<string, string>();
 /**
- * 顔の絵（網点にした96×96のdata URL）。用意された絵がまだ読めていなければ、
+ * 顔の絵（4段階にした96×96のdata URL）。用意された絵がまだ読めていなければ、
  * コードで描いた48×48の顔を2倍にして使う。どちらもなければ空文字。
  */
 export function faceUrl(id: string): string {
@@ -159,7 +159,7 @@ export function faceUrl(id: string): string {
     g.fillStyle = '#ffffff';
     g.fillRect(0, 0, FACE_SIZE, FACE_SIZE);
     g.drawImage(img, 0, 0, FACE_SIZE, FACE_SIZE);
-    inkify(g, FACE_SIZE, FACE_SIZE, { lo: 0.2, hi: 0.7 });
+    inkLineArt(g, FACE_SIZE, FACE_SIZE);
   } else {
     const small = document.createElement('canvas');
     small.width = 48;
@@ -176,11 +176,12 @@ export function faceUrl(id: string): string {
 
 const spriteCache = new Map<string, HTMLCanvasElement>();
 /**
- * 敵の絵（1枚）を紙・インク・差し色にしたもの（元の大きさのまま）。
+ * 敵の絵（1枚）を緑の4段階にしたもの（元の大きさのまま）。hot は激昂したときの、赤が混ざった絵。
  * まだ読めていない・用意されていなければ null。
  */
-export function enemySprite(spriteId: string): HTMLCanvasElement | null {
-  const hit = spriteCache.get(spriteId);
+export function enemySprite(spriteId: string, hot = false): HTMLCanvasElement | null {
+  const key = hot ? `${spriteId}:hot` : spriteId;
+  const hit = spriteCache.get(key);
   if (hit) return hit;
   const img = ready(enemyUrls.get(spriteId));
   if (!img || typeof document === 'undefined') return null;
@@ -190,8 +191,9 @@ export function enemySprite(spriteId: string): HTMLCanvasElement | null {
   const g = cv.getContext('2d', { willReadFrequently: true });
   if (!g) return null;
   g.drawImage(img, 0, 0);
-  inkLineArt(g, cv.width, cv.height);
-  spriteCache.set(spriteId, cv);
+  // 倒れた絵の血は赤のまま残す
+  inkLineArt(g, cv.width, cv.height, { red: spriteId.startsWith(DOWN) ? 'red' : 'shade', hot });
+  spriteCache.set(key, cv);
   return cv;
 }
 
@@ -204,7 +206,7 @@ export function fallenSprite(spriteId: string): HTMLCanvasElement | null {
 /** アイテムの絵の大きさ（仮の絵は16×16をScale2xで32×32にし、画面では2倍で出す） */
 export const ICON_SIZE = 64;
 const iconCache = new Map<string, string>();
-/** 用意された絵（64×64）か、仮の絵（32×32）を、紙・インクの色にしたdata URL。背景は透明 */
+/** 用意された絵（64×64）か、仮の絵（32×32）を、緑の4段階にしたdata URL。背景は透明 */
 function iconUrl(key: string, img: HTMLImageElement | null, fallback: () => string[]): string {
   const hit = iconCache.get(key);
   if (hit !== undefined) return hit;
