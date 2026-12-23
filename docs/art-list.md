@@ -104,18 +104,18 @@
 
 物語の要所で、ページに合わせて出す絵。まず「閉ざされたガレージ」の18枚。場面・絵の内容・AIへの頼み方は `docs/garage-illustrations.md`。
 
-### 大きな依頼の挿絵 512×288 — 52枚（2026-12-23、まだ1枚も届いていない）
+### 大きな依頼の挿絵 512×288 — 52枚（病院の16枚は組み込み済み、2026-12-23。残り36枚）
 
 届くまでは今ある場面の絵のまま遊べる。場面・絵の内容・AIへの頼み方は、それぞれの一覧に書いた。優先Aから順に。
 
 | 依頼 | 枚数 | 一覧 |
 |---|---|---|
-| 23時の院内放送 | 16 | `docs/quest-hospital-illustrations.md` |
+| 23時の院内放送 | 16（組み込み済み） | `docs/quest-hospital-illustrations.md` |
 | 屋上からのSOS | 13 | `docs/quest-school-illustrations.md` |
 | 帰らない父親 | 11 | `docs/quest-father-illustrations.md` |
 | 川沿いの農機具小屋 | 12 | `docs/quest-river-illustrations.md` |
 
-同じ4つの一覧に、持ち物の絵10枚（64×64）もある。
+同じ4つの一覧に、持ち物の絵10枚（64×64）もある（病院の2枚は組み込み済み）。
 
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
 
@@ -231,6 +231,8 @@
 | item_c_food.png | 食料 | 食べ物 |
 | item_k_letter.png | 妻の手紙 | 大事な物 |
 | item_k_bundle.png | 風呂敷包み（結び目に無地の名札） | 大事な物 |
+| item_k_dose.png | さとみちゃんの薬（紙の薬袋と折り鶴） | 大事な物 |
+| item_k_strap_key.png | 革の帯の鍵（木の札つき） | 大事な物 |
 | item_k_couple_photo.png | 退院祝いの写真（老人と妻が並んだ、台紙つきの写真。挿絵から作った） | 大事な物 |
 | item_k_parcel.png | 宛先のない小包 | 大事な物 |
 | item_w_wrench.png | レンチ | 武器 |
