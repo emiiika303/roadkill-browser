@@ -3168,34 +3168,60 @@ span.detail-icon.empty-icon {
     overflow: visible;
   }
 }
-/* 相手の行は濃い緑に白抜き、激昂した相手だけ赤（自分の行はふつうの字） */
+/* 自分の行は左に線、相手の行は右に寄せて下地と線（B案）。激昂した相手だけ赤 */
+.cbl-turn p.me,
+.cbt-body p.me,
 .cbl-turn p.foe,
-.cbl-turn p.hot,
 .cbt-body p.foe,
+.cbl-turn p.hot,
 .cbt-body p.hot {
   margin: 0;
   padding: 2px 8px;
-  background: var(--g3);
-  color: var(--g0);
+}
+.cbl-turn p.me,
+.cbt-body p.me {
+  margin-right: 1.2em;
+  border-left: 4px solid var(--g1);
+}
+.cbl-turn p.foe,
+.cbt-body p.foe,
+.cbl-turn p.hot,
+.cbt-body p.hot {
+  margin-left: 1.2em;
+  border-right: 4px solid var(--g3);
+  background: #b5c18c;
+  color: var(--g3);
 }
 .cbl-turn p.hot,
 .cbt-body p.hot {
   background: var(--red);
+  color: var(--g0);
+}
+.cbl-turn p.me.note,
+.cbt-body p.me.note,
+.cbl-turn p.foe.note,
+.cbt-body p.foe.note,
+.cbl-turn p.hot.note,
+.cbt-body p.hot.note {
+  padding: 0 8px 6px 1.4em;
 }
 .cbl-turn p.foe.note,
 .cbt-body p.foe.note {
-  color: var(--g1);
+  margin: 0 0 0 calc(1.2em / 0.88);
+  color: var(--g3);
+}
+.cbl-turn p.me.note,
+.cbt-body p.me.note {
+  margin: 0;
 }
 .cbl-turn p.hot.note,
 .cbt-body p.hot.note {
+  margin: 0 0 0 calc(1.2em / 0.88);
   color: var(--g0);
 }
-.cbl-turn p.foe.note,
-.cbl-turn p.hot.note,
 .cbt-body p.foe.note,
 .cbt-body p.hot.note {
-  margin: 0;
-  padding: 0 8px 8px 1.4em;
+  margin-left: calc(1.2em / 0.82);
 }
 .cbl-turn p.foe b,
 .cbl-turn p.hot b,
@@ -3203,7 +3229,7 @@ span.detail-icon.empty-icon {
 .cbt-body p.hot b {
   padding: 0;
   background: none;
-  color: var(--g0);
+  color: inherit;
 }
 .cbt-body p.me + p:not(.me),
 .cbt-body p:not(.me) + p.me {
