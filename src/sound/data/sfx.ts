@@ -8,6 +8,10 @@
  *   ・上がる長調の音階を使わない。知らせの音も、低い鐘・鉄・息・鼓動で表す
  *   ・土台は、肉・骨・木のきしみ・息・うめきなどの低い録音（dpcm.ts。コードで作る）
  *
+ * 例外（ディレクターの指示、2026-12-23）：戦闘の10種（SHARP）は、もう少し高めでキレのよい音にする。
+ *   頭の1〜2コマだけ高い音を置き、すぐ低く落として切る。金属的な短い周期のノイズと、「ピッ」に聞こえる音は使わない。
+ *   前の暗い音は sfx-v2.ts（聴き比べ用）。
+ *
  * 旋律（パルス1）と低音（三角波）は奪わない。優先度：高い音が鳴っているあいだ、低い音はそのチャンネルを奪えない。
  * 続けて起きた音は src/ui/audio/cues.ts の cueTimeline が順番に鳴らす。長さや優先度を変えたら、そこの間も見直す（テストで確かめる）。
  */
@@ -19,7 +23,7 @@ const fade = (from: number, frames: number): number[] => ramp(from, 0, frames);
 const swell = (peak: number, up: number, down: number): number[] => [...ramp(1, peak, up), ...fade(peak, down)];
 
 /** 1行＝1フレーム（1/60秒）の効果音 */
-function fx(id: string, title: string, priority: number, note: string, instruments: Record<string, Instrument>, parts: Partial<Record<ChannelId, string>>): SfxData {
+export function fx(id: string, title: string, priority: number, note: string, instruments: Record<string, Instrument>, parts: Partial<Record<ChannelId, string>>): SfxData {
   const first = Object.keys(instruments)[0] ?? 'dmc';
   return {
     id,
@@ -62,45 +66,53 @@ const LIST: readonly SfxData[] = [
   }, { noise: 'n6:9 n5:9 r:30', dpcm: 'r:10 $breath:38' }),
 
   // ── 戦闘 ──
-  fx('punch', '素手攻撃', 5, '短い風切りのあと、こぶしが肉に沈む音', {
-    air: { vol: hold(2, 5, 6, 4), arp: hold(-2, -1, 0, 1) },
-    thump: { vol: hold(13, 9, 6, 4, 2, 1, 0), arp: hold(0, -1, -2, -3) },
-  }, { noise: '@air n6:4 @thump n4:12', dpcm: 'r:4 $meat:12' }),
-  fx('blade', '刃物攻撃', 5, '低い風切り → 濡れたものに刺さり、引き抜く「ズッ…ズルッ」', {
-    air: { vol: hold(4, 8, 11, 9), arp: hold(-2, 0, 1, 2) },
-    rip: { vol: hold(14, 12, 9, 6, 4, 3, 5, 6, 5, 4, 3, 2, 1, 0), arp: hold(0, -1, -2, -3, -4, -4, -2, -2, -3, -4) },
-  }, { noise: '@air n7:4 @rip n8:18', dpcm: 'r:4 $wet:18' }),
-  fx('blunt', '鈍器攻撃', 5, '重い振りかぶり → 打撃と、骨の砕ける音', {
-    air: { vol: hold(2, 4, 6, 7, 6, 4), arp: hold(-3, -2, -1, 0, 1, 1) },
-    slam: { vol: hold(15, 12, 9, 7, 5, 4, 3, 2, 2, 1, 1, 0), arp: hold(1, 0, -1, -2, -3) },
-  }, { noise: '@air n5:6 @slam n3:20', dpcm: 'r:6 $crush:20' }),
-  fx('pistol', '拳銃', 6, '一瞬でつぶれる破裂と、壁にこもって残る低い響き', {
-    shot: { vol: hold(15, 15, 13, 11, 9, 8, 7, 6, 5, 5, 4, 4, 3, 3, 2, 2, 2, 1, 1, 1, 0), arp: hold(0, -1, -2, -3, -4, -5, -5, -6, -6, -7, -7, -8) },
-  }, { noise: 'n9:30', dpcm: '$gun:30' }),
-  fx('shotgun', '散弾銃', 6, '腹に響く長い爆発 → 重い鉄の操作音', {
-    shot: { vol: hold(...stretch([15], 5), ...fade(14, 34)), arp: hold(0, -1, -2, -3, -4, -4, -5, -5, -6, -6, -7, -7, -8) },
-    pump: { vol: hold(9, 6, 3, 1, 0) },
-  }, { noise: '@shot n9:40 @pump n5:7 n4:15', dpcm: '$gun:40 $iron:22' }),
-  fx('hit', '攻撃命中', 5, '湿った打撃（ノイズが不ぞろいにつぶれる）と、低く落ちる手ごたえ', {
-    drop: { vol: hold(12, 10, 7, 4, 2, 0), duty: hold(2), arp: hold(0, -3, -6, -9, -12) },
-    squash: { vol: hold(15, 10, 6, 9, 6, 4, 5, 3, 2, 1, 0), arp: hold(0, -2, -3, -1, -3, -4) },
-  }, { p2: '@drop c3:8 r:4', noise: '@squash n6:12' }),
-  fx('miss', '攻撃失敗', 5, '重いものが空を切る、暗い風の音だけ', {
-    air: { vol: hold(2, 4, 7, 9, 10, 9, 7, 5, 4, 3, 2, 1, 0), arp: hold(-3, -2, -1, 0, 0, 0, -1, -2, -2, -3, -4) },
-  }, { noise: 'n5:18' }),
-  fx('critical', 'クリティカル', 7, '骨が砕ける重い一撃と、低い三全音のうなり', {
-    gnarl: { vol: hold(14, 14, 13, 12, 10, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1), arp: looped([0, 6, 1], 0) },
-    smash: { vol: hold(15, 15, 13, 11, 9, 8, 6, 7, 5, 4, 3, 3, 2, 2, 1, 1, 0), arp: hold(2, 0, -1, -2, -3, -4) },
-  }, { p2: '@gnarl d2:24', noise: '@smash n5:24', dpcm: '$crush:24' }),
-  fx('damage', '被ダメージ', 7, '息がつまるように落ちる、にごった低い音と、肉のつぶれる音', {
-    hurt: { vol: hold(15, 14, 13, 12, 11, 9, 8, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1), arp: hold(0, 1, -1, 0, -2, -1, -4, -3, -6, -5, -8, -7, -10) },
-    crunch: { vol: hold(14, 11, 8, 9, 6, 4, 3, 2, 1, 0), arp: hold(0, -1, -3, -1, -3, -4) },
-  }, { p2: '@hurt d#3:18', noise: '@crunch n6:18' }),
-  fx('dodge', '回避', 5, '衣ずれと、床を踏みしめる足', {
-    foot: { vol: hold(8, 6, 3, 1, 0), duty: hold(2), arp: hold(0, -4, -7) },
-    cloth: { vol: hold(3, 6, 8, 7, 5, 3, 2, 0), arp: hold(-1, 0, 1, 0, -1) },
-    floor: { vol: hold(9, 6, 3, 1, 0) },
-  }, { p2: 'r:8 @foot c3:8', noise: '@cloth n6:8 @floor n3:8' }),
+  fx('punch', '素手攻撃', 5, '「シュッ」と短く風を切り、「パシッ」と乾いた一発', {
+    air: { vol: hold(5, 9), arp: hold(-1, 0) },
+    smack: { vol: hold(12, 8, 5, 3, 1, 0), arp: hold(1, 0, -2, -4, -5) },
+    pop: { vol: hold(11, 8, 5, 3, 1, 0), duty: hold(2), arp: hold(0, -7, -14, -20, -24) },
+  }, { p2: 'r:2 @pop a4:8', noise: '@air n9:2 @smack n11:8', dpcm: 'r:2 $punch:8' }),
+  fx('blade', '刃物攻撃', 5, '「シャッ」と鋭く走る風切り → 「ザクッ」と切れて、すぐ止まる', {
+    swish: { vol: hold(4, 9, 13, 10), arp: hold(-2, 0, 1, 2) },
+    cut: { vol: hold(15, 11, 7, 4, 6, 4, 3, 2, 1, 0), arp: hold(0, -1, -2, -4, -3, -4, -5) },
+    edge: { vol: hold(11, 8, 5, 2, 0), duty: hold(0), arp: hold(0, -4, -9, -15) },
+  }, { p2: 'r:4 @edge e5:12', noise: '@swish n11:4 @cut n13:12', dpcm: 'r:4 $punch:12' }),
+  fx('blunt', '鈍器攻撃', 5, '短い振り → 「ガツッ」と硬く当たる。重さは残し、長い響きは切る', {
+    air: { vol: hold(4, 7, 9), arp: hold(-2, -1, 0) },
+    slam: { vol: hold(14, 11, 7, 5, 6, 4, 3, 2, 1, 1, 0), arp: hold(1, 0, -2, -4, -2, -4, -5) },
+    knock: { vol: hold(12, 10, 7, 4, 2, 1, 0), duty: hold(2), arp: hold(0, -5, -10, -15, -19) },
+  }, { p2: 'r:3 @knock e4:13', noise: '@air n7:3 @slam n10:13', dpcm: 'r:3 $crush:13' }),
+  fx('pistol', '拳銃', 6, '「パンッ」と鋭くはじけ、短い響きだけを残して切れる', {
+    shot: { vol: hold(15, 15, 11, 8, 6, 5, 4, 3, 3, 2, 2, 1, 1, 1, 0), arp: hold(0, 0, -2, -3, -4, -4, -5, -5, -6) },
+    crack: { vol: hold(15, 12, 7, 3, 0), duty: hold(1), arp: hold(0, -9, -18, -27) },
+  }, { p2: '@crack c6:22', noise: 'n13:22', dpcm: '$blast:22' }),
+  fx('shotgun', '散弾銃', 6, '「ドパンッ」と広がる破裂 → 「ジャ、コッ」と素早い操作音', {
+    shot: { vol: hold(...stretch([15], 3), ...ramp(13, 0, 22)), arp: hold(0, 0, -1, -1, -2, -2, -3, -4, -4, -5, -5, -6) },
+    pump: { vol: hold(12, 7, 3, 0) },
+    crack: { vol: hold(15, 13, 9, 5, 2, 0), duty: hold(2), arp: hold(0, -7, -14, -21, -26) },
+    click: { vol: hold(9, 5, 2, 0), duty: hold(1), arp: hold(0, -5, -9) },
+  }, { p2: '@crack g5:8 r:20 @click a4:6 e4:10', noise: '@shot n12:28 @pump n11:6 n9:10', dpcm: '$blast:15 r:13 $rap:16' }),
+  fx('hit', '攻撃命中', 5, '「バシッ」と弾ける、乾いた手ごたえ', {
+    slap: { vol: hold(12, 8, 5, 6, 4, 3, 2, 1, 0), arp: hold(0, -1, -3, -1, -4, -5) },
+    drop: { vol: hold(10, 7, 4, 2, 1, 0), duty: hold(2), arp: hold(0, -6, -12, -17, -22) },
+  }, { p2: '@drop c5:10', noise: '@slap n12:10', dpcm: '$punch:10' }),
+  fx('miss', '攻撃失敗', 5, '「ヒュッ」と素早く空を切る風の音だけ', {
+    air: { vol: hold(3, 8, 12, 13, 9, 5, 3, 1, 0), arp: hold(-2, 0, 1, 2, 1, 0, -1, -2) },
+  }, { noise: 'n7:11' }),
+  fx('critical', 'クリティカル', 7, '「バキッ」と裂ける鋭い一撃 → 低く濁った余韻を短く残す', {
+    split: { vol: hold(15, 14, 10, 6), duty: hold(1), arp: hold(0, -8, -16, -24) },
+    gnarl: { vol: hold(12, 11, 9, 7, 5, 4, 3, 2, 1, 1, 0), duty: hold(1), arp: looped([0, 6, 1], 0) },
+    crack: { vol: hold(15, 15, 9), arp: hold(0, 0, -2) },
+    smash: { vol: hold(15, 12, 8, 6, 8, 5, 4, 3, 2, 2, 1, 1, 0), arp: hold(0, -1, -3, -4, -2, -4, -5, -6) },
+  }, { p2: '@split b5:4 @gnarl g2:16', noise: '@crack n13:3 @smash n12:17', dpcm: '$blast:8 $punch:12' }),
+  fx('damage', '被ダメージ', 7, '「ザッ」と切りつけられる音と、息が詰まって落ちる短い声', {
+    hurt: { vol: hold(13, 12, 10, 9, 7, 6, 5, 4, 3, 2, 1, 0), duty: hold(1), arp: hold(0, 1, -3, -2, -7, -6, -11, -10, -15, -14, -18) },
+    crunch: { vol: hold(14, 10, 6, 9, 5, 4, 3, 2, 1, 0), arp: hold(0, -1, -4, -1, -4, -5) },
+  }, { p2: '@hurt g4:14', noise: '@crunch n12:14', dpcm: '$punch:14' }),
+  fx('dodge', '回避', 5, '「サッ」と身をひるがえし、「タッ」と床を蹴る', {
+    foot: { vol: hold(7, 5, 2, 1, 0), duty: hold(2), arp: hold(0, -6, -11) },
+    cloth: { vol: hold(4, 8, 11, 7, 3, 1), arp: hold(-2, 0, 1, 1, 0, -1) },
+    floor: { vol: hold(8, 5, 2, 1, 0), arp: hold(0, -2, -3) },
+  }, { p2: 'r:6 @foot g4:6', noise: '@cloth n11:6 @floor n9:6' }),
   fx('appear', '感染者出現', 7, '低いうめきが近づき、半音と三全音の濁った音がふくらむ', {
     dread: { vol: hold(...ramp(3, 13, 14), ...stretch([12], 6), ...fade(12, 28)), duty: hold(0), arp: looped([0, 1, 6, 1], 0) },
     dark: { vol: hold(...ramp(1, 6, 16), ...fade(6, 30)) },
@@ -214,6 +226,9 @@ const LIST: readonly SfxData[] = [
     crackle: { vol: hold(7, 2, 0, 0, 5, 1, 0, 0, 0, 3, 0, 0, 0, 0, 0, 2, 0) },
   }, { p2: '~18,3 a3:10 p9 e3:56', noise: '@crackle n6:20 r:46', dpcm: '$bell:66' }),
 ];
+
+/** 高めでキレのよい音にした戦闘の10種（音の高さの決めごとの例外） */
+export const SHARP: ReadonlySet<string> = new Set(['punch', 'blade', 'blunt', 'pistol', 'shotgun', 'hit', 'miss', 'critical', 'damage', 'dodge']);
 
 /** ゲームの効果音（idごと） */
 export const SFX: Record<string, SfxData> = Object.fromEntries(LIST.map((s) => [s.id, s]));

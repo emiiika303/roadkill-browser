@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v3・boss_v1・safehouse_v1）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v5・boss_v1〜v2・safehouse_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -426,7 +426,7 @@ const V3_BAR = '@hat n14:2 n14:2 @snare n10:2 @hat n14:2 n14:2 n14:2 @snare n10:
 
 const battleV3: SongData = {
   id: 'battle_v3',
-  title: '追いつかれる',
+  title: '追いつかれる（12月22日の案）',
   note: '通常戦闘の案その1（ディレクターの指示：短調・覚えやすい旋律・規則的な低音とドラム・4小節単位・低音域・恐怖と切迫と絶望）。「ラ・ラ・ド・シ・ラ・ミ」の落ちていく旋律、休まない8分の低音、最後は半音でふるえるうめき。約150BPM・前奏2小節＋28小節',
   speed: 6,
   loop: true,
@@ -501,7 +501,7 @@ const battleV3: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// battle「群れが来る」：通常戦闘（ディレクターの指示、2026-12-22。案のときの名前は「止まらない機械」）
+// battle_v4「群れが来る（2つ目）」：2026-12-23まで使っていた戦闘曲（聴き比べ用。ディレクターの指示、2026-12-22。案のときの名前は「止まらない機械」）
 //   指示：「追いつかれる」と同じ作りで、もっと旋律を抑えた無機質な感じ
 //   イ短調、約150BPM。前奏2小節＋28小節（くり返しは前奏を抜く）
 //   ・歌う旋律をやめ、「ラ・ラ・ドシ」の短い信号だけにする。ビブラートも強弱もなし、音は同じ長さでぶつっと切る
@@ -519,9 +519,9 @@ const V4_LOCK = 'r:2 @press n8:2 @hat n14:2 n14:2';
 const V4_BAR = '@hat n14:2 n14:2 @press n8:2 @hat n14:2 n14:2 n14:2 @press n8:2 @hat n14:2';
 const V4_BAR16 = '@hat [n14:1]4 @press n8:2 @hat [n14:1]6 @press n8:2 @hat [n14:1]2';
 
-const battle: SongData = {
-  id: 'battle',
-  title: '群れが来る',
+const battleV4: SongData = {
+  id: 'battle_v4',
+  title: '群れが来る（2つ目）',
   note: '通常戦闘（ディレクターの指示：旋律を抑えた無機質な感じ）。歌う旋律はなく、「ラ・ラ・ドシ」の短い信号と16分の機械音だけ。強弱もゆれもなく、4小節ごとに部品が増えたり減ったりする。約150BPM・前奏2小節＋28小節',
   speed: 6,
   loop: true,
@@ -1141,7 +1141,7 @@ const bossV1: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// boss「逃がさない」：主との戦い（ディレクターの指示、2026-12-22）
+// boss_v2「逃がさない」：2026-12-23まで使っていた主との戦いの曲（聴き比べ用。ディレクターの指示、2026-12-22）
 //   指示：ハードロック調のリズム・メロディは抑えて単調・反復ビート・ホラー色を強く。参考音源は使っていない（音の並びは本作オリジナル）
 //   ホ短調、約129BPM。前奏2小節＋24小節（くり返しは前奏を抜く）
 //   ・歌う旋律はなく、1小節の刻み（ミを詰めた音で打ち、ソとシ♭＝三全音へ引っかかる）をしつこくくり返す
@@ -1188,9 +1188,9 @@ const B2_BEAT = '@hat n13:2 n13:2 @snare n8:2 @hat n13:2 n13:2 n13:2 @snare n8:2
 const B2_BEAT_CRASH = '@crash n11:4 @snare n8:2 @hat n13:2 n13:2 n13:2 @snare n8:2 @hat n13:2';
 const B2_KICK = '$punch:6 $punch:4 $punch:6';
 
-const boss: SongData = {
-  id: 'boss',
-  title: '逃がさない',
+const bossV2: SongData = {
+  id: 'boss_v2',
+  title: '逃がさない（前の案）',
   note: '主との戦い（ディレクターの指示：ハードロック調のリズム・メロディは抑えて単調・反復ビート・ホラー色を強く）。詰めた音の低い刻みを1小節ごとにくり返し、三全音に引っかかる。2拍目と4拍目に重いスネア。途中で刻みが止まり、ビートと半音で這ううめきだけになる。約129BPM・前奏2小節＋24小節',
   speed: 7,
   loop: true,
@@ -1261,6 +1261,334 @@ const boss: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// battle_v5「追いつかれる（旋律あり）」：battle の1つ前の案（聴き比べ用。ディレクターの4つ目の参考音源の解析をもとにした、ゲームボーイ風の音源のための曲）
+//   参考音源は市販のゲームの曲なので、音の並びは写していない。取ったのは「作り」だけ：
+//   約129BPM、16分の刻みが最後まで止まらない、4小節のまとまりを積む、強弱をほとんどつけない、低めの音が中心。
+//   旋律・和音の進み方・低音の型・調（ニ短調にミ♭とソ♯を混ぜる）は本作オリジナル。
+//   ・前奏2小節 → A（8小節）：短く呼びかける旋律 → B（8小節）：長くのびる旋律
+//     → C（4小節）：全部の音がそろって半音ずつ這い上がる → D（4小節）：16分の震えを、もう1つのパルスが遅れて追いかける
+//   ・波形メモリ：「タンタタ」と走る低音。パルス2：低い16分の分散和音。ノイズ：16分の刻みと2・4拍の打ちこみ
+// ─────────────────────────────────────────────
+const PU_CH: Record<string, [string, string, string, string]> = {
+  // 低音・上の低音・分散和音の3つ目と5つ目
+  Dm: ['d2', 'd3', 'f3', 'a3'],
+  Bb: ['bb2', 'bb2', 'd3', 'f3'],
+  A: ['a2', 'a2', 'c#3', 'e3'],
+  Gm: ['g2', 'g2', 'bb2', 'd3'],
+  Eb: ['eb2', 'eb3', 'g3', 'bb3'],
+  C: ['c3', 'c3', 'e3', 'g3'],
+  E: ['e2', 'e3', 'g#3', 'b3'],
+};
+const PU_A = ['Dm', 'Dm', 'Bb', 'A', 'Dm', 'Gm', 'Eb', 'A'];
+const PU_B = ['Bb', 'C', 'Dm', 'Dm', 'Eb', 'Eb', 'A', 'A'];
+const puBass = (list: string[]): string =>
+  list
+    .map((c) => {
+      const [lo, hi] = pick(PU_CH, c);
+      return `@bass ${lo}:2 @run ${lo}:1 ${lo}:1 @bass ${hi}:2 @run ${lo}:1 ${lo}:1 @bass ${lo}:2 @run ${lo}:1 ${lo}:1 @bass ${hi}:2 ${lo}:2`;
+    })
+    .join(' | ');
+/** 16分の分散和音：根音のまわりを3・3・2・3・3・2で回る */
+const puArp = (list: string[]): string =>
+  list
+    .map((c) => {
+      const [, r, t, f] = pick(PU_CH, c);
+      return `[${f}:1 ${r}:1 ${t}:1 ${f}:1 ${r}:1 ${t}:1 ${f}:1 ${t}:1]2`;
+    })
+    .join(' | ');
+/** C：全員でそろって打つ型。x＝土台の音、h＝半音上、t＝三全音下、f＝4度下 */
+const puRiff = (x: string, h: string, t: string, f: string): string => `${x}:2 ${x}:1 ${x}:1 ${h}:2 ${x}:2 ${t}:2 ${f}:2 ${x}:2 ${h}:2`;
+const PU_TREM = 'a4:1 bb4:1 a4:1 e4:1 a4:1 bb4:1 a4:1 f4:1 a4:1 bb4:1 a4:1 e4:1 bb4:1 a4:1 g#4:1 a4:1';
+const PU_TREM2 = 'bb4:1 b4:1 bb4:1 f4:1 bb4:1 b4:1 bb4:1 g4:1 bb4:1 b4:1 bb4:1 f4:1 b4:1 bb4:1 a4:1 bb4:1';
+const PU_BEAT = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1';
+const PU_FILL = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 @snare n10:1 n10:1 n9:1 n9:1 n8:1 n8:1 n7:1 n7:1';
+const PU_KICK = '$punch:6 $punch:2 $punch:3 $punch:5';
+
+const battleV5: SongData = {
+  id: 'battle_v5',
+  title: '追いつかれる（旋律あり）',
+  note: '旋律のある1つ目の案（ディレクターの4つ目の参考音源の「作り」をもとにしたオリジナル）。止まらない16分の刻みと走る低音の上で、短調の旋律が追い立てる。約129BPM・前奏2小節＋24小節',
+  speed: 7,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    call: { vol: hold(...ramp(14, 9, 30)), duty: hold(1) },
+    cry: { vol: hold(...ramp(13, 9, 70)), duty: hold(2) },
+    riff: { vol: hold(...ramp(14, 6, 12)), duty: hold(1) },
+    trem: { vol: hold(...ramp(12, 7, 7)), duty: hold(0) },
+    arp: { vol: hold(...ramp(11, 5, 7)), duty: hold(1) },
+    bass: { vol: hold(...stretch([15], 11), 0) },
+    run: { vol: hold(...stretch([15], 5), 0) },
+    hat: { vol: hold(8, 5, 2, 0) },
+    snare: { vol: hold(...ramp(15, 1, 12), 0), arp: hold(2, 0, 0, -1) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'call',
+      notes: `
+        r:16 | r:8 @riff v11 a3:2 bb3:2 b3:2 c#4:2
+        @call v10 r:2 d4:2 f4:3 r:1 e4:2 f4:2 d4:4 | r:2 d4:2 g#4:3 r:1 a4:6 r:2
+        r:2 bb4:2 a4:3 r:1 f4:2 e4:2 f4:4 | c#4:6 e4:2 g4:4 e4:2 c#4:2
+        r:2 d4:2 f4:3 r:1 e4:2 f4:2 d4:4 | r:2 d4:2 bb4:3 r:1 a4:6 g4:2
+        r:2 eb4:2 g4:3 r:1 bb4:4 a4:2 g4:2 | a4:8 g#4:2 a4:2 c#5:4
+        @cry v9 d5:12 c5:2 bb4:2 | c5:12 bb4:2 g4:2 | a4:6 f4:2 a4:4 d5:4 | a4:8 g#4:8
+        g4:6 eb4:2 g4:4 bb4:4 | bb4:8 a4:4 g4:4 | a4:6 g4:2 e4:4 c#4:4 | @call v10 a4:2 r:2 a4:2 r:2 bb4:2 r:2 c#5:2 r:2
+        @riff v11 ${puRiff('d4', 'eb4', 'g#3', 'a3')} | ${puRiff('eb4', 'e4', 'a3', 'bb3')} | ${puRiff('e4', 'f4', 'bb3', 'b3')} | ${puRiff('f4', 'f#4', 'b3', 'c4')}
+        @trem v11 ${PU_TREM} | ${PU_TREM2} | ${PU_TREM} | @riff v11 a4:2 r:4 a4:2 r:4 g#4:2 c#4:2`,
+    },
+    {
+      ch: 'p2',
+      inst: 'arp',
+      notes: `
+        v11 ${puArp(['Dm', 'Dm'])}
+        ${puArp(PU_A)}
+        ${puArp(PU_B)}
+        @riff v11 ${puRiff('a3', 'bb3', 'd3', 'e3')} | ${puRiff('bb3', 'b3', 'eb3', 'f3')} | ${puRiff('b3', 'c4', 'e3', 'f#3')} | ${puRiff('c4', 'c#4', 'f3', 'g3')}
+        @trem v7 r:3 ${PU_TREM} ${PU_TREM2} a4:1 bb4:1 a4:1 e4:1 a4:1 bb4:1 a4:1 f4:1 a4:1 bb4:1 a4:1 e4:1 bb4:1 | @riff v12 e4:2 r:4 e4:2 r:4 d4:2 g3:2`,
+    },
+    {
+      ch: 'tri',
+      inst: 'bass',
+      notes: `
+        ${puBass(['Dm', 'Dm'])}
+        ${puBass(PU_A)}
+        ${puBass(PU_B)}
+        ${puRiff('d3', 'eb3', 'g#2', 'a2')} | ${puRiff('eb3', 'e3', 'a2', 'bb2')} | ${puRiff('e3', 'f3', 'bb2', 'b2')} | ${puRiff('f3', 'f#3', 'b2', 'c3')}
+        ${puBass(['A', 'Bb', 'A'])} | @bass a2:2 r:4 a2:2 r:4 g#2:2 a2:2`,
+    },
+    {
+      ch: 'noise',
+      inst: 'hat',
+      notes: `
+        v15 [n14:1]16 ${PU_FILL}
+        [${PU_BEAT}]7 ${PU_FILL}
+        [${PU_BEAT}]7 ${PU_FILL}
+        [${PU_BEAT}]3 ${PU_FILL}
+        [${PU_BEAT}]3 @snare n9:2 r:4 n9:2 r:4 n9:1 n9:1 n8:1 n8:1`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        [$punch:4]8
+        [${PU_KICK}]23
+        $punch:6 $punch:6 $punch:4`,
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// battle「追いつかれる」：通常戦闘（ディレクターの指示、2026-12-23：もっと無機質に。旋律・怖さ・曲の流れを直す）
+//   歌う旋律も和音の進みもない。低いレの上で、機械が同じ動きをくり返し、半音（ミ♭・ド♯）と三全音（ソ♯）だけが濁る。
+//   ・前奏2小節：低音と太鼓だけ
+//   ・A（8小節）：3つの音の型が16分で回る。4拍子と合わないので、かみ合いが毎回ずれる。パルス1は同じ音の短い信号だけ
+//   ・B（8小節）：動かない1つの音。2小節ごとに、土台が半音だけずれる。回る型は5つの音になる
+//   ・C（4小節）：2つのパルスが1つずつ交互に打ち、1小節ごとに半音せり上がる
+//   ・D（4小節）：全部の音が1つの足音になる。間隔が 8・8・6・6・4・4・3・3・2・2・2・2・1… と詰まっていく
+//   ・E（2小節）：音が消える。遠い太鼓と、信号が1回だけ。頭にもどる
+// ─────────────────────────────────────────────
+/** 低音の1小節。x＝低い音、y＝1オクターブ上 */
+const p2Bass = (x: string, y: string): string => `[@long ${x}:2 @short ${y}:1 ${x}:1 r:1 ${x}:1 @long ${y}:2]2`;
+/** D：だんだん詰まる足音（4小節＝64行）。長さが6以上の音は、鳴ったあとを休みにする */
+const P2_STEPS = [8, 8, 6, 6, 4, 4, 3, 3, 2, 2, 2, 2, ...Array.from({ length: 14 }, () => 1)];
+const p2Steps = (note: string): string => P2_STEPS.map((n) => (n > 3 ? `${note}:3 r:${n - 3}` : `${note}:${n}`)).join(' ');
+const P2_KICK = '$punch:3 $punch:3 $punch:2 $punch:4 $punch:4';
+const P2_LOCK = '@tick n13:2 n13:2 @stamp n7:2 @tick n13:2 n13:2 n13:2 @stamp n7:2 @tick n13:2';
+const P2_LOCK16 = '@tick [n13:1]4 @stamp n7:2 @tick [n13:1]6 @stamp n7:2 @tick [n13:1]2';
+
+const battle: SongData = {
+  id: 'battle',
+  title: '追いつかれる',
+  note: '通常戦闘（ディレクターの指示：もっと無機質に）。歌う旋律はなく、同じ音の信号と、かみ合わない機械のくり返しだけ。最後は足音の間隔が詰まり、追いつかれた瞬間に音が消える。約139BPM・前奏2小節＋26小節',
+  speed: [6, 7],
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    sig: { vol: hold(...stretch([12], 5), 0), duty: hold(0) },
+    drone: { vol: hold(8), duty: hold(0) },
+    cog: { vol: hold(...stretch([9], 4), 0), duty: hold(0) },
+    gear: { vol: hold(...stretch([11], 5), 0), duty: hold(1) },
+    step: { vol: hold(...ramp(14, 3, 12), 0), duty: hold(1) },
+    long: { vol: hold(...stretch([15], 10), 0) },
+    short: { vol: hold(...stretch([15], 5), 0) },
+    tick: { vol: hold(7, 4, 2, 0) },
+    // 重いものが押しつぶす、低く短い音
+    stamp: { vol: hold(...ramp(15, 1, 11), 0), arp: hold(1, 0, -1, -2, -3) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'sig',
+      notes: `
+        r:32
+        v13 [d4:1 r:1 d4:1 r:13]4
+        [d4:1 r:1 d4:1 r:5 d4:1 r:1 d4:1 r:5]3 d4:1 r:1 d4:1 r:5 eb4:1 r:1 eb4:1 r:5
+        @drone v12 g#3:64 a3:32 g#3:32
+        @gear v12 [d4:1 r:1]8 [eb4:1 r:1]8 [e4:1 r:1]8 [f4:1 r:1]8
+        @step v13 ${p2Steps('d4')}
+        r:16 @sig v9 d4:1 r:1 d4:1 r:13`,
+    },
+    {
+      ch: 'p2',
+      inst: 'cog',
+      notes: `
+        r:32
+        v14 [d3:1 a3:1 g#3:1]42 r:2
+        [d3:1 g#3:1 d3:1 eb3:1 a3:1]12 r:4 [c#3:1 g#3:1 c#3:1 d3:1 a3:1]6 r:2 [d3:1 g#3:1 d3:1 eb3:1 a3:1]6 r:2
+        @gear v11 [r:1 g#3:1]8 [r:1 a3:1]8 [r:1 bb3:1]8 [r:1 b3:1]8
+        @step v11 ${p2Steps('g#3')}
+        r:32`,
+    },
+    {
+      ch: 'tri',
+      inst: 'long',
+      notes: `
+        [${p2Bass('d2', 'd3')}]2
+        [${p2Bass('d2', 'd3')}]8
+        [${p2Bass('d2', 'd3')}]2 [${p2Bass('eb2', 'eb3')}]2 [${p2Bass('c#2', 'c#3')}]2 [${p2Bass('d2', 'd3')}]2
+        ${p2Bass('d2', 'd3')} ${p2Bass('eb2', 'eb3')} ${p2Bass('e2', 'e3')} ${p2Bass('f2', 'f3')}
+        @short ${p2Steps('d3')}
+        r:32`,
+    },
+    {
+      ch: 'noise',
+      inst: 'tick',
+      notes: `
+        v15 r:16 [n13:2]8
+        [${P2_LOCK}]8
+        [${P2_LOCK16}]8
+        [${P2_LOCK16}]4
+        @stamp ${p2Steps('n7')}
+        r:32`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        [${P2_KICK}]2
+        [${P2_KICK}]8
+        [${P2_KICK}]8
+        [$punch:4]16
+        ${P2_STEPS.map((n) => `$punch:${n}`).join(' ')}
+        $far:16 $far:16`,
+    },
+  ],
+};
+
+// ─────────────────────────────────────────────
+// boss「のしかかる」：主との戦い（ディレクターの指示、2026-12-23：メロディは無し・怖さと雰囲気・速さと曲の流れ・もっと無機質に）
+//   ディレクターの3つ目の参考音源（市販のゲームの曲）からは「作り」だけを取った：約113BPMで、半小節ごとに重く落ちる「半分の速さ」、
+//   途中で沈む静かな部分、最後の山場。音の並び・調（ヘ短調の土台にシの三全音）・構成は本作オリジナル。
+//   ・前奏2小節：遠い太鼓と、うなり
+//   ・A（8小節）：巨大な機械が半小節ごとに落ちる。前半は、7つで1回りする歯車が裏で回り、拍とずれ続ける。後半は三全音の濁りが重なる
+//   ・B（4小節）：機械が止まる。低い音が1つ残り、ときどき音がする
+//   ・C（8小節）：また落ちはじめる。落ちる間隔が 8 → 7 → 6 → 5 と縮み、そのたびに半音上がる
+//   ・D（4小節）：半音の濁りがすき間を埋め、土台が半音ずつ8段沈んで、頭の高さに戻る
+// ─────────────────────────────────────────────
+const b3Rest = (n: number): string => (n > 0 ? `r:${n} ` : '');
+/** 1回の「落ちる」。n＝次に落ちるまでの行数 */
+const b3Drop = (x: string, n: number): string => `@slab ${x}:3 ${b3Rest(n - 5)}@click ${x}:1 ${x}:1`;
+const B3_GAPS: readonly (readonly [gap: number, times: number, p1: string, p2: string, low: string])[] = [
+  [8, 4, 'f3', 'b3', 'f2'],
+  [7, 4, 'f#3', 'c4', 'f#2'],
+  [6, 6, 'g3', 'c#4', 'g2'],
+  [5, 6, 'g#3', 'd4', 'g#2'],
+];
+const b3Close = (f: (g: (typeof B3_GAPS)[number]) => string): string => B3_GAPS.map((g) => `[${f(g)}]${g[1]}`).join(' ');
+/** D：沈む土台（パルス1の2つの音、パルス2、低音） */
+const B3_SINK: readonly (readonly [string, string, string, string])[] = [
+  ['c4', 'c#4', 'f#3', 'c3'],
+  ['b3', 'c4', 'f3', 'b2'],
+  ['bb3', 'b3', 'e3', 'bb2'],
+  ['a3', 'bb3', 'eb3', 'a2'],
+  ['ab3', 'a3', 'd3', 'ab2'],
+  ['g3', 'ab3', 'c#3', 'g2'],
+  ['f#3', 'g3', 'c3', 'f#2'],
+  ['f3', 'f#3', 'b2', 'f2'],
+];
+const B3_NOISE = (n: number): string => `@slam n5:3 @tick ${Array.from({ length: n - 3 }, () => 'n12:1').join(' ')}`;
+
+const boss: SongData = {
+  id: 'boss',
+  title: 'のしかかる',
+  note: '主との戦い（ディレクターの指示：メロディは無し・もっと無機質に）。巨大な機械が半小節ごとに落ちてくる。途中で一度止まり、また落ちはじめると間隔が縮んでいく。約113BPM・前奏2小節＋24小節',
+  speed: 8,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    slab: { vol: hold(...ramp(15, 8, 20), 0), duty: hold(2) },
+    click: { vol: hold(...stretch([10], 3), 0), duty: hold(0) },
+    gear: { vol: hold(...stretch([9], 4), 0), duty: hold(0) },
+    grind: { vol: hold(9), duty: hold(0) },
+    drone: { vol: hold(8), duty: hold(0) },
+    slabb: { vol: hold(...stretch([15], 21), 0) },
+    clickb: { vol: hold(...stretch([15], 5), 0) },
+    hum: { vol: hold(15) },
+    tick: { vol: hold(6, 4, 2, 0) },
+    // 重いものが落ちて、つぶれる
+    slam: { vol: hold(...ramp(15, 1, 20), 0), arp: hold(3, 1, 0, -1, -2, -3) },
+    air: { vol: hold(...ramp(0, 7, 60), ...ramp(7, 0, 50)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'slab',
+      notes: `
+        v11 r:32
+        [[${b3Drop('f3', 8)}]7 ${b3Drop('f#3', 8)}]2
+        @drone v11 f#3:32 f3:32
+        @slab v11 ${b3Close((g) => b3Drop(g[2], g[0]))} @click g#3:1 g#3:1
+        @grind v10 ${B3_SINK.map(([a1, b1]) => `[${a1}:1 ${b1}:1]4`).join(' ')}`,
+    },
+    {
+      ch: 'p2',
+      inst: 'gear',
+      notes: `
+        r:32
+        v12 [b3:1 r:1 b3:1 r:2 c4:1 r:1]9 r:1
+        @slab v10 [${b3Drop('b3', 8)}]7 ${b3Drop('c4', 8)}
+        @click v11 [r:10 c4:1 r:5]2 [r:6 b3:1 r:1 b3:1 r:7]2
+        @slab v10 ${b3Close((g) => b3Drop(g[3], g[0]))} @click d4:1 d4:1
+        @slab v10 ${B3_SINK.map(([, , t]) => b3Drop(t, 8)).join(' ')}`,
+    },
+    {
+      ch: 'tri',
+      inst: 'slabb',
+      notes: `
+        @hum f2:32
+        ${`[[${b3Drop('f2', 8)}]7 ${b3Drop('f#2', 8)}]2`.replace(/@slab /g, '@slabb ').replace(/@click /g, '@clickb ')}
+        @hum f2:32 e2:32
+        ${b3Close((g) => b3Drop(g[4], g[0])).replace(/@slab /g, '@slabb ').replace(/@click /g, '@clickb ')} @clickb g#2:1 g#2:1
+        ${B3_SINK.map(([, , , l]) => `@slabb ${l}:3 @clickb ${l}:1 ${l}:1 ${l}:1 ${l}:1 ${l}:1`).join(' ')}`,
+    },
+    {
+      ch: 'noise',
+      inst: 'tick',
+      notes: `
+        v13 [@air n4:16]2
+        v15 [${B3_NOISE(8)}]16
+        v13 [@air n4:16]4
+        v15 ${b3Close((g) => B3_NOISE(g[0]))} @tick n12:1 n12:1
+        [${B3_NOISE(8)}]8`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        $far:16 $far:16
+        [$punch:6 $punch:2]16
+        [$far:16]4
+        ${b3Close((g) => `$punch:${g[0]}`)} $punch:1 $punch:1
+        [$punch:4 $punch:4]8`,
+    },
+  ],
+};
+
 /** 試作した曲 */
 export const BGM: Record<string, SongData> = {
   title,
@@ -1276,9 +1604,12 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   boss_v1: bossV1,
+  boss_v2: bossV2,
   battle_v1: battleV1,
   battle_v2: battleV2,
   battle_v3: battleV3,
+  battle_v4: battleV4,
+  battle_v5: battleV5,
   safehouse_v1: safehouseV1,
 };
 
@@ -1286,7 +1617,7 @@ export const BGM: Record<string, SongData> = {
 export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'boss_v1', 'safehouse_v1'];
+export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'battle_v4', 'battle_v5', 'boss_v1', 'boss_v2', 'safehouse_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [

@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { Apu, CPU_HZ, mix, pulseFreq, pulsePeriod, trianglePeriod } from '../../src/sound/apu';
 import { BGM, BGM_CANDIDATES, BGM_EARLIER, BGM_PLAN } from '../../src/sound/data/bgm';
-import { SFX, SFX_PLAN } from '../../src/sound/data/sfx';
+import { SFX, SFX_PLAN, SHARP } from '../../src/sound/data/sfx';
+import { findSfx } from '../../src/sound/data/sfx-next';
 import { SFX_EARLIER } from '../../src/sound/data/sfx-v1';
+import { SFX_V2, V2_PREFIX } from '../../src/sound/data/sfx-v2';
 import { CUE_ORDER, cueTimeline } from '../../src/ui/audio/cues';
 import { DPCM_SAMPLES } from '../../src/sound/dpcm';
 import { CHANNELS, compile, despairCents, Driver, type SfxData } from '../../src/sound/driver';
@@ -142,7 +144,7 @@ describe('効果音の音色（ホラー調）', () => {
     }
   });
 
-  it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない）', () => {
+  it('明るい音を使わない（パルス波はミの4まで、ノイズは9まで、金属的な短い周期は使わない。戦闘の10種は高さだけ例外）', () => {
     for (const s of Object.values(SFX)) {
       for (const [ch, t] of compile(s).tracks) {
         for (const ev of t.events) {
@@ -150,11 +152,36 @@ describe('効果音の音色（ホラー調）', () => {
           const inst = s.instruments[ev.inst];
           const top = ev.pitch + Math.max(0, ...(inst?.arp?.seq ?? []));
           if (ch === 'noise') {
-            expect(top, `${s.id} ノイズの高さ`).toBeLessThanOrEqual(9);
+            if (!SHARP.has(s.id)) expect(top, `${s.id} ノイズの高さ`).toBeLessThanOrEqual(9);
             expect((inst?.duty?.seq ?? []).some((d) => (d & 1) === 1), `${s.id} 金属的なノイズ`).toBe(false);
-          } else expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
+          } else if (!SHARP.has(s.id)) expect(top, `${s.id} パルス波の高さ`).toBeLessThanOrEqual(64);
         }
       }
+    }
+  });
+});
+
+describe('戦闘の効果音10種（高めでキレのよい音）', () => {
+  const brightness = (w: Float32Array): number => {
+    // となり合う値の差の大きさ ÷ 音の大きさ。高い音が多いほど大きい
+    let d = 0;
+    let e = 0;
+    for (let i = 1; i < w.length; i++) {
+      d += ((w[i] ?? 0) - (w[i - 1] ?? 0)) ** 2;
+      e += (w[i] ?? 0) ** 2;
+    }
+    return d / e;
+  };
+
+  it('1つ前の暗い音より高く、長さは同じか短く、優先度は同じ', () => {
+    expect([...SHARP].sort()).toEqual(Object.keys(SFX_V2).sort());
+    for (const [id, old] of Object.entries(SFX_V2)) {
+      const now = SFX[id]!;
+      expect(findSfx(V2_PREFIX + id)).toBe(old);
+      expect(findSfx(id)).toBe(now);
+      expect(now.priority, id).toBe(old.priority);
+      expect(compile(now).rows, `${id} の長さ`).toBeLessThanOrEqual(compile(old).rows);
+      expect(brightness(renderSfx(now, SR)), `${id} の高さ`).toBeGreaterThan(brightness(renderSfx(old, SR)));
     }
   });
 });
@@ -330,14 +357,14 @@ describe('ゲームボーイ風の音源（DMGのまね）', () => {
       expect(w.length).toBe(32);
       for (const v of w) expect(Number.isInteger(v) && v >= 0 && v <= 15).toBe(true);
     }
-    for (const b of BGM_PLAN) {
+    for (const b of [...BGM_PLAN, ...BGM_CANDIDATES]) {
       expect(GB_TONES[b.id], b.id).toBeDefined();
       for (const ev of compile(BGM[b.id]!).tracks.get('dpcm')?.events ?? []) if (ev.sample) expect(GB_DRUMS[ev.sample], `${b.id} ${ev.sample}`).toBeDefined();
     }
   });
 
   it('音量の動きをエンベロープに直しても、もとの形から大きくずれず、終わりの値で止まる', () => {
-    for (const b of BGM_PLAN) {
+    for (const b of [...BGM_PLAN, ...BGM_CANDIDATES]) {
       for (const [name, inst] of Object.entries(BGM[b.id]!.instruments)) {
         const seq = inst.vol?.seq;
         if (!seq) continue;
@@ -360,7 +387,7 @@ describe('ゲームボーイ風の音源（DMGのまね）', () => {
       for (const v of w) e += v * v;
       return 10 * Math.log10(e / w.length);
     };
-    for (const b of BGM_PLAN) {
+    for (const b of [...BGM_PLAN, ...BGM_CANDIDATES]) {
       const nes = renderSong(BGM[b.id]!, 11025);
       const gb = renderSong(BGM[b.id]!, 11025, { chip: 'gb' });
       expect(gb.samples.length, b.id).toBe(nes.samples.length);
