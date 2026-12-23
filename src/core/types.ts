@@ -289,13 +289,13 @@ export interface EchoDef {
   revealText: string;
   lifeRecord: string;
   /** leaves：正解すると戦闘から離れていく（運転手の降車ブザーなど） */
-  weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; text: string; leaves?: boolean };
+  weakness: { label: string; stunRounds: number; mindCost: number; noiseDelta: number; leaves?: boolean };
   /**
    * お祓い型の応答（GDD v0.5 8.2）。length 手を options から順に選ぶ。
    * fixed：種類ごとに決まっている最初の手（正体）。残りの手は1体ごとに pool から選ばれる。
-   * hints：options と同じ並びの、観察で分かったときの文
+   * 観察で分かったときの様子は、敵の narration.hints（options と同じ並び）
    */
-  answer: { options: string[]; fixed: number[]; pool: number[]; length: number; hints: string[]; wrongText: string };
+  answer: { options: string[]; fixed: number[]; pool: number[]; length: number };
 }
 
 /** 人間の敵（P4後半③）。話しかけると退く。体力が減ると逃げ出す */
@@ -329,14 +329,16 @@ export interface Narration {
   grabMiss: string[];
   /** 動けない・正しく応えられて止まっている */
   still: string[];
-  calm: string[];
+  calm?: string[];
+  /** 物を叩いて音を立てる（その行動をする敵だけ） */
+  knock?: string[];
   /** 次の動き（予兆） */
   sign: Partial<Record<IntentKind, string[]>>;
   /** 観察で応え方が分かったときの様子（echo.answer.options と同じ順） */
-  hints: string[];
-  /** 残響に正しく応えたとき・間違えたとき */
-  answered: string[];
-  wrong: string[];
+  hints?: (string | null)[];
+  /** 残響に正しく応えたとき・間違えたとき（人間の敵にはない） */
+  answered?: string[];
+  wrong?: string[];
 }
 
 export type WeaponStyle = 'fist' | 'light' | 'blunt' | 'heavy' | 'blade' | 'axe' | 'nail' | 'spear';
@@ -372,6 +374,13 @@ export interface CombatText {
   observeFail: string[];
   answer: string[];
   noEffect: string[];
+  /** 仲間に頼む（{item} は仲間の名前） */
+  ask: string[];
+  askBitten: { near: string[]; after: string[] };
+  askFled: string[];
+  askKnown: string[];
+  talk: string[];
+  killed: string[];
 }
 
 export interface EnemyDef {
@@ -401,12 +410,10 @@ export interface EnemyDef {
   echo?: EchoDef;
   /** 人間の敵だけ */
   human?: HumanDef;
-  introText: string;
   /** 倒したあとの結果画面の描写 */
   fallText: string;
-  hitTexts: [string, string, string];
-  /** 戦闘の語り（いまは帰宅者だけの見本。ない敵は introText・hitTexts を使う） */
-  narration?: Narration;
+  /** 戦闘の語り */
+  narration: Narration;
   drop: { materialId: string; qty: number; chance: number }[];
   spriteId: string;
   areas: string[];

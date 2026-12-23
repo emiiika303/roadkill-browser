@@ -6,7 +6,7 @@
 import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
-import { letterOf, type Side, splitLog } from '../core/narrate';
+import { letterOf, meOf, type Side, splitLog } from '../core/narrate';
 import { byId, CONTENT } from '../core/content';
 import {
   areaRisk,
@@ -1440,9 +1440,9 @@ export function mountGame(
         b.className = `cb-target${on ? ' selected' : ''}`;
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', on ? 'true' : 'false');
-        b.setAttribute('aria-label', `${def.name}${letterOf(cs, e)}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
+        b.setAttribute('aria-label', `${def.name}${letterOf(c, cs, e)}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
         // 名前だけ（HPと予兆は、選ぶと下のパネルに出る。読み上げには残す）
-        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name + letterOf(cs, e))}</span>`;
+        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name + letterOf(c, cs, e))}</span>`;
         b.addEventListener('click', () => {
           if (target === e.uid) return;
           target = e.uid;
@@ -1461,7 +1461,7 @@ export function mountGame(
     const panel = document.createElement('div');
     panel.className = `cb-panel card${sel.rage > 0 ? ' enraged' : ''}`;
     panel.innerHTML = `<div class="cbp-art"></div><div class="cbp-info">
-        <div class="cbp-name">${esc(def.name + letterOf(cs, sel))}</div>
+        <div class="cbp-name">${esc(def.name + letterOf(c, cs, sel))}</div>
         <div class="cbp-hp">HP <b>${Math.max(0, sel.hp)}</b>/${def.hp}</div>
         <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
         <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
@@ -1611,7 +1611,7 @@ export function mountGame(
       renderFoot([next]);
       return;
     }
-    const t = resultText(r, c);
+    const t = resultText(r, c, meOf(state, c));
     typeText(t.title, t.text, []);
     const row = (x: ResultRow): string =>
       `<div class="af-row"><dt>${esc(x.label)}</dt><dd class="${x.bad ? 'bad' : ''}">${esc(x.value)}${x.diff ? `<small>${esc(x.diff)}</small>` : ''}</dd></div>`;

@@ -95,11 +95,11 @@ describe('戦闘の語り', () => {
     const walk = (o: unknown, path: string): void => {
       if (typeof o === 'string') {
         if (path.endsWith('.who')) return;
-        expect(/\{(me|who|enemy)\}/.test(o), `${path}：${o}`).toBe(true);
+        expect(/\{(me|who|enemy)\}/.test(o) || (path.includes('askBitten') && o.includes('{item}')), `${path}：${o}`).toBe(true);
       } else if (o && typeof o === 'object') for (const [k, v] of Object.entries(o)) walk(v, `${path}.${k}`);
     };
     walk({ ...c.combatText, styles: undefined }, 'combat');
-    walk({ ...N, wrong: N.wrong }, 'EN01');
+    for (const e of c.enemies) walk(e.narration, e.id);
   });
 
   it('残響に応える：相手の台詞 → 応えた → 1手目・2手目 → 相手の様子、の順。まちがいは最後まで分からない', () => {

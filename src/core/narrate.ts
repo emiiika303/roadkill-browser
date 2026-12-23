@@ -42,16 +42,15 @@ export function meOf(s: RunState, c: Content): string {
   return name.split(' ')[1] ?? name;
 }
 
-/** 同じ種類が2体以上いるときの「A」「B」…（出てきた順） */
-export function letterOf(cs: CombatState, e: EnemyState): string {
-  const same = cs.enemies.filter((x) => x.enemyId === e.enemyId);
+/** 同じ呼び方の敵が2体以上いるときの「A」「B」…（出てきた順） */
+export function letterOf(c: Content, cs: CombatState, e: EnemyState): string {
+  const same = cs.enemies.filter((x) => defOf(c, x).narration.who === defOf(c, e).narration.who);
   return same.length > 1 ? String.fromCharCode(65 + same.findIndex((x) => x.uid === e.uid)) : '';
 }
 
 /** 語りでの相手の呼び方（長い名前は短くする。「帰宅者A」） */
 export function whoOf(c: Content, cs: CombatState, e: EnemyState): string {
-  const def = defOf(c, e);
-  return (def.narration?.who ?? def.name) + letterOf(cs, e);
+  return defOf(c, e).narration.who + letterOf(c, cs, e);
 }
 
 // ---------------------------------------------------------------- 文を選ぶ
@@ -106,6 +105,6 @@ export function attackLine(t: Teller, who: string, kind: 'hit' | 'strong' | 'mis
 /** 次の動きの語り（予兆）。画面の「→ 噛みつき」と必ず同じ動きを語る */
 export function signLine(t: Teller, cs: CombatState, e: EnemyState): string {
   const n = defOf(t.c, e).narration;
-  if (!n || e.dead || e.intent === 'left' || e.intent === 'stunned') return '';
+  if (e.dead || e.intent === 'left' || e.intent === 'stunned') return '';
   return tell(t, `${e.enemyId}.sign.${e.intent}`, n.sign[e.intent], { who: whoOf(t.c, cs, e) });
 }

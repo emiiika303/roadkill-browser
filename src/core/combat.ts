@@ -159,7 +159,7 @@ function sayHurt(ctx: Ctx, e: EnemyState, before: number, log: string[]): void {
 /** 当たったあとの相手の様子。同じターンに続けて当てたときは、弱り具合が変わったときだけ書く（長くしない） */
 function react(ctx: Ctx, e: EnemyState, before: number, log: string[]): void {
   const def = byId(ctx.c.enemies, e.enemyId);
-  if (!def.narration || e.hp <= 0) return;
+  if (e.hp <= 0) return;
   const now = band(e, def);
   const first = log.filter((l) => l.startsWith(`（${enemyName(ctx, e)}に`)).length <= 1;
   if (!first && now === band({ ...e, hp: before }, def)) return;
@@ -315,33 +315,31 @@ export function startCombat(
     if (def.isBoss) cs.bossFight = true;
     spawnEnemy(ctx, cs, id, opts.stunRounds ?? 0);
   });
-  // 全員そろってから語る（同じ種類が2体なら「A」「B」と呼び分けるため）
+  // 全員そろってから語る（同じ呼び方の相手が2人なら「A」「B」と呼び分けるため）
+  cs.opening = rollOpening(ctx, opts.start, opts.careful);
+  const log = cs.roundLog;
   opts.enemies.forEach((id, i) => {
     const def = byId(ctx.c.enemies, id);
     const e = cs.enemies[i] as EnemyState;
     const who = enemyName(ctx, e);
     if (opts.enemies.indexOf(id) < i) {
-      cs.roundLog.push(asFoe(tell(ctx, 'another', ctx.c.combatText.another, { enemy: who })));
+      log.push(asFoe(tell(ctx, 'another', ctx.c.combatText.another, { enemy: who })));
     } else {
-      // 語りのある敵は、始まり方（先制・ふつう・不意打ち）で文が変わる。決まってから入れかえる
-      cs.roundLog.push(def.narration ? `${OPEN_SLOT}${id}` : asFoe(def.introText));
-      cs.roundLog.push(asFoe(`${who}「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`));
+      log.push(asFoe(tell(ctx, `${id}.open`, def.narration.open[cs.opening], { who })));
+      log.push(asFoe(`${who}「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`));
     }
-    if (e.stun > 0) cs.roundLog.push(asFoe(`${who}は、まだ動かない。`));
+    if (e.stun > 0) log.push(asFoe(`${who}は、まだ動かない。`));
   });
-  cs.opening = rollOpening(ctx, opts.start, opts.careful);
   if (cs.opening === 'first') {
     // 先制：最初のターン、敵は動かない
     for (const e of cs.enemies) {
       e.stun = Math.max(e.stun, 1);
       e.intent = 'stunned';
     }
-    cs.roundLog.push('（先制：最初のターン、敵は動かない）');
+    log.push('（先制：最初のターン、敵は動かない）');
   } else if (cs.opening === 'ambush') {
     // 不意打ち：開始した瞬間に、敵が1回ずつ攻撃してくる
-    // 語りのある敵は、出会いの文 → 攻撃 → 台詞 の順にする
-    const lead = cs.roundLog[0]?.startsWith(OPEN_SLOT) ? cs.roundLog.splice(0, 1) : [asFoe('気づいたときには、もう目の前にいた。')];
-    const log: string[] = [...lead, '（不意打ち：先に攻撃を受ける）'];
+    log.push('（不意打ち：先に攻撃を受ける）');
     const outer = ctx.changes;
     ctx.changes = [];
     for (const e of cs.enemies) {
@@ -350,21 +348,10 @@ export function startCombat(
       if (ctx.s.player.hp <= 0) break;
     }
     ctx.changes = outer;
-    cs.roundLog = [...log, ...cs.roundLog];
     if (ctx.s.player.hp <= 0 || ctx.s.player.mind <= 0) endCombat(ctx, cs, 'lose');
   }
-  cs.roundLog = cs.roundLog.map((l) => {
-    if (!l.startsWith(OPEN_SLOT)) return l;
-    const id = l.slice(OPEN_SLOT.length);
-    const n = byId(ctx.c.enemies, id).narration;
-    const e = cs.enemies.find((x) => x.enemyId === id);
-    return asFoe(tell(ctx, `${id}.open`, n?.open[cs.opening], { who: e ? enemyName(ctx, e) : '' }));
-  });
-  if (!cs.over) tellSigns(ctx, cs, cs.roundLog);
+  if (!cs.over) tellSigns(ctx, cs, log);
 }
-
-/** 始まりの文を、あとで入れかえるための印（画面には出ない） */
-const OPEN_SLOT = '\u0000open:';
 
 /** ターンの終わりに、次の動きを語る */
 function tellSigns(ctx: Ctx, cs: CombatState, log: string[]): void {
@@ -552,14 +539,13 @@ function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
   if (cs) cs.felled = [...(cs.felled ?? []), e.uid];
   // 応えられた相手は穏やかに、そうでない相手は言いかけで途切れる
   say(ctx, e, e.calm ? 'fallCalm' : 'fall', log);
-  const fall = byId(ctx.c.enemies, e.enemyId).narration?.fall;
-  log.push(asFoe(fall ? tell(ctx, `${e.enemyId}.fall`, fall, { who: enemyName(ctx, e) }) : `${enemyName(ctx, e)}は動かなくなった。`));
+  log.push(asFoe(tell(ctx, `${e.enemyId}.fall`, byId(ctx.c.enemies, e.enemyId).narration.fall, { who: enemyName(ctx, e) }), e));
   releaseGrab(ctx, e, log);
   // 人を殺した重さ（P4後半③）
   if (byId(ctx.c.enemies, e.enemyId).human) {
     changeMind(ctx, -HUMAN_KILL_MIND);
     changeDespair(ctx, HUMAN_KILL_DESPAIR);
-    log.push('人を、殺してしまった。', `（精神力−${HUMAN_KILL_MIND}・絶望値+${HUMAN_KILL_DESPAIR}）`);
+    log.push(tell(ctx, 'killed', ctx.c.combatText.killed), `（精神力−${HUMAN_KILL_MIND}）`);
   }
 }
 
@@ -569,7 +555,7 @@ function humanLeaves(ctx: Ctx, e: EnemyState, text: string, log: string[]): void
   e.dead = true;
   e.gone = true;
   e.intent = 'left';
-  log.push(text);
+  log.push(asFoe(text.replaceAll('{who}', enemyName(ctx, e))));
   releaseGrab(ctx, e, log);
   if (byId(ctx.c.enemies, e.enemyId).isBoss) ctx.s.flags[`talked_${e.enemyId}`] = true;
 }
@@ -707,8 +693,9 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       if (!target) return;
       const h = byId(c.enemies, target.enemyId).human;
       if (!h) return;
+      log.push(tell(ctx, 'talk', t.talk, { who }));
       if (d10(ctx, checkMod(s, c, 'CHA'), h.talkDifficulty)) humanLeaves(ctx, target, h.talkText, log);
-      else log.push(h.talkFailText);
+      else log.push(asFoe(h.talkFailText.replaceAll('{who}', who)));
       return;
     }
     case 'observe': {
@@ -720,13 +707,10 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         const wasDecoded = s.decoded.includes(enemy.id);
         const opt = revealStep(ctx, target);
         if (opt === null) return;
-        const n = enemy.narration;
-        const hint = n?.hints[opt];
+        const hint = enemy.narration.hints?.[opt];
+        // 様子を語ってから、分かった手を知らせる
         log.push(tell(ctx, 'observe', t.observe, { who }));
-        if (hint) {
-          // 様子を語ってから、分かった手を知らせる
-          log.push(asFoe(tell(ctx, `${enemy.id}.hint${opt}`, [hint], { who }), target), `（${target.known}手目が分かった：${enemy.echo.answer.options[opt] ?? ''}）`);
-        } else log.push(asFoe(enemy.echo.answer.hints[opt] ?? '', target));
+        log.push(asFoe(tell(ctx, `${enemy.id}.hint${opt}`, hint ? [hint] : [], { who }), target), `（${target.known}手目が分かった：${enemy.echo.answer.options[opt] ?? ''}）`);
         if (!wasDecoded && s.decoded.includes(enemy.id)) {
           for (const e of cs.enemies) if (e.enemyId === enemy.id) e.decoded = true;
           log.push(`${meOf(s, c)}は、${who}の正体に気づいた。`, asFoe(enemy.echo.revealText, target));
@@ -759,7 +743,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         target.stun = 0;
         target.intent = 'bite';
         target.calm = false;
-        log.push(asFoe(n ? tell(ctx, `${enemy.id}.wrong`, n.wrong, { who }) : ans.wrongText, target));
+        log.push(asFoe(tell(ctx, `${enemy.id}.wrong`, n.wrong, { who }), target));
         say(ctx, target, 'wrong', log);
         log.push(asFoe(`（${who}が激昂した：攻撃力+${target.rage}）`, target));
         return;
@@ -769,15 +753,16 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       target.intent = 'stunned';
       cs.restrained = false;
       target.calm = true;
-      log.push(asFoe(n ? tell(ctx, `${enemy.id}.answered`, n.answered, { who }) : w.text, target));
-      say(ctx, target, 'right', log);
+      // 去っていく相手は、最後の言葉を残してから離れる
+      if (w.leaves) say(ctx, target, 'right', log);
+      log.push(asFoe(tell(ctx, `${enemy.id}.answered`, n.answered, { who }), target));
+      if (!w.leaves) say(ctx, target, 'right', log);
       if (!w.leaves) log.push(asFoe(`（${who}は${target.stun}ターン動かない）`, target));
       if (w.leaves) {
         // 応えると、戦闘から離れていく（倒したことにはならない）
         target.dead = true;
         target.gone = true;
         target.intent = 'left';
-        log.push(asFoe(`${who}は、どこかへ去っていった。`, target));
       }
       // 正解した1体の応え方は全部分かる。種類としては、決まった手（正体）だけを覚える
       target.known = target.answer.length;
@@ -813,7 +798,8 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       const ok = rng.int(1, 100) <= askPercent(st);
       if (eff.type === 'shout') addNoise(ctx, cs, eff.noise);
       if (eff.type === 'attack') addNoise(ctx, cs, eff.noise ?? 0);
-      log.push((ok ? req.successText : req.failText).replaceAll('{enemy}', name));
+      log.push(tell(ctx, 'ask', t.ask, { item: cdef.name }));
+      log.push((ok ? req.successText : req.failText).replaceAll('{enemy}', name).replaceAll('{me}', meOf(s, c)));
       if (ok) {
         if (eff.type === 'attack' && target) {
           target.hp -= eff.damage;
@@ -822,24 +808,33 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         } else if (eff.type === 'shout' && target) {
           target.stun = Math.max(target.stun, eff.stunRounds);
           target.intent = 'stunned';
-          log.push(`（${name}は${eff.stunRounds}ターン動かない）`);
+          log.push(asFoe(`（${name}は${eff.stunRounds}ターン動かない）`, target));
         } else if (eff.type === 'heal') {
           const before = s.player.hp;
           changeHp(ctx, eff.hp);
           log.push(`（体力+${s.player.hp - before}）`);
         } else if (eff.type === 'intimidate' && target) {
-          humanLeaves(ctx, target, `（${name}は逃げていった）`, log);
+          humanLeaves(ctx, target, tell(ctx, 'askFled', t.askFled, { enemy: name }), log);
         } else if (eff.type === 'listen' && target) {
           const echo = byId(c.enemies, target.enemyId).echo;
           const opt = revealStep(ctx, target);
-          if (echo && opt !== null) log.push(echo.answer.hints[opt] ?? '');
-          else log.push('（もう分かっている）');
+          const hint = opt === null ? null : byId(c.enemies, target.enemyId).narration.hints?.[opt];
+          if (echo && opt !== null) log.push(asFoe(tell(ctx, `${target.enemyId}.hint${opt}`, hint ? [hint] : [], { who }), target), `（${target.known}手目が分かった：${echo.answer.options[opt] ?? ''}）`);
+          else log.push(tell(ctx, 'askKnown', t.askKnown, { who }));
         }
         changeTrust(ctx, st, ASK_TRUST);
       }
       changeFear(ctx, st, ASK_FEAR);
       // 頼んだ仲間は、前に出たぶん噛まれるおそれがある（GDD 12.1、C50）
-      if (rng.next() < req.biteChance) biteCompanion(ctx, st.id);
+      // 人間は噛まないので、感染者がいるときだけ
+      const infected = cs.enemies.some((e) => !byId(c.enemies, e.enemyId).human);
+      if (rng.next() < req.biteChance && infected) {
+        const near = target && !target.dead && !byId(c.enemies, target.enemyId).human;
+        log.push(tell(ctx, 'askBitten', t.askBitten[near ? 'near' : 'after'], { item: cdef.name, enemy: name }));
+        const shown = ctx.changes.length;
+        biteCompanion(ctx, st.id);
+        ctx.changes.length = shown; // 上の文で知らせたので、結果の行には重ねない
+      }
       return;
     }
     case 'flee': {
@@ -897,7 +892,7 @@ export function useItemEffect(ctx: Ctx, itemId: string): void {
 }
 
 function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void {
-  const { s, c, rng } = ctx;
+  const { s, c } = ctx;
   const def = byId(c.enemies, e.enemyId);
   let dmg = def.power + e.rage + (cs.restrained ? 2 : 0);
   const armor = s.equipment.armor;
@@ -916,13 +911,9 @@ function enemyBite(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): voi
   // 構えていれば、最後に半分（端数切り捨て、最低1）
   if (cs.guard) dmg = Math.floor(dmg / 2);
   dmg = Math.max(1, dmg);
-  const hit = def.hitTexts[rng.int(0, 2)] ?? '噛みつかれた。';
-  const n = def.narration;
-  if (n) {
-    // 掴まれている → 構えている → 防具がある → それ以外、の順に、いちばん合う文を選ぶ
-    const how = cs.restrained ? 'held' : cs.guard ? 'guard' : armored ? 'armor' : 'any';
-    log.push(asFoe(tell(ctx, `${e.enemyId}.bite.${how}`, n.bite[how], { who: enemyName(ctx, e), item: armor ? byId(c.items, armor.itemId).name : '' }), e));
-  } else log.push(asFoe(hit, e));
+  // 掴まれている → 構えている → 防具がある → それ以外、の順に、いちばん合う文を選ぶ
+  const how = cs.restrained ? 'held' : cs.guard ? 'guard' : armored ? 'armor' : 'any';
+  log.push(asFoe(tell(ctx, `${e.enemyId}.bite.${how}`, def.narration.bite[how], { who: enemyName(ctx, e), item: armor ? byId(c.items, armor.itemId).name : '' }), e));
   if (broke) log.push(tell(ctx, 'armorBreak', c.combatText.armorBreak, { item: broke }));
   const before = s.player.hp;
   if (def.damageType !== 'mind') changeHp(ctx, -dmg);
@@ -947,7 +938,7 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
     case 'left':
       return;
     case 'stunned':
-      log.push(asFoe(n ? tell(ctx, `${e.enemyId}.${e.calm ? 'calm' : 'still'}`, e.calm ? n.calm : n.still, { who }) : `${who}は動かない。`, e));
+      log.push(asFoe(tell(ctx, `${e.enemyId}.${e.calm ? 'calm' : 'still'}`, (e.calm && n.calm) || n.still, { who }), e));
       return;
     case 'echo': {
       const lines = h?.lines ?? def.echo?.speech.murmur ?? [];
@@ -962,14 +953,14 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
     }
     case 'knock':
       addNoise(ctx, cs, 1);
-      log.push(asFoe(`${who}が、大きな音を立てた。`, e), asFoe('（騒音+1）', e));
+      log.push(asFoe(tell(ctx, `${e.enemyId}.knock`, n.knock, { who }), e), asFoe('（騒音+1）', e));
       return;
     case 'grab': {
-      if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + (cs.guard ? 3 : 0), GRAB_RESIST_TARGET)) log.push(n ? tell(ctx, `${e.enemyId}.grabMiss`, n.grabMiss, { who }) : `${meOf(s, c)}は、${who}の腕を払いのけた。`);
+      if (d10(ctx, Math.max(checkMod(s, c, 'STR'), checkMod(s, c, 'AGI')) + (cs.guard ? 3 : 0), GRAB_RESIST_TARGET)) log.push(tell(ctx, `${e.enemyId}.grabMiss`, n.grabMiss, { who }));
       else {
         cs.restrained = true;
         cs.grabber = e.uid;
-        log.push(asFoe(n ? tell(ctx, `${e.enemyId}.grab`, n.grab, { who }) : `${who}が、${meOf(s, c)}の腕をつかんだ。`, e), asFoe('（掴まれた：逃げる・突き飛ばすができない）', e));
+        log.push(asFoe(tell(ctx, `${e.enemyId}.grab`, n.grab, { who }), e), asFoe('（掴まれた：逃げる・突き飛ばすができない）', e));
         // 略奪者は、掴んだすきに素材を1つ奪っていく
         if (h?.robs) {
           const owned = Object.keys(s.materials).filter((id) => (s.materials[id] ?? 0) > 0).sort();
@@ -1032,8 +1023,8 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
     const talked = cs.enemies.filter((e) => e.gone && !!byId(c.enemies, e.enemyId).human);
     gainXp(ctx, [...beaten, ...talked].reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
     if (cs.raid) {
-      summary.push(c.raid.text.win);
-      notes.push(c.raid.text.win);
+      summary.push(c.raid.text.win.replaceAll('{me}', meOf(s, c)));
+      notes.push(c.raid.text.win.replaceAll('{me}', meOf(s, c)));
       changeDespair(ctx, -2);
     }
     const picked = summary.length;

@@ -49,8 +49,8 @@
 - **起動画面**（GDD C64、2026-12-23）：公開済み・試遊待ち。開いたときに1回だけ、タイトルの前に出す。流れとドット絵は `src/ui/bootTimeline.ts`（純粋な関数）、画面は `src/ui/boot.ts`、音は `sfx.ts` の `powerOn`・`boot`
 - **本文の欄の見出しとタイトルに戻るボタン**（2026-12-23）：公開済み・試遊待ち。地名・依頼名・出来事の名前は絵の上の黒い帯だけに出す（`game.ts` の `sceneName`。本文の欄の見出しは、帯に出ない知らせだけ）。「≡」はドアの絵（`EXIT_ICON`）
 - **着いた時の場面と場所の描写**（GDD C65、2026-12-23）：全8か所の文章を公開済み・試遊待ち。挿絵は、届いたら組み込む。データは `locations.json` の `arrivals`・`lines`、選び方は `src/core/story.ts`（`pickArrival`・`areaText`）、書き方は `data/README.md`、読む用の文章は `docs/area-（shopping・residential・hospital・station・school・highway・industrial・river）.md`（`scripts/area-doc.py` で作る）。挿絵の案は `docs/area-illustrations.md`（51枚・承認待ち。商店街の頼み方だけ `docs/area-shopping-illustrations.md`）
-- **小さな依頼5本と［サブ］の文章の書き直し**（GDD C66、2026-12-23）：実装済み・未公開（ディレクターが読んでから公開）。読む用の文章は `docs/quest-small.md`（`scripts/quest-doc.py` で作る）
-- **戦闘の文章をGMの語りに直す**（2026-12-23）：帰宅者だけの見本を実装・未公開（ディレクターの確認待ち）。文章は `data/text/combat.json`・敵の `narration`、選び方は `src/core/narrate.ts`、見本のページは `npm run build:combatsample`。どの文にも「誰が」を入れる（`{me}`・`{who}`）、自分の行は左に線、敵の行は右に寄せて薄い緑の下地・激昂は赤（`asFoe`）、ターンごとに大きな欄で1行ずつ出す（`game.ts` の `openTell`）。**公開は、残りの敵も直してから、小さな依頼5本とまとめて**
+- **小さな依頼5本と［サブ］の文章の書き直し**（GDD C66、2026-12-23）：公開済み・試遊待ち。読む用の文章は `docs/quest-small.md`（`scripts/quest-doc.py` で作る）
+- **戦闘の文章をGMの語りに直す**（GDD C67、2026-12-23）：全37種の敵・仲間に頼む時・勝敗の文を公開済み・試遊待ち。文章は `data/text/combat.json`・敵の `narration`、選び方は `src/core/narrate.ts`、帰宅者だけの見本のページは `npm run build:combatsample`。どの文にも「誰が」を入れる（`{me}`・`{who}`）、自分の行は左に線、敵の行は右に寄せて薄い緑の下地・激昂は赤（`asFoe`）、ターンごとに大きな欄で1行ずつ出す（`game.ts` の `openTell`）。敵を足すときは `narration` が必須（足りない文と26字をこえる行は `validate:data`、主語のない文は `npm test` が見つける）
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 

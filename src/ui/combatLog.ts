@@ -94,10 +94,11 @@ export function resultExtra(r: CombatResult, c: Content): ResultRow[] {
 }
 
 /** 結果の見出しと描写。倒したときは敵ごとの文、それ以外は結末ごとの文 */
-export function resultText(r: CombatResult, c: Content): { title: string; text: string } {
+export function resultText(r: CombatResult, c: Content, me: string): { title: string; text: string } {
   const def = c.enemies.find((e) => e.id === r.enemyId);
   const name = `${def?.name ?? '相手'}${r.others > 0 ? `ほか${r.others}体` : ''}`;
   if (r.end === 'felled') return { title: `${name}を倒した`, text: def?.fallText ?? '' };
   const t = c.text.combatEnd[r.end];
-  return { title: t.title.replace('{name}', name), text: t.text };
+  const fill = (x: string): string => x.replaceAll('{name}', name).replaceAll('{me}', me);
+  return { title: fill(t.title), text: fill(t.text) };
 }
