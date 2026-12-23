@@ -51,6 +51,7 @@ export const GB_TONES: Record<string, GbTone> = {
   gameover: { wave: 'organ', bass: [[0, 1], [60, 2]], master: 5 },
   ending: { wave: 'organ', bass: [[0, 1], [24, 2]], master: 6 },
   boss: { wave: 'growl', bass: FLAT, master: 5 },
+  boss_v3: { wave: 'growl', bass: [[0, 1], [30, 2]], master: 5 },
   battle_v4: { wave: 'reed', bass: FLAT, master: 5 },
   battle_v5: { wave: 'reed', bass: FLAT, master: 5 },
 };

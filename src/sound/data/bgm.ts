@@ -1479,6 +1479,116 @@ const battle: SongData = {
   ],
 };
 
+// ─────────────────────────────────────────────
+// boss_v3「のしかかる」：主との戦いの新しい案（ディレクターの指示、2026-12-23：メロディは無し・怖さと雰囲気・速さと曲の流れ・もっと無機質に）
+//   ディレクターの3つ目の参考音源（市販のゲームの曲）からは「作り」だけを取った：約113BPMで、半小節ごとに重く落ちる「半分の速さ」、
+//   途中で沈む静かな部分、最後の山場。音の並び・調（ヘ短調の土台にシの三全音）・構成は本作オリジナル。
+//   ・前奏2小節：遠い太鼓と、うなり
+//   ・A（8小節）：巨大な機械が半小節ごとに落ちる。前半は、7つで1回りする歯車が裏で回り、拍とずれ続ける。後半は三全音の濁りが重なる
+//   ・B（4小節）：機械が止まる。低い音が1つ残り、ときどき音がする
+//   ・C（8小節）：また落ちはじめる。落ちる間隔が 8 → 7 → 6 → 5 と縮み、そのたびに半音上がる
+//   ・D（4小節）：半音の濁りがすき間を埋め、土台が半音ずつ8段沈んで、頭の高さに戻る
+// ─────────────────────────────────────────────
+const b3Rest = (n: number): string => (n > 0 ? `r:${n} ` : '');
+/** 1回の「落ちる」。n＝次に落ちるまでの行数 */
+const b3Drop = (x: string, n: number): string => `@slab ${x}:3 ${b3Rest(n - 5)}@click ${x}:1 ${x}:1`;
+const B3_GAPS: readonly (readonly [gap: number, times: number, p1: string, p2: string, low: string])[] = [
+  [8, 4, 'f3', 'b3', 'f2'],
+  [7, 4, 'f#3', 'c4', 'f#2'],
+  [6, 6, 'g3', 'c#4', 'g2'],
+  [5, 6, 'g#3', 'd4', 'g#2'],
+];
+const b3Close = (f: (g: (typeof B3_GAPS)[number]) => string): string => B3_GAPS.map((g) => `[${f(g)}]${g[1]}`).join(' ');
+/** D：沈む土台（パルス1の2つの音、パルス2、低音） */
+const B3_SINK: readonly (readonly [string, string, string, string])[] = [
+  ['c4', 'c#4', 'f#3', 'c3'],
+  ['b3', 'c4', 'f3', 'b2'],
+  ['bb3', 'b3', 'e3', 'bb2'],
+  ['a3', 'bb3', 'eb3', 'a2'],
+  ['ab3', 'a3', 'd3', 'ab2'],
+  ['g3', 'ab3', 'c#3', 'g2'],
+  ['f#3', 'g3', 'c3', 'f#2'],
+  ['f3', 'f#3', 'b2', 'f2'],
+];
+const B3_NOISE = (n: number): string => `@slam n5:3 @tick ${Array.from({ length: n - 3 }, () => 'n12:1').join(' ')}`;
+
+const bossV3: SongData = {
+  id: 'boss_v3',
+  title: 'のしかかる',
+  note: '主との戦いの新しい案（ディレクターの指示：メロディは無し・もっと無機質に）。巨大な機械が半小節ごとに落ちてくる。途中で一度止まり、また落ちはじめると間隔が縮んでいく。約113BPM・前奏2小節＋24小節',
+  speed: 8,
+  loop: true,
+  loopRow: 32,
+  instruments: {
+    slab: { vol: hold(...ramp(15, 8, 20), 0), duty: hold(2) },
+    click: { vol: hold(...stretch([10], 3), 0), duty: hold(0) },
+    gear: { vol: hold(...stretch([9], 4), 0), duty: hold(0) },
+    grind: { vol: hold(9), duty: hold(0) },
+    drone: { vol: hold(8), duty: hold(0) },
+    slabb: { vol: hold(...stretch([15], 21), 0) },
+    clickb: { vol: hold(...stretch([15], 5), 0) },
+    hum: { vol: hold(15) },
+    tick: { vol: hold(6, 4, 2, 0) },
+    // 重いものが落ちて、つぶれる
+    slam: { vol: hold(...ramp(15, 1, 20), 0), arp: hold(3, 1, 0, -1, -2, -3) },
+    air: { vol: hold(...ramp(0, 7, 60), ...ramp(7, 0, 50)) },
+    hit: {},
+  },
+  tracks: [
+    {
+      ch: 'p1',
+      inst: 'slab',
+      notes: `
+        v11 r:32
+        [[${b3Drop('f3', 8)}]7 ${b3Drop('f#3', 8)}]2
+        @drone v11 f#3:32 f3:32
+        @slab v11 ${b3Close((g) => b3Drop(g[2], g[0]))} @click g#3:1 g#3:1
+        @grind v10 ${B3_SINK.map(([a1, b1]) => `[${a1}:1 ${b1}:1]4`).join(' ')}`,
+    },
+    {
+      ch: 'p2',
+      inst: 'gear',
+      notes: `
+        r:32
+        v12 [b3:1 r:1 b3:1 r:2 c4:1 r:1]9 r:1
+        @slab v10 [${b3Drop('b3', 8)}]7 ${b3Drop('c4', 8)}
+        @click v11 [r:10 c4:1 r:5]2 [r:6 b3:1 r:1 b3:1 r:7]2
+        @slab v10 ${b3Close((g) => b3Drop(g[3], g[0]))} @click d4:1 d4:1
+        @slab v10 ${B3_SINK.map(([, , t]) => b3Drop(t, 8)).join(' ')}`,
+    },
+    {
+      ch: 'tri',
+      inst: 'slabb',
+      notes: `
+        @hum f2:32
+        ${`[[${b3Drop('f2', 8)}]7 ${b3Drop('f#2', 8)}]2`.replace(/@slab /g, '@slabb ').replace(/@click /g, '@clickb ')}
+        @hum f2:32 e2:32
+        ${b3Close((g) => b3Drop(g[4], g[0])).replace(/@slab /g, '@slabb ').replace(/@click /g, '@clickb ')} @clickb g#2:1 g#2:1
+        ${B3_SINK.map(([, , , l]) => `@slabb ${l}:3 @clickb ${l}:1 ${l}:1 ${l}:1 ${l}:1 ${l}:1`).join(' ')}`,
+    },
+    {
+      ch: 'noise',
+      inst: 'tick',
+      notes: `
+        v13 [@air n4:16]2
+        v15 [${B3_NOISE(8)}]16
+        v13 [@air n4:16]4
+        v15 ${b3Close((g) => B3_NOISE(g[0]))} @tick n12:1 n12:1
+        [${B3_NOISE(8)}]8`,
+    },
+    {
+      ch: 'dpcm',
+      inst: 'hit',
+      notes: `
+        $far:16 $far:16
+        [$punch:6 $punch:2]16
+        [$far:16]4
+        ${b3Close((g) => `$punch:${g[0]}`)} $punch:1 $punch:1
+        [$punch:4 $punch:4]8`,
+    },
+  ],
+};
+
 /** 試作した曲 */
 export const BGM: Record<string, SongData> = {
   title,
@@ -1494,6 +1604,7 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   boss_v1: bossV1,
+  boss_v3: bossV3,
   battle_v1: battleV1,
   battle_v2: battleV2,
   battle_v3: battleV3,
@@ -1503,7 +1614,7 @@ export const BGM: Record<string, SongData> = {
 };
 
 /** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
-export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [];
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'boss_v3', use: '主との戦いの案' }];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
 export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'battle_v4', 'battle_v5', 'boss_v1', 'safehouse_v1'];
