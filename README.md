@@ -40,5 +40,5 @@ npm run build
 
 ## 素材
 
-- フォント：DotGothic16（SIL Open Font License 1.1）
+- フォント：M+ BITMAP FONTS 12ドット（自由に利用・改変・再配布できる独自のライセンス）、予備に DotGothic16（SIL Open Font License 1.1）
 - ドット絵（場面・エコーズ）と効果音は本作オリジナル（すべてコードで描画・生成）。

@@ -1,34 +1,8 @@
-/* 物語の文章の明朝体（東雲フォント、パブリックドメイン）。scripts/shinonome-to-woff2.py で変換 */
+/* 画面の文字：M+ BITMAP FONTS 12ドット。scripts/mplus-to-woff2.py で変換。太字は細字をブラウザが少し太らせる（専用の太字は漢字がつぶれる） */
 @font-face {
-  font-family: 'ShinonomeMincho';
-  font-weight: 400;
+  font-family: 'MPlus12';
   font-display: swap;
-  src: url('../assets/fonts/shinonome-mincho-16.woff2') format('woff2');
-}
-@font-face {
-  font-family: 'ShinonomeMincho';
-  font-weight: 700;
-  font-display: swap;
-  src: url('../assets/fonts/shinonome-mincho-16-bold.woff2') format('woff2');
-}
-/* 台詞の「■」「□」「※」：japanese-400 に入っていないので、同じ DotGothic16 の小分けのファイルから足す */
-@font-face {
-  font-family: 'VoiceMarks';
-  font-display: swap;
-  src: url('@fontsource/dotgothic16/files/dotgothic16-105-400-normal.woff2') format('woff2');
-  unicode-range: U+25A0;
-}
-@font-face {
-  font-family: 'VoiceMarks';
-  font-display: swap;
-  src: url('@fontsource/dotgothic16/files/dotgothic16-80-400-normal.woff2') format('woff2');
-  unicode-range: U+25A1;
-}
-@font-face {
-  font-family: 'VoiceMarks';
-  font-display: swap;
-  src: url('@fontsource/dotgothic16/files/dotgothic16-113-400-normal.woff2') format('woff2');
-  unicode-range: U+203B;
+  src: url('../assets/fonts/mplus-12.woff2') format('woff2');
 }
 
 :root {
@@ -39,9 +13,7 @@
   --accent: #9a3428;
   --window: #0b0e10;
   --border: #e8e2cf;
-  --font: 'DotGothic16', 'MS Gothic', 'Osaka-Mono', monospace;
-  /* 読む文章（物語・人物の背景・手がかり）だけ明朝。足りない記号は --font で補う */
-  --font-story: 'ShinonomeMincho', var(--font);
+  --font: 'MPlus12', 'DotGothic16', 'MS Gothic', 'Osaka-Mono', monospace;
   color-scheme: dark;
 }
 
@@ -1599,7 +1571,7 @@ button.chip.alert:focus-visible {
 }
 .cbp-line.voice,
 .cb-log {
-  font-family: 'VoiceMarks', var(--font);
+  font-family: var(--font);
 }
 .voice .hot {
   color: var(--accent);
@@ -3309,18 +3281,7 @@ span.detail-icon.empty-icon {
   white-space: nowrap;
 }
 
-/* =================================================================
-   物語の文章は明朝、操作する所はゴシック
-   ================================================================= */
-.text-window .message,
-.message-window .message,
-.ch-quote,
-.ch-profile,
-.story-text,
-.clues dd {
-  font-family: var(--font-story);
-}
-/* 16ドットの字なので、16pxだとドットの大きさがそろう */
+/* 12ドットの字は、16pxだとスマホでドットの大きさがそろう */
 @media (min-width: 375px) and (max-width: 759px) {
   .text-window .message,
   .select-detail .ch-profile {

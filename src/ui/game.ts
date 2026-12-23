@@ -409,8 +409,9 @@ export function mountGame(
         const on = p.text.slice(0, Math.max(0, left));
         const off = p.text.slice(on.length);
         left -= p.text.length;
-        const wrap = (t: string): string => esc(t).replaceAll('……', '……<wbr>');
-        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
+        // 「……」のあとで行を変える。ただし、閉じかっこだけが次の行に落ちないようにする
+        const wrap = (t: string, rest = ''): string => esc(t).replace(/……/g, (m, at: number, all: string) => ((all.slice(at + 2) + rest).startsWith('」') ? m : `${m}<wbr>`));
+        return `<span class="${p.hot ? 'hot' : ''}">${wrap(on, off)}${off ? `<span class="yet">${wrap(off)}</span>` : ''}</span>`;
       });
       el.innerHTML = `<span class="visually-hidden">${esc(line)}</span><span aria-hidden="true">${html.join('')}</span>`;
     };
@@ -2155,7 +2156,7 @@ export function mountGame(
           <div class="pv-job">${def.age}歳／${esc(def.role)}</div>
           <div class="pv-state${x.status === 'with' ? '' : x.status === 'bitten' ? ' danger' : ' off'}">${STATUS[x.status]}${x.status === 'bitten' ? '（数時間で去る）' : ''}</div>
           ${here ? meter('信頼', x.trust, '') + meter('恐怖', x.fear, x.warned ? ' 去りそう' : '', true) : ''}
-        </div></div>${ability}${foldHtml(`mate:${x.id}`, 'プロフィール', `<p class="story-text">${esc(def.profile)}</p>`, 'pv-fold-in')}`;
+        </div></div>${ability}${foldHtml(`mate:${x.id}`, 'プロフィール', `<p>${esc(def.profile)}</p>`, 'pv-fold-in')}`;
       infoEl.appendChild(card);
     }
   };
@@ -2454,7 +2455,7 @@ export function mountGame(
       s.fragments.length
         ? s.fragments
             .map((id) => byId(c.fragments, id))
-            .map((f) => `<div class="rec-item"><div class="rec-name">${esc(f.title)}</div><div class="story-text">${esc(f.text).replaceAll('\n', '<br>')}</div></div>`)
+            .map((f) => `<div class="rec-item"><div class="rec-name">${esc(f.title)}</div><div>${esc(f.text).replaceAll('\n', '<br>')}</div></div>`)
             .join('')
         : '<p class="dim rec-none">このランでは、まだ見つけていない。</p>',
     );
