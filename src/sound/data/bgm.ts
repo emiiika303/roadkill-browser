@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v3・boss_v1・safehouse_v1）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v5・boss_v1・safehouse_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -426,7 +426,7 @@ const V3_BAR = '@hat n14:2 n14:2 @snare n10:2 @hat n14:2 n14:2 n14:2 @snare n10:
 
 const battleV3: SongData = {
   id: 'battle_v3',
-  title: '追いつかれる',
+  title: '追いつかれる（12月22日の案）',
   note: '通常戦闘の案その1（ディレクターの指示：短調・覚えやすい旋律・規則的な低音とドラム・4小節単位・低音域・恐怖と切迫と絶望）。「ラ・ラ・ド・シ・ラ・ミ」の落ちていく旋律、休まない8分の低音、最後は半音でふるえるうめき。約150BPM・前奏2小節＋28小節',
   speed: 6,
   loop: true,
@@ -501,7 +501,7 @@ const battleV3: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// battle「群れが来る」：通常戦闘（ディレクターの指示、2026-12-22。案のときの名前は「止まらない機械」）
+// battle_v4「群れが来る（2つ目）」：2026-12-23まで使っていた戦闘曲（聴き比べ用。ディレクターの指示、2026-12-22。案のときの名前は「止まらない機械」）
 //   指示：「追いつかれる」と同じ作りで、もっと旋律を抑えた無機質な感じ
 //   イ短調、約150BPM。前奏2小節＋28小節（くり返しは前奏を抜く）
 //   ・歌う旋律をやめ、「ラ・ラ・ドシ」の短い信号だけにする。ビブラートも強弱もなし、音は同じ長さでぶつっと切る
@@ -519,9 +519,9 @@ const V4_LOCK = 'r:2 @press n8:2 @hat n14:2 n14:2';
 const V4_BAR = '@hat n14:2 n14:2 @press n8:2 @hat n14:2 n14:2 n14:2 @press n8:2 @hat n14:2';
 const V4_BAR16 = '@hat [n14:1]4 @press n8:2 @hat [n14:1]6 @press n8:2 @hat [n14:1]2';
 
-const battle: SongData = {
-  id: 'battle',
-  title: '群れが来る',
+const battleV4: SongData = {
+  id: 'battle_v4',
+  title: '群れが来る（2つ目）',
   note: '通常戦闘（ディレクターの指示：旋律を抑えた無機質な感じ）。歌う旋律はなく、「ラ・ラ・ドシ」の短い信号と16分の機械音だけ。強弱もゆれもなく、4小節ごとに部品が増えたり減ったりする。約150BPM・前奏2小節＋28小節',
   speed: 6,
   loop: true,
@@ -1262,7 +1262,7 @@ const boss: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// pursuit_v1「追いつかれる」の1つ目の案（旋律のある版。ディレクターの4つ目の参考音源の解析をもとにした、ゲームボーイ風の音源のための曲）
+// battle_v5「追いつかれる（旋律あり）」：battle の1つ前の案（聴き比べ用。ディレクターの4つ目の参考音源の解析をもとにした、ゲームボーイ風の音源のための曲）
 //   参考音源は市販のゲームの曲なので、音の並びは写していない。取ったのは「作り」だけ：
 //   約129BPM、16分の刻みが最後まで止まらない、4小節のまとまりを積む、強弱をほとんどつけない、低めの音が中心。
 //   旋律・和音の進み方・低音の型・調（ニ短調にミ♭とソ♯を混ぜる）は本作オリジナル。
@@ -1305,9 +1305,9 @@ const PU_BEAT = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 n14:1
 const PU_FILL = '@hat n14:1 n14:1 n14:1 n14:1 @snare n9:2 @hat n14:1 n14:1 @snare n10:1 n10:1 n9:1 n9:1 n8:1 n8:1 n7:1 n7:1';
 const PU_KICK = '$punch:6 $punch:2 $punch:3 $punch:5';
 
-const pursuitV1: SongData = {
-  id: 'pursuit_v1',
-  title: '追いつかれる（前の案）',
+const battleV5: SongData = {
+  id: 'battle_v5',
+  title: '追いつかれる（旋律あり）',
   note: '旋律のある1つ目の案（ディレクターの4つ目の参考音源の「作り」をもとにしたオリジナル）。止まらない16分の刻みと走る低音の上で、短調の旋律が追い立てる。約129BPM・前奏2小節＋24小節',
   speed: 7,
   loop: true,
@@ -1381,7 +1381,7 @@ const pursuitV1: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// pursuit「追いつかれる」：戦闘曲の新しい案（ディレクターの指示：もっと無機質に。旋律・怖さ・曲の流れを直す）
+// battle「追いつかれる」：通常戦闘（ディレクターの指示、2026-12-23：もっと無機質に。旋律・怖さ・曲の流れを直す）
 //   歌う旋律も和音の進みもない。低いレの上で、機械が同じ動きをくり返し、半音（ミ♭・ド♯）と三全音（ソ♯）だけが濁る。
 //   ・前奏2小節：低音と太鼓だけ
 //   ・A（8小節）：3つの音の型が16分で回る。4拍子と合わないので、かみ合いが毎回ずれる。パルス1は同じ音の短い信号だけ
@@ -1399,10 +1399,10 @@ const P2_KICK = '$punch:3 $punch:3 $punch:2 $punch:4 $punch:4';
 const P2_LOCK = '@tick n13:2 n13:2 @stamp n7:2 @tick n13:2 n13:2 n13:2 @stamp n7:2 @tick n13:2';
 const P2_LOCK16 = '@tick [n13:1]4 @stamp n7:2 @tick [n13:1]6 @stamp n7:2 @tick [n13:1]2';
 
-const pursuit: SongData = {
-  id: 'pursuit',
+const battle: SongData = {
+  id: 'battle',
   title: '追いつかれる',
-  note: '戦闘曲の新しい案（ディレクターの指示：もっと無機質に）。歌う旋律はなく、同じ音の信号と、かみ合わない機械のくり返しだけ。最後は足音の間隔が詰まり、追いつかれた瞬間に音が消える。約139BPM・前奏2小節＋26小節',
+  note: '通常戦闘（ディレクターの指示：もっと無機質に）。歌う旋律はなく、同じ音の信号と、かみ合わない機械のくり返しだけ。最後は足音の間隔が詰まり、追いつかれた瞬間に音が消える。約139BPM・前奏2小節＋26小節',
   speed: [6, 7],
   loop: true,
   loopRow: 32,
@@ -1493,20 +1493,20 @@ export const BGM: Record<string, SongData> = {
   gameover,
   ending,
   boss,
-  pursuit,
-  pursuit_v1: pursuitV1,
   boss_v1: bossV1,
   battle_v1: battleV1,
   battle_v2: battleV2,
   battle_v3: battleV3,
+  battle_v4: battleV4,
+  battle_v5: battleV5,
   safehouse_v1: safehouseV1,
 };
 
 /** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
-export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'pursuit', use: '戦闘曲の案' }];
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['pursuit_v1', 'battle_v1', 'battle_v2', 'battle_v3', 'boss_v1', 'safehouse_v1'];
+export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'battle_v4', 'battle_v5', 'boss_v1', 'safehouse_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [

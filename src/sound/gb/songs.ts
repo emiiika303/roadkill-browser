@@ -42,7 +42,7 @@ export const GB_TONES: Record<string, GbTone> = {
   title: { wave: 'organ', bass: [[0, 1], [40, 2]], master: 6 },
   exploration: { wave: 'hollow', bass: [[0, 1], [10, 2]], master: 6 },
   indoor: { wave: 'soft', bass: [[0, 1], [60, 2]], master: 6 },
-  battle: { wave: 'reed', bass: FLAT, master: 5 },
+  battle: { wave: 'growl', bass: FLAT, master: 5 },
   dangerous: { wave: 'reed', bass: FLAT, master: 6 },
   safehouse: { wave: 'soft', bass: [[0, 1], [70, 2], [150, 3]], master: 6 },
   night: { wave: 'soft', bass: [[0, 1], [90, 2]], master: 6 },
@@ -51,8 +51,8 @@ export const GB_TONES: Record<string, GbTone> = {
   gameover: { wave: 'organ', bass: [[0, 1], [60, 2]], master: 5 },
   ending: { wave: 'organ', bass: [[0, 1], [24, 2]], master: 6 },
   boss: { wave: 'growl', bass: FLAT, master: 5 },
-  pursuit: { wave: 'growl', bass: FLAT, master: 5 },
-  pursuit_v1: { wave: 'reed', bass: FLAT, master: 5 },
+  battle_v4: { wave: 'reed', bass: FLAT, master: 5 },
+  battle_v5: { wave: 'reed', bass: FLAT, master: 5 },
 };
 
 export function gbTone(songId: string): GbTone {
