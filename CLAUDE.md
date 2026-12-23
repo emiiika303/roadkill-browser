@@ -48,7 +48,7 @@
 - **サイコロのウィンドウ**（GDD C63、2026-12-23）：公開済み・試遊待ち。イベントの判定と車の修理だけ（戦闘は出さない）。出目はエンジンが `lastRoll` に記録し、画面は `src/ui/dice.ts`
 - **起動画面**（GDD C64、2026-12-23）：公開済み・試遊待ち。開いたときに1回だけ、タイトルの前に出す。流れとドット絵は `src/ui/bootTimeline.ts`（純粋な関数）、画面は `src/ui/boot.ts`、音は `sfx.ts` の `powerOn`・`boot`
 - **本文の欄の見出しとタイトルに戻るボタン**（2026-12-23）：実装済み・未公開（下の「着いた時の場面」と一緒に公開する）。地名・依頼名・出来事の名前は絵の上の黒い帯だけに出す（`game.ts` の `sceneName`。本文の欄の見出しは、帯に出ない知らせだけ）。「≡」はドアの絵（`EXIT_ICON`）
-- **着いた時の場面と場所の描写**（GDD C65、2026-12-23）：商店街・住宅街・病院地区・駅前・学校地区・幹線道路を実装済み・未公開（**公開は、全部の場所の文章と挿絵がそろってから**。ディレクター決定）。データは `locations.json` の `arrivals`・`lines`、選び方は `src/core/story.ts`（`pickArrival`・`areaText`）、書き方は `data/README.md`、読む用の文章は `docs/area-（shopping・residential・hospital・station・school・highway）.md`（`scripts/area-doc.py` で作る）。挿絵は、あとでまとめて作る（商店街の案は `docs/area-shopping-illustrations.md`）
+- **着いた時の場面と場所の描写**（GDD C65、2026-12-23）：商店街・住宅街・病院地区・駅前・学校地区・幹線道路・工業地帯を実装済み・未公開（**公開は、全部の場所の文章と挿絵がそろってから**。ディレクター決定）。データは `locations.json` の `arrivals`・`lines`、選び方は `src/core/story.ts`（`pickArrival`・`areaText`）、書き方は `data/README.md`、読む用の文章は `docs/area-（shopping・residential・hospital・station・school・highway・industrial）.md`（`scripts/area-doc.py` で作る）。挿絵は、あとでまとめて作る（商店街の案は `docs/area-shopping-illustrations.md`）
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 
