@@ -3,7 +3,7 @@
  * 1小節＝16行（4分の4拍子・16分音符きざみ）。ファミコンと同じく、1曲にパルス波2・三角波1・ノイズ1・DPCM1まで。
  *
  * 指示書の11曲すべて（title・exploration・indoor・battle・dangerous・safehouse・night・despair・escape・gameover・ending）、
- * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v5・boss_v1・safehouse_v1）。
+ * ディレクターが追加した主との戦いの曲（boss）、聴き比べ用の前の案（battle_v1〜v5・boss_v1〜v2・safehouse_v1）。
  */
 import type { SongData } from '../driver';
 import { hold, looped, ramp, stretch } from './macros';
@@ -1141,7 +1141,7 @@ const bossV1: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// boss「逃がさない」：主との戦い（ディレクターの指示、2026-12-22）
+// boss_v2「逃がさない」：2026-12-23まで使っていた主との戦いの曲（聴き比べ用。ディレクターの指示、2026-12-22）
 //   指示：ハードロック調のリズム・メロディは抑えて単調・反復ビート・ホラー色を強く。参考音源は使っていない（音の並びは本作オリジナル）
 //   ホ短調、約129BPM。前奏2小節＋24小節（くり返しは前奏を抜く）
 //   ・歌う旋律はなく、1小節の刻み（ミを詰めた音で打ち、ソとシ♭＝三全音へ引っかかる）をしつこくくり返す
@@ -1188,9 +1188,9 @@ const B2_BEAT = '@hat n13:2 n13:2 @snare n8:2 @hat n13:2 n13:2 n13:2 @snare n8:2
 const B2_BEAT_CRASH = '@crash n11:4 @snare n8:2 @hat n13:2 n13:2 n13:2 @snare n8:2 @hat n13:2';
 const B2_KICK = '$punch:6 $punch:4 $punch:6';
 
-const boss: SongData = {
-  id: 'boss',
-  title: '逃がさない',
+const bossV2: SongData = {
+  id: 'boss_v2',
+  title: '逃がさない（前の案）',
   note: '主との戦い（ディレクターの指示：ハードロック調のリズム・メロディは抑えて単調・反復ビート・ホラー色を強く）。詰めた音の低い刻みを1小節ごとにくり返し、三全音に引っかかる。2拍目と4拍目に重いスネア。途中で刻みが止まり、ビートと半音で這ううめきだけになる。約129BPM・前奏2小節＋24小節',
   speed: 7,
   loop: true,
@@ -1480,7 +1480,7 @@ const battle: SongData = {
 };
 
 // ─────────────────────────────────────────────
-// boss_v3「のしかかる」：主との戦いの新しい案（ディレクターの指示、2026-12-23：メロディは無し・怖さと雰囲気・速さと曲の流れ・もっと無機質に）
+// boss「のしかかる」：主との戦い（ディレクターの指示、2026-12-23：メロディは無し・怖さと雰囲気・速さと曲の流れ・もっと無機質に）
 //   ディレクターの3つ目の参考音源（市販のゲームの曲）からは「作り」だけを取った：約113BPMで、半小節ごとに重く落ちる「半分の速さ」、
 //   途中で沈む静かな部分、最後の山場。音の並び・調（ヘ短調の土台にシの三全音）・構成は本作オリジナル。
 //   ・前奏2小節：遠い太鼓と、うなり
@@ -1512,10 +1512,10 @@ const B3_SINK: readonly (readonly [string, string, string, string])[] = [
 ];
 const B3_NOISE = (n: number): string => `@slam n5:3 @tick ${Array.from({ length: n - 3 }, () => 'n12:1').join(' ')}`;
 
-const bossV3: SongData = {
-  id: 'boss_v3',
+const boss: SongData = {
+  id: 'boss',
   title: 'のしかかる',
-  note: '主との戦いの新しい案（ディレクターの指示：メロディは無し・もっと無機質に）。巨大な機械が半小節ごとに落ちてくる。途中で一度止まり、また落ちはじめると間隔が縮んでいく。約113BPM・前奏2小節＋24小節',
+  note: '主との戦い（ディレクターの指示：メロディは無し・もっと無機質に）。巨大な機械が半小節ごとに落ちてくる。途中で一度止まり、また落ちはじめると間隔が縮んでいく。約113BPM・前奏2小節＋24小節',
   speed: 8,
   loop: true,
   loopRow: 32,
@@ -1604,7 +1604,7 @@ export const BGM: Record<string, SongData> = {
   ending,
   boss,
   boss_v1: bossV1,
-  boss_v3: bossV3,
+  boss_v2: bossV2,
   battle_v1: battleV1,
   battle_v2: battleV2,
   battle_v3: battleV3,
@@ -1614,10 +1614,10 @@ export const BGM: Record<string, SongData> = {
 };
 
 /** 新しい案（ディレクターの試聴待ち。ゲームではまだ鳴らない） */
-export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [{ id: 'boss_v3', use: '主との戦いの案' }];
+export const BGM_CANDIDATES: readonly { id: string; use: string }[] = [];
 
 /** 前の案（聴き比べ用。BGMの一覧には入れない） */
-export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'battle_v4', 'battle_v5', 'boss_v1', 'safehouse_v1'];
+export const BGM_EARLIER: readonly string[] = ['battle_v1', 'battle_v2', 'battle_v3', 'battle_v4', 'battle_v5', 'boss_v1', 'boss_v2', 'safehouse_v1'];
 
 /** 指示書のBGMの一覧（試聴画面に出す。まだない曲は「承認のあとに作る」） */
 export const BGM_PLAN: readonly { id: string; use: string; mood: string }[] = [
