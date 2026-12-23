@@ -88,16 +88,6 @@ describe('工業地帯・河川（P4後半②）', () => {
     expect(s.combat?.onWin).toBe('won_a');
   });
 
-  it('河川：水門を閉めていれば、分断された群れ（半分）とだけ戦う', () => {
-    let s = atBoss('q_river', 'v3', (r) => {
-      r.flags['riv_sluice'] = true;
-    });
-    expect(s.event?.eventId).toBe('ev_q_riv_3');
-    s = choose(s, 'split');
-    expect(s.combat?.enemies.map((e) => e.enemyId)).toEqual(['BOSS_LEVEE_HALF']);
-    expect(s.combat?.onWin).toBe('won_a');
-  });
-
   it('巨体と消防士の体力は、重い武器の強攻撃で一撃の範囲（12以下）', () => {
     for (const id of ['EN08', 'EN12', 'EN16']) expect(c.enemies.find((e) => e.id === id)!.hp).toBeLessThanOrEqual(12);
     // 戦闘を始められる

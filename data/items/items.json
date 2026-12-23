@@ -495,6 +495,27 @@
     "stackLimit": 1
   },
   {
+    "id": "k_mallet",
+    "name": "半鐘の木槌",
+    "category": "key",
+    "description": "火の見櫓の半鐘を打つ木槌。三つ続けて打てば、もう安心の合図になる。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_gate_handle",
+    "name": "水門のハンドル",
+    "category": "key",
+    "description": "水門を閉める、大きな鉄の輪。『とめさんに届けること』と札がついている。",
+    "stackLimit": 1
+  },
+  {
+    "id": "k_tenugui",
+    "name": "『とめ』の手ぬぐい",
+    "category": "key",
+    "description": "流された水門番の清造が、最後まで握っていた手ぬぐい。すみに名前が縫ってある。",
+    "stackLimit": 1
+  },
+  {
     "id": "w_crowbar",
     "name": "バール",
     "category": "weapon",

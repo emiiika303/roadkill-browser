@@ -4,58 +4,287 @@
     "title": "川沿いの農機具小屋",
     "partId": "fuel",
     "area": "river",
-    "summary": "灰見川の向こう岸の農家に、トラクター用の燃料が残っているらしい。ただし、そこへ行くには堤防を渡らなければならない。",
+    "summary": "灰見川の向こう岸に、農機具小屋がある。耕運機のガソリンが残っているはずだ。だが、その手前の堤防に、感染した人たちが手をつないで並んでいる。",
     "completionDespair": 6,
     "stages": [
       {
         "id": "v1",
         "area": "river",
         "eventId": "ev_q_riv_1",
-        "label": "堤防の道へ"
+        "label": "灰見川の堤防へ向かう"
       },
       {
         "id": "v2",
         "area": "river",
         "eventId": "ev_q_riv_2",
-        "label": "沈下橋を渡る"
+        "label": "水門番の家を調べる"
       },
       {
         "id": "v3",
         "area": "river",
         "eventId": "ev_q_riv_3",
-        "label": "堤防を越えて農機具小屋へ",
-        "boss": true
+        "label": "堤防の列に近づく",
+        "boss": true,
+        "side": [
+          "b1",
+          "b2"
+        ]
+      },
+      {
+        "id": "b1",
+        "area": "industrial",
+        "eventId": "ev_q_riv_b1",
+        "label": "消防団の詰所を訪ねる",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_river",
+            "id": "post",
+            "value": false
+          }
+        ]
+      },
+      {
+        "id": "b2",
+        "area": "highway",
+        "eventId": "ev_q_riv_b2",
+        "label": "北橋のたもとへ行く",
+        "if": [
+          {
+            "type": "clue",
+            "questId": "q_river",
+            "id": "bridge",
+            "value": false
+          }
+        ]
       }
     ],
-    "sub": {
-      "id": "q_river_sub",
-      "title": "水門の番",
-      "summary": "堤防の脇の家に、長年水門の番をしてきた老婆が残っている。水門のことを頼みたいらしい。",
-      "rewardText": "水門を閉めると水位が下がり、堤防の群れが用水路で二つに分かれる。半分だけと戦える。特殊な結末（Aルート）になる。",
-      "stages": [
+    "mystery": {
+      "truths": [
         {
-          "id": "s1",
-          "area": "river",
-          "eventId": "ev_q_riv_s1",
-          "label": "水門を閉める"
+          "id": "signal",
+          "weight": 1,
+          "itemId": "k_mallet",
+          "stageId": "b1",
+          "answer": "bell"
+        },
+        {
+          "id": "wall",
+          "weight": 1,
+          "itemId": "k_gate_handle",
+          "stageId": "b1",
+          "answer": "flood"
+        },
+        {
+          "id": "lost",
+          "weight": 1,
+          "itemId": "k_tenugui",
+          "stageId": "b2",
+          "answer": "one"
         }
-      ]
+      ],
+      "clues": [
+        {
+          "id": "log",
+          "place": "水門の日誌",
+          "spot": true,
+          "texts": {
+            "signal": "『橋が開いたら半鐘で知らせる。それまで手を離すな、と約束した』",
+            "wall": "『土のうが足りない。みんなで体を並べ、堤防を押さえている』",
+            "lost": "『手をつないで川を渡らせた。まん中で、一人流された』"
+          }
+        },
+        {
+          "id": "cups",
+          "place": "湯のみ",
+          "spot": true,
+          "texts": {
+            "signal": "二十三個の湯のみに、名前の紙。『橋が開くまで』と添えてあった。",
+            "wall": "湯のみは泥だらけ。川の土を運んだ手で、飲んでいる。",
+            "lost": "湯のみは二十四個。並んでいる人は、二十三人だった。"
+          }
+        },
+        {
+          "id": "boots",
+          "place": "土間",
+          "spot": true,
+          "texts": {
+            "signal": "土間に、旅行鞄が二十三個。みんな、北橋を渡るつもりだった。",
+            "wall": "土のうの袋は、もう一枚もない。スコップの柄が、折れている。",
+            "lost": "男物の長靴が片方だけ。川の泥がつまっている。"
+          }
+        },
+        {
+          "id": "altar",
+          "place": "仏壇",
+          "spot": true,
+          "texts": {
+            "signal": "亡くなった夫は半鐘の番だった。木槌は、消防団の詰所にある。",
+            "wall": "三十年前の水害の写真。人が手をつなぎ、堤防を押さえていた。",
+            "lost": "『清造』という新しい紙。騒ぎの夜の日付だった。"
+          }
+        },
+        {
+          "id": "scope",
+          "place": "双眼鏡",
+          "spot": true,
+          "texts": {
+            "signal": "列の人は、川を見ていない。みんな、火の見櫓を見上げている。",
+            "wall": "列の足もとから、水がしみ出している。堤防は切れかけている。",
+            "lost": "列のまん中に、一人ぶんのすき間。両側の手が、誰かを探している。"
+          }
+        },
+        {
+          "id": "post",
+          "place": "消防団の詰所",
+          "keyFor": [
+            "signal",
+            "wall",
+            "lost"
+          ],
+          "texts": {
+            "signal": "半鐘の木槌が、詰所にあった。これで合図を鳴らせる。",
+            "wall": "水門のハンドルが、修理されて残っていた。水門を閉めれば、水は引く。",
+            "lost": "消防団の出動の記録。『水門番の清造、流される。見つからず』"
+          }
+        },
+        {
+          "id": "bridge",
+          "place": "北橋のたもと",
+          "keyFor": [
+            "signal",
+            "wall",
+            "lost"
+          ],
+          "texts": {
+            "signal": "検問所の命令書。『朝には開く、とだけ伝えよ』。はじめから、嘘だった。",
+            "wall": "堤防の下の団地には、逃げられない人が四百人、残っている。",
+            "lost": "清造は、橋の下で見つかった。手ぬぐいに『とめ』と縫ってある。"
+          }
+        }
+      ],
+      "offerSpots": 4,
+      "alwaysSpots": [
+        "log"
+      ],
+      "searchLimit": 3,
+      "keyDespair": -2
     },
     "endings": [
       {
         "id": "normal",
-        "title": "農機具小屋の燃料",
+        "title": "ほどけた手",
         "route": "B",
         "xp": 30,
-        "text": "農機具小屋の中に、軽油のドラム缶が並んでいた。\nポリタンクに移し、肩に担ぐ。\nトラクターの座席に、麦わら帽子が置いたままになっていた。",
-        "effects": []
+        "text": "燃料を、手に入れた。\n手のひらの熱が、なかなか消えない。",
+        "effects": [],
+        "epilogue": [
+          {
+            "text": "小屋に、ガソリンの缶が残っていた。\n肩にかつぐと、中でたぷんと鳴る。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "半鐘が、鳴った。\nかあん。かあん。かあん。",
+            "sfx": "firebell"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "火の見櫓の上に、とめがいた。\n木槌がないので、素手で打っている。\n聞くはずの人は、もう誰もいない。",
+            "illust": "river_end_tome"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "半鐘は、日が暮れるまで続いた。\nだんだん、音が小さくなっていった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "歩くたびに、土手がぐらりと揺れた。",
+            "music": "stop",
+            "next": "足もとを見る"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "踏んでいた足が、なくなったのだ。\nひとすじの水が、糸のようにふき出す。\nそれが、みるみる太くなった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "走って、走って、高い道まで上がった。\nうしろで、地面の割れる音がした。\n団地の明かりが、一つずつ消えていく。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "とめが、堤防に立っていた。\n倒れた人たちの、まん中のすき間に。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "両手を、左右に大きく広げている。\nもう、握ってくれる人はいない。\nそれでも、手を下ろさなかった。",
+            "illust": "river_end_tome"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "「おばあさん、行きましょう」\n「まだ、うちの人が帰らないから」\n川の水が、足首を洗っていた。"
+          }
+        ]
       },
       {
         "id": "special",
-        "title": "水門の番人",
+        "title": "つないだ手",
         "route": "A",
         "xp": 50,
-        "text": "堤防の向こうで、老婆が手を振っていた。\n「小屋の燃料、持っていきなさい。うちの人のトラクターは、もう動かないから」\n水の引いた用水路を渡り、ポリタンクを満たして戻った。老婆は、半鐘の下でずっと見送っていた。",
+        "text": "燃料を、手に入れた。\n車が、少しずつ直っていく。",
         "effects": [
           {
             "type": "despair",
@@ -65,14 +294,197 @@
             "type": "mind",
             "value": 2
           }
+        ],
+        "epilogue": [
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "二十三人は、荷物も持たずに歩きだした。\n堤防を、北へ。橋のほうへ。",
+            "sfx": "firebell"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "「嘘をついちまった」と、とめが泣いた。\nガソリンの缶をかついで、二人で\nその背中が見えなくなるまで、送った。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "歩きながら、みんなが話しはじめた。\n「…アシタァ……ツクヨォ……」\n鞄に札をつけた子の、家族だろうか。\nはじめて聞く、明るい声だった。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "夕方、橋のたもとで列を見つけた。\nみんな、草の上で眠っていた。\n手をつないだまま、おだやかな顔で。",
+            "illust": "river_end_bell"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "二十三人。それを、とめに教えたかった。",
+            "next": "端から数える"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "signal"
+              }
+            ],
+            "text": "二十四人、いた。\nいちばん端の人だけ、顔が見えない。\n消防団の、古いはっぴを着ていた。",
+            "music": "stop"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "二十三人が、その場に座りこんだ。\nとめが、湯のみをのせたお盆を運ぶ。\n「お疲れさま。朝まで、よくやったね」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "両手で湯のみを持って、みんなが飲んだ。\n熱い、と言って笑う人もいた。\n小屋の缶は、右の男が運んでくれた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "それを見て、とめがまた茶をつぎ足した。\n「明日も、あさっても、いれてあげる。\n　だから、ここでゆっくり休みなさい」"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "団地の窓に、明かりがともっている。\n四百人は、何も知らずに眠るだろう。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "水の引いた川から、泥の匂いがした。",
+            "music": "stop",
+            "next": "川を見下ろす"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "wall"
+              }
+            ],
+            "text": "川の底に、人が立っていた。\n何十人も、手をつないで。\n水の中から、背中で堤防を押さえている。",
+            "illust": "river_end_bed",
+            "sfx": "heartbeat"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "とめと二十三人が、川下へ歩いていく。\n手をつないで、とてもゆっくりと。\nすき間には、とめが入っていた。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "岸で眠る清造を、みんなで囲んだ。\nとめが、手ぬぐいで顔をふいてやる。\n誰も、噛みつかない。誰も、騒がない。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "小屋の缶をかついで、ひとりで帰った。\n途中で、誰かが手を握ってきた。\n列の人が、送ってくれるのだと思った。"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "握る手は、しばらく離れなかった。",
+            "music": "stop",
+            "next": "となりを見る"
+          },
+          {
+            "if": [
+              {
+                "type": "truth",
+                "questId": "q_river",
+                "id": "lost"
+              }
+            ],
+            "text": "誰も、いなかった。\n手のひらが、川の水でぬれている。\n感染した人の手は、熱い。\nいまの手は、とても冷たかった。",
+            "illust": "river_end_hand"
+          }
         ]
       },
       {
         "id": "cost",
-        "title": "流れていった群れ",
+        "title": "二十四人目",
         "route": "C",
         "xp": 20,
-        "text": "燃料缶を一つだけ担いで、増水した用水路を渡りきった。\n振り返ると、堤防の群れが、老婆の家のほうへ流れていくのが見えた。\n半鐘は、鳴らなかった。",
+        "text": "燃料を、手に入れた。\n茶の匂いが、いつまでも消えない。",
         "effects": [
           {
             "type": "despair",
@@ -81,6 +493,27 @@
           {
             "type": "mind",
             "value": -2
+          }
+        ],
+        "epilogue": [
+          {
+            "text": "缶を抱えて、土手の上まで走った。\n足首に、指の跡が五つ残っていた。"
+          },
+          {
+            "text": "とめの家の戸が、開いたままだった。\nちゃぶ台の茶は、もう冷めている。",
+            "next": "堤防を見る"
+          },
+          {
+            "text": "堤防の列を、端から数えた。\n二十二、二十三……二十四。",
+            "music": "stop"
+          },
+          {
+            "text": "まん中のすき間が、埋まっている。\n白い割烹着の、小さな背中だった。\n左右の人と、しっかり手をつないで。",
+            "illust": "river_end_24",
+            "sfx": "heartbeat"
+          },
+          {
+            "text": "とめが、ゆっくりと振り返った。\n目は、もう赤かった。\n「…オチャァ……ノンデ……イキナァ…」"
           }
         ]
       }
@@ -101,45 +534,81 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "灰見川の堤防の道。雨で水かさが増え、川は濁った音を立てている。\n向こう岸の農地に、トタン屋根の農機具小屋が見えた。\n堤防の脇の家で、誰かが窓からこちらを見ている。",
-          "choices": [
+          "pages": [
             {
-              "id": "house",
-              "label": "窓の人影に近づく",
-              "kind": "auto",
-              "success": {
-                "text": "窓を開けたのは、腰の曲がった老婆だった。\n「あんた、向こう岸へ行くのかい。……水門を、閉めてくれんかね」",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "subActivate"
-                  },
-                  {
-                    "type": "flag",
-                    "key": "riv_house",
-                    "value": true
-                  }
-                ],
-                "next": "house"
-              },
-              "visibleIf": [
-                {
-                  "type": "flag",
-                  "key": "riv_house",
-                  "value": false
-                }
-              ]
+              "text": "灰見川は、茶色くふくれていた。\n雨のせいで、橋の足が見えない。\n向こう岸に、農機具小屋の屋根がある。"
             },
             {
-              "id": "path",
-              "label": "堤防の道を、小走りに進む",
-              "kind": "check",
-              "check": {
-                "stat": "AGI",
-                "difficulty": 11
-              },
+              "if": [
+                {
+                  "type": "character",
+                  "id": "aoi"
+                }
+              ],
+              "text": "『この色の川には、入ってはいけない。\n　大人でも、膝まであれば流される。\n　渡るなら、つかまる物がいる』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "miho"
+                }
+              ],
+              "text": "『この土手で、毎年お花見をした。\n　店の子たちと、手をつないで。\n　あんなふうに、一列になって』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "takuya"
+                }
+              ],
+              "text": "『耕運機なら、ガソリンだ。\n　小屋に缶が残っていれば、\n　そのまま車に使える』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "nanami"
+                }
+              ],
+              "text": "『ずっと川風に当たっているのに、\n　誰も震えていない。\n　体の中は、四十度をこえているはず』"
+            },
+            {
+              "if": [
+                {
+                  "type": "character",
+                  "id": "toko"
+                }
+              ],
+              "text": "『橋が閉まった夜の写真を見た。\n　堤防に、大勢の人が残されていた。\n　あの人たちは、どうなったんだろう』"
+            },
+            {
+              "text": "堤防の上に、人が一列に並んでいた。\n手をつないで、誰もしゃべらない。\n赤い目をした、感染者だった。",
+              "illust": "river_line"
+            },
+            {
+              "text": "端から数えると、二十三人いた。\n小屋へ行くには、あの列を\n通りぬけるしかない。",
+              "next": "もう一度数える"
+            },
+            {
+              "text": "列のまん中に、一人ぶんのすき間がある。\n両側の人が、そこへ手をのばしていた。\n誰かの手を、待っているように。",
+              "illust": "river_gap",
+              "music": "stop",
+              "sfx": "heartbeat"
+            },
+            {
+              "text": "「…タリナイィ……ヒトリィ……」\nつぶやきが、列の端から端へ伝わる。\n「…アトォ……ヒトリィ……」"
+            }
+          ],
+          "text": "川べりの家の窓で、おばあさんが\n手まねきをしている。目は澄んでいる。\n感染していない人だった。",
+          "choices": [
+            {
+              "id": "enter",
+              "label": "おばあさんの家へ行く",
+              "kind": "auto",
               "success": {
-                "text": "ぬかるんだ道を、転ばずに走り抜けた。沈下橋が見えてきた。",
+                "text": "「お入り。戸を閉めて、早く」\n水門番の家だという。\nあの人たちのことを、\n何か知っているかもしれない。",
                 "effects": [
                   {
                     "type": "quest",
@@ -148,20 +617,32 @@
                   }
                 ],
                 "next": "@quest"
+              }
+            },
+            {
+              "id": "chute",
+              "label": "用水路から小屋へ回る",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "列の人たちが、川のほうを向いている。\n土手の下の用水路に、そっと入った。",
+                "next": "cage"
               },
               "failure": {
-                "text": "ぬかるみに足を取られた。\n斜面の下で、竿を置いた釣り人が立ち上がった。",
+                "text": "足もとの石が、川へ落ちた。\n二十三の顔が、同時にこちらを向く。\n草の中にふせて、列が前を向くまで、\nじっと待った。",
                 "effects": [
                   {
-                    "type": "combat",
-                    "enemies": [
-                      "EN16"
-                    ],
-                    "start": "normal",
-                    "onWin": "passed"
+                    "type": "noise",
+                    "value": 2
+                  },
+                  {
+                    "type": "time",
+                    "minutes": 10
                   }
-                ],
-                "fx": "shake"
+                ]
               }
             },
             {
@@ -169,7 +650,7 @@
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "堤防の道から離れた。",
+                "text": "土手を下りながら、もう一度数えた。\n二十二人。\n一人、いなくなっている。",
                 "effects": [
                   {
                     "type": "time",
@@ -180,123 +661,49 @@
             }
           ]
         },
-        "house": {
-          "text": "「水門を閉めれば、用水路の水が引く。堤防の連中も、二つに分かれるはずだよ」\n老婆は、水門のほうを指さした。",
-          "choices": [
+        "cage": {
+          "pages": [
             {
-              "id": "go",
-              "label": "先に沈下橋へ向かう",
-              "kind": "auto",
-              "success": {
-                "text": "堤防の道を進んだ。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "v2"
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
-                "next": "@quest"
-              }
+              "text": "小屋で、ガソリンの缶を見つけた。\n帰りの用水路は、胸の深さだった。\n缶を頭にのせて、水の中を進む。",
+              "next": "足もとを見る"
             },
             {
-              "id": "leave",
-              "label": "いったん戻る",
-              "kind": "auto",
-              "success": {
-                "text": "いったん堤防を離れた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
-            }
-          ]
-        },
-        "passed": {
-          "text": "釣り人が、ぬかるみに倒れた。\n川の音が、少し大きくなった気がした。",
-          "choices": [
-            {
-              "id": "go",
-              "label": "沈下橋へ",
-              "kind": "auto",
-              "success": {
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "v2"
-                  }
-                ],
-                "next": "@quest"
-              }
+              "text": "水の底が、やわらかい。\n泥だと思って踏むと、少し動いた。",
+              "music": "stop"
             },
             {
-              "id": "leave",
-              "label": "いったん戻る",
-              "kind": "auto",
-              "success": {
-                "text": "いったん堤防を離れた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
-              }
+              "text": "水の中に、顔があった。\n感染した人が、上を向いて寝ている。\n熱い体を、冷やしているのだ。",
+              "illust": "river_under",
+              "sfx": "heartbeat",
+              "next": "前へ進む"
+            },
+            {
+              "text": "一人ではない。用水路の底いっぱいに、\nすき間なく、並んでいた。\nその上を、歩いてきたのだ。"
             }
-          ]
-        }
-      }
-    },
-    {
-      "id": "ev_q_riv_2",
-      "title": "沈下橋",
-      "area": "river",
-      "kind": "quest",
-      "weight": 0,
-      "repeatPolicy": {
-        "maxPerRun": 99
-      },
-      "conditions": [],
-      "sceneId": "river",
-      "entryNode": "start",
-      "nodes": {
-        "start": {
-          "text": "手すりのない沈下橋。濁った水が、橋の上を薄く流れている。\n向こう岸の堤防の上に、人影がずらりと並んで、北のほうを向いていた。",
+          ],
+          "text": "足首を、何かがゆるく握った。\n水の中の目が、まばたきをする。\n岸まで、あと五歩。",
           "choices": [
             {
-              "id": "cross",
-              "label": "流れを読んで、一歩ずつ渡る",
+              "id": "grab",
+              "label": "握られたまま進む",
               "kind": "check",
               "check": {
-                "stat": "PER",
-                "difficulty": 12
+                "stat": "STR",
+                "difficulty": 13
               },
               "success": {
-                "text": "水の薄いところを選んで、向こう岸に渡りきった。\n堤防の人影は、まだこちらに気づいていない。",
+                "text": "力まかせに、足を引き抜いた。\n一歩ごとに、別の手が触れてくる。\n缶だけは離さず、岸に上がった。",
                 "effects": [
                   {
                     "type": "quest",
-                    "action": "setStage",
-                    "stageId": "v3"
+                    "action": "complete",
+                    "ending": "cost"
                   }
-                ],
-                "next": "@quest"
+                ]
               },
               "failure": {
-                "text": "足をすべらせ、膝まで水に浸かった。\n冷たさで、体がこわばる。",
+                "text": "膝まで、いっぺんに引きこまれた。\n缶が流れ、泥水を飲む。\n必死でつかんだ草は、堤防の上\n——あの列の、すぐ足もとだった。",
                 "effects": [
-                  {
-                    "type": "hp",
-                    "value": -2
-                  },
                   {
                     "type": "quest",
                     "action": "setStage",
@@ -308,16 +715,104 @@
               }
             },
             {
-              "id": "wade",
-              "label": "急いで駆け抜ける",
+              "id": "back",
+              "label": "缶を置いて引き返す",
               "kind": "auto",
               "success": {
-                "text": "水しぶきを上げて、橋を駆け抜けた。\n堤防の人影のいくつかが、こちらを向いた。",
+                "text": "缶を浮かせて、手をはなした。\n足首の手が、缶のほうへ動く。\nその間に、おばあさんの家まで走った。",
                 "effects": [
                   {
-                    "type": "noise",
-                    "value": 2
-                  },
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_riv_2",
+      "title": "水門番の家",
+      "area": "river",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "sceneId": "oldhouse",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "「とめ、といいます。八十二です」\nおばあさんは、玄関に鍵をかけた。\n「うちは代々、水門の番をしてきてね」"
+            },
+            {
+              "text": "ちゃぶ台いっぱいに、湯のみがある。\nどれにも、熱い茶がついであった。\n「あの人たちに、出すんだよ」",
+              "illust": "river_tea"
+            },
+            {
+              "text": "「何を待っているのか、ご存じですか」\nとめは、急須を持つ手を止めた。\n「さあ。年寄りには、分からないねえ」"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "そう言いながら、窓の外の\n火の見櫓を、ちらりと見た。\n屋根の下に、半鐘が下がっている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "そう言いながら、畳に耳をつけた。\nごう、と低い音がしている。\n「……まだ、だいじょうぶ」"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "そう言いながら、右の手のひらを\n何度も、割烹着でぬぐっている。\n「……ぬれた手は、すべるからねえ」"
+            },
+            {
+              "text": "何かを、隠している。"
+            },
+            {
+              "text": "正しい言葉で応えてやれば、\n感染者は、おとなしくなることがある。\nあの列にも、待つ何かがあるはずだ。"
+            }
+          ],
+          "text": "「お茶を出してくるよ」と、とめは\n勝手口から出ていった。\nいまのうちに、調べられそうだ。",
+          "choices": [
+            {
+              "id": "look",
+              "label": "家の中を調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              }
+            },
+            {
+              "id": "straight",
+              "label": "調べずに堤防へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "外に出ると、とめは列の足もとに\n湯のみを並べていた。\n誰も、噛みつこうとはしない。",
+                "effects": [
                   {
                     "type": "quest",
                     "action": "setStage",
@@ -332,7 +827,7 @@
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "橋の手前で引き返した。",
+                "text": "裏の畑から、堤防を離れた。\n茶の匂いが、しばらくついてきた。",
                 "effects": [
                   {
                     "type": "time",
@@ -342,32 +837,1020 @@
               }
             }
           ]
+        },
+        "search": {
+          "text": "どこを調べる？\nとめが戻るまでに、\n三か所が限度だろう。",
+          "choices": [
+            {
+              "id": "log",
+              "label": "水門の日誌",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "log"
+                  }
+                ],
+                "next": "s_log"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_river",
+                  "id": "log"
+                }
+              ]
+            },
+            {
+              "id": "cups",
+              "label": "湯のみ",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "cups"
+                  }
+                ],
+                "next": "s_cups"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_river",
+                  "id": "cups"
+                }
+              ]
+            },
+            {
+              "id": "boots",
+              "label": "土間",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "boots"
+                  }
+                ],
+                "next": "s_boots"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_river",
+                  "id": "boots"
+                }
+              ]
+            },
+            {
+              "id": "altar",
+              "label": "仏壇",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "altar"
+                  }
+                ],
+                "next": "s_altar"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_river",
+                  "id": "altar"
+                }
+              ]
+            },
+            {
+              "id": "scope",
+              "label": "窓の双眼鏡",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "clue",
+                    "id": "scope"
+                  }
+                ],
+                "next": "s_scope"
+              },
+              "visibleIf": [
+                {
+                  "type": "spot",
+                  "questId": "q_river",
+                  "id": "scope"
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_log": {
+          "pages": [
+            {
+              "text": "水門の日誌が、五十冊も並んでいた。\n雨の量と、水の高さ。\n最後の一冊だけ、字が震えている。",
+              "next": "騒ぎの夜を開く"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『北橋が閉まり、二十三人が堤防に\n　残された。朝には開くという。\n　開いたら、わたしが半鐘を鳴らす』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『それまで、はぐれないように、\n　手を離さないで、と頼んだ。\n　みんな、うなずいてくれた』\nそのあとのページは、真っ白だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "『堤防から、水がふき出した。\n　切れたら、下の団地がのまれる。\n　土のうは、もうない』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "『二十三人が、手をつないで並んだ。\n　体で押さえる、と言う。\n　噛まれた人もいたのに、\n　誰も、手を離さなかった』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "『逃げてきた人を、手をつないで\n　渡らせた。二十四人。\n　うちの人が、いちばんまん中』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "『まん中で、手が離れた。\n　うちの人が、流された。』",
+              "next": "次の行を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "『離したのは』\nそこから先は、ぬれてにじんでいた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「見つかったかい」\n勝手口のほうで、とめの声がした。",
+              "next": "返事をする"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "返事をしかけて、気づいた。\n窓の外の堤防に、とめが立っている。\nまだ、茶を配っているところだった。",
+              "music": "stop",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "日誌の表紙に、名前が二つあった。\n『水門番　清造・とめ』",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_cups": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "湯のみに、小さな紙が貼ってある。\n『田中さん』『赤いセーターの方』\n一人ずつ、覚えて書いたのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "名前の下に、同じ言葉がある。",
+              "next": "紙の裏を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『橋が開くまで』\nどの紙にも、そう書いてあった。\n二十三枚。一枚も、はがれていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "戻ってきた湯のみが、泥だらけだ。\n感染した人たちが、茶を飲んでいる。\nそれにしても、泥が多すぎる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "爪で土をけずった、細かい粒だった。",
+              "next": "泥にさわる"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "川の土だ。素手で掘って、\n堤防の穴につめているのだろう。\n湯のみの底に、はがれた爪が\nひとつ、沈んでいた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "湯のみは、きちんと四列に並んでいる。",
+              "next": "湯のみを数える"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "二十四個あった。\n堤防の人は、二十三人だ。\n一つ、多い。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "まん中の一つだけ、伏せてあった。\n古い、大きな湯のみだ。\n底に『清造』と書いてある。\nとめの、夫の名前だろうか。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「見つかったかい」\n勝手口のほうで、とめの声がした。",
+              "next": "返事をする"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "返事をしかけて、気づいた。\n窓の外の堤防に、とめが立っている。\nまだ、茶を配っているところだった。",
+              "music": "stop",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "やかんが、また沸きはじめた。\n一日に、何度も運んでいるのだ。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_boots": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "土間のすみに、布がかけてあった。\nめくると、旅行鞄が並んでいる。\nどれも、名札がついていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "二十三個。堤防の人たちの荷物だ。",
+              "next": "名札を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『おばあちゃんへ　あした着くよ』\n子どもの字の札が、混じっていた。\nみんな、北橋を渡って、\n家族に会うはずだったのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "土間に、スコップが積んである。\n柄が折れた物ばかりだった。\n横に、土のうの空き箱がある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "『土のう袋　五百枚』",
+              "next": "箱をのぞく"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "一枚も、残っていなかった。\n壁に、水の高さの線が引いてある。\nいちばん上の線は、\nこの家の、天井の高さだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "土間に、男物の長靴があった。\n片方しかない。\n水を吸って、重くなっている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "逆さにすると、泥が流れ出た。",
+              "next": "逆さにする"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "泥の中に、小さな魚が一匹いた。\n川の底まで、沈んだ靴だ。\nそれを、誰かが拾ってきて、\nきれいにそろえて、置いている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「見つかったかい」\n勝手口のほうで、とめの声がした。",
+              "next": "返事をする"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "返事をしかけて、気づいた。\n窓の外の堤防に、とめが立っている。\nまだ、茶を配っているところだった。",
+              "music": "stop",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "土間の土に、はだしの跡がある。\n奥から来て、押し入れの前で消えていた。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_altar": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "仏壇に、夫の写真が飾ってあった。\n消防団のはっぴを着ている。\n手に、大きな木槌を持っていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『半鐘番　清造　昭和五十年』",
+              "next": "裏の字を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "半鐘は、木槌がないと鳴らせない。\n写真の下に、預かり証があった。\n『木槌は、消防団の詰所で保管』\n鳴らしたくても、できなかったのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "仏壇の横に、古い写真があった。\n人が手をつないで、堤防に並んでいる。\nいまの列と、まったく同じ姿だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "『昭和三十四年　大水の夜』",
+              "next": "裏の字を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "『五十人で、朝まで押さえた。\n　七人、帰らなかった。\n　堤防は、切れなかった』\n写真のすみに、若いとめがいた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "仏壇に、白い紙が立ててあった。\n『清造』\n筆の字が、まだ黒々としている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "日付は、騒ぎの夜だった。",
+              "next": "紙の裏を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "『まだ、見つかりません。\n　だから、線香はあげません』\n香炉の灰は、きれいにならしてある。\nとめは、まだ待っているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「見つかったかい」\n勝手口のほうで、とめの声がした。",
+              "next": "返事をする"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "返事をしかけて、気づいた。\n窓の外の堤防に、とめが立っている。\nまだ、茶を配っているところだった。",
+              "music": "stop",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "仏壇の戸を、そっと閉めた。\n閉める前に、花が揺れた気がした。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "s_scope": {
+          "pages": [
+            {
+              "text": "窓ぎわに、古い双眼鏡がある。\n堤防の列に、向けてあった。",
+              "next": "双眼鏡をのぞく"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "誰も、川を見ていなかった。\nあごを上げて、同じ所を見ている。\n火の見櫓の、半鐘だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "まばたきもせずに、待っている。\n目がかわいて、涙が流れていた。\nそれでも、誰も目をそらさない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "足もとの土から、水がしみ出していた。\nみんな、かかとで土を踏んでいる。\nひと足ずつ、かわるがわるに。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "列のうしろは、低くなっている。\nその先に、団地の屋根が見えた。\n川の水は、屋根より高い所にある。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "列のまん中に、一人ぶんのすき間。\n右の男の手が、空をつかんでいる。\n握って、開いて。また、握って。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "左の女は、口を動かしていた。\n『は、な、さ、な、い、で』\n声を出さずに、何度も。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「見つかったかい」\n勝手口のほうで、とめの声がした。",
+              "next": "返事をする"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "返事をしかけて、気づいた。\n窓の外の堤防に、とめが立っている。\nまだ、茶を配っているところだった。",
+              "music": "stop",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "双眼鏡の目当てに、割烹着の糸くずが\nついていた。毎日、見ているのだ。",
+          "choices": [
+            {
+              "id": "more",
+              "label": "ほかも調べる",
+              "kind": "auto",
+              "success": {
+                "next": "search"
+              },
+              "visibleIf": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": true
+                }
+              ]
+            },
+            {
+              "id": "out",
+              "label": "ここまでにする",
+              "kind": "auto",
+              "success": {
+                "next": "out"
+              }
+            }
+          ]
+        },
+        "out": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「…ミツカッタカイィ……」\nもう一度、とめの声がした。\nさっきより、ずっと近い。",
+              "next": "勝手口を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "障子に、女の影がうつっていた。\n感染した誰かが、とめの口まねを\nしているのだ。毎日聞いて、覚えた声で。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "玄関にも、影があった。\n窓にも。となりの部屋の、障子にも。",
+              "music": "stop",
+              "next": "うしろへ下がる"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "影は、みんな手をつないでいた。\n家を、ぐるりと囲んでいる。",
+              "illust": "river_house",
+              "sfx": "heartbeat"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "障子を破って、熱い手が入ってきた。\nこちらの手首を、やさしく握る。\n反対の手も、別の誰かに握られた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「…コレデェ……ソロッタァ……」\n外へ、川のほうへ、引かれていく。",
+              "next": "手を引かれる"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「お茶だよ！　熱いから、気をつけて！」\nとめが、大声でお盆を鳴らした。\n手が離れて、みんな、茶のほうを向く。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": false
+                }
+              ],
+              "text": "「お行き。いまのうちだよ」\nとめは、小さく手を合わせた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "searchLeft",
+                  "questId": "q_river",
+                  "value": true
+                }
+              ],
+              "text": "とめが戻る足音を聞いて、\n使った物を、元の場所に戻した。"
+            }
+          ],
+          "text": "電話の横に、二枚の紙が貼ってある。\n『消防団の詰所』と『北橋の検問所』。\nどちらかへ行けば、あの人たちが\n待っているものが、分かるだろう。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "外へ出る",
+              "kind": "auto",
+              "success": {
+                "text": "とめは、また湯を沸かしはじめた。\n背中を向けたまま、言った。\n「あの人たちを、責めないでおくれ」",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v3"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "straight",
+              "label": "そのまま堤防へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "ぬれた草を踏んで、堤防へ上がった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v3"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
         }
       }
     },
     {
-      "id": "ev_q_riv_3",
-      "title": "堤防の群れ",
-      "area": "river",
+      "id": "ev_q_riv_b1",
+      "title": "消防団の詰所",
+      "area": "industrial",
       "kind": "quest",
       "weight": 0,
       "repeatPolicy": {
         "maxPerRun": 99
       },
       "conditions": [],
-      "sceneId": "farm",
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "gym",
+            "weight": 1
+          },
+          {
+            "value": "vend",
+            "weight": 1
+          },
+          {
+            "value": "tower",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "industrial",
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "向こう岸の堤防。農機具小屋は、堤防を下りたすぐ先だ。\nその堤防の上を、人が埋め尽くしていた。北橋のほうを向いて、雨に打たれたまま立っている。",
+          "pages": [
+            {
+              "text": "川の消防団の詰所は、\n工場の並ぶ通りのはずれにあった。\n赤いポンプ車が、道をふさいでいる。",
+              "next": "耳をすます"
+            },
+            {
+              "text": "工場の機械が、一台だけ動いている。\nがしゃん。がしゃん。\n何も入れないまま、から打ちしていた。",
+              "music": "stop"
+            }
+          ],
+          "text": "詰所の入口で、赤い灯が回っている。",
           "choices": [
             {
               "id": "go",
-              "label": "堤防を越える",
+              "label": "詰所へ向かう",
               "kind": "auto",
               "success": {
-                "effects": [],
-                "next": "boss"
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "gym": "i_gym",
+                    "vend": "i_vend",
+                    "tower": "i_tower"
+                  }
+                }
               }
             },
             {
@@ -375,7 +1858,7 @@
               "label": "今は離れる",
               "kind": "auto",
               "success": {
-                "text": "橋のたもとまで引き返した。",
+                "text": "がしゃん。がしゃん。\n機械の音が、背中を押してくる。\n今日は、ここまでにした。",
                 "effects": [
                   {
                     "type": "time",
@@ -386,171 +1869,1014 @@
             }
           ]
         },
-        "boss": {
-          "text": "最後尾の一人が、ゆっくりと振り返った。\n「渡ラセテ……渡ラセテ……」\nそのつぶやきが、堤防の端から端まで伝わっていく。",
+        "i_gym": {
+          "text": "工場の広場で、作業着の三十人が\n体操をしていた。音楽は、鳴っていない。\n全員が感染している。\n両腕を上げて、横に曲げて。",
           "choices": [
             {
-              "id": "split",
-              "label": "水の引いた用水路を渡り、半分だけを相手にする",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "flag",
-                  "key": "riv_sluice",
-                  "value": true
-                },
-                "label": "［要：水門を閉める］"
-              },
-              "success": {
-                "text": "用水路の底を走り抜けると、群れが二つに割れた。\nこちら側に残ったのは、半分ほどだ。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_LEVEE_HALF"
-                    ],
-                    "start": "first",
-                    "onWin": "won_a"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "fight",
-              "label": "堤防を強行突破する",
-              "kind": "auto",
-              "success": {
-                "text": "群れが、一斉にこちらへなだれこんできた。",
-                "effects": [
-                  {
-                    "type": "combat",
-                    "enemies": [
-                      "BOSS_LEVEE"
-                    ],
-                    "start": "normal",
-                    "onWin": "won"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "swim",
-              "label": "増水した用水路を、燃料小屋まで渡る",
+              "id": "join",
+              "label": "列に入って、まねをする",
               "kind": "check",
               "check": {
-                "stat": "STR",
-                "difficulty": 13
+                "stat": "WIL",
+                "difficulty": 12
               },
               "success": {
-                "text": "胸まで水に浸かりながら、用水路を渡りきった。\n群れは、堤防の上から動かなかった。",
+                "text": "深呼吸まで、いっしょにやった。\n終わると、全員が頭を下げて、\nばらばらに歩いていった。\n少しだけ、体が軽くなった気がする。",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "cost"
+                    "type": "mind",
+                    "value": 1
                   }
-                ]
+                ],
+                "next": "door"
               },
               "failure": {
-                "text": "流れに足をすくわれた。\n岸にしがみつくと、堤防の上から、いくつもの手が伸びてきた。",
+                "text": "右と左を、間違えた。\n三十人の動きが、ぴたりと止まる。\n「…ハジメカラァ……ヤリナオシィッ！」\n詰所まで、全力で走った。",
+                "effects": [
+                  {
+                    "type": "noise",
+                    "value": 2
+                  }
+                ],
+                "next": "door",
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "wait",
+              "label": "終わるまで待つ",
+              "kind": "auto",
+              "success": {
+                "text": "終わったと思うと、また最初から。\n六回めで、ようやく解散した。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 20
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_vend": {
+          "text": "道ばたの自動販売機に、明かりが\nついていた。近づくと、がこん、と\n音がして、缶が一本落ちてきた。\n誰も、押していない。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "缶を取る",
+              "kind": "auto",
+              "success": {
+                "text": "『おつかれさま　一本どうぞ』と、\n工場の人の字で、紙が貼ってある。\n感染した誰かが、裏で毎日、\n足してくれているらしい。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "loot",
+                    "pool": "industrial"
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "取らずに通る",
+              "kind": "auto",
+              "success": {
+                "text": "がこん。がこん。がこん。\nうしろで、缶が落ち続けた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "i_tower": {
+          "text": "「おうい」\n鉄塔の上から、声がした。\n作業着の男が、手を振っている。\n目は澄んでいた。感染していない。",
+          "choices": [
+            {
+              "id": "ask",
+              "label": "消防団のことを聞く",
+              "kind": "auto",
+              "success": {
+                "text": "「詰所のやつは、人を助けたがってる。\n　『ここにいる』と叫んでやれ。\n　喜んで、すっ飛んでいくぞ」",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN08"
+                  }
+                ],
+                "next": "door"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "手だけ振って通る",
+              "kind": "auto",
+              "success": {
+                "text": "男は、いつまでも手を振っていた。\nよく見ると、もう片方の手は、\n下りる梯子を、握っていない。\n梯子は、とうに外れていた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "door"
+              }
+            }
+          ]
+        },
+        "door": {
+          "pages": [
+            {
+              "text": "詰所の戸が、開いていた。\n中から、重い足音がする。",
+              "next": "中をのぞく"
+            },
+            {
+              "text": "感染した消防士が、人を背負っていた。\n「…モウゥ……ダイジョウブゥ……」\nやさしく床に下ろして、毛布をかける。",
+              "illust": "river_carry"
+            },
+            {
+              "text": "訓練用の、人形だった。\n消防士は、また同じ人形を持ち上げて、\n入口まで戻り、助けはじめる。"
+            }
+          ],
+          "text": "ロッカーは、部屋のいちばん奥だ。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "毛布の陰をはっていく",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "消防士が背中を向けるたびに、\n毛布から毛布へ移った。\nどの毛布の下も、人形だった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "study"
+              },
+              "failure": {
+                "text": "腰に、太い腕が回った。\n体が浮いて、背中にかつがれる。\n「…イキテルゥ……イキテルゾォォッ！」",
                 "effects": [
                   {
                     "type": "combat",
                     "enemies": [
-                      "BOSS_LEVEE"
+                      "EN08"
                     ],
                     "start": "ambush",
-                    "onWin": "won"
+                    "onWin": "study"
                   }
                 ],
                 "fx": "shake"
               }
-            }
-          ]
-        },
-        "won": {
-          "text": "最後の一人が、堤防の斜面を転がり落ちた。\n北橋のほうを向いて立つ人は、もういない。",
-          "choices": [
+            },
             {
-              "id": "shed",
-              "label": "農機具小屋へ",
+              "id": "push",
+              "label": "横を走りぬける",
               "kind": "auto",
               "success": {
-                "text": "小屋の戸を開けると、軽油の匂いがした。",
+                "text": "「…ニゲオクレェ……ハッケンンッ！」\n人形を放り出して、走ってきた。",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "normal"
+                    "type": "combat",
+                    "enemies": [
+                      "EN08"
+                    ],
+                    "start": "random",
+                    "onWin": "study"
                   }
                 ]
               }
             },
             {
-              "id": "bell",
-              "label": "火の見櫓の半鐘を見上げてから",
-              "kind": "auto",
+              "id": "call",
+              "label": "外で「ここにいる！」と叫ぶ",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN08"
+                },
+                "label": "［要：消防士の解読］"
+              },
               "success": {
-                "text": "この人たちは、橋が開くのを待っていたのだろうか。",
+                "text": "「いま行くぞ！　がんばれ！」\n消防士は、声のほうへ走っていった。\n誰もいない道を、どこまでも。",
                 "effects": [
                   {
-                    "type": "mind",
-                    "value": 1
-                  },
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "normal"
+                    "type": "despair",
+                    "value": -2
                   }
-                ]
+                ],
+                "next": "study"
               }
             }
           ]
         },
-        "won_a": {
-          "text": "残った群れが、用水路の泥の中に崩れ落ちた。\n向こう側の半分は、まだ北を向いて立っている。",
-          "choices": [
+        "study": {
+          "pages": [
             {
-              "id": "shed",
-              "label": "農機具小屋へ",
-              "kind": "auto",
-              "success": {
-                "text": "小屋の戸を開けると、軽油の匂いがした。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
-                  }
-                ]
-              }
+              "text": "詰所の壁に、名札が並んでいた。\n赤い札は、出動したまま帰らない人。\n二十枚が、全部、赤だった。",
+              "art": "depot"
             },
             {
-              "id": "bell",
-              "label": "老婆の家のほうへ手を振ってから",
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『半鐘番　清造』のロッカーがある。",
+              "next": "ロッカーを開ける"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "太い木槌が、布に包んであった。\n横に、清造の字で紙がある。\n『一つ打てば、火事。\n　三つ続けて打てば、もう安心』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "作業台に、大きな鉄の輪がのっていた。",
+              "next": "作業台を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "水門を回す、ハンドルだった。\n折れた軸が、新しく直してある。\n『修理完了。とめさんに届けること』\n届けに行った人は、帰らなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "机に、出動の記録が開いてあった。",
+              "next": "記録を開く"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "『水門番の清造、川に流される。\n　妻のとめが、岸で名前を呼んでいる。\n　下流を捜索。見つからず』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "『北橋の下を、まだ見ていない』\n最後の行は、赤い線で囲ってあった。"
+            }
+          ],
+          "text": "赤い札が一枚、ことりと裏返った。",
+          "choices": [
+            {
+              "id": "mallet",
+              "label": "木槌を持っていく",
               "kind": "auto",
               "success": {
-                "text": "堤防の向こうで、小さな手が振り返した。",
+                "text": "ずしりと、重かった。\nこれで、合図を鳴らしてやれる。",
                 "effects": [
+                  {
+                    "type": "clue",
+                    "id": "post"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_mallet",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ]
+            },
+            {
+              "id": "mallet_tag",
+              "label": "清造の札も裏返しておく",
+              "kind": "auto",
+              "success": {
+                "text": "『清造』の札を、白いほうに戻した。\n木槌の柄は、手の形にすりへっていた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "post"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_mallet",
+                    "qty": 1
+                  },
                   {
                     "type": "mind",
                     "value": 1
-                  },
-                  {
-                    "type": "quest",
-                    "action": "complete",
-                    "ending": "special"
                   }
                 ]
-              }
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ]
+            },
+            {
+              "id": "handle",
+              "label": "ハンドルを持っていく",
+              "kind": "auto",
+              "success": {
+                "text": "肩にかつぐと、骨がきしんだ。\n水門が閉まれば、水は引くはずだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "post"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_gate_handle",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ]
+            },
+            {
+              "id": "handle_oil",
+              "label": "油も差しておく",
+              "kind": "auto",
+              "success": {
+                "text": "軸に油を差すと、軽く回った。\n直した人の仕事が、ていねいだった。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "post"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_gate_handle",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ]
+            },
+            {
+              "id": "note",
+              "label": "出動の記録を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "列のすき間は、清造の場所だ。\nあの人たちは、まだ待っている。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "post"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ]
+            },
+            {
+              "id": "note_tag",
+              "label": "清造の札を探す",
+              "kind": "auto",
+              "success": {
+                "text": "『清造』の札は、まだ赤いままだった。\n帰ってきたら、裏返してやりたい。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "post"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ]
             }
           ]
         }
       }
     },
     {
-      "id": "ev_q_riv_s1",
-      "title": "水門",
+      "id": "ev_q_riv_b2",
+      "title": "北橋のたもと",
+      "area": "highway",
+      "kind": "quest",
+      "weight": 0,
+      "repeatPolicy": {
+        "maxPerRun": 99
+      },
+      "conditions": [],
+      "hiddenStateRoll": {
+        "key": "incident",
+        "table": [
+          {
+            "value": "wiper",
+            "weight": 1
+          },
+          {
+            "value": "umb",
+            "weight": 1
+          },
+          {
+            "value": "tent",
+            "weight": 1
+          }
+        ]
+      },
+      "sceneId": "highway",
+      "entryNode": "start",
+      "nodes": {
+        "start": {
+          "pages": [
+            {
+              "text": "国道を北へ行くと、北橋に出る。\n道は、置いていかれた車で\nいっぱいだった。",
+              "next": "歩きだす"
+            },
+            {
+              "text": "車の中から、寝息が聞こえる。\nどの車からも。何十台もの車から、\n同じ速さの、寝息がした。",
+              "music": "stop"
+            }
+          ],
+          "text": "検問所の旗が、遠くに見えている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "検問所へ向かう",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "byHidden": "incident",
+                  "map": {
+                    "wiper": "i_wiper",
+                    "umb": "i_umb",
+                    "tent": "i_tent"
+                  }
+                }
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "寝息をさまさないように、引き返した。\n一台だけ、窓がくもっていない車がある。\n中の人は、起きていた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "i_wiper": {
+          "text": "一台だけ、ワイパーが動いていた。\n雨はやんでいるのに、右、左、右。\nガラスの内側を、手のひらが\n同じ速さで、ふいている。",
+          "choices": [
+            {
+              "id": "open",
+              "label": "窓を叩いてみる",
+              "kind": "auto",
+              "success": {
+                "text": "窓が下りて、老夫婦が顔を出した。\n二人とも、感染していない。\n「眠っている人を起こさないようにね」\n飴玉を、ひとつくれた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "目をそらして通る",
+              "kind": "auto",
+              "success": {
+                "text": "右、左、右。\n音が止まり、車のドアが開いた。\n足音は、すぐうしろまで来て、\nまた、車へ戻っていった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_umb": {
+          "text": "道に、開いた傘が並んでいた。\n赤、黒、黄色。何十本も、ふせてある。\nその一本だけが、ゆっくりと\n回っている。",
+          "choices": [
+            {
+              "id": "lift",
+              "label": "回る傘を持ち上げる",
+              "kind": "auto",
+              "success": {
+                "text": "下にいたのは、親猫と子猫だった。\n傘は、猫たちの屋根だったのだ。\n横に、使える物の入った袋がある。\n誰かが、餌といっしょに置いたらしい。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "loot",
+                    "pool": "highway"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "傘をよけて通る",
+              "kind": "auto",
+              "success": {
+                "text": "通りすぎてから、振り返った。\n全部の傘が、回っていた。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "i_tent": {
+          "text": "検問所の白いテントに、影がある。\n内側の明かりで、人の形が\nくっきりとうつっている。\n影は、こちらへ手を振っていた。",
+          "choices": [
+            {
+              "id": "wave",
+              "label": "手を振りかえす",
+              "kind": "auto",
+              "success": {
+                "text": "「止まれ……なんだ、感染してないな」\n若い検問の係が、顔を出した。\n「並んでる連中は、発車の合図で動く。\n　通りたいなら、そう言ってやれ」",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  },
+                  {
+                    "type": "decode",
+                    "enemyId": "EN02"
+                  }
+                ],
+                "next": "counter"
+              }
+            },
+            {
+              "id": "pass",
+              "label": "影を見ないで通る",
+              "kind": "auto",
+              "success": {
+                "text": "テントの反対側には、明かりがなかった。\n影をうつす光が、どこにもない。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  }
+                ],
+                "next": "counter"
+              }
+            }
+          ]
+        },
+        "counter": {
+          "pages": [
+            {
+              "text": "検問所の柵の前に、人が並んでいた。\n鞄を持った、勤め帰りの人たちだ。\n全員が感染して、橋が開くのを\n待っている。",
+              "next": "列の先を見る"
+            },
+            {
+              "text": "列の先頭が、足踏みをしていた。\n柵にぶつかっては、一歩下がる。\nぶつかった所の鉄が、丸くへこんでいた。"
+            }
+          ],
+          "text": "橋の下へ行くには、列を横切るしかない。",
+          "choices": [
+            {
+              "id": "back",
+              "label": "すき間をぬける",
+              "kind": "check",
+              "check": {
+                "stat": "AGI",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "「失礼します」と、つい言ってしまった。\n誰も怒らず、少しずつつめてくれる。\n背中を向けたまま、通りぬけた。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ],
+                "next": "shelf"
+              },
+              "failure": {
+                "text": "靴を踏んでしまった。\n前の人が、首だけで振り返る。\n「…ワリコミハァ……イケマセンンッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN02"
+                    ],
+                    "start": "ambush",
+                    "onWin": "shelf"
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "押しのけて通る",
+              "kind": "auto",
+              "success": {
+                "text": "「…ジュンバンン……ジュンバンンッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN02"
+                    ],
+                    "start": "random",
+                    "onWin": "shelf"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "depart",
+              "label": "「まもなく発車します」と言う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN02"
+                },
+                "label": "［要：通勤者の解読］"
+              },
+              "success": {
+                "text": "列の全員が、一歩、横へ動いた。\n「……やれやれ、やっと帰れる」\n誰かが、ほっとした声で言った。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "shelf"
+              }
+            }
+          ]
+        },
+        "shelf": {
+          "pages": [
+            {
+              "text": "橋のたもとに下りると、川の音がする。\n検問所の机と、立て札があった。",
+              "art": "river"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "机の引き出しに、命令書が残っていた。",
+              "next": "命令書を読む"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "『北橋は、二度と開けない。\n　堤防の者には、朝には開くとだけ\n　伝えよ。騒ぎになるのを防ぐため』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "とめは、それを信じて伝えたのだ。\n二十三人は、もう何度、\n朝を迎えたのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "立て札に、川ぞいの地図が貼ってある。",
+              "next": "地図を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "堤防の下の団地に、赤い印があった。\n『寝たきりの人と、子ども。四百人。\n　運ぶ車は、来ない』"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "それを見て、とめがまた茶をつぎ足した。\n「明日も、あさっても、いれてあげる。\n　だから、ここでゆっくり休みなさい」"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "団地の窓に、明かりが見える。\nあの列が手を離せば、\n水は、あそこへ落ちるのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "橋の足に、流木がたまっている。\n白い布が一枚、引っかかっていた。",
+              "next": "橋の下を見る"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "布の下に、手が見えた。\n水門番の、はっぴを着た人だ。\nおだやかな顔で、目を閉じている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "手ぬぐいを、固く握っていた。\nすみに、糸で『とめ』と縫ってある。"
+            }
+          ],
+          "text": "川上のほうに、あの列が小さく見えた。",
+          "choices": [
+            {
+              "id": "note",
+              "label": "命令書の言葉を覚える",
+              "kind": "auto",
+              "success": {
+                "text": "橋は開かない。\nそれでも、あの人たちは待っている。\n待つのを終わらせる合図が、いる。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "bridge"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ]
+            },
+            {
+              "id": "note_burn",
+              "label": "命令書を破って捨てる",
+              "kind": "auto",
+              "success": {
+                "text": "細かく破って、川に流した。\nこんな紙を、とめに見せたくない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "bridge"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ]
+            },
+            {
+              "id": "note2",
+              "label": "団地の明かりを覚える",
+              "kind": "auto",
+              "success": {
+                "text": "あの人たちは、感染してからもずっと、\n四百人を、守っているのだ。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "bridge"
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ]
+            },
+            {
+              "id": "note2_wave",
+              "label": "団地に手を振る",
+              "kind": "auto",
+              "success": {
+                "text": "窓のひとつで、小さな影が手を振った。\nあの子は、守られていることを\nきっと知らない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "bridge"
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ]
+            },
+            {
+              "id": "towel",
+              "label": "手ぬぐいをあずかる",
+              "kind": "auto",
+              "success": {
+                "text": "冷たい指を、一本ずつ開いた。\nとめに、届けなければならない。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "bridge"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_tenugui",
+                    "qty": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ]
+            },
+            {
+              "id": "towel_lay",
+              "label": "岸に寝かせてあげる",
+              "kind": "auto",
+              "success": {
+                "text": "岸の草の上に、そっと寝かせた。\n手ぬぐいをあずかり、手を合わせた。",
+                "effects": [
+                  {
+                    "type": "clue",
+                    "id": "bridge"
+                  },
+                  {
+                    "type": "item",
+                    "itemId": "k_tenugui",
+                    "qty": 1
+                  },
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ]
+              },
+              "visibleIf": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ev_q_riv_3",
+      "title": "堤防の列",
       "area": "river",
       "kind": "quest",
       "weight": 0,
@@ -562,120 +2888,577 @@
       "entryNode": "start",
       "nodes": {
         "start": {
-          "text": "堤防の脇の水門。錆びたハンドルの前に、防火服の男が立っている。\n「逃ゲ遅レハ……居マセンカ……」\n老婆は、家の窓から心配そうに見ていた。",
+          "pages": [
+            {
+              "text": "堤防に上がると、川の音で\nほかには何も聞こえなくなった。\n二十三人は、手をつないだままだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                }
+              ],
+              "text": "風で、半鐘がかすかに鳴った。\n二十三人の首が、さっと上を向く。\n違うと分かると、また、うなだれた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                }
+              ],
+              "text": "踏んだ土から、水がふき出した。\nいちばん近い男が、はだしの足で、\n急いでそれをふさいだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                }
+              ],
+              "text": "とめが、すき間のそばに立っていた。\n右手を出しては、引っこめている。\n「わたしが、入ればいいのかねえ」"
+            },
+            {
+              "text": "小屋へ行くには、列を通りぬける。\nあいているのは、あのすき間だけだ。",
+              "next": "すき間を見る"
+            },
+            {
+              "text": "川の音が、ふっと遠くなった。\n誰も動いていないのに、すき間が、\n目の前にある。",
+              "music": "stop"
+            },
+            {
+              "text": "二十三人が、こちらを見ていた。\n左右から、熱い手がのびてくる。\n「…ヤットォ……キタァ……」",
+              "illust": "river_turn",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "指が、指のあいだに入ってきた。\nこの人たちは、何かを待っている。\nそれを、間違えるわけにはいかない。",
           "choices": [
             {
-              "id": "wheel",
-              "label": "消防士の背後から、ハンドルを回す",
-              "kind": "check",
-              "check": {
-                "stat": "STR",
-                "difficulty": 12
-              },
+              "id": "think",
+              "label": "何を待っているのか考える",
+              "kind": "auto",
               "success": {
-                "text": "錆びたハンドルが、きしみながら回った。\n水門が下りていく。消防士は、音のしたほうを探してうろうろしている。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 20
-                  }
-                ],
-                "next": "found"
-              },
-              "failure": {
-                "text": "ハンドルが固くて回らない。\nきしむ音に、消防士が振り向いた。",
+                "next": "gate"
+              }
+            },
+            {
+              "id": "fight",
+              "label": "手を振りほどいて突っきる",
+              "kind": "auto",
+              "success": {
+                "text": "腕を引くと、列がぐにゃりと曲がった。\n二十三人が、いっせいに向かってくる。\n「…ハナスナァァ……ハナスナァァッ！」",
                 "effects": [
                   {
                     "type": "combat",
                     "enemies": [
-                      "EN08"
+                      "BOSS_LEVEE"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "指を、一本ずつほどいた。\n「…マタァ……ヒトリィ……」\n悲しそうな声が、端まで伝わった。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "gate": {
+          "pages": [
+            {
+              "text": "つながれた手は、火のように熱い。\nどの手のひらも、皮がむけていた。\nそれでも、離そうとしないのだ。"
+            }
+          ],
+          "text": "この人たちは、何を待っているのか。\n答えをまちがえれば、\nもう止められない。",
+          "choices": [
+            {
+              "id": "bell",
+              "label": "橋が開いた、という半鐘の合図",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_river",
+                          "id": "signal"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_mallet"
+                        }
+                      ],
+                      "next": "a_signal"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_river",
+                          "id": "signal"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "flood",
+              "label": "堤防が切れない、という知らせ",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_river",
+                          "id": "wall"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_gate_handle"
+                        }
+                      ],
+                      "next": "a_wall"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_river",
+                          "id": "wall"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "one",
+              "label": "手が離れて、流された一人",
+              "kind": "auto",
+              "success": {
+                "next": {
+                  "cases": [
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_river",
+                          "id": "lost"
+                        },
+                        {
+                          "type": "hasItem",
+                          "itemId": "k_tenugui"
+                        }
+                      ],
+                      "next": "a_lost"
+                    },
+                    {
+                      "if": [
+                        {
+                          "type": "truth",
+                          "questId": "q_river",
+                          "id": "lost"
+                        }
+                      ],
+                      "next": "lack"
+                    }
+                  ],
+                  "else": "wrong"
+                }
+              }
+            },
+            {
+              "id": "unsure",
+              "label": "まだ分からない",
+              "kind": "auto",
+              "success": {
+                "next": "unsure"
+              }
+            }
+          ]
+        },
+        "unsure": {
+          "pages": [
+            {
+              "text": "言葉が、出てこなかった。\nにぎる力が、少しずつ強くなる。",
+              "next": "答えを探す"
+            },
+            {
+              "text": "列が、一歩、川のほうへ動いた。\n二十三人の足が、きれいにそろう。\nこちらの足まで、同じように動いた。",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "靴の先が、もう水にぬれている。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "手を振りほどいて突っきる",
+              "kind": "auto",
+              "success": {
+                "text": "腕を引くと、列がぐにゃりと曲がった。\n「…ハナスナァァ……ハナスナァァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_LEVEE"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "しゃがんで、両手を引き抜いた。\n手首に、指の跡が赤く残った。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "lack": {
+          "pages": [
+            {
+              "text": "「何を待っているのか、分かりました」\n列の半分が、ぴくりと顔を上げた。"
+            },
+            {
+              "text": "つないだ手が、まん中でほどける。\n半分の人は、その場に座りこんだ。\n残りの半分が、手をのばしてくる。\n「…ドコニィ……アルゥ……」"
+            }
+          ],
+          "text": "見せられる物があれば、全員に\n伝わったはずだ。だが、手は空だった。",
+          "choices": [
+            {
+              "id": "fight",
+              "label": "残った人たちを突っきる",
+              "kind": "auto",
+              "success": {
+                "text": "「…ミセテェ……ミセテェェッ！」\n列の半分が、走ってきた。",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_LEVEE_HALF"
+                    ],
+                    "start": "normal",
+                    "onWin": "won"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "座りこんだ人たちの横を、下りた。\n振り返ると、また手をつないでいる。",
+                "effects": [
+                  {
+                    "type": "time",
+                    "minutes": 10
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "wrong": {
+          "pages": [
+            {
+              "text": "思ったとおりに、答えた。\n二十三人が、そろってうなずいた。",
+              "next": "様子を見る"
+            },
+            {
+              "text": "手が、強くにぎり直された。\n列は、また一本につながった。\nすき間は、もうどこにもない。",
+              "music": "stop"
+            },
+            {
+              "text": "「…ソレジャアァ……イコウカァ……」\n二十四人で、川へ歩きはじめる。",
+              "sfx": "heartbeat"
+            }
+          ],
+          "text": "冷たい水が、膝まで上がってきた。",
+          "choices": [
+            {
+              "id": "pull",
+              "label": "両手を引き抜く",
+              "kind": "auto",
+              "success": {
+                "text": "抜けない。指が、組みあわさっている。\n「…ハナスナァァ……ハナスナァァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "BOSS_LEVEE"
                     ],
                     "start": "ambush",
-                    "onWin": "found"
+                    "onWin": "won"
                   }
                 ],
                 "fx": "shake"
               }
             },
             {
-              "id": "fight",
-              "label": "消防士を水門から引き離す",
+              "id": "stepback",
+              "label": "うしろへ倒れこむ",
               "kind": "auto",
               "success": {
-                "text": "消防士が、斧を引きずってこちらへ走ってきた。",
+                "text": "列ごと、泥の上に倒れた。\n二十三人が、上にかぶさってくる。",
                 "effects": [
                   {
                     "type": "combat",
                     "enemies": [
-                      "EN08"
+                      "BOSS_LEVEE"
                     ],
-                    "start": "normal",
-                    "onWin": "found"
-                  }
-                ]
-              }
-            },
-            {
-              "id": "call",
-              "label": "反対側で「ここにいる！」と叫ぶ",
-              "kind": "locked",
-              "lock": {
-                "condition": {
-                  "type": "decoded",
-                  "enemyId": "EN08"
-                },
-                "label": "［要：消防士の解読］"
-              },
-              "success": {
-                "text": "堤防の反対側に回って叫ぶと、消防士は声のほうへ駆けていった。\nその間に、ハンドルを回しきった。",
-                "effects": [
-                  {
-                    "type": "despair",
-                    "value": -2
+                    "start": "ambush",
+                    "onWin": "won"
                   }
                 ],
-                "next": "found"
+                "fx": "shake"
               }
             }
           ]
         },
-        "found": {
-          "text": "水門が閉まった。用水路の水が、みるみる引いていく。\n老婆が窓から手を合わせた。\n「これで、向こうの連中も分かれる。……気をつけてお行き」",
+        "a_signal": {
+          "pages": [
+            {
+              "text": "「合図を、鳴らしてきます」\n木槌を見せると、手がゆるんだ。\n二十三人の目が、火の見櫓へ動く。"
+            },
+            {
+              "text": "梯子を上がると、とめが下で言った。\n「嘘の合図に、なってしまうねえ」\n「それでも、待つのは終わります」"
+            }
+          ],
+          "text": "半鐘が、目の前で揺れている。\n三つ続けて打てば、もう安心の合図だ。",
           "choices": [
             {
-              "id": "done",
-              "label": "老婆に手を振る",
+              "id": "ring",
+              "label": "三つ、続けて打つ",
               "kind": "auto",
               "success": {
-                "text": "老婆は、半鐘のある火の見櫓を指さした。\n「いざとなったら、あれを鳴らすんだよ」",
+                "text": "かあん。かあん。かあん。\nつないだ手が、端からほどけていく。\n「……開いた。橋が、開いたぞ」\nそれは、人間の声だった。",
                 "effects": [
                   {
-                    "type": "quest",
-                    "action": "subComplete"
+                    "type": "item",
+                    "itemId": "k_mallet",
+                    "qty": -1
                   },
                   {
-                    "type": "flag",
-                    "key": "riv_sluice",
-                    "value": true
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
                   }
                 ]
               }
             },
             {
-              "id": "thanks",
-              "label": "「燃料、少し分けてもらえますか」",
+              "id": "ring_tome",
+              "label": "とめと二人で打つ",
               "kind": "auto",
               "success": {
-                "text": "老婆は笑った。「小屋のものは、好きに使いなさい」",
+                "text": "とめの手を、木槌に重ねた。\nかあん。かあん。かあん。\n「……ありがとう。やっと、帰れる」\n誰かが、人間の声で言った。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_mallet",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_wall": {
+          "pages": [
+            {
+              "text": "「水門を、閉めてきます」\nハンドルを見せると、右の男が\nゆっくりと、手を離した。"
+            },
+            {
+              "text": "男は、水門までついてきた。\nさびた軸に、二人でハンドルをはめる。\n感染した熱い手が、横から重なった。"
+            }
+          ],
+          "text": "水の音が、足もとでうなっている。",
+          "choices": [
+            {
+              "id": "turn",
+              "label": "力いっぱい回す",
+              "kind": "auto",
+              "success": {
+                "text": "重い扉が下り、水の音が消えていく。\n堤防で、大きな息がひとつ聞こえた。\n「……もう、押さえなくていいのか」\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_gate_handle",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "turn_call",
+              "label": "男と声を合わせて回す",
+              "kind": "auto",
+              "success": {
+                "text": "「せえの」\n三度めで、扉が下りきった。\n「……よし。朝まで、もったな」\n男が、人間の声で笑った。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_gate_handle",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "a_lost": {
+          "pages": [
+            {
+              "text": "「清造さんは、もう岸に着いています」\n手ぬぐいを見せると、とめが息をのむ。\n「……わたしが、手を離したんだよ」"
+            },
+            {
+              "text": "右の男が、とめのほうを向いた。\n「…チガウゥ……オレガァ……」\n左の女も、首を振っている。\n「…ワタシィ……ワタシガァ……」"
+            }
+          ],
+          "text": "誰もが、自分が離したと思って、\nずっと、手をのばしていたのだ。",
+          "choices": [
+            {
+              "id": "give",
+              "label": "とめに手ぬぐいを渡す",
+              "kind": "auto",
+              "success": {
+                "text": "とめは、二人の手をいっしょに握った。\n「……みんなで、迎えに行こうか」\n「……はい」と、列の全員が答えた。\nそれは、人間の声だった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_tenugui",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "say",
+              "label": "「誰のせいでもない」と言う",
+              "kind": "auto",
+              "success": {
+                "text": "二十三人の手から、力が抜けた。\n「……さむかったろうなあ、清さん」\nそれは、人間の声だった。\nとめが、その背中をさすった。",
+                "effects": [
+                  {
+                    "type": "item",
+                    "itemId": "k_tenugui",
+                    "qty": -1
+                  },
+                  {
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "special"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "won": {
+          "pages": [
+            {
+              "text": "最後の一人が、堤防に倒れた。\n川の音だけが、また大きくなった。",
+              "next": "堤防を見わたす"
+            },
+            {
+              "text": "二十三人は、倒れてもまだ、\nとなりの人の手を握っていた。\nこちらの手にも、指の跡が残っている。"
+            },
+            {
+              "text": "右の男が、目を開けた。\n「……みんな、いるか」\n人間の声で、そう言った。\nそれきり、動かなくなった。"
+            }
+          ],
+          "text": "農機具小屋は、すぐそこだ。\nとめの家の戸は、閉まっている。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "小屋へ急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "振り返らずに、土手を下りた。",
                 "effects": [
                   {
                     "type": "quest",
-                    "action": "subComplete"
+                    "action": "complete",
+                    "ending": "normal"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "hands",
+              "label": "ほどけた手をつなぎ直す",
+              "kind": "auto",
+              "success": {
+                "text": "離れてしまった手を、一つずつ重ねた。\n二十三人は、また一列になった。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
                   },
                   {
-                    "type": "flag",
-                    "key": "riv_sluice",
-                    "value": true
+                    "type": "quest",
+                    "action": "complete",
+                    "ending": "normal"
                   }
                 ]
               }
