@@ -61,7 +61,7 @@ import {
   learnRecipe,
 } from './rules';
 import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
-import { endingTitle } from './story';
+import { arrivalOf, endingTitle, pickArrival } from './story';
 import { CONTENT_VERSION } from './version';
 import type {
   BaseActionId,
@@ -302,6 +302,10 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       expectPhase(s, ['hub', 'area']);
       travel(ctx, cmd.to);
       return;
+    case 'arrive':
+      expectPhase(s, ['area']);
+      finishArrival(ctx);
+      return;
     case 'explore':
       expectPhase(s, ['area']);
       explore(ctx, cmd.careful);
@@ -486,6 +490,7 @@ function moveTo(ctx: Ctx, to: string): boolean {
   if (!cost) throw new Error(`そこへは行けない：${to}`);
   const dest = byId(c.locations, to);
   s.lastResult = null;
+  s.arriving = null;
   addTime(ctx, cost.minutes);
   changeDespair(ctx, cost.despair);
   const gen = presentCompanions(s).find((x) => companionDef(c, x.id).buff.type === 'moveDespairHalf');
@@ -505,8 +510,27 @@ function moveTo(ctx: Ctx, to: string): boolean {
 }
 
 function travel(ctx: Ctx, to: string): void {
-  if (moveTo(ctx, to) || ctx.s.phase === 'result') return;
-  returnToLocation(ctx.s, ctx.c);
+  const { s, c } = ctx;
+  const fighting = moveTo(ctx, to);
+  if (s.phase === 'result') return;
+  const loc = byId(c.locations, to);
+  if (loc.arrivals) {
+    // 着いた時の場面。遭遇したときは、戦闘のあとで読む
+    s.arriving = pickArrival(s, c, loc)?.id ?? null;
+    // 「〇〇に着いた。」の代わりに、場所の描写を出す（変わったことの一覧は残す）
+    if (!fighting && s.lastResult) s.lastResult.text = '';
+  }
+  if (!fighting) returnToLocation(s, c);
+}
+
+/** 着いた時の場面を読み終わった：もう出さないようにして、結びの文を出す（時間は進まない） */
+function finishArrival(ctx: Ctx): void {
+  const { s, c } = ctx;
+  const a = arrivalOf(s, c);
+  s.arriving = null;
+  if (!a) return;
+  s.arrivals = [...(s.arrivals ?? []), a.id];
+  s.lastResult = { text: a.text, changes: s.lastResult?.changes ?? [] };
 }
 
 function explore(ctx: Ctx, careful: boolean): void {
@@ -953,6 +977,7 @@ function questDepart(ctx: Ctx, questId: string, stageId: string): void {
   if (!found) throw new Error(`進められる依頼がない：${questId}/${stageId}`);
   if (found.stage.area === s.locationId) {
     s.lastResult = null;
+    s.arriving = null;
     beginQuestScene(ctx, questId, found.stage);
     return;
   }

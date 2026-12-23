@@ -23,6 +23,7 @@ const FILES = new Set(Object.keys({ ...import.meta.glob('../../assets/scenes/*.p
 const ALL: { where: string; pages: PageDef[] }[] = [
   ...c.events.flatMap((e) => Object.entries(e.nodes).flatMap(([id, n]) => (n.pages ? [{ where: `${e.id}/${id}`, pages: n.pages }] : []))),
   ...c.quests.flatMap((q) => q.endings.flatMap((e) => (e.epilogue ? [{ where: `${q.id}/${e.id}`, pages: e.epilogue }] : []))),
+  ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => ({ where: a.id, pages: a.pages }))),
 ];
 
 describe('ページのデータ', () => {
@@ -139,8 +140,8 @@ describe('住宅街の描写', () => {
     expect(seen.size).toBeGreaterThan(50);
   });
   it('描写を用意していない場所は、これまでの説明のまま', () => {
-    const shop = c.locations.find((l) => l.id === 'shopping')!;
-    expect(areaText(garageDone('normal'), c, shop)).toBe(shop.description);
+    const hospital = c.locations.find((l) => l.id === 'hospital')!;
+    expect(areaText(garageDone('normal'), c, hospital)).toBe(hospital.description);
   });
   it('描写を読んでも、状態は変わらない', () => {
     const s = garageDone('normal');

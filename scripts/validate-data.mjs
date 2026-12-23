@@ -270,6 +270,7 @@ export function validate(root) {
   for (const p of locFile.lootPools) for (const e of p.entries) ref(e.kind === 'item' ? 'item' : 'material', e.id, `lootPool ${p.id}`);
 
   // ---------------------------------------------------------------- イベント
+  const arrivalIds = new Set(locFile.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.id)));
   const checkCondition = (cond, where) => {
     if (!cond) return;
     if (cond.type === 'hasItem') ref('item', cond.itemId, where);
@@ -280,6 +281,12 @@ export function validate(root) {
       if (!['open', 'normal', 'special', 'cost'].includes(cond.state)) errors.push(`${where}: クエストのようす（state）は open・normal・special・cost`);
     }
     if (cond.type === 'calamity') ref('calamity', cond.id, where);
+    if (cond.type === 'period' && !(cond.is?.length && cond.is.every((x) => ['朝', '昼', '夕', '夜'].includes(x)))) errors.push(`${where}: 時間帯（is）は朝・昼・夕・夜`);
+    if (cond.type === 'areaNoise' && !(cond.min >= 1 && cond.min <= 10)) errors.push(`${where}: 気配（min）は1〜10`);
+    if (cond.type === 'arrived') {
+      if (typeof cond.value !== 'boolean') errors.push(`${where}: arrived には value（true・false）が必要`);
+      for (const id of cond.ids ?? []) if (!arrivalIds.has(id)) errors.push(`${where}: 着いた時の場面 "${id}" がありません`);
+    }
     if (cond.type === 'character') ref('character', cond.id, where);
     if (['truth', 'clue', 'spot', 'searchLeft'].includes(cond.type)) {
       const m = quests.find((q) => q.id === cond.questId)?.mystery;
@@ -299,7 +306,7 @@ export function validate(root) {
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
   const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe', 'clue'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'spot', 'searchLeft'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'spot', 'searchLeft'];
   const PAGE_FX = ['flash', 'noise', 'shake', 'dark', 'warp', 'blood', 'jump'];
   /** 本文の枠に、スクロールせずに入るか（スマホで幅320のスマホで1行19文字・4行まで） */
   const rowsOf = (text) => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
@@ -478,11 +485,24 @@ export function validate(root) {
     for (const [c, cw] of allConds) if (c && !KNOWN_CONDS.includes(c.type)) errors.push(`${cw}: 知らない条件 "${c.type}"`);
   }
 
+  const arrivalSeen = new Set();
   for (const l of locFile.locations) {
     for (const x of l.lines ?? []) {
       const w = `location ${l.id} の描写「${x.text}」`;
       if (!x.slot || !x.text) errors.push(`${w}: 枠（slot）と文章が必要`);
       for (const cond of x.if ?? []) {
+        if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}: 知らない条件 "${cond.type}"`);
+        checkCondition(cond, w);
+      }
+    }
+    for (const a of l.arrivals ?? []) {
+      const w = `location ${l.id} の着いた時の場面 ${a.id}`;
+      if (!a.id || arrivalSeen.has(a.id)) errors.push(`${w}: idがないか、重なっている`);
+      arrivalSeen.add(a.id);
+      checkPages(a.pages ?? [], w);
+      if (!a.text) errors.push(`${w}: 結びの文（text）が必要`);
+      else checkRows(a.text, w);
+      for (const cond of a.if ?? []) {
         if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}: 知らない条件 "${cond.type}"`);
         checkCondition(cond, w);
       }

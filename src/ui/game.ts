@@ -77,7 +77,7 @@ import {
   type PageDef,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
+import { areaText, arrivalOf, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
@@ -891,6 +891,9 @@ export function mountGame(
       const pages = shownPages(state, c, ev.nodes[ae.nodeId]?.pages ?? []);
       return pages.length ? { key: `${ev.id}/${ae.nodeId}`, pages } : null;
     }
+    // 着いた時の場面（レベルアップがあれば、選んだあとに出す）
+    const ar = state.phase === 'area' && state.player.pendingLevelUps === 0 ? arrivalOf(state, c) : null;
+    if (ar) return { key: `${state.locationId}/arrive/${ar.id}`, pages: shownPages(state, c, ar.pages) };
     const ep = state.phase === 'notice' ? epilogueOf(state, c) : null;
     return ep ? { key: `${ep.questId}/epilogue`, pages: ep.pages } : null;
   };
@@ -960,6 +963,11 @@ export function mountGame(
         primary: true,
         run: () => {
           if (jumpWait !== undefined || skipTyping()) return;
+          // 着いた時の場面を読み終わったら、もう出さないように記録して、行動を選ぶ画面へ
+          if (state.phase === 'area' && pageAt >= cur.pages.length - 1) {
+            act({ type: 'arrive' });
+            return;
+          }
           pageAt++;
           render();
           focusFirst();
@@ -1206,6 +1214,7 @@ export function mountGame(
   };
 
   const renderArea = (): void => {
+    if (renderPage()) return;
     if (state.shop.inside) {
       renderShop();
       return;
