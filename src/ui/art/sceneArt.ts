@@ -1,26 +1,51 @@
 /**
- * 用意された場面の絵（assets/scenes/、512×288の白黒の線画）を、紙とインクの色で組み立てる。
+ * 用意された場面の絵（assets/scenes/、512×288の白黒の線画）を、緑の4段階で組み立てる。
+ * 白黒の細かい点を2×2マスずつまとめて、256×144の大きなドットと中間の緑に置き換える。
  * 時間帯と停電の暗さは網点で、大規模火災は遠くの炎、道の封鎖は手前の車止めで重ねる。
  * 組み立てた絵は使い回し、毎コマ描くのは雨だけにする。
  */
 import { Rng } from '../../core/rng';
 import { INDOOR_SCENES } from '../../core/scenes';
 import { hasScene, overlayImage, sceneImage } from './images';
-import { INK } from './ink';
+import { INK, RED, TONE_RGB } from './ink';
 import type { SceneOpts } from './scenes';
 
 export const ART_W = 512;
 export const ART_H = 288;
 
-const rgb = (h: string): [number, number, number] => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
-const PAPER = rgb(INK.paper);
-const INKC = rgb(INK.ink);
-const ACCENT = rgb(INK.accent);
 
 /** 1マスの色。0＝紙、1＝インク、2＝差し色 */
 export type Cells = Uint8Array;
 
 const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
+
+/**
+ * 白黒のマスを2×2ずつまとめて、4段階にする（返すのは半分の大きさの段階の番号）。
+ * minRed は、赤にするのに要る赤いマスの数。
+ * plain は暗さの網点を打つ前のマス。網点で黒くしたところは、線より1段明るい「濃い緑」に寄せて、線と見分けられるようにする
+ */
+export function blockTones(cells: Cells, plain: Cells, w: number, h: number, minRed = 2): Uint8Array {
+  const W = w >> 1;
+  const out = new Uint8Array(W * (h >> 1));
+  for (let y = 0; y < h >> 1; y++)
+    for (let x = 0; x < W; x++) {
+      let light = 0;
+      let red = 0;
+      for (let k = 0; k < 4; k++) {
+        const i = (y * 2 + (k >> 1)) * w + x * 2 + (k & 1);
+        const v = cells[i] ?? 0;
+        if (v === 2) red++;
+        else if (v === 0) light++;
+        else if (plain[i] === 0) light += 0.3;
+      }
+      const v = light / 4;
+      out[y * W + x] = red >= minRed ? RED : v > 0.8 ? 0 : v >= 0.5 ? 1 : v >= 0.2 ? 2 : 3;
+    }
+  return out;
+}
+
+/** 物語の挿絵（ev_○○）は、感染者の小さな赤い目が消えないように、赤い点が1つでもあれば赤にする */
+export const redNeeded = (sceneId: string): number => (sceneId.startsWith('ev_') ? 1 : 2);
 
 /** 網点の濃さ（上の端と、下のほう）。null なら網点なし */
 export type Tone = { top: number; bottom: number } | null;
@@ -264,8 +289,9 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
       }
   }
   const image = g.createImageData(ART_W, ART_H);
+  const tones = blockTones(out, base, ART_W, ART_H, redNeeded(sceneId));
   for (let i = 0; i < out.length; i++) {
-    const col = out[i] === 2 ? ACCENT : out[i] === 1 ? INKC : PAPER;
+    const col = TONE_RGB[tones[(i / ART_W >> 1) * (ART_W >> 1) + ((i % ART_W) >> 1)] ?? 3] ?? TONE_RGB[3];
     image.data.set([col[0], col[1], col[2], 255], i * 4);
   }
   g.putImageData(image, 0, 0);

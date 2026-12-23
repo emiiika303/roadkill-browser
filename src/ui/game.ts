@@ -43,6 +43,7 @@ import {
   clockText,
   cureText,
   dayOf,
+  despairStage,
   echoText,
   effectiveStat,
   infectionCheckMod,
@@ -533,8 +534,9 @@ export function mountGame(
   };
 
   // ---------------------------------------------------------------- 上の欄（顔・体力・絶望・能力値）
-  const bar = (label: string, value: string, pct: number, accent = false): string =>
-    `<div class="bar-row"><span>${label}</span><span>${value}</span></div><div class="bar${accent ? ' accent' : ''}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
+  // accent＝市松模様（絶望値）、hot＝赤（絶望値が最後の段階まで上がったとき）
+  const bar = (label: string, value: string, pct: number, accent = false, hot = false): string =>
+    `<div class="bar-row"><span>${label}</span><span>${value}</span></div><div class="bar${accent ? ' accent' : ''}${hot ? ' hot' : ''}"><i style="width:${Math.max(0, Math.min(100, pct))}%"></i></div>`;
 
   /** 「DAY 03 / 17:13 夕」 */
   const clockLabel = (clock: number): string =>
@@ -548,7 +550,7 @@ export function mountGame(
     return (
       `<div class="vital">${bar('体力', `${p.hp}/${hpMax}`, (p.hp / hpMax) * 100)}</div>` +
       `<div class="vital">${bar('精神', `${p.mind}/${p.mindMax}`, (p.mind / p.mindMax) * 100)}</div>` +
-      `<div class="vital">${bar('絶望', `${s.despair}/100`, s.despair, true)}</div>`
+      `<div class="vital${despairStage(s.despair) >= 3 ? ' hot' : ''}">${bar('絶望', `${s.despair}/100`, s.despair, true, despairStage(s.despair) >= 3)}</div>`
     );
   };
 
@@ -677,7 +679,7 @@ export function mountGame(
   /** 顔の大写し：用意された敵の絵（256×384）の、上のほうだけを画面いっぱいに */
   const CLOSE_TOP = 6;
   const drawCloseUp = (spriteId: string): boolean => {
-    const img = enemySprite(spriteId);
+    const img = enemySprite(spriteId, true);
     if (!img) return false;
     big.fillStyle = INK.ink;
     big.fillRect(0, 0, canvas.width, canvas.height);
@@ -1352,7 +1354,8 @@ export function mountGame(
     if (!e) return;
     const spriteId = byId(c.enemies, e.enemyId).spriteId;
     const attacking = e.intent === 'bite' || e.intent === 'grab';
-    const art = enemySprite(spriteId);
+    // 激昂した敵だけ、赤の混ざった絵にする
+    const art = enemySprite(spriteId, e.rage > 0);
     if (!art && enemyCanvas.parentElement) enemyCanvas.parentElement.style.background = '';
     if (art) {
       // 用意された絵は1枚（動かさない）。欄の余白は、絵の上の端の色にそろえる（黒い背景の絵が浮かないように）
@@ -1409,13 +1412,13 @@ export function mountGame(
     const voice = enemyLine(state, c, sel);
     const short = def.human ? '' : echoShort(sel);
     const panel = document.createElement('div');
-    panel.className = 'cb-panel card';
+    panel.className = `cb-panel card${sel.rage > 0 ? ' enraged' : ''}`;
     panel.innerHTML = `<div class="cbp-art"></div><div class="cbp-info">
         <div class="cbp-name">${esc(def.name)}</div>
         <div class="cbp-hp">HP <b>${Math.max(0, sel.hp)}</b>/${def.hp}</div>
         <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
         <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
-        ${sel.rage || def.screamNoise ? `<div class="cbp-row">${sel.rage ? `<span class="bad">激昂 攻撃+${sel.rage}</span>` : ''}${def.screamNoise ? (sel.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</div>` : ''}
+        ${sel.rage || def.screamNoise ? `<div class="cbp-row">${sel.rage ? `<span class="bad hot">激昂 攻撃+${sel.rage}</span>` : ''}${def.screamNoise ? (sel.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</div>` : ''}
         <div class="cbp-line${def.human ? '' : ' voice'}"></div>
         ${
           def.human
@@ -2020,7 +2023,7 @@ export function mountGame(
     const hpMax = maxHp(s, c);
     const face = faceUrl(p.characterId);
     const vital = (label: string, now: number, max: number, accent = false): string =>
-      `<div class="pv-vital"><div class="pv-vital-label">${label}</div><div class="pv-vital-num"><b>${now}</b>/${max}</div><div class="bar${accent ? ' accent' : ''}"><i style="width:${Math.max(0, Math.min(100, (now / max) * 100))}%"></i></div></div>`;
+      `<div class="pv-vital"><div class="pv-vital-label">${label}</div><div class="pv-vital-num"><b>${now}</b>/${max}</div><div class="bar${accent ? ` accent${despairStage(now) >= 3 ? ' hot' : ''}` : ''}"><i style="width:${Math.max(0, Math.min(100, (now / max) * 100))}%"></i></div></div>`;
 
     // 顔・名前・年齢と職業・レベル・経験値／体力・精神・絶望
     const prof = document.createElement('section');
@@ -2079,7 +2082,7 @@ export function mountGame(
       const stopped = p.suppressedUntil > s.clock;
       const effect = { none: '', latent: '影響なし', fever: '判定−1・残響の解読+1', late: '判定−2・不意打ちを受けにくい・仲間の信頼が1時間ごとに下がる' }[st];
       html += `<div class="pv-infect"><div class="pv-infect-head"><b>感染 ${p.infection}%</b><span>${stage}${stopped ? '・抑制中' : ''}</span></div>
-        <div class="bar accent"><i style="width:${Math.min(100, p.infection)}%"></i></div></div>`;
+        <div class="bar accent hot"><i style="width:${Math.min(100, p.infection)}%"></i></div></div>`;
       html += foldHtml(
         'infection',
         '感染の詳しいこと',
