@@ -679,6 +679,8 @@ export interface QuestDef {
   partId: string;
   area: string;
   summary: string;
+  /** 手帳の文。まだ見つけていないあいだ、題名と部品の名前の代わりに一覧に出す（部品の名前を書かない） */
+  note: string;
   stages: QuestStageDef[];
   /** サブクエスト。謎を解く依頼では、寄り道が代わりになるので、なくてもよい */
   sub?: {

@@ -5,13 +5,14 @@
     "partId": "tire",
     "area": "residential",
     "summary": "タイヤ店の裏の物置から、男の子の声がした。帰ってこない父親を、探してほしいという。その父親は、感染した姿で、近所を歩きまわっている。",
+    "note": "住宅街の角の店。裏の物置から、男の子の声がする。父親が、帰ってこないらしい。",
     "completionDespair": 6,
     "stages": [
       {
         "id": "d1",
         "area": "residential",
         "eventId": "ev_q_fat_1",
-        "label": "タイヤ店の裏庭へ向かう"
+        "label": "角の店の裏庭へ向かう"
       },
       {
         "id": "d2",

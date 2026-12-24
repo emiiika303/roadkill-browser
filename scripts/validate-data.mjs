@@ -647,8 +647,13 @@ export function validate(root) {
     if (!own.some((q) => q.mystery) || !own.some((q) => !q.mystery)) errors.push(`part ${p.id}: 大きな依頼（mystery）と小さな依頼が、1本ずつは要る`);
   }
 
+  // まだ見つけていない活路には、題名と部品の名前を出さない。手帳の文と、最初の行き先だけが見える
+  const PART_WORDS = { battery: 'バッテリー', belt: 'ベルト', plug: 'プラグ', tire: 'タイヤ', fuel: '燃料' };
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
+    if (!q.note) errors.push(`quest ${q.id}: 手帳の文（note）が必要です`);
+    const word = PART_WORDS[q.partId];
+    for (const text of [q.note, q.stages[0]?.label]) if (word && text?.includes(word)) errors.push(`quest ${q.id}: 見つける前に出る文に、部品の名前「${word}」がある：${text}`);
     const subStages = q.sub?.stages ?? [];
     const stageIds = [...q.stages, ...subStages].map((s) => s.id);
     if (new Set(stageIds).size !== stageIds.length) errors.push(`quest ${q.id}: 段階のidが重なっている`);

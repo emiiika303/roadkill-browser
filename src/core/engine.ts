@@ -878,7 +878,7 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       const qs = currentQuest(s);
       const sub = qs ? byId(c.quests, qs.questId).sub : undefined;
       if (isBoss && qs && sub && qs.sub !== 'done' && qs.sub !== 'expired') {
-        if (qs.sub === 'active') ctx.changes.push(`サブクエスト「${sub.title}」は果たせなくなった`);
+        if (qs.sub === 'active') ctx.changes.push(`寄り道「${sub.title}」は果たせなくなった`);
         qs.sub = 'expired';
         qs.subStageId = null;
       }
@@ -980,6 +980,19 @@ export function currentQuest(s: RunState): QuestState | null {
   return s.currentQuestId ? (s.quests.find((x) => x.questId === s.currentQuestId) ?? null) : null;
 }
 
+/**
+ * その部品への行き先（画面では「活路」）を、もう見つけたか。最初の場面を終えるか、寄り道を知ったら「見つけた」。
+ * 保存してある進み具合だけから決まる（セーブに項目を足さない）
+ */
+export function questFound(c: Content, qs: QuestState): boolean {
+  return qs.done || qs.sub !== 'hidden' || qs.stageId !== byId(c.quests, qs.questId).stages[0]?.id;
+}
+
+/** 集めた部品の数の出し方（どの画面でも同じ） */
+export function partsCount(s: RunState, c: Content): string {
+  return `${s.parts.length}／${c.parts.length}`;
+}
+
 export function currentMainStage(c: Content, qs: QuestState): QuestStageDef | null {
   if (qs.done || !qs.stageId) return null;
   return byId(c.quests, qs.questId).stages.find((st) => st.id === qs.stageId) ?? null;
@@ -1023,7 +1036,7 @@ export function availableQuestStages(s: RunState, c: Content): QuestStageRef[] {
 function questDepart(ctx: Ctx, questId: string, stageId: string): void {
   const { s, c } = ctx;
   const found = availableQuestStages(s, c).find((x) => x.questId === questId && x.stage.id === stageId);
-  if (!found) throw new Error(`進められる依頼がない：${questId}/${stageId}`);
+  if (!found) throw new Error(`進められる活路がない：${questId}/${stageId}`);
   if (found.stage.area === s.locationId) {
     s.lastResult = null;
     s.arriving = null;
@@ -1069,15 +1082,22 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
   const qs = currentQuest(s);
   if (!qs) throw new Error('クエストの場面ではない');
   const q = byId(c.quests, qs.questId);
+  const wasFound = questFound(c, qs);
+  /** はじめて見つけたときだけ知らせる。部品の名前は、ここで初めて出る */
+  const tellFound = (): void => {
+    if (!wasFound && questFound(c, qs)) ctx.changes.push(`活路を見つけた：${byId(c.parts, q.partId).name}「${q.title}」`);
+  };
   switch (eff.action) {
     case 'setStage':
       qs.stageId = eff.stageId;
+      tellFound();
       return;
     case 'subActivate':
       if (qs.sub === 'hidden' && q.sub) {
         qs.sub = 'active';
+        tellFound();
         qs.subStageId = q.sub.stages[0]?.id ?? null;
-        ctx.changes.push(`サブクエスト「${q.sub.title}」を見つけた`);
+        ctx.changes.push(`寄り道「${q.sub.title}」を見つけた`);
       }
       return;
     case 'subComplete':
@@ -1085,7 +1105,7 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
         qs.sub = 'done';
         qs.subStageId = null;
         if (q.sub.rewardItemId) addItem(ctx, q.sub.rewardItemId, 1);
-        ctx.changes.push(`サブクエスト「${q.sub.title}」達成`);
+        ctx.changes.push(`寄り道「${q.sub.title}」を果たした`);
       }
       return;
     case 'complete':
@@ -1112,7 +1132,7 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
 
   // 結末の通知
   const outer = ctx.changes;
-  ctx.changes = [`部品「${partName}」を手に入れた（${s.parts.length}/5）`];
+  ctx.changes = [`部品「${partName}」を手に入れた（${partsCount(s, c)}）`];
   changeDespair(ctx, q.completionDespair);
   gainXp(ctx, ending?.xp ?? 0);
   // セーフハウスの「1クエストに1回」の設備が、また使えるようになる。拠点襲撃も、また起こりうる
@@ -1163,7 +1183,7 @@ export const TOOLBOX_BONUS = 2;
 
 export function canRepair(s: RunState, c: Content): { ok: boolean; reason?: string } {
   if (s.vehicle.repaired) return { ok: false, reason: 'もう直っている' };
-  if (s.parts.length < c.parts.length) return { ok: false, reason: `部品が足りない（${s.parts.length}/${c.parts.length}）` };
+  if (s.parts.length < c.parts.length) return { ok: false, reason: `部品が足りない（${partsCount(s, c)}）` };
   return { ok: true };
 }
 
@@ -1383,7 +1403,7 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
   if (!entry) throw new Error('その持ち物はない');
   const def = byId(c.items, entry.itemId);
   if (cmd.type === 'dropItem') {
-    if (neededForQuest(s, c, entry.itemId)) throw new Error('依頼で使う大事な物は捨てられない');
+    if (neededForQuest(s, c, entry.itemId)) throw new Error('脱出に関わる大事な物は捨てられない');
     s.inventory.splice(cmd.index, 1);
     setResult(ctx, `${def.name}を置いていった。`);
     return;
@@ -1507,7 +1527,7 @@ function hasWorldEffect(s: RunState, c: Content, key: 'blackout' | 'noWater' | '
 
 export function canBaseAction(s: RunState, c: Content, id: BaseActionId): { ok: boolean; reason?: string } {
   const def = BASE_ACTIONS[id];
-  if (def.oncePerQuest && s.base.used.includes(id)) return { ok: false, reason: 'このクエスト中は使った' };
+  if (def.oncePerQuest && s.base.used.includes(id)) return { ok: false, reason: '次の部品を手に入れるまで使えない' };
   if (id === 'cook' && countItem(s, 'c_food') <= 0) return { ok: false, reason: '食料がない' };
   if (id === 'bath' && hasWorldEffect(s, c, 'noWater')) return { ok: false, reason: '断水で使えない' };
   if (id === 'barricade') {

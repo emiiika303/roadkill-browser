@@ -5,7 +5,7 @@
  */
 import { companionDef, presentCompanions } from '../core/companions';
 import { byId } from '../core/content';
-import { knownFragments, START_CLOCK } from '../core/engine';
+import { knownFragments, partsCount, questFound, START_CLOCK } from '../core/engine';
 import type { Content, RunState } from '../core/types';
 
 export interface RecordRow {
@@ -84,7 +84,7 @@ export function recordMore(s: RunState, c: Content): { rows: RecordRow[]; quests
       { label: '真相の断片', value: `${knownFragments(s).length}/${c.fragments.length}（今回 ${s.fragments.length}）` },
       { label: '解読した感染者', value: `${s.decoded.length}種` },
       { label: 'レベル', value: `${s.player.level}` },
-      { label: '集めた部品', value: `${s.parts.length}/${c.parts.length}` },
+      { label: '集めた部品', value: partsCount(s, c) },
       { label: '探索', value: `${st.explores}回` },
       { label: '戦闘', value: `${st.battles}回` },
       { label: '逃走', value: `${st.fled}回` },
@@ -93,7 +93,8 @@ export function recordMore(s: RunState, c: Content): { rows: RecordRow[]; quests
     quests: s.quests.map((q) => {
       const def = byId(c.quests, q.questId);
       const e = q.endingId ? def.endings.find((x) => x.id === q.endingId) : undefined;
-      return { label: def.title, value: e ? `${ROUTE_NAME[e.id]}「${e.title}」` : '未完了', long: true };
+      if (!questFound(c, q)) return { label: def.note, value: '見つけられなかった', long: true };
+      return { label: def.title, value: e ? `${ROUTE_NAME[e.id]}「${e.title}」` : 'たどり着けなかった', long: true };
     }),
   };
 }

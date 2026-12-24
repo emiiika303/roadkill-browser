@@ -26,6 +26,7 @@ import {
   currentSubStage,
   escapeRoutes,
   knownFragments,
+  partsCount,
   repairMinutes,
   repairMod,
   REST_MINUTES,
@@ -71,6 +72,7 @@ import {
   type EnemyState,
   type ItemDef,
   type LocationDef,
+  type QuestState,
   type ResultView,
   type RunState,
   type Stat,
@@ -98,6 +100,7 @@ import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './room
 import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { markPrologue, prologueRead } from './prologue';
+import { foundTitle, pathCommand, pathsLabel, PLAN_NAME, planCount, planRows, type PlanRow } from './plan';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
 import { playCues, playSound, sfx, stopCues } from './audio/sound';
@@ -112,7 +115,7 @@ function changeTone(text: string): string {
   if (/^仲間：|真相の断片|信頼 \+|恐怖 −|感染を防いだ|進行が止まった/.test(text)) return 'good';
   if (/^絶望値 −/.test(text)) return 'good';
   if (/−|がない|渇|空腹|失|果たせなく|状態「|疲労|置いていった|入りきらなかった|これ以上/.test(text)) return 'bad';
-  if (/\+|治った|達成|解読|手に入れた|見つけた|おさまった/.test(text)) return 'good';
+  if (/\+|治った|達成|果たした|解読|手に入れた|見つけた|おさまった/.test(text)) return 'good';
   return '';
 }
 
@@ -639,7 +642,7 @@ export function mountGame(
       `<span>食料 ${countItem(s, 'c_food')}</span>`,
       `<span>水 ${countItem(s, 'c_water')}</span>`,
       `<span>気配 ${showNum ? `${noise}/10` : meter}</span>`,
-      `<span>部品 ${s.parts.length}/${c.parts.length}${s.vehicle.repaired ? '・車○' : ''}</span>`,
+      `<span>${planCount(s, c)}</span>`,
       `<span>${esc(byId(c.calamities, s.calamityId).name)}</span>`,
     ];
     const comps = presentCompanions(s);
@@ -1096,7 +1099,7 @@ export function mountGame(
     };
     const go = (to: Room, label: string, sub: string, primary = false): Cmd => ({ label: `${label} ▶`, sub, primary, run: () => enterRoom(to) });
     const allParts = s.parts.length >= c.parts.length;
-    const toGarage = go('garage', 'ガレージへ', s.vehicle.repaired ? '車は直った・脱出できる' : allParts ? '部品がそろった' : `車・部品 ${s.parts.length}/${c.parts.length}`, allParts);
+    const toGarage = go('garage', 'ガレージへ', s.vehicle.repaired ? '車は直った・脱出できる' : allParts ? '部品がそろった' : `車・部品 ${partsCount(s, c)}`, allParts);
     const goLiving = go('living', '部屋にもどる', c.text.safehouse.rooms.living.name);
     // 部屋を移るボタンは、下のタブのすぐ上に貼りつけて、いつも押せるようにする
     if (room === 'living') {
@@ -1112,7 +1115,7 @@ export function mountGame(
             run: () => openPanel('mates'),
           };
       renderCmds([
-        { label: 'クエスト', sub: stages.length ? `${stages.length}件・場所へ移動して始める` : '進められる依頼はない', primary: stages.length > 0 && !allParts, disabled: !stages.length, wide: true, run: () => openPanel('quest') },
+        { label: PLAN_NAME, sub: stages.length ? `${planCount(s, c)}・行き先 ${stages.length}つ` : pathsLabel(s, c, stages, ''), primary: stages.length > 0 && !allParts, disabled: !stages.length, wide: true, run: () => openPanel('quest') },
         { label: '出かける', sub: '地図で行き先を選ぶ', run: () => openPanel('map') },
         { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復`, run: () => act({ type: 'rest' }) },
         baseCmd('news', 'ニュース', '街の情報'),
@@ -1163,7 +1166,7 @@ export function mountGame(
     const s = state;
     const box = document.createElement('div');
     box.className = 'panel card garage';
-    box.innerHTML = `<h3>${esc(vehicleDef(s, c).name)}の部品（${s.parts.length}/${c.parts.length}）</h3><ul class="part-list">${c.parts
+    box.innerHTML = `<h3>${esc(vehicleDef(s, c).name)}の部品（${partsCount(s, c)}）</h3><ul class="part-list">${c.parts
       .map((p) => {
         const has = s.parts.includes(p.id);
         return `<li class="${has ? 'has' : 'dim'}"><span aria-hidden="true">${has ? '■' : '□'}</span>${esc(p.name)}<span class="sr-only">${has ? '（ある）' : '（まだない）'}</span></li>`;
@@ -1188,24 +1191,24 @@ export function mountGame(
     renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
-  /** 依頼の場面へ向かうコマンド（拠点・エリア・地図で共通） */
+  /** 活路の場面へ向かうコマンド（拠点・エリア・地図で共通）。まだ見つけていなければ、題名は出さない */
   const questCmd = (st: QuestStageRef, label?: string): Cmd => {
     const s = state;
     const here = st.stage.area === s.locationId;
     const cost = here ? null : travelCost(s, c, st.stage.area);
-    const qd = byId(c.quests, st.questId);
+    const title = foundTitle(s, c, st.questId);
     const lowHp = s.player.hp <= Math.floor(maxHp(s, c) * 0.3);
     const where = here ? 'ここで始める' : `${byId(c.locations, st.stage.area).name}・移動${cost?.minutes ?? 0}分・絶望+${cost?.despair ?? 0}`;
     return {
-      label: label ?? `${st.sub ? '［サブ］' : ''}${qd.title}：${st.stage.label}`,
-      sub: `${label ? `${qd.title}・` : ''}${where}${st.stage.boss ? '・クエストの主' : ''}${lowHp ? '・体力が少ない' : ''}`,
+      label: label ?? `${st.sub ? '［寄り道］' : ''}${title ? `${title}：` : ''}${st.stage.label}`,
+      sub: `${label && title ? `${title}・` : ''}${where}${st.stage.boss ? '・活路をふさぐ者' : ''}${lowHp ? '・体力が少ない' : ''}`,
       primary: !st.sub,
       disabled: !canManage() || (!here && !cost),
       run: () => act({ type: 'questDepart', questId: st.questId, stageId: st.stage.id }),
     };
   };
 
-  /** 場面の帯の「◆依頼中」：進めている依頼があるときに出す。タップで依頼の一覧 */
+  /** 場面の帯の「◆活路を追う」：進めている活路があるときに出す。タップで脱出計画 */
   const renderQuestMark = (): void => {
     const s = state;
     const qid = s.currentQuestId;
@@ -1213,14 +1216,15 @@ export function mountGame(
       questMarkEl.hidden = true;
       return;
     }
-    const title = byId(c.quests, qid).title;
+    const title = foundTitle(s, c, qid);
     const here = canManage() && availableQuestStages(s, c).some((x) => x.stage.area === s.locationId);
     questMarkEl.hidden = false;
-    questMarkEl.textContent = here ? '◆ここで依頼' : '◆依頼中';
+    questMarkEl.textContent = here ? '◆ここに活路' : '◆活路を追う';
     questMarkEl.classList.toggle('here', here);
     questMarkEl.disabled = !canManage();
-    questMarkEl.title = `依頼中：${title}`;
-    questMarkEl.setAttribute('aria-label', `依頼中：${title}${here ? '（ここで進められる）' : ''}。依頼の一覧を開く`);
+    const chasing = `活路を追っている${title ? `：${title}` : ''}`;
+    questMarkEl.title = chasing;
+    questMarkEl.setAttribute('aria-label', `${chasing}${here ? '（ここで先へ進める）' : ''}。${PLAN_NAME}を開く`);
   };
   questMarkEl.addEventListener('click', () => {
     if (!canManage()) return;
@@ -1260,7 +1264,7 @@ export function mountGame(
       <ul><li>帳面の貸し：<b>${s.shop.credit}</b></li>
       <li>引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</li>
       ${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
-      <div class="dim small">装備している物を渡すときは、先に「装備」で外す。品物は依頼を1つ終えるたびに入れ替わる。</div>`;
+      <div class="dim small">装備している物を渡すときは、先に「装備」で外す。品物は部品を1つ手に入れるたびに入れ替わる。</div>`;
     infoEl.appendChild(box);
     const cmds: Cmd[] = [];
     const stock = shopStock(s, c);
@@ -1314,14 +1318,14 @@ export function mountGame(
     const hereStages = stages.filter((st) => st.stage.area === state.locationId);
     renderCmds(
       [
-        ...hereStages.map((st) => questCmd(st, `${st.sub ? '［サブ］' : ''}依頼を進める：${st.stage.label}`)),
+        ...hereStages.map((st) => questCmd(st, pathCommand(st, true))),
         ...(canEnterShop(state, c)
           ? [{ label: `${c.shop.shopName}に寄る`, sub: `${c.shop.visitMinutes}分・物々交換（貸し ${state.shop.credit}）`, run: () => act({ type: 'shop', action: 'enter' }) }]
           : []),
         { label: '探索する', sub: '20分・絶望+1', run: () => act({ type: 'explore', careful: false }) },
         { label: '慎重に探索する', sub: '40分・絶望+1・先手を取りやすい', run: () => act({ type: 'explore', careful: true }) },
         { label: '移動する', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
-        { label: '依頼に向かう', sub: stages.length ? `${stages.length}件・ここから直接向かう` : '進められる依頼はない', disabled: stages.length === 0, run: () => openPanel('quest') },
+        { label: '活路へ向かう', sub: pathsLabel(state, c, stages, 'ここから直接向かう'), disabled: stages.length === 0, run: () => openPanel('quest') },
         ...(home ? [{ label: '拠点に戻る', sub: `${home.minutes}分・絶望+${home.despair}`, run: () => act({ type: 'travel', to: 'base' }) }] : []),
       ],
       'numbered',
@@ -1978,7 +1982,7 @@ export function mountGame(
     box('rs-main', `<h3>記録</h3><dl>${recordMain(state, c, unlockedNow).map(row).join('')}</dl>`);
     if (recordOpen) {
       const more = recordMore(state, c);
-      box('rs-more', `<h3>くわしい記録</h3><dl>${more.rows.map(row).join('')}</dl><h3>依頼の結末</h3><dl>${more.quests.map(row).join('')}</dl>`);
+      box('rs-more', `<h3>くわしい記録</h3><dl>${more.rows.map(row).join('')}</dl><h3>活路の結末</h3><dl>${more.quests.map(row).join('')}</dl>`);
     }
     renderCmds([], 'list');
     // 「次へ」を続けて押しても終わらないように、先に選ばれるのは「くわしく」
@@ -2104,16 +2108,16 @@ export function mountGame(
         rows.push(['到着予定', clockLabel(s.clock + cost.minutes)]);
       }
       rows.push([
-        '関連依頼',
+        '活路',
         selStages.length
-          ? selStages.map((st) => `<span class="bad">！</span>${st.sub ? '［サブ］' : ''}${esc(byId(c.quests, st.questId).title)}：${esc(st.stage.label)}`).join('<br>')
+          ? selStages.map((st) => `<span class="bad">！</span>${st.sub ? '［寄り道］' : ''}${esc([foundTitle(s, c, st.questId), st.stage.label].filter(Boolean).join('：'))}`).join('<br>')
           : '<span class="dim">なし</span>',
       ]);
       info.innerHTML = `<div class="sel-name">${esc(sel.name)}${status ? `<span class="dim small">　${status}</span>` : ''}</div>
         <dl class="sel-rows">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
       infoEl.appendChild(info);
       const first = selStages.length > 0;
-      for (const st of selStages) cmds.push(questCmd(st, `${st.sub ? 'サブ' : '本編'}${sel.id === s.locationId ? 'を進める' : 'へ向かう'}：${st.stage.label}`));
+      for (const st of selStages) cmds.push(questCmd(st, pathCommand(st, sel.id === s.locationId)));
       if (sel.id !== s.locationId)
         cmds.push({
           label: first ? '移動だけする' : 'この場所へ移動する ▶',
@@ -2126,50 +2130,51 @@ export function mountGame(
     cmds.push({ label: '閉じる', run: () => openPanel(null) });
     renderCmds(cmds, 'list');
 
-    // 脱出計画（部品5つ）。たたんでおき、見たいときに開く
+    // 脱出計画。たたんでおき、見たいときに開く
     const plan = document.createElement('details');
     plan.className = 'plan card';
     plan.open = planOpen;
-    plan.innerHTML = `<summary class="cm-head"><span>脱出計画</span><span>部品 ${s.parts.length} / ${c.parts.length}${s.vehicle.repaired ? '・車○' : ''}</span></summary>${c.parts
-      .map((p) => {
-        const done = s.parts.includes(p.id);
-        const qs = s.quests.find((x) => byId(c.quests, x.questId).partId === p.id);
-        const note = qs ? `（${byId(c.quests, qs.questId).title}）` : '';
-        return `<div class="plan-row${done ? ' done' : ''}"><span class="box">${done ? '☑' : '☐'}</span><span>${esc(p.name)}を手に入れる<span class="dim">${esc(note)}</span></span></div>`;
-      })
-      .join('')}<div class="plan-row${s.vehicle.repaired ? ' done' : ''}"><span class="box">${s.vehicle.repaired ? '☑' : '☐'}</span><span>${esc(vehicleDef(s, c).name)}を直す</span></div>`;
+    plan.innerHTML = `<summary class="cm-head">${planHead()}</summary>${planRows(s, c).map((r) => planRowHtml(r)).join('')}`;
     plan.addEventListener('toggle', () => {
       planOpen = plan.open;
     });
     footEl.appendChild(plan);
   };
 
-  // ---------------------------------------------------------------- 依頼（拠点から出発）
+  // ---------------------------------------------------------------- 脱出計画（どこからでも向かえる）
+  const planHead = (): string => `<span>${PLAN_NAME}</span><span>${planCount(state, c)}</span>`;
+  /** 脱出計画の1行（地図の下の欄と共通）。detail は、見つけた活路にだけ付ける */
+  const planRowHtml = (r: PlanRow, detail = ''): string => {
+    const name = !r.found || !r.quest ? esc(r.text) : `<b>${esc(r.text)}</b><span class="dim">（${esc(r.part ?? '')}）</span>`;
+    return `<div class="plan-row${r.done ? ' done' : ''}"><span class="box">${r.done ? '☑' : '☐'}</span><span>${name}${detail}</span></div>`;
+  };
+  /** 見つけた活路の、今やること・寄り道・手がかり */
+  const planDetail = (qs: QuestState): string => {
+    const s = state;
+    const qd = byId(c.quests, qs.questId);
+    const main = currentMainStage(c, qs);
+    const sub = currentSubStage(c, qs);
+    const ending = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
+    const now = qs.done
+      ? `結末：${esc(ending?.title ?? '')}`
+      : `今やること：${main ? [...currentSideStages(s, c, qs), main].map((st) => `${esc(st.label)}（${esc(byId(c.locations, st.area).name)}）`).join('／') : '—'}`;
+    const notes = qs.done ? [] : clueNotes(s, c, qs.questId);
+    const subLine =
+      qs.sub === 'hidden' || !qd.sub
+        ? ''
+        : `<div class="dim small">寄り道「${esc(qd.sub.title)}」：${
+            { active: sub ? `${esc(sub.label)}（${esc(byId(c.locations, sub.area).name)}）／見返り：${esc(qd.sub.rewardText)}` : '途中', done: '果たした', expired: '果たせなかった' }[qs.sub]
+          }</div>`;
+    return `<div class="small">${now}</div>${subLine}${notes.length ? cluesHtml(notes) : ''}`;
+  };
   const renderQuest = (): void => {
     const s = state;
-    typeText('依頼', `部品を${c.parts.length}つ集めて、車を直す。\n行き先を選ぶと、今いる場所から現地へ向かう。`, []);
+    typeText('', `部品を${c.parts.length}つ集めて、車を直す。\n行き先を選ぶと、今いる場所から現地へ向かう。`, []);
     infoEl.innerHTML = '';
     const box = document.createElement('div');
     box.className = 'plan card';
-    box.innerHTML = `<div class="cm-head"><span>依頼の一覧</span><span>${s.parts.length} / ${c.parts.length}</span></div>${s.quests
-      .map((qs) => {
-        const qd = byId(c.quests, qs.questId);
-        const part = byId(c.parts, qd.partId).name;
-        const main = currentMainStage(c, qs);
-        const sub = currentSubStage(c, qs);
-        const ending = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
-        const now = qs.done
-          ? `結末：${esc(ending?.title ?? '')}`
-          : `今やること：${main ? [...currentSideStages(s, c, qs), main].map((st) => `${esc(st.label)}（${esc(byId(c.locations, st.area).name)}）`).join('／') : '—'}`;
-        const notes = qs.done ? [] : clueNotes(s, c, qs.questId);
-        const subLine =
-          qs.sub === 'hidden' || !qd.sub
-            ? ''
-            : `<div class="dim small">サブ「${esc(qd.sub.title)}」：${
-                { active: sub ? `${esc(sub.label)}（${esc(byId(c.locations, sub.area).name)}）／報酬：${esc(qd.sub.rewardText)}` : '進行中', done: '達成', expired: '果たせなかった' }[qs.sub]
-              }</div>`;
-        return `<div class="plan-row${qs.done ? ' done' : ''}"><span class="box">${qs.done ? '☑' : '☐'}</span><span><b>${esc(qd.title)}</b><span class="dim">（${esc(part)}）</span><div class="small">${now}</div>${subLine}${notes.length ? cluesHtml(notes) : ''}</span></div>`;
-      })
+    box.innerHTML = `<div class="cm-head">${planHead()}</div>${planRows(s, c)
+      .map((r) => planRowHtml(r, r.quest && r.found ? planDetail(r.quest) : ''))
       .join('')}`;
     infoEl.appendChild(box);
     const cmds: Cmd[] = availableQuestStages(s, c).map((st) => questCmd(st));
@@ -2414,12 +2419,12 @@ export function mountGame(
       else {
         if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
         if (def.use) cmds.push({ label: '使う', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'useItem', index: idx }) });
-        // 依頼の鍵になる物は、その依頼が終わるまで手放せない（終わったら、捨てても預けてもよい）
+        // 活路の鍵になる物は、その部品を手に入れるまで手放せない（終わったら、捨てても預けてもよい）
         const needed = neededForQuest(s, c, def.id);
         if (s.phase === 'hub' && !(needed && def.category === 'key'))
           cmds.push({ label: '物置に預ける', sub: s.base.storage.length >= STORAGE_SLOTS ? '物置がいっぱい' : undefined, disabled: s.base.storage.length >= STORAGE_SLOTS, run: () => act({ type: 'deposit', index: idx }) });
         if (!needed) cmds.push({ label: '捨てる', sub: note, disabled: !manage, run: () => act({ type: 'dropItem', index: idx }) });
-        else desc += '（依頼で使う大事な物。その依頼が終わるまで捨てられない）';
+        else desc += '（脱出に関わる大事な物。その部品を手に入れるまで捨てられない）';
         if (!needed && def.category === 'key') desc += '（もう役目は終えた。手放してもいい）';
       }
       return { title, desc, icon: itemIconUrl(def.id, def.category), cmds };
