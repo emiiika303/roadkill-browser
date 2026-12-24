@@ -144,9 +144,9 @@
 - 結末ごとの9枚：`scene_ev_ed_rain.png`・`scene_ev_ed_together.png`・`scene_ev_ed_dawn.png`・`scene_ev_ed_infected.png`・`scene_ev_ed_record.png`・`scene_ev_ed_city.png`・`scene_ev_ed_door.png`・`scene_ev_ed_road.png`・`scene_ev_ed_voices.png`
 - 都市陥落の、5人それぞれの5枚：`scene_ev_ed_city_aoi.png`・`scene_ev_ed_city_miho.png`・`scene_ev_ed_city_takuya.png`・`scene_ev_ed_city_nanami.png`・`scene_ev_ed_city_toko.png`
 
-### 活路が見つかる時の絵 512×288 — 10枚（**これから用意**）
+### 活路が見つかる時の絵 512×288 — 10枚（組み込み済み）
 
-探索して活路が見つかる「発生の場面」のあいだ、ずっと出す絵。AIへの頼み方は `docs/quest-trigger-plan.md` の「4.」。届くまでは、その場所の今の絵が出る。1枚ずつ `assets/scenes/` に置けば、その分だけ出る。
+探索して活路が見つかる「発生の場面」のあいだ、ずっと出す絵。AIへの頼み方は `docs/quest-trigger-plan.md` の「4.」。差し替える時は、同じ名前で `assets/scenes/` に置く。
 
 - `scene_ev_call_garage.png`：そろえた洗車道具（閉ざされたガレージ）
 - `scene_ev_call_father.png`：紙飛行機の道（帰らない父親）
