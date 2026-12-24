@@ -77,6 +77,14 @@ export const pickArrival = (s: RunState, c: Content, loc: LocationDef): ArrivalD
 export const arrivalOf = (s: RunState, c: Content): ArrivalDef | null =>
   (s.arriving && c.locations.find((l) => l.id === s.locationId)?.arrivals?.find((a) => a.id === s.arriving)) || null;
 
+/** 着いた時の場面の、結びの文を出しているあいだの挿絵。次に何かすると文が変わり、場所の絵に戻る */
+export function arrivalIllust(s: RunState, c: Content): string | null {
+  if (s.phase !== 'area' || s.arriving) return null;
+  const last = s.arrivals?.at(-1);
+  const a = last && c.locations.find((l) => l.id === s.locationId)?.arrivals?.find((x) => x.id === last);
+  return (a && a.text === s.lastResult?.text && a.illust) || null;
+}
+
 /** 描写の mix の選び方：シード・時刻・場所・枠から決まる（ゲームの乱数は使わない。画面を見るだけでは変わらない） */
 const mixIndex = (s: RunState, key: string, n: number): number => {
   const h = [...key].reduce((x, ch) => Math.imul(x, 31) + ch.charCodeAt(0), 7);

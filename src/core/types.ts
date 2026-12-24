@@ -718,6 +718,8 @@ export interface ArrivalDef {
   pages: PageDef[];
   /** 読み終わったあと、行動を選ぶ画面に出す文 */
   text: string;
+  /** その文を出しているあいだの挿絵 */
+  illust?: string;
 }
 
 export interface LocationDef {
