@@ -79,8 +79,9 @@ import {
   type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalIllust, arrivalOf, epilogueOf, type PageView, endingText, pageView, prologueScenes, shownPages } from '../core/story';
+import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
+import { endingTitleOf, lastPlace, type RecordRow, recordMain, recordMore, routeOf } from './result';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
@@ -651,6 +652,9 @@ export function mountGame(
   // ---------------------------------------------------------------- 場面の絵
   const sceneId = (): string => {
     const s = state;
+    // 結末の絵がまだない間：脱出の道に出ていたら、拠点ではなくその道の絵
+    const road = s.phase === 'result' ? routeOf(s, c) : null;
+    if (road) return byId(c.events, road.eventId).sceneId;
     const here = byId(c.locations, s.locationId).sceneId;
     if (s.event) {
       const id = byId(c.events, s.event.eventId).sceneId;
@@ -663,6 +667,7 @@ export function mountGame(
   /** 絵の上の黒い帯に出す名前。地名と、依頼・出来事・店の名前はここだけに出し、本文の欄ではくり返さない */
   const sceneName = (): string => {
     const s = state;
+    if (s.phase === 'result') return lastPlace(s, c);
     const loc = byId(c.locations, s.locationId).name.replace(/（.*）/, '');
     if (s.event) return `${loc} / ${byId(c.events, s.event.eventId).title}`;
     if (s.shop.inside && s.phase === 'area') return `${loc} / ${c.shop.shopName}`;
@@ -752,8 +757,8 @@ export function mountGame(
     }
     // 挿絵：時間帯の暗さ・雨・火災は重ねない。用意されていなければ、場面の絵を出す
     // 影のイベントは、正体が分かったあとも、終わるまで同じ影の絵を出しておく
-    const shade = screenEl.dataset.view === 'explore' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
-    const illustId = screenEl.dataset.view === 'explore' ? (page?.illust ?? shade ?? arrivalIllust(s, c)) : undefined;
+    const shade = screenEl.dataset.view === 'explore' && s.phase !== 'result' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
+    const illustId = endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? shade ?? arrivalIllust(s, c)) : undefined);
     const illust = illustId ? sceneArt(ILLUST + illustId, ILLUST_OPTS) : null;
     if (illust) {
       big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
@@ -1924,28 +1929,29 @@ export function mountGame(
     renderCmds(cmds);
   };
 
-  /** 結末の文の、読んでいるまとまり（空行で区切る）。全部読むと、記録を出す */
+  /** 結末の文の、読んでいるところ。全部読むと、文が記録の表に入れかわる（文と数字は同時に出さない。GDD C71） */
   let endAt = 0;
+  let endPages: EndingPage[] | null = null;
+  /** 記録の「くわしく」を開いているか */
+  let recordOpen = false;
+  const endingRead = (): EndingPage[] => {
+    if (!endPages) {
+      endPages = endingPages(state, c, (id) => hasScene(ILLUST + id));
+      // めくった瞬間に出せるように、絵は先に読んでおく
+      for (const x of endPages) if (x.illust) sceneImage(ILLUST + x.illust);
+    }
+    return endPages;
+  };
+  /** 結末の絵。表に入れかわったあとも、最後の絵を残す */
+  const endingIllust = (): string | undefined => {
+    if (state.phase !== 'result') return undefined;
+    const pages = endingRead();
+    return (pages[endAt] ?? pages.at(-1))?.illust ?? undefined;
+  };
   const renderResult = (): void => {
-    const o = state.outcome;
-    const ending = o ? byId(c.endings, o.endingId) : null;
-    const st = state.stats;
-    const route = o?.routeId ? c.escapeRoutes.find((r) => r.id === o.routeId) : undefined;
-    const ROUTE_NAME = { special: 'A', normal: 'B', cost: 'C' } as const;
-    const questLines = state.quests.map((qs) => {
-      const qd = byId(c.quests, qs.questId);
-      const e = qs.endingId ? qd.endings.find((x) => x.id === qs.endingId) : undefined;
-      return `・${qd.title}：${e ? `${ROUTE_NAME[e.id]}「${e.title}」` : '未完了'}`;
-    });
-    // 仲間が同行していれば、結びに仲間の一文（脱出の台詞、発症のときは鍵を託す場面）
-    const comps = presentCompanions(state);
-    let text = ending ? endingText(ending, state.player.characterId, comps.map((x) => companionDef(c, x.id).name)) : '';
-    if (comps.length && o?.kind === 'clear') text += `\n\n${comps.map((x) => companionDef(c, x.id).escapeLine).join('\n\n')}`;
-    const tags = (o?.tags ?? []).map((id) => byId(c.endings, id).name);
-    const title = `${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`;
-    const blocks = text.split('\n\n');
-    if (endAt < blocks.length) {
-      typeText(title, blocks[endAt] ?? '', []);
+    const p = endingRead()[endAt];
+    if (p) {
+      typeText(endingTitleOf(state, c), p.text, []);
       renderCmds([
         {
           label: '次へ ▶',
@@ -1960,17 +1966,34 @@ export function mountGame(
       ]);
       return;
     }
-    typeText(title, o?.kind === 'clear' ? '灰見を脱出した。' : 'ここで、終わった。', [
-      ...unlockedNow.map((id) => `新しく解放：${byId(c.characters, id).name}（キャラ選択で選べる）`),
-      ...(tags.length ? [`ほかに達成：${tags.join('・')}`] : []),
-      `真相の断片 ${knownFragments(state).length}/${c.fragments.length}（このランで${state.fragments.length}つ）`,
-      `${clockText(state.clock)}（絶望値 ${state.despair}%）・Lv${state.player.level}・部品 ${state.parts.length}/${c.parts.length}`,
-      ...(route ? [`脱出ルート：${route.name}`] : []),
-      ...questLines,
-      `探索 ${st.explores}回・戦闘 ${st.battles}回・撃破 ${st.kills}・逃走 ${st.fled}・制作 ${st.crafted}`,
-      `解読したエコーズ ${state.decoded.length}種`,
+    const row = (x: RecordRow): string => `<div class="rs-row${x.long ? ' long' : ''}"><dt>${esc(x.label)}</dt><dd>${esc(x.value).replace(/（[^）]*）/g, '<span class="rs-note">$&</span>')}</dd></div>`;
+    const box = (cls: string, html: string): HTMLElement => {
+      const el = document.createElement('section');
+      el.className = `card rs-box ${cls}`;
+      el.innerHTML = html;
+      infoEl.appendChild(el);
+      return el;
+    };
+    box('rs-main', `<h3>記録</h3><dl>${recordMain(state, c, unlockedNow).map(row).join('')}</dl>`);
+    if (recordOpen) {
+      const more = recordMore(state, c);
+      box('rs-more', `<h3>くわしい記録</h3><dl>${more.rows.map(row).join('')}</dl><h3>依頼の結末</h3><dl>${more.quests.map(row).join('')}</dl>`);
+    }
+    renderCmds([], 'list');
+    // 「次へ」を続けて押しても終わらないように、先に選ばれるのは「くわしく」
+    renderFoot([
+      {
+        label: recordOpen ? 'とじる' : 'くわしく',
+        toggle: recordOpen,
+        run: () => {
+          recordOpen = !recordOpen;
+          render();
+          if (recordOpen) infoEl.querySelector('.rs-more')?.scrollIntoView({ block: 'start' });
+          else window.scrollTo(0, 0);
+        },
+      },
+      { label: 'タイトルへ', primary: true, run: onExit },
     ]);
-    renderCmds([{ label: 'タイトルへ', primary: true, run: onExit }]);
   };
 
   // ---------------------------------------------------------------- 脱出（ルートを選ぶ）
@@ -2726,7 +2749,7 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 全体
   /** 画面の種類。戦闘と都市マップは専用のレイアウトに切り替える */
-  type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act' | 'after';
+  type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act' | 'after' | 'result';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
     if (actView || panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
@@ -2735,6 +2758,8 @@ export function mountGame(
     if (panel === 'equip') return 'equip';
     if (panel === 'person') return 'person';
     if (panel === null && state.phase === 'combat' && state.combat) return state.combat.over ? 'after' : 'combat';
+    // 結末の文は探索と同じ画面で読み、読み終わると記録の表に変わる
+    if (state.phase === 'result' && endAt >= endingRead().length) return 'result';
     return 'explore';
   };
 
@@ -2782,13 +2807,15 @@ export function mountGame(
     screenEl.classList.toggle('in-room', view === 'explore' && panel === null && state.phase === 'hub' && state.player.pendingLevelUps === 0);
     // 導入のあいだは、能力値と時計を隠して、話だけを読ませる
     screenEl.classList.toggle('in-prologue', state.phase === 'prologue');
+    // 結末でも隠す：読んでいる途中で、数字を見せない
+    screenEl.classList.toggle('in-result', state.phase === 'result');
     screenEl.classList.toggle('in-garage', room === 'garage');
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
     if (view === 'map' || view === 'equip' || view === 'person' || view === 'record' || view === 'combat') skipTyping();
     updatePage();
     renderHud();
     labelEl.textContent = state.phase === 'prologue' ? (pro.scenes?.[pro.at]?.title ?? '灰見市') : view === 'after' ? '戦闘終了' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
-    rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' ? '' : shownPeriod();
+    rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' || state.phase === 'result' ? '' : shownPeriod();
     renderQuestMark();
     cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off' && settings.shake);
     footEl.innerHTML = '';

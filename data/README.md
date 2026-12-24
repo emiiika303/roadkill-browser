@@ -16,6 +16,8 @@ locations/ materials/ quests/ recipes/ text/ traits/ world_changes/
 - `fragments/`：真相の断片。見つかる場所は、イベントの `fragment` 欄か効果 `{"type":"fragment"}`（病院の依頼の結末など）。
 
 - `quests/`：1ファイル1クエスト（部品1種につき1本、P2は5本）。結末はイベントの効果 `{"type":"quest","action":"complete","ending":"normal|special|cost"}` で指定する（A=special、B=normal、C=cost）。
+- `endings/`：結末。`illust` は結末の絵のid（`assets/scenes/scene_ev_（id）.png`、`ed_○○`）、`characterIllust` はキャラごとの絵（あれば `closing` の前まで出し、`closing` で `illust` に切りかえる）。**絵がなければ、いまの場所の絵のまま。あとからファイルを置くだけで、1枚ずつ出る。** `linesFirst: true` は、仲間の脱出の台詞を結末の文より先に読ませる。仲間の脱出の台詞には、座っている場所を書かない（ひとりなら助手席、ふたりなら後部座席にいる）。
+- `items/` の `eaten`：食べ物・飲み物（`category: "food"`）に必ず書く。使った時に、リザルトの「口にした食料・水」に足す数（`{ "food": 1, "water": 1 }`。どちらにも数えない物は `{}`）。
 - `escape/`：脱出車両（修理の時間と判定）、脱出ルート（ふさぐ崩壊・危険にする崩壊・危険時に加わる敵）、拠点襲撃、最後の危機のイベント。
 - `events/` の `area` と `sceneId` に `"*"` を書くと、どこでも起きるイベント（絵は今いる場所）。
 
@@ -66,4 +68,5 @@ calamities/ vehicles/ dialogue/ broadcasts/ schemas/
 - 読む用の文書 `docs/encounter-（場所）.md` は、`python3 scripts/encounter-doc.py` で作り直す（住宅街だけは手で直す）。絵の頼み方も、このスクリプトに書く。
 - 入口の場面の `pages` は1枚で、正体がだれでも同じ文。`text` は手がかりで、`{ "byHidden": "who", "map": { "echo": "…", "person": "…" } }` と正体ごとに書く。
 - 選択の結果（`success`・`failure`）は、`{ "byHidden": { "key": "who", "map": { "echo": {結果}, "person": {結果} } } }` と書くと、正体ごとに変わる。すべての正体を書く（`validate:data` が確かめる）。
+- 襲ってこない人を殴ってしまった結果（精神力−2・絶望値+2）には、`struck: true` を書く。リザルトの「手にかけた人間」に数える（付け忘れは `validate:data` が見つける）。
 - 効果 `combat` に足せるもの：`edge`（その戦闘だけの効果。`heard` 声を聞いた・`braced` 身構えた・`sprained` 足をくじいた・`loud` 響いた音・`struck` 先に殴った）、`open`（いつもの代わりの登場文。始まり方ごとに26字×3行まで、`{who}`・`{me}`。不意打ちには、防いだ時の `normal` も書く）、`voice`（最初のターンの敵の台詞）。影の戦闘には `open` が必ず要る。

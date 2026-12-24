@@ -157,6 +157,8 @@ export interface ItemDef {
   throw?: { damage: number; noise: number };
   /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
   use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
+  /** 食べ物・飲み物を使ったとき、「口にした食料・水」の記録に足す数 */
+  eaten?: { food?: number; water?: number };
   /** 拠点の設備（持ち物の枠を使わない）。firstStrike：拠点が襲われたとき必ず先制 */
   base?: { firstStrike?: boolean };
 }
@@ -505,6 +507,8 @@ export interface OutcomeDef {
   effects?: Effect[];
   fx?: Fx;
   next?: NextRef;
+  /** 襲ってこない人を殴ってしまった（影の場面）。リザルトの「手にかけた人間」に数える */
+  struck?: true;
   /** 隠し状態（hiddenStateRoll）の値ごとに、まるごと別の結果にする（影の正体）。書いたら、ほかの項目は使わない */
   byHidden?: { key: string; map: Record<string, OutcomeDef> };
 }
@@ -824,6 +828,12 @@ export interface EndingDef {
   characterText?: Record<string, string>;
   /** 最後にもう一度、全員に共通の締めの文 */
   closing?: string;
+  /** 結末の絵（scene_ev_○○.png の○○）。まだ用意されていなければ、いまの場所の絵のまま */
+  illust: string;
+  /** キャラごとの結末の絵。用意されていれば、締めの文の前まではこちらを出す */
+  characterIllust?: Record<string, string>;
+  /** 仲間の台詞を、結末の文より先に読ませる（絵の中で仲間が眠っている結末など） */
+  linesFirst?: boolean;
 }
 
 // ---------------------------------------------------------------- 仲間NPC（GDD 12章）
@@ -1260,6 +1270,35 @@ export interface CompanionState {
   callerDone: boolean;
 }
 
+/**
+ * リザルト画面に出す、このランの記録。
+ * 「?」の項目は、リザルト画面を作り直したとき（GDD C71）に足した。前の版のセーブにはないので、
+ * 途中から数えはじめず（少ない数を本当の記録に見せない）、画面には「記録なし」と出す。
+ */
+export interface RunStats {
+  explores: number;
+  battles: number;
+  /** 戦闘で倒した数（感染者と人間の合計） */
+  kills: number;
+  fled: number;
+  crafted: number;
+  /** いちばん高かった絶望値 */
+  despairMax?: number;
+  /** 倒した感染者 */
+  echoes?: number;
+  /** 手にかけた人間（戦闘で殺した人と、影の場面で殴ってしまった人） */
+  humans?: number;
+  /** 口にした食料・水（時間で減った分と、自分で使った分。捨てた・渡した分は入れない） */
+  food?: number;
+  water?: number;
+  /** 食料・水がなくて、がまんした回数 */
+  hungry?: number;
+  thirsty?: number;
+  /** 出会った影と、そのうち戦わずに済んだ数 */
+  shades?: number;
+  shadesPassed?: number;
+}
+
 export interface RunState {
   runId: string;
   contentVersion: number;
@@ -1313,11 +1352,11 @@ export interface RunState {
   arrivals?: string[];
   /** 直前の操作でサイコロを振ったときだけ入る（次の操作で消える） */
   lastRoll?: RollView;
-  /** tags：選ばれた結末以外に達成した結末（GDD 14.3） */
+  /** tags：選ばれた結末以外に達成した結末（GDD 14.3）。routeId：通った脱出ルート（脱出の途中で倒れたときも入る） */
   outcome: null | { kind: 'clear' | 'defeat'; endingId: string; routeId?: string; tags?: string[] };
   /** 拠点から依頼に出発し、途中で遭遇したときに、戦闘のあとで始める場面 */
   pendingQuestStage: { questId: string; stageId: string } | null;
-  stats: { explores: number; battles: number; kills: number; fled: number; crafted: number };
+  stats: RunStats;
   revision: number;
   /** 仲間（加わった順） */
   companions: CompanionState[];

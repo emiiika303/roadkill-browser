@@ -171,6 +171,8 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   if (ev !== null && (!isObj(ev) || !has(c.events, ev['eventId']))) return 'event';
   const cb = r['combat'];
   if (cb !== null && (!isObj(cb) || !Array.isArray(cb['enemies']) || !cb['enemies'].every((e) => isObj(e) && has(c.enemies, e['enemyId'])))) return 'combat';
+  // リザルト用の記録：前の版のセーブにはない項目がある（「記録なし」と出す）。あるなら数でなければならない
+  if (isObj(r['stats']) && !Object.values(r['stats']).every((v) => v === undefined || isNum(v))) return 'stats';
   if (!isObj(r['base']) || !isObj(r['stats']) || !isObj(r['flags'])) return 'base';
   if (!(p['infection'] === null || isNum(p['infection'])) || !isNum(p['infectionBank']) || !isNum(p['suppressedUntil'])) return 'infection';
   if (!Array.isArray(p['levelTraits']) || !p['levelTraits'].every((id) => has(c.levelTraits, id))) return 'levelTraits';

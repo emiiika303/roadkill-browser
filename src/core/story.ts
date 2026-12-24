@@ -2,6 +2,7 @@
  * 物語の見せ方（純粋な関数）：場面のページ、クエストの後日談、状況で変わる場所の描写。
  * どれも状態を読むだけで、状態も乱数も変えない。
  */
+import { companionDef, presentCompanions } from './companions';
 import { evalCondition } from './rules';
 import { Rng } from './rng';
 import type { AreaLine, ArrivalDef, Content, EndingDef, LocationDef, PageDef, PrologueScene, QuestEndingDef, RunState } from './types';
@@ -10,6 +11,32 @@ import type { AreaLine, ArrivalDef, Content, EndingDef, LocationDef, PageDef, Pr
 export function endingText(e: EndingDef, characterId: string, companions: string[]): string {
   const comp = companions.length ? e.companionText?.replaceAll('{name}', companions.join('と')) : undefined;
   return [e.text, e.characterText?.[characterId], comp, e.closing].filter((x) => x !== undefined).join('\n\n');
+}
+
+/** 結末で読む1画面。illust は挿絵のid（null＝いまの場所の絵のまま） */
+export interface EndingPage {
+  text: string;
+  illust: string | null;
+}
+
+/**
+ * 結末で読む文と絵を、順に並べる（GDD C71）。has は、挿絵のidの絵が用意されているか。
+ * 絵は1枚ずつ足せる：ないものは null になり、いまの場所の絵のまま読める。
+ * キャラごとの絵（都市陥落）があれば先に見せ、締めの文で共通の絵に切りかえる。
+ */
+export function endingPages(s: RunState, c: Content, has: (illust: string) => boolean): EndingPage[] {
+  const e = c.endings.find((x) => x.id === s.outcome?.endingId);
+  if (!e) return [];
+  const mates = presentCompanions(s).map((x) => companionDef(c, x.id));
+  const shared = has(e.illust) ? e.illust : null;
+  const own = e.characterIllust?.[s.player.characterId];
+  const before = own && has(own) ? own : shared;
+  const blocks = endingText(e, s.player.characterId, mates.map((x) => x.name)).split('\n\n');
+  const closing = e.closing?.split('\n\n').length ?? 0;
+  const pages = blocks.map((text, i) => ({ text, illust: i >= blocks.length - closing ? shared : before }));
+  // 仲間の台詞は、いっしょに脱出したときだけ
+  const lines = s.outcome?.kind === 'clear' ? mates.map((x) => ({ text: x.escapeLine, illust: e.linesFirst ? null : shared })) : [];
+  return e.linesFirst ? [...lines, ...pages] : [...pages, ...lines];
 }
 
 /** 導入で読む場面を、順に並べる。short なら、2回目からの短い話 */

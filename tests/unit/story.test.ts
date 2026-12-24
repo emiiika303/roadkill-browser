@@ -43,9 +43,9 @@ describe('ページのデータ', () => {
 
   it('挿絵は、依頼ごとの一覧（docs/（名前）-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
     // 影の絵は、ページではなくイベントに付く（一覧は docs/encounter-（場所）.md）
-    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.map((e) => e.illust), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust))];
+    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.map((e) => e.illust), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})])];
     const used = new Set(ids.flatMap((id) => (id ? [`scene_ev_${id}.png`] : [])));
-    const listed = Object.values(import.meta.glob<string>(['../../docs/*-illustrations.md', '../../docs/encounter-*.md'], { eager: true, query: '?raw', import: 'default' })).join('');
+    const listed = Object.values(import.meta.glob<string>(['../../docs/*-illustrations.md', '../../docs/encounter-*.md', '../../docs/result-screen-plan.md'], { eager: true, query: '?raw', import: 'default' })).join('');
     for (const f of used) expect(listed, f).toContain(f);
     for (const f of FILES) if (f?.startsWith('scene_ev_')) expect(used.has(f), f).toBe(true);
   });

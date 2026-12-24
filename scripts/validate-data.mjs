@@ -161,6 +161,10 @@ export function validate(root) {
     if (!CATEGORIES.includes(it.category)) errors.push(`item ${it.id}: 知らない種類 "${it.category}"`);
     if (it.category === 'throw' && !(it.throw && int(it.throw.damage, 1, 10) && int(it.throw.noise, 0, 10))) errors.push(`item ${it.id}: 投げる物には throw（damage 1〜10、noise 0〜10）が要る`);
     if (it.category !== 'throw' && it.throw) errors.push(`item ${it.id}: throw は投げる物（throw）にだけつける`);
+    // リザルトの「口にした食料・水」に足す数。付け忘れると、食べても記録に残らない（どちらにも数えない物は {}）
+    if (it.category === 'food' && !it.eaten) errors.push(`item ${it.id}: 食べ物・飲み物には、記録に足す数（eaten）が要る`);
+    if (it.category !== 'food' && it.eaten) errors.push(`item ${it.id}: eaten は食べ物・飲み物（food）にだけつける`);
+    for (const [k, v] of Object.entries(it.eaten ?? {})) if (!['food', 'water'].includes(k) || !int(v, 1, 3)) errors.push(`item ${it.id}: eaten は food・water に1〜3`);
     if (it.category === 'base' && !it.base) errors.push(`item ${it.id}: 拠点のしかけには base が要る`);
     if (it.armor?.shakeBonus !== undefined && !int(it.armor.shakeBonus, 1, 3)) errors.push(`item ${it.id}: 振りほどく補正（shakeBonus）は1〜3`);
     if (it.use?.light !== undefined && !(int(it.use.light, 60, 720) && it.use.light % 60 === 0)) errors.push(`item ${it.id}: 明かりの時間（light）は60〜720分、60分単位`);
@@ -426,6 +430,15 @@ export function validate(root) {
       for (const v of hiddenValues) if (!(v in (map ?? {}))) errors.push(`${at}: 隠し状態 "${v}" のときの中身がない`);
       for (const k of Object.keys(map ?? {})) if (!hiddenValues.includes(k)) errors.push(`${at}: 知らない隠し状態 "${k}"`);
     };
+    // 人を殴ってしまった結果（精神力−2・絶望値+2、GDD 11.7）には、リザルトに数えるための印（struck）が要る
+    for (const n of Object.values(ev.nodes ?? {}))
+      for (const ch of n.choices)
+        for (const o of [ch.success, ch.failure])
+          for (const [who, x] of Object.entries(o?.byHidden?.map ?? (o ? { '': o } : {}))) {
+            const got = (type, value) => (x.effects ?? []).some((e) => e.type === type && e.value === value);
+            const hit = ev.kind === 'shade' && who !== 'echo' && got('mind', -2) && got('despair', 2);
+            if (hit !== (x.struck === true)) errors.push(`${where}/${ch.id}${who ? `・${who}` : ''}: 印（struck）は、影の場面で人を殴ってしまった結果にだけ、必ずつける`);
+          }
     /** 選択の結果を、隠し状態で分かれるものは1つずつに開く */
     const spread = (label, out) => (out?.byHidden ? Object.entries(out.byHidden.map ?? {}).map(([k, x]) => [`${label}・${k}`, x]) : out ? [[label, out]] : []);
     if (ev.kind === 'quest' && !stageOwner.has(ev.id)) errors.push(`${where}: クエストのイベントがクエストのファイルにありません`);
@@ -790,6 +803,18 @@ export function validate(root) {
     if (!usedFragments.has(f.id)) errors.push(`fragment ${f.id}: 見つけられる場所（イベントかクエストの結末）がない`);
   }
   for (const id of ['ED01', 'ED02', 'ED03', 'ED04', 'ED05', 'ED06', 'ED07', 'ED08', 'ED08M']) if (!has('ending', id)) errors.push(`ending ${id} がない`);
+
+  // 結末の絵（リザルト画面）：絵がまだなくても、題だけは決めておく
+  for (const e of endings) {
+    const w = `ending ${e.id}`;
+    if (!/^ed_[a-z_]+$/.test(e.illust ?? '')) errors.push(`${w}: 結末の絵（illust）は ed_○○`);
+    for (const [id, x] of Object.entries(e.characterIllust ?? {})) {
+      ref('character', id, w);
+      if (!e.characterText?.[id]) errors.push(`${w}: ${id} だけの絵には、${id} だけの文（characterText）が要る`);
+      if (!/^ed_[a-z_]+$/.test(x)) errors.push(`${w}: キャラごとの絵（characterIllust）は ed_○○`);
+    }
+    if (e.characterIllust && !e.closing) errors.push(`${w}: キャラごとの絵のあとで切りかえる、締めの文（closing）が要る`);
+  }
 
   return { errors, count, idCount: ids.size };
 }

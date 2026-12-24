@@ -167,6 +167,7 @@
     "description": "6時間ごとに1本飲む。飲むと精神力+1。",
     "stackLimit": 3,
     "value": 15,
+    "eaten": { "water": 1 },
     "use": {
       "mind": 1
     }
@@ -178,6 +179,7 @@
     "description": "12時間ごとに1つ食べる。食べると体力+2、精神力+1。",
     "stackLimit": 3,
     "value": 20,
+    "eaten": { "food": 1 },
     "use": {
       "hp": 2,
       "mind": 1
@@ -638,6 +640,7 @@
     "description": "茶色い小瓶。飲むと精神力+2。",
     "stackLimit": 3,
     "value": 20,
+    "eaten": {},
     "use": {
       "mind": 2
     }
@@ -649,6 +652,7 @@
     "description": "燃料で温めた、湯気の立つ食事。食べると精神力+5。",
     "stackLimit": 2,
     "value": 35,
+    "eaten": { "food": 1, "water": 1 },
     "use": {
       "mind": 5
     }

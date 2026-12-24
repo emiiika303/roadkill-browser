@@ -52,6 +52,7 @@ import {
   removeCondition,
   removeItem,
   TARGET,
+  tally,
 } from './rules';
 import type {
   CombatAction,
@@ -566,7 +567,8 @@ function releaseGrab(ctx: Ctx, e: EnemyState, log: string[]): void {
 function killEnemy(ctx: Ctx, e: EnemyState, log: string[]): void {
   e.dead = true;
   e.intent = 'left';
-  ctx.s.stats.kills++;
+  tally(ctx.s, 'kills');
+  tally(ctx.s, byId(ctx.c.enemies, e.enemyId).human ? 'humans' : 'echoes');
   const cs = ctx.s.combat;
   if (cs) cs.felled = [...(cs.felled ?? []), e.uid];
   // 応えられた相手は穏やかに、そうでない相手は言いかけで途切れる
@@ -900,6 +902,8 @@ export function useItemEffect(ctx: Ctx, itemId: string): void {
   const item = byId(c.items, itemId);
   const use = item.use;
   if (!use) return;
+  tally(s, 'food', item.eaten?.food ?? 0);
+  tally(s, 'water', item.eaten?.water ?? 0);
   // 治療品は特性・仲間の上乗せ、食べ物は千鶴がいると2倍
   const mult = item.category === 'food' ? foodMultiplier(s, c) : 1 + healBonusPercent(s, c) / 100;
   if (use.hp) changeHp(ctx, Math.floor(use.hp * mult));

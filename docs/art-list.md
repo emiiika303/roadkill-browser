@@ -137,6 +137,13 @@
 | 工業地帯 | `scene_ev_shade_scrap.png`（鉄くずの山）・`scene_ev_shade_meal.png`（食事）・`scene_ev_shade_gate.png`（門） | `docs/encounter-industrial.md` の「3.」 |
 | 河川・郊外 | `scene_ev_shade_nap.png`（寝ている人）・`scene_ev_shade_rope.png`（綱）・`scene_ev_shade_sandbag.png`（土のう） | `docs/encounter-river.md` の「3.」 |
 
+### 結末の絵 512×288 — 9枚（＋余裕があれば5枚）。**まだない**
+
+リザルト画面の上に出す絵。1024×576でもよい（縮めて使う）。内容・AIへの頼み方は `docs/result-screen-plan.md` の「2.」。`assets/scenes/` に置くだけで、1枚ずつ出る。届くまでは、いまの場所の絵（脱出した時は、通った道の絵）が出る。
+
+- まず9枚：`scene_ev_ed_rain.png`・`scene_ev_ed_together.png`・`scene_ev_ed_dawn.png`・`scene_ev_ed_infected.png`・`scene_ev_ed_record.png`・`scene_ev_ed_city.png`・`scene_ev_ed_door.png`・`scene_ev_ed_road.png`・`scene_ev_ed_voices.png`
+- 余裕があれば5枚：`scene_ev_ed_city_aoi.png`・`scene_ev_ed_city_miho.png`・`scene_ev_ed_city_takuya.png`・`scene_ev_ed_city_nanami.png`・`scene_ev_ed_city_toko.png`
+
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。

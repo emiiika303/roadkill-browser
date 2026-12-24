@@ -5,7 +5,7 @@
 import { byId } from './content';
 import { hasClue, offeredSpots, searchesLeft, truthOf } from './mystery';
 import type { Rng } from './rng';
-import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, Stat, TraitEffect } from './types';
+import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, RunStats, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -19,6 +19,12 @@ export const INVENTORY_SLOTS = 8;
 export const DESPAIR_REDUCTION_CAP = 40;
 export const CONDITION_CAP = 4;
 export const BASE_AP = 10;
+
+/** リザルト用の記録に足す。前の版のセーブから続けたランでは、数えていなかった項目は数えないままにする（GDD C71） */
+export function tally(s: RunState, key: keyof RunStats, n = 1): void {
+  const v = s.stats[key];
+  if (v !== undefined) s.stats[key] = v + n;
+}
 
 const sign = (n: number): string => (n >= 0 ? `+${n}` : `−${Math.abs(n)}`);
 
@@ -191,8 +197,11 @@ export function addTime(ctx: Ctx, minutes: number): void {
   // 水と食料
   while (s.clock >= s.nextWaterAt) {
     s.nextWaterAt += 360;
-    if (removeItem(ctx, 'c_water', 1)) ctx.changes.push('水を1本飲んだ');
-    else {
+    if (removeItem(ctx, 'c_water', 1)) {
+      ctx.changes.push('水を1本飲んだ');
+      tally(s, 'water');
+    } else {
+      tally(s, 'thirsty');
       ctx.changes.push('喉が渇いている（水がない）');
       changeHp(ctx, -1);
       changeMind(ctx, -1);
@@ -200,8 +209,11 @@ export function addTime(ctx: Ctx, minutes: number): void {
   }
   while (s.clock >= s.nextFoodAt) {
     s.nextFoodAt += 720;
-    if (removeItem(ctx, 'c_food', 1)) ctx.changes.push('食料を1つ食べた');
-    else {
+    if (removeItem(ctx, 'c_food', 1)) {
+      ctx.changes.push('食料を1つ食べた');
+      tally(s, 'food');
+    } else {
+      tally(s, 'hungry');
       ctx.changes.push('空腹だ（食料がない）');
       changeHp(ctx, -1);
       changeMind(ctx, -2);
@@ -239,6 +251,7 @@ export function changeDespair(ctx: Ctx, delta: number): void {
   }
   const prev = s.despair;
   s.despair = Math.max(0, Math.min(100, s.despair + d));
+  if (s.stats.despairMax !== undefined) s.stats.despairMax = Math.max(s.stats.despairMax, s.despair);
   const real = s.despair - prev;
   if (real !== 0) ctx.changes.push(`絶望値 ${sign(real)}`);
 }
@@ -635,7 +648,8 @@ export function checkDefeat(ctx: Ctx): boolean {
   else if ((s.player.infection ?? 0) >= 100) endingId = 'ED07';
   if (!endingId) return false;
   // 勝利と同時に成立した場合も、敗北を優先する（GDD 2.3）
-  s.outcome = { kind: 'defeat', endingId };
+  const route = ctx.c.escapeRoutes.find((r) => r.eventId === s.event?.eventId);
+  s.outcome = { kind: 'defeat', endingId, ...(route ? { routeId: route.id } : {}) };
   s.phase = 'result';
   return true;
 }

@@ -3846,11 +3846,11 @@ span.detail-icon.empty-icon {
   outline: 2px dashed var(--g2);
 }
 
-/* 導入：能力値と時計を隠す */
-.in-prologue :is(.hud-body, .hud-foot, .hud-clock) {
+/* 導入と結末：能力値と時計を隠す */
+:is(.in-prologue, .in-result) :is(.hud-body, .hud-foot, .hud-clock) {
   display: none;
 }
-.in-prologue .menu-btn {
+:is(.in-prologue, .in-result) .menu-btn {
   margin-left: auto;
 }
 
@@ -3875,4 +3875,87 @@ span.detail-icon.empty-icon {
 }
 .cbp-who {
   font-size: clamp(12px, 3.4vw, 14px);
+}
+
+/* ---- リザルト：結末の文を読み終わると、絵の下が記録の表に入れかわる ---- */
+.game-screen[data-view='result'] {
+  gap: 6px;
+  padding-bottom: calc(76px + env(safe-area-inset-bottom));
+}
+.game-screen[data-view='result'] .text-window {
+  display: none;
+}
+.game-screen[data-view='result'] .cmd-window {
+  padding: 0;
+}
+.game-screen[data-view='result'] .cmd-foot {
+  position: fixed;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+  width: min(100%, 768px);
+  padding: 6px 12px calc(6px + env(safe-area-inset-bottom));
+  background: var(--bg);
+  border-top: 2px solid var(--ink);
+  z-index: 9;
+}
+.rs-box.card {
+  margin: 0;
+  padding: 6px 12px 8px;
+}
+.rs-box + .rs-box {
+  margin-top: 6px;
+}
+.rs-box h3 {
+  margin: 0 0 4px;
+  padding-bottom: 2px;
+  border-bottom: 2px solid var(--ink);
+  font-size: clamp(14px, 4vw, 17px);
+}
+.rs-box dl + h3 {
+  margin-top: 12px;
+}
+.rs-box dl {
+  margin: 0;
+  font-size: clamp(14px, 3.8vw, 16px);
+}
+.rs-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 4px 0;
+  border-bottom: 1px dotted var(--ink);
+}
+.rs-row:last-child {
+  border-bottom: 0;
+}
+.rs-row dt {
+  flex: 0 0 8em;
+}
+.rs-more .rs-row:not(.long) dt {
+  flex-basis: 10em;
+}
+.rs-row dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* （ ）の中では、なるべく折り返さない */
+.rs-note {
+  display: inline-block;
+}
+.rs-row.long {
+  display: block;
+}
+.rs-row.long dd {
+  padding-left: 1em;
+}
+/* 結末の文は、長いページでも欄の下に隠れないように、文に合わせて欄をのばす */
+.game-screen.in-result[data-view='explore'] .text-window {
+  height: auto;
+  min-height: 11.5em;
+}
+/* 表を広く見せる（「タイトルへ」が下にあるので、上の欄はいらない） */
+.game-screen[data-view='result'] .hud {
+  display: none;
 }

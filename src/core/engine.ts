@@ -59,6 +59,7 @@ import {
   rollCheck,
   rollLoot,
   learnRecipe,
+  tally,
 } from './rules';
 import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
 import { arrivalOf, endingTitle, pickArrival } from './story';
@@ -162,7 +163,22 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     lastResult: null,
     outcome: null,
     pendingQuestStage: null,
-    stats: { explores: 0, battles: 0, kills: 0, fled: 0, crafted: 0 },
+    stats: {
+      explores: 0,
+      battles: 0,
+      kills: 0,
+      fled: 0,
+      crafted: 0,
+      despairMax: START_DESPAIR,
+      echoes: 0,
+      humans: 0,
+      food: 0,
+      water: 0,
+      hungry: 0,
+      thirsty: 0,
+      shades: 0,
+      shadesPassed: 0,
+    },
     revision: 0,
     companions: [],
     shop: emptyShop(),
@@ -624,6 +640,7 @@ export function startEvent(ctx: Ctx, ev: EventDef): void {
     if (v) hidden[ev.hiddenStateRoll.key] = v;
   }
   s.eventCounts[ev.id] = (s.eventCounts[ev.id] ?? 0) + 1;
+  if (ev.kind === 'shade') tally(s, 'shades');
   s.event = { eventId: ev.id, nodeId: ev.entryNode, hidden, revealed: [], result: null, next: null, resolvedChoices: [] };
   s.phase = 'event';
   s.log.push(`［${ev.title}］`);
@@ -703,9 +720,12 @@ function choose(ctx: Ctx, choiceId: string): void {
   // 正体で結果が変わる選択（影）。正体は、影が出た時に決まっている
   if (outcome.byHidden) outcome = outcome.byHidden.map[ae.hidden[outcome.byHidden.key] ?? ''] ?? {};
 
+  if (outcome.struck) tally(s, 'humans');
   for (const eff of outcome.effects ?? []) applyEffect(ctx, eff);
   const next = resolveNext(s, c, outcome.next);
   if (checkDefeat(ctx)) return;
+  // 影が、戦闘にならずに片づいた（殴ってしまったときは入れない）
+  if (byId(c.events, ae.eventId).kind === 'shade' && !s.combat && !next && !outcome.struck) tally(s, 'shadesPassed');
 
   const text = prefix + (outcome.text ?? '');
   if (!outcome.text && !prefix && ctx.changes.length === 0 && next && next !== '@quest' && !s.combat) {
@@ -1199,7 +1219,11 @@ function startEscape(ctx: Ctx, routeId: string): void {
   s.currentQuestId = null;
   s.log.push(c.text.escape.departure.split('\n')[0] ?? '');
   addTime(ctx, 30);
-  if (checkDefeat(ctx)) return;
+  if (checkDefeat(ctx)) {
+    // 走り出してから倒れた。記録の「最後の場所」が拠点にならないようにする
+    if (s.outcome) s.outcome.routeId = r.route.id;
+    return;
+  }
   startEvent(ctx, byId(c.events, r.route.eventId));
 }
 
@@ -1511,6 +1535,7 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
       else {
         removeItem(ctx, 'c_food', 1);
         ctx.changes.push('食料 −1');
+        tally(s, 'food');
       }
       const k = foodMultiplier(s, c);
       changeHp(ctx, 3 * k);
