@@ -160,7 +160,7 @@
 | student | 生徒（制服） | 生徒、呼ぶ者（ミオ） |
 | broadcaster | 放送委員（生徒、マイクやメガホン） | 放送委員 |
 | guard | 警備員 | 警備員、呼ぶ者（加藤） |
-| screamer | 叫び手（大きく口を開けた人） | 叫び手 |
+| screamer | 叫び手（大きく口を開けた女の人。髪は長く、半そでのブラウス。2026-12-24に差し替え） | 叫び手 |
 | fireman | 消防士 | 消防士 |
 | fisher | 釣り人 | 釣り人 |
 | swarm | 群れ（数人が重なった人影） | 群れ、給油待ちの群れ、終電を待つ人々、堤防の群れ など6種 |
@@ -195,7 +195,7 @@
 | enemy_down_student.png | **体は描かない**。床に落ちた学生鞄と、片方だけの上履き |
 | enemy_down_broadcaster.png | **体は描かない**。倒れた椅子、腕章、散らばった原稿 |
 | enemy_down_guard.png | あおむけの警備員。光っている懐中電灯 |
-| enemy_down_screamer.png | 横たわる女の人。何かに伸ばした手 |
+| enemy_down_screamer.png | 横たわる女の人。何かに伸ばした手（2026-12-24に差し替え） |
 | enemy_down_fireman.png | 防火服の背中。床に落ちた斧 |
 | enemy_down_fisher.png | 腰から崩れた長靴の老人。折れていない竿 |
 | enemy_down_foreman.png | 作業着の大男。手から離れたジャッキ |
