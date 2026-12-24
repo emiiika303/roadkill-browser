@@ -56,3 +56,13 @@ calamities/ vehicles/ dialogue/ broadcasts/ schemas/
 - 効果 `clue`：手がかりをメモに残す。条件：`truth`・`clue`・`spot`・`searchLeft`・`character`、`hasItem` の `value: false`。
 - `next` に `{ "cases": [{ "if": [条件], "next": "場面" }], "else": "場面" }` と書くと、条件で次の場面が変わる。
 - 選択肢は5個まで。サブクエストは、なくてもよい。
+
+## 遭遇の前置き「影」
+
+`events/shades.json`。探索中と移動中の遭遇の代わりに出るイベント（`kind: "shade"`）。`area` に書いた場所だけで、1ランに1度ずつ出る。1つも残っていなければ、ふつうの遭遇になる。
+
+- `hiddenStateRoll`：影の正体と割合。影が出た時に決まり、選択では変わらない。
+- `illust`：`shade_○○`。イベントのあいだ、ずっと `assets/scenes/scene_ev_shade_○○.png` を出す。絵がなければ、仮の黒い影（`src/ui/art/shade.ts`。新しい影には形を足す）。
+- 入口の場面の `pages` は1枚で、正体がだれでも同じ文。`text` は手がかりで、`{ "byHidden": "who", "map": { "echo": "…", "person": "…" } }` と正体ごとに書く。
+- 選択の結果（`success`・`failure`）は、`{ "byHidden": { "key": "who", "map": { "echo": {結果}, "person": {結果} } } }` と書くと、正体ごとに変わる。すべての正体を書く（`validate:data` が確かめる）。
+- 効果 `combat` に足せるもの：`edge`（その戦闘だけの効果。`heard` 声を聞いた・`braced` 身構えた・`sprained` 足をくじいた・`loud` 響いた音・`struck` 先に殴った）、`open`（いつもの代わりの登場文。始まり方ごとに26字×3行まで、`{who}`・`{me}`。不意打ちには、防いだ時の `normal` も書く）、`voice`（最初のターンの敵の台詞）。影の戦闘には `open` が必ず要る。

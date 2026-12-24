@@ -7,6 +7,7 @@ import { countItem, neededForQuest } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import { epilogueOf, shownPages } from '../../src/core/story';
 import type { RunState } from '../../src/core/types';
+import { atShade, passShade } from './fixtures';
 
 const Q = 'q_garage';
 const QUEST = c.quests.find((q) => q.id === Q)!;
@@ -39,6 +40,7 @@ function settle(s0: RunState): RunState {
       s.combat!.over = 'win';
       s = step(s, { type: 'continue' }, c);
     } else if (s.phase === 'event' && s.event?.result) s = step(s, { type: 'continue' }, c);
+    else if (atShade(s)) s = passShade(s);
     else return s;
   }
   throw new Error('進まない');

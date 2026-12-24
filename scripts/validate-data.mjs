@@ -410,7 +410,24 @@ export function validate(root) {
       if (!(ev.boost.factor > 1 && ev.boost.factor <= 3)) errors.push(`${where}: 出やすさの倍率（boost.factor）は1より大きく3以下`);
       if (ev.kind !== 'random') errors.push(`${where}: boost はランダムイベントだけ`);
     }
-    if (!['random', 'quest', 'escape'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape`);
+    if (!['random', 'quest', 'escape', 'shade'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape・shade`);
+    // 遭遇の前置き「影」：正体は出た時に決まり、1ランに1度。絵で正体が分からないように、ずっと同じ影の絵を出す
+    if (ev.kind === 'shade') {
+      if (!(ev.hiddenStateRoll?.table?.length >= 2)) errors.push(`${where}: 影には、正体（hiddenStateRoll）が2つ以上要る`);
+      if (ev.repeatPolicy?.maxPerRun !== 1) errors.push(`${where}: 同じ影は1ランに1度だけ（maxPerRun: 1）`);
+      if (!ev.illust?.startsWith('shade_')) errors.push(`${where}: 影の絵（illust）は shade_○○`);
+      if (!has('location', ev.area)) errors.push(`${where}: 影の場所（area）は1つに決める`);
+      if (ev.nodes?.[ev.entryNode]?.pages?.length !== 1) errors.push(`${where}: 影の最初の文は、ページ1枚（正体がだれでも同じ文）`);
+    } else if (ev.illust !== undefined) errors.push(`${where}: ずっと出しておく挿絵（illust）は影だけ`);
+    /** 隠し状態の値ごとの表に、過不足がないか */
+    const hiddenValues = (ev.hiddenStateRoll?.table ?? []).map((x) => x.value);
+    const checkHidden = (key, map, at) => {
+      if (!key || key !== ev.hiddenStateRoll?.key) errors.push(`${at}: 隠し状態 "${key}" が抽選されません`);
+      for (const v of hiddenValues) if (!(v in (map ?? {}))) errors.push(`${at}: 隠し状態 "${v}" のときの中身がない`);
+      for (const k of Object.keys(map ?? {})) if (!hiddenValues.includes(k)) errors.push(`${at}: 知らない隠し状態 "${k}"`);
+    };
+    /** 選択の結果を、隠し状態で分かれるものは1つずつに開く */
+    const spread = (label, out) => (out?.byHidden ? Object.entries(out.byHidden.map ?? {}).map(([k, x]) => [`${label}・${k}`, x]) : out ? [[label, out]] : []);
     if (ev.kind === 'quest' && !stageOwner.has(ev.id)) errors.push(`${where}: クエストのイベントがクエストのファイルにありません`);
     if (ev.kind === 'escape' && !(escape.events ?? []).includes(ev)) errors.push(`${where}: 脱出のイベントは escape/escape.json に置く`);
     if (ev.fragment !== undefined) {
@@ -421,7 +438,7 @@ export function validate(root) {
       ref('companion', ev.companion, where);
       if (ev.kind !== 'random') errors.push(`${where}: 仲間の加入イベント（companion）はランダムイベントにする`);
     }
-    const evEffects = Object.values(ev.nodes ?? {}).flatMap((n) => n.choices.flatMap((ch) => [...(ch.success?.effects ?? []), ...(ch.failure?.effects ?? [])]));
+    const evEffects = Object.values(ev.nodes ?? {}).flatMap((n) => n.choices.flatMap((ch) => [ch.success, ch.failure].flatMap((o) => spread('', o).flatMap(([, x]) => x.effects ?? []))));
     if (ev.fragment !== undefined && !evEffects.some((e) => e.type === 'fragment' && e.id === ev.fragment)) errors.push(`${where}: 断片 ${ev.fragment} を見つける選択肢がない`);
     if (ev.companion !== undefined && !evEffects.some((e) => e.type === 'recruit' && e.companionId === ev.companion)) errors.push(`${where}: 仲間 ${ev.companion} が加わる選択肢がない`);
     for (const e of evEffects) if (e.type === 'recruit' && ev.companion !== e.companionId) errors.push(`${where}: 仲間が加わる効果は、その仲間の加入イベント（companion）でだけ使う`);
@@ -434,7 +451,9 @@ export function validate(root) {
       const w = `${where}/${nodeId}`;
       const outs = [];
       checkPages(node.pages, w);
-      if (node.pages) checkRows(node.text, w);
+      const texts = typeof node.text === 'string' ? [node.text] : Object.values(node.text?.byHidden ? node.text.map : {});
+      if (typeof node.text !== 'string') checkHidden(node.text?.byHidden, node.text?.map, w);
+      if (node.pages || ev.kind === 'shade') for (const x of texts) checkRows(x, w);
       // 選択肢は2〜3個。謎を解く依頼だけは5個まで（真相で出し分ける選択肢は、真相ごとに数える）
       if (mystery) {
         for (const t of mystery.truths) {
@@ -458,12 +477,13 @@ export function validate(root) {
         }
         for (const c of ch.visibleIf ?? []) checkCondition(c, cw);
         for (const c of [...(ch.visibleIf ?? []), ...(ch.lock ? [ch.lock.condition] : [])]) allConds.push([c, cw]);
-        for (const [label, out] of [['成功', ch.success], ['失敗', ch.failure]]) {
-          if (!out) continue;
+        for (const o of [ch.success, ch.failure]) if (o?.byHidden) checkHidden(o.byHidden.key, o.byHidden.map, cw);
+        for (const [label, out] of [...spread('成功', ch.success), ...spread('失敗', ch.failure)]) {
           const effects = out.effects ?? [];
           // メモに残すだけの「手がかり（clue）」は数えない
           if (effects.filter((e) => e.type !== 'clue').length > 2) errors.push(`${cw}(${label}): 効果は2つまで`);
-          if (mystery && out.text) checkRows(out.text, `${cw}(${label})`);
+          if (ev.kind === 'shade' && !out.text) errors.push(`${cw}(${label}): 影の結果には文が要る`);
+          if ((mystery || ev.kind === 'shade') && out.text) checkRows(out.text, `${cw}(${label})`);
           for (const e of effects) {
             const ew = `${cw}(${label})`;
             if (!KNOWN_EFFECTS.includes(e.type)) errors.push(`${ew}: 知らない効果 "${e.type}"`);
@@ -494,6 +514,18 @@ export function validate(root) {
             if (e.type === 'combat') {
               for (const id of e.enemies) ref('enemy', id, ew);
               if (!['first', 'normal', 'ambush', 'random'].includes(e.start)) errors.push(`${ew}: 戦闘の始まり方（start）は first・normal・ambush・random`);
+              if (e.edge !== undefined && !['heard', 'braced', 'sprained', 'loud', 'struck'].includes(e.edge)) errors.push(`${ew}: 知らない始まりの効果（edge） "${e.edge}"`);
+              if (e.edge === 'heard' && !enemies.find((x) => x.id === e.enemies[0])?.echo) errors.push(`${ew}: 「声を聞いた」（heard）は、残響のある相手だけ`);
+              if (ev.kind === 'shade') {
+                // いつもの登場文は、はじめて姿を見る文なので、影のあとでは話が食い違う。不意打ちは、防いだとき（normal）の文も要る
+                for (const k of e.start === 'ambush' ? ['ambush', 'normal'] : [e.start]) if (!e.open?.[k]) errors.push(`${ew}: 影のあとの戦闘には、登場文（open.${k}）が要る`);
+                if (e.enemies.length !== 1) errors.push(`${ew}: 影の相手は1体だけ`);
+                if (e.enemies.some((id) => enemies.find((x) => x.id === id)?.isBoss)) errors.push(`${ew}: 影に主は出さない`);
+              }
+              if (e.open !== undefined) {
+                for (const k of Object.keys(e.open)) if (!['first', 'normal', 'ambush'].includes(k)) errors.push(`${ew}: 知らない始まり方 "${k}"`);
+                checkNarration(e.open, `${ew}.open`, ['me', 'who'], errors);
+              }
               if (e.onWin) {
                 if (!ev.nodes[e.onWin]) errors.push(`${ew}: 勝利後の場面 "${e.onWin}" がありません`);
                 outs.push(e.onWin);
@@ -503,7 +535,7 @@ export function validate(root) {
               const q = stageOwner.get(ev.id);
               if (!q || !q.stages.some((st) => st.id === e.stageId)) errors.push(`${ew}: クエストの段階 "${e.stageId}" がありません`);
             }
-            if (ev.kind === 'random') {
+            if (ev.kind === 'random' || ev.kind === 'shade') {
               if (e.type === 'despair' && Math.abs(e.value) > 4) errors.push(`${ew}: ランダムイベントの絶望値は±4まで`);
               if ((e.type === 'hp' || e.type === 'mind') && Math.abs(e.value) > 3) errors.push(`${ew}: 体力・精神力は±3まで`);
               if (e.type === 'time' && e.minutes > 40) errors.push(`${ew}: 時間は+40分まで`);

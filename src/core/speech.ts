@@ -35,6 +35,8 @@ export function speechLine(s: RunState, c: Content, e: EnemyState, kind: SpeechK
 /** 戦闘画面の敵の欄に出す台詞 */
 export function currentSpeech(s: RunState, c: Content, e: EnemyState): { kind: SpeechKind; text: string } {
   const kind = speechKind(e, byId(c.enemies, e.enemyId), s.combat?.round ?? 1);
+  // 影の場面で声を聞いていたら、最初のターンは同じ声を出す
+  if (kind === 'meet' && s.combat?.voice) return { kind, text: s.combat.voice };
   return { kind, text: speechLine(s, c, e, kind) };
 }
 

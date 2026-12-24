@@ -8,6 +8,7 @@ import { countItem, neededForQuest } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import { epilogueOf, shownPages } from '../../src/core/story';
 import type { MysteryDef, RunState } from '../../src/core/types';
+import { atShade, passShade } from './fixtures';
 
 /** 段階のidは、main＝入口・調べる場所・主の場所。boss＝戦う主（2つめがあれば、答えは合っていて物がないときの主）。cost＝部品だけ取って逃げる場面 */
 const QUESTS = [
@@ -39,6 +40,7 @@ function settle(s0: RunState): RunState {
       s.combat!.over = 'win';
       s = step(s, { type: 'continue' }, c);
     } else if (s.phase === 'event' && s.event?.result) s = step(s, { type: 'continue' }, c);
+    else if (atShade(s)) s = passShade(s);
     else return s;
   }
   throw new Error('進まない');

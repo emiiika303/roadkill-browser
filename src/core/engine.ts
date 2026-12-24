@@ -421,11 +421,31 @@ export function areaRisk(s: RunState, c: Content, locId: string): number {
   return risk;
 }
 
-function startEncounter(ctx: Ctx, careful: boolean): void {
+/** この場所でまだ出ていない「影」を1つ選ぶ。なければ null（影のない場所か、もう全部出た） */
+function pickShade(ctx: Ctx): EventDef | null {
+  const { s, c, rng } = ctx;
+  const left = c.events.filter(
+    (e) =>
+      e.kind === 'shade' && e.area === s.locationId && (s.eventCounts[e.id] ?? 0) < e.repeatPolicy.maxPerRun && e.conditions.every((cond) => evalCondition(s, c, cond)),
+  );
+  return left.length ? rng.weighted(left.map((e) => ({ value: e, weight: e.weight }))) ?? null : null;
+}
+
+/** 探索中と移動中の遭遇。line は、いきなり戦闘になるときの知らせの文 */
+function startEncounter(ctx: Ctx, careful: boolean, line: string): void {
   const { s, c, rng } = ctx;
   const loc = byId(c.locations, s.locationId);
   // 去った仲間が「呼ぶ者」として現れることがある（GDD 12.4）
-  const id = rollCaller(ctx) ?? rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
+  const caller = rollCaller(ctx);
+  // 影のある場所では、まず正体の分からない影を見せる（GDD C70）。戦闘になるかは、正体と選び方で決まる
+  const shade = caller ? null : pickShade(ctx);
+  if (shade) {
+    setResult(ctx, '');
+    startEvent(ctx, shade);
+    return;
+  }
+  setResult(ctx, line);
+  const id = caller ?? rng.weighted(loc.encounterPool.map((p) => ({ value: p.enemyId, weight: p.weight })));
   if (!id) return;
   // 集団で現れやすい種類は、もう1体いっしょに来ることがある（GDD 8.4）
   const group = byId(c.enemies, id).groupChance ?? 0;
@@ -483,7 +503,7 @@ export function travelCost(s: RunState, c: Content, to: string): { path: string[
   return { path, minutes, despair };
 }
 
-/** 移動する。目的地で遭遇したら true（戦闘が始まっている） */
+/** 移動する。目的地で遭遇したら true（影の場面か、戦闘が始まっている） */
 function moveTo(ctx: Ctx, to: string): boolean {
   const { s, c, rng } = ctx;
   const cost = travelCost(s, c, to);
@@ -500,8 +520,7 @@ function moveTo(ctx: Ctx, to: string): boolean {
   if (dest.kind === 'area') {
     const chance = (areaRisk(s, c, to) * 4 + (s.areaNoise[to] ?? 0) * 4 + despairStage(s.despair) * 5) / 100;
     if (rng.next() < chance) {
-      setResult(ctx, `${dest.name}に入ったところで、何かが動いた。`);
-      startEncounter(ctx, false);
+      startEncounter(ctx, false, `${dest.name}に入ったところで、何かが動いた。`);
       return true;
     }
   }
@@ -511,16 +530,16 @@ function moveTo(ctx: Ctx, to: string): boolean {
 
 function travel(ctx: Ctx, to: string): void {
   const { s, c } = ctx;
-  const fighting = moveTo(ctx, to);
+  const met = moveTo(ctx, to);
   if (s.phase === 'result') return;
   const loc = byId(c.locations, to);
   if (loc.arrivals) {
-    // 着いた時の場面。遭遇したときは、戦闘のあとで読む
+    // 着いた時の場面。遭遇したときは、それが片づいてから読む
     s.arriving = pickArrival(s, c, loc)?.id ?? null;
     // 「〇〇に着いた。」の代わりに、場所の描写を出す（変わったことの一覧は残す）
-    if (!fighting && s.lastResult) s.lastResult.text = '';
+    if (!met && s.lastResult) s.lastResult.text = '';
   }
-  if (!fighting) returnToLocation(s, c);
+  if (!met) returnToLocation(s, c);
 }
 
 /** 着いた時の場面を読み終わった：もう出さないようにして、結びの文を出す（時間は進まない） */
@@ -568,8 +587,7 @@ function explore(ctx: Ctx, careful: boolean): void {
     return;
   }
   if (pick.kind === 'encounter') {
-    setResult(ctx, careful ? '物陰から、先に相手を見つけた。' : '角を曲がったところで、目が合った。');
-    startEncounter(ctx, careful);
+    startEncounter(ctx, careful, careful ? '物陰から、先に相手を見つけた。' : '角を曲がったところで、目が合った。');
     return;
   }
   const loc = byId(c.locations, s.locationId);
@@ -682,6 +700,9 @@ function choose(ctx: Ctx, choiceId: string): void {
     }
   }
 
+  // 正体で結果が変わる選択（影）。正体は、影が出た時に決まっている
+  if (outcome.byHidden) outcome = outcome.byHidden.map[ae.hidden[outcome.byHidden.key] ?? ''] ?? {};
+
   for (const eff of outcome.effects ?? []) applyEffect(ctx, eff);
   const next = resolveNext(s, c, outcome.next);
   if (checkDefeat(ctx)) return;
@@ -724,9 +745,22 @@ function continueEvent(ctx: Ctx): void {
   endEvent(ctx);
 }
 
+/** 依頼へ向かう途中の遭遇（影か戦闘）が片づいたら、着いた先の依頼の場面を始める。始めたら true */
+function resumeQuest(ctx: Ctx): boolean {
+  const { s, c } = ctx;
+  const p = s.pendingQuestStage;
+  if (!p) return false;
+  const found = availableQuestStages(s, c).find((x) => x.questId === p.questId && x.stage.id === p.stageId);
+  s.pendingQuestStage = null;
+  if (!found) return false;
+  beginQuestScene(ctx, found.questId, found.stage);
+  return true;
+}
+
 function endEvent(ctx: Ctx): void {
   const { s, c } = ctx;
   s.event = null;
+  if (resumeQuest(ctx)) return;
   if (s.notices.length > 0) {
     s.phase = 'notice';
     return;
@@ -755,15 +789,7 @@ function finishCombat(ctx: Ctx): void {
     if (ctx.changes.length) setResult(ctx, `逃げる途中で、悲鳴が聞こえた。\n${ctx.changes.join('、')}。`);
     ctx.changes = outer;
   }
-  if (s.pendingQuestStage) {
-    const p = s.pendingQuestStage;
-    const found = availableQuestStages(s, ctx.c).find((x) => x.questId === p.questId && x.stage.id === p.stageId);
-    s.pendingQuestStage = null;
-    if (found) {
-      beginQuestScene(ctx, found.questId, found.stage);
-      return;
-    }
-  }
+  if (resumeQuest(ctx)) return;
   if (s.event) {
     if (cs.over === 'win' && cs.onWin) {
       s.event.nodeId = cs.onWin;
@@ -848,6 +874,9 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
         ...(ev && INDOOR_SCENES.has(ev.sceneId) ? { indoor: true } : {}),
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
         onWin: eff.onWin ?? null,
+        ...(eff.edge ? { edge: eff.edge } : {}),
+        ...(eff.open ? { open: eff.open } : {}),
+        ...(eff.voice ? { voice: eff.voice } : {}),
       });
       return;
     }
