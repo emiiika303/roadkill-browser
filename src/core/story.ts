@@ -4,7 +4,23 @@
  */
 import { evalCondition } from './rules';
 import { Rng } from './rng';
-import type { AreaLine, ArrivalDef, Content, LocationDef, PageDef, QuestEndingDef, RunState } from './types';
+import type { AreaLine, ArrivalDef, Content, EndingDef, LocationDef, PageDef, PrologueScene, QuestEndingDef, RunState } from './types';
+
+/** 結果の画面の結末の文：共通の文 → キャラごとの文 → 仲間がいるときの一文 → 締め。companions は、同行していた仲間の名前 */
+export function endingText(e: EndingDef, characterId: string, companions: string[]): string {
+  const comp = companions.length ? e.companionText?.replaceAll('{name}', companions.join('と')) : undefined;
+  return [e.text, e.characterText?.[characterId], comp, e.closing].filter((x) => x !== undefined).join('\n\n');
+}
+
+/** 導入で読む場面を、順に並べる。short なら、2回目からの短い話 */
+export function prologueScenes(s: RunState, c: Content, short = false): PrologueScene[] {
+  const t = c.text.prologue;
+  const characterId = s.player.characterId;
+  const why = t.why[characterId];
+  const head = short ? [t.short] : [...t.omen, ...(t.stories[characterId] ?? t.other), ...t.night];
+  // 出すページが1枚もない場面（ほかの災厄の回の話など）は飛ばす
+  return [...head, ...(why ? [why] : []), t.car].filter((x) => shownPages(s, c, x.pages).length > 0);
+}
 
 /** 結末の知らせの見出し */
 export const endingTitle = (e: QuestEndingDef): string => `結末（${e.route}ルート）：${e.title}`;

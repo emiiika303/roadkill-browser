@@ -76,9 +76,10 @@ import {
   type Stat,
   STATS,
   type PageDef,
+  type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalOf, epilogueOf, type PageView, pageView, shownPages } from '../core/story';
+import { areaText, arrivalOf, epilogueOf, type PageView, endingText, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
@@ -94,6 +95,7 @@ import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './rooms';
 import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
+import { markPrologue, prologueRead } from './prologue';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
 import { playCues, playSound, sfx, stopCues } from './audio/sound';
@@ -175,7 +177,9 @@ export function mountGame(
   /** このランのあいだに解放されたキャラ（結果画面で知らせる） */
   const unlockedNow: string[] = onProgress(initial);
   let panel: Panel = null;
-  let proPage = 0;
+  /** 導入：読んでいる場面と、選んだ続き。scenes が null なら、読み方をまだ選んでいない（前に読んだキャラ） */
+  const pro: { scenes: PrologueScene[] | null; at: number; pick: number | null } = { scenes: null, at: 0, pick: null };
+  if (initial.phase === 'prologue' && !prologueRead(initial.player.characterId)) pro.scenes = prologueScenes(initial, c);
   /** 場面のページ（画面だけの状態。開き直すと、その場面の1枚目から） */
   let pageKey: string | null = null;
   let pageAt = 0;
@@ -667,11 +671,16 @@ export function mountGame(
     if (s.phase === 'hub') return c.text.safehouse.rooms[artRoom()].name;
     return byId(c.locations, s.locationId).name;
   };
+  /** 絵に使う時間帯。導入は、その場面の時間帯 */
+  const shownPeriod = (): ReturnType<typeof periodOf> => (state.phase === 'prologue' ? pro.scenes?.[pro.at]?.period : undefined) ?? periodOf(state.clock);
+  /** 雨が降っているか。導入では、雨の前の話だけ降らせない */
+  const rainNow = (): boolean => isRainy(state) && !(state.phase === 'prologue' && pro.scenes?.[pro.at]?.dry);
   /** 絵に出す部屋（専用の画面では、そのコマンドの部屋） */
   const artRoom = (): Room => actView?.room ?? room;
   /** いま描く絵。拠点では部屋か専用の画面の絵、プロローグと記録では灰見市の全景 */
   const artId = (): string => {
-    if (state.phase === 'prologue' || screenEl.dataset.view === 'record') return 'city_panorama';
+    if (screenEl.dataset.view === 'record') return 'city_panorama';
+    if (state.phase === 'prologue') return page?.art && !page.art.startsWith('enemy:') ? page.art : 'city_panorama';
     const special = actView?.art ?? (panel === 'craft' ? 'act_workbench' : panel === 'modify' ? 'act_repair' : panel === 'storage' ? 'act_storage' : null);
     if (special && hasScene(special)) return special;
     if (page?.art && !page.art.startsWith('enemy:')) return page.art;
@@ -748,19 +757,19 @@ export function mountGame(
     }
     if (screenEl.dataset.view === 'explore' && page?.art?.startsWith('enemy:') && drawCloseUp(page.art.slice(6))) return;
     const id = artId();
-    const period = periodOf(s.clock);
+    const period = shownPeriod();
     const blackout = s.worldChanges.some((x) => byId(c.worldChanges, x).effects.blackout);
     const art = sceneArt(id, {
       period,
       blackout,
       fire: s.worldChanges.includes('WC07'),
-      rainy: isRainy(s),
+      rainy: rainNow(),
       // ふさがれた道のある場所（イベント中は別の場所にいるので出さない）
       blockade: id !== 'city_panorama' && !s.event && !page?.art && blockedEdges(s, c).some((x) => x.includes(s.locationId)),
     });
     if (art) {
       big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
-      if (isRainy(s)) drawArtRain(big, id, frame, canvas.width / ART_W);
+      if (rainNow()) drawArtRain(big, id, frame, canvas.width / ART_W);
       return;
     }
     // 用意された絵がまだ読めていないあいだは、コードで描いた場面を出す
@@ -869,29 +878,79 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 各場面
   const renderPrologue = (): void => {
-    const pages = c.text.prologue;
-    typeText('PROLOGUE', pages[proPage] ?? '', []);
-    infoEl.textContent = `${proPage + 1} / ${pages.length}`;
-    const lastPage = proPage >= pages.length - 1;
-    renderCmds([
-      {
-        label: lastPage ? 'はじめる' : '次へ ▶',
-        primary: true,
-        run: () => {
-          if (skipTyping()) return;
-          if (lastPage) act({ type: 'begin' });
-          else {
-            proPage++;
+    const who = state.player.characterId;
+    const go = (short: boolean): void => {
+      pro.scenes = prologueScenes(state, c, short);
+      render();
+      focusFirst();
+    };
+    const done = (): void => {
+      markPrologue(who);
+      act({ type: 'begin' });
+    };
+    if (!pro.scenes) {
+      typeText('', '街を出るまでの話は、前に読んでいる。', []);
+      renderCmds([
+        { label: '短く読む', primary: true, run: () => go(true) },
+        { label: 'はじめから読む', run: () => go(false) },
+        { label: '飛ばして始める', run: done },
+      ]);
+      return;
+    }
+    const scenes = pro.scenes;
+    /** 次の場面へ。最後まで読んだら、ゲームを始める */
+    const next = (): void => {
+      if (pro.at >= scenes.length - 1) return done();
+      pro.at++;
+      pro.pick = null;
+      render();
+      focusFirst();
+    };
+    const scene = scenes[pro.at];
+    const cur = currentPages();
+    const p = cur?.pages[pageAt];
+    if (scene && cur && p) {
+      const last = pageAt >= cur.pages.length - 1 && (!scene.ask || pro.pick !== null);
+      typeText('', p.text, []);
+      renderCmds([
+        {
+          label: `${p.next ?? '次へ'} ▶`,
+          primary: true,
+          run: () => {
+            if (skipTyping()) return;
+            if (last) return next();
+            pageAt++;
             render();
-          }
+            focusFirst();
+          },
         },
-      },
-    ]);
+        // 押しまちがえて全部を飛ばさないように、1つの場面ずつ飛ばす
+        ...(pro.at < scenes.length - 1 ? [{ label: 'この場面を飛ばす', run: next }] : []),
+      ]);
+      return;
+    }
+    if (!scene?.ask) return next();
+    typeText('', scene.ask.text, []);
+    renderCmds(
+      scene.ask.choices.map((x, i) => ({
+        label: x.label,
+        run: () => {
+          pro.pick = i;
+          render();
+          focusFirst();
+        },
+      })),
+    );
   };
 
   // ---------------------------------------------------------------- 場面のページ（めくるだけで、ゲームの状態は変えない）
   /** いまの場面のページ。なければ null */
   const currentPages = (): { key: string; pages: PageDef[] } | null => {
+    if (state.phase === 'prologue') {
+      const x = pro.scenes?.[pro.at];
+      const pages = x && pro.pick !== null ? x.ask?.choices[pro.pick]?.pages : x?.pages;
+      return pages ? { key: `prologue/${pro.at}/${pro.pick ?? ''}`, pages: shownPages(state, c, pages) } : null;
+    }
     const ae = state.phase === 'event' ? state.event : null;
     if (ae && !ae.result) {
       const ev = byId(c.events, ae.eventId);
@@ -1837,6 +1896,8 @@ export function mountGame(
     renderCmds(cmds);
   };
 
+  /** 結末の文の、読んでいるまとまり（空行で区切る）。全部読むと、記録を出す */
+  let endAt = 0;
   const renderResult = (): void => {
     const o = state.outcome;
     const ending = o ? byId(c.endings, o.endingId) : null;
@@ -1850,12 +1911,28 @@ export function mountGame(
     });
     // 仲間が同行していれば、結びに仲間の一文（脱出の台詞、発症のときは鍵を託す場面）
     const comps = presentCompanions(state);
-    const names = comps.map((x) => companionDef(c, x.id).name).join('と');
-    let text = ending?.text ?? '';
-    if (comps.length && ending?.companionText) text += `\n\n${ending.companionText.replaceAll('{name}', names)}`;
+    let text = ending ? endingText(ending, state.player.characterId, comps.map((x) => companionDef(c, x.id).name)) : '';
     if (comps.length && o?.kind === 'clear') text += `\n\n${comps.map((x) => companionDef(c, x.id).escapeLine).join('\n\n')}`;
     const tags = (o?.tags ?? []).map((id) => byId(c.endings, id).name);
-    typeText(`${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`, text, [
+    const title = `${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`;
+    const blocks = text.split('\n\n');
+    if (endAt < blocks.length) {
+      typeText(title, blocks[endAt] ?? '', []);
+      renderCmds([
+        {
+          label: '次へ ▶',
+          primary: true,
+          run: () => {
+            if (skipTyping()) return;
+            endAt++;
+            render();
+            focusFirst();
+          },
+        },
+      ]);
+      return;
+    }
+    typeText(title, o?.kind === 'clear' ? '灰見を脱出した。' : 'ここで、終わった。', [
       ...unlockedNow.map((id) => `新しく解放：${byId(c.characters, id).name}（キャラ選択で選べる）`),
       ...(tags.length ? [`ほかに達成：${tags.join('・')}`] : []),
       `真相の断片 ${knownFragments(state).length}/${c.fragments.length}（このランで${state.fragments.length}つ）`,
@@ -2675,13 +2752,15 @@ export function mountGame(
     screenEl.dataset.view = view;
     // 拠点の部屋を見ているとき：本文を低くして、部屋を移るボタンまで画面に入れやすくする
     screenEl.classList.toggle('in-room', view === 'explore' && panel === null && state.phase === 'hub' && state.player.pendingLevelUps === 0);
+    // 導入のあいだは、能力値と時計を隠して、話だけを読ませる
+    screenEl.classList.toggle('in-prologue', state.phase === 'prologue');
     screenEl.classList.toggle('in-garage', room === 'garage');
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
     if (view === 'map' || view === 'equip' || view === 'person' || view === 'record' || view === 'combat') skipTyping();
     updatePage();
     renderHud();
-    labelEl.textContent = state.phase === 'prologue' ? '灰見市' : view === 'after' ? '戦闘終了' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
-    rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' ? '' : periodOf(state.clock);
+    labelEl.textContent = state.phase === 'prologue' ? (pro.scenes?.[pro.at]?.title ?? '灰見市') : view === 'after' ? '戦闘終了' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
+    rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' ? '' : shownPeriod();
     renderQuestMark();
     cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off' && settings.shake);
     footEl.innerHTML = '';
@@ -2757,7 +2836,7 @@ export function mountGame(
     const music = chooseMusic(state, c, place);
     if (page?.music === 'stop') applyMusic({ ...music, id: null, heartbeat: 0 });
     else applyMusic(page?.music ? { ...music, id: page.music } : music);
-    setRain(chooseRain(state, place));
+    setRain(rainNow() ? chooseRain(state, place) : 'off');
   };
 
   const focusFirst = (): void => {

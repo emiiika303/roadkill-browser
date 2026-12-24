@@ -51,6 +51,7 @@
 - **着いた時の場面と場所の描写**（GDD C65、2026-12-23）：全8か所の文章を公開済み・試遊待ち。挿絵は、届いたら組み込む。データは `locations.json` の `arrivals`・`lines`、選び方は `src/core/story.ts`（`pickArrival`・`areaText`）、書き方は `data/README.md`、読む用の文章は `docs/area-（shopping・residential・hospital・station・school・highway・industrial・river）.md`（`scripts/area-doc.py` で作る）。挿絵の案は `docs/area-illustrations.md`（51枚・承認待ち。商店街の頼み方だけ `docs/area-shopping-illustrations.md`）
 - **小さな依頼5本と［サブ］の文章の書き直し**（GDD C66、2026-12-23）：公開済み・試遊待ち。読む用の文章は `docs/quest-small.md`（`scripts/quest-doc.py` で作る）
 - **戦闘の文章をGMの語りに直す**（GDD C67、2026-12-23）：全37種の敵・仲間に頼む時・勝敗の文を公開済み・試遊待ち。文章は `data/text/combat.json`・敵の `narration`、選び方は `src/core/narrate.ts`、帰宅者だけの見本のページは `npm run build:combatsample`。どの文にも「誰が」を入れる（`{me}`・`{who}`）、自分の行は左に線、敵の行は右に寄せて薄い緑の下地・激昂は赤（`asFoe`）、ターンごとに大きな欄で1行ずつ出す（`game.ts` の `openTell`）。敵を足すときは `narration` が必須（足りない文と26字をこえる行は `validate:data`、主語のない文は `npm test` が見つける）
+- **導入の話と、絶望値100の結末**（GDD C68、2026-12-24）：5人全員の話を公開済み・試遊待ち。文章は `data/text/prologue.json`、並べ方は `src/core/story.ts` の `prologueScenes`、画面は `game.ts` の `renderPrologue`、読んだ記録は `src/ui/prologue.ts`。読む用は `docs/prologue.md`（`scripts/prologue-doc.py` で作る）、見本のページは `npm run build:prologuesample`。結末のまん中の文は5人それぞれ（`endings.json` の `characterText`、組み立ては `endingText`）。挿絵の案は `docs/prologue-illustrations.md`（18枚・承認待ち）
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 
