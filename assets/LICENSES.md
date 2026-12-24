@@ -28,6 +28,7 @@
 | 物語の挿絵11枚 `assets/scenes/scene_ev_father_*.png`、持ち物「黄色い帽子」「子どもの熱さまし」 `assets/items/item_k_cap.png`・`item_k_fever.png` | 依頼「帰らない父親」 | ディレクター提供（2026-12-23） | 本作 | AI生成（ディレクターが作成）。closet（押し入れの目）の目を赤く塗った。挿絵は512×288、白黒と赤。持ち物は64×64、透明つきの白黒 |
 | 物語の挿絵19枚 `assets/scenes/scene_ev_pro_*.png` | 導入の話 | ディレクター提供（2026-12-24） | 本作 | AI生成（ディレクターが作成）。512×288、白黒と赤 |
 | 場所の挿絵57枚 `assets/scenes/scene_ev_（shop・res・hospout・sta・schout・hwy・ind・rivout）_*.png` | 着いた時の場面 | ディレクター提供（2026-12-24） | 本作 | AI生成（ディレクターが作成）。512×288、白黒と赤。駅前の2枚（`sta_back`・`sta_side`）は、台の上の銅像を2体から1体に直した |
+| 結末の絵14枚 `assets/scenes/scene_ev_ed_*.png` | リザルト画面 | ディレクター提供（2026-12-24） | 本作 | AI生成（ディレクターが作成）。512×288、白黒と赤。`city_takuya` は帽子を黒髪に、`city_nanami` は後ろで1つに結んだ髪に直した。`dawn`・`rain` は端に残った1ドットの白い線を消した |
 | 影の絵27枚 `assets/scenes/scene_ev_shade_*.png` | 全8か所の遭遇の前置き「影」 | ディレクター提供（2026-12-24） | 本作 | AI生成（ディレクターが作成）。512×288、1bitの白黒 |
 | 物語の挿絵12枚 `assets/scenes/scene_ev_river_*.png`、持ち物「半鐘の木槌」「水門のハンドル」「『とめ』の手ぬぐい」 `assets/items/item_k_mallet.png`・`item_k_gate_handle.png`・`item_k_tenugui.png` | 依頼「川沿いの農機具小屋」 | ディレクター提供（2026-12-23） | 本作 | AI生成（ディレクターが作成）。挿絵は512×288、白黒と赤。持ち物は64×64、透明つきの白黒 |
 | 持ち物「風呂敷包み」 `assets/items/item_k_bundle.png` | 装備画面 | ディレクター提供（2026-12-23） | 本作 | AI生成（ディレクターが作成）。64×64、透明つきの白黒 |

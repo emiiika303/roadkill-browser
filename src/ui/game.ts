@@ -667,7 +667,8 @@ export function mountGame(
   /** 絵の上の黒い帯に出す名前。地名と、依頼・出来事・店の名前はここだけに出し、本文の欄ではくり返さない */
   const sceneName = (): string => {
     const s = state;
-    if (s.phase === 'result') return lastPlace(s, c);
+    // 倒れた結末の絵（病んだあとの景色など）は、最後の場所とは限らない。地名は記録の表だけに出す
+    if (s.phase === 'result') return s.outcome?.kind === 'defeat' && endingIllust() ? '' : lastPlace(s, c);
     const loc = byId(c.locations, s.locationId).name.replace(/（.*）/, '');
     if (s.event) return `${loc} / ${byId(c.events, s.event.eventId).title}`;
     if (s.shop.inside && s.phase === 'area') return `${loc} / ${c.shop.shopName}`;
