@@ -63,6 +63,7 @@ calamities/ vehicles/ dialogue/ broadcasts/ schemas/
 
 - `hiddenStateRoll`：影の正体と割合。影が出た時に決まり、選択では変わらない。
 - `illust`：`shade_○○`。イベントのあいだ、ずっと `assets/scenes/scene_ev_shade_○○.png` を出す。絵がなければ、仮の黒い影（`src/ui/art/shade.ts`。新しい影には形を足す）。
+- 読む用の文書 `docs/encounter-（場所）.md` は、`python3 scripts/encounter-doc.py` で作り直す（住宅街だけは手で直す）。絵の頼み方も、このスクリプトに書く。
 - 入口の場面の `pages` は1枚で、正体がだれでも同じ文。`text` は手がかりで、`{ "byHidden": "who", "map": { "echo": "…", "person": "…" } }` と正体ごとに書く。
 - 選択の結果（`success`・`failure`）は、`{ "byHidden": { "key": "who", "map": { "echo": {結果}, "person": {結果} } } }` と書くと、正体ごとに変わる。すべての正体を書く（`validate:data` が確かめる）。
 - 効果 `combat` に足せるもの：`edge`（その戦闘だけの効果。`heard` 声を聞いた・`braced` 身構えた・`sprained` 足をくじいた・`loud` 響いた音・`struck` 先に殴った）、`open`（いつもの代わりの登場文。始まり方ごとに26字×3行まで、`{who}`・`{me}`。不意打ちには、防いだ時の `normal` も書く）、`voice`（最初のターンの敵の台詞）。影の戦闘には `open` が必ず要る。

@@ -4,9 +4,9 @@ import { defineConfig } from 'vite';
 // ゲーム本編のビルドには入らない。使う絵だけにしぼり、絵と文字は中に埋めこむ。
 const NARROW: [string, string][] = [
   ['assets/faces/*.png', 'assets/faces/*{aoi,miho,takuya,nanami,toko}*.png'],
-  ['assets/enemies/*.png', 'assets/enemies/enemy_{,down_}{homecomer,courier,looter}.png'],
+  ['assets/enemies/*.png', 'assets/enemies/enemy_{,down_}{homecomer,courier,clerk,commuter,guard,screamer,nurse,student,driver,fireman,giant,fisher,looter,vigilante,survivor}.png'],
   ['assets/busts/*.png', 'assets/busts/*{aoi,miho,takuya,nanami,toko}*.png'],
-  ['assets/scenes/*.png', 'assets/scenes/scene_{ev_shade_,residential}*.png'],
+  ['assets/scenes/*.png', 'assets/scenes/scene_{ev_shade_,residential,shopping,station,hospital,school,highway,industrial,river}*.png'],
   ['assets/items/*.png', 'assets/items/{material_,item_[!k]}*.png'],
 ];
 export default defineConfig({

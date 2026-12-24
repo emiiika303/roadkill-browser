@@ -10,7 +10,12 @@ import { currentSpeech } from '../../src/core/speech';
 import type { CombatEdge, Effect, EventDef, OutcomeDef, RunState } from '../../src/core/types';
 import { SHADE_IDS, shadeCells } from '../../src/ui/art/shade';
 
-const SHADES = c.events.filter((e) => e.kind === 'shade');
+const ALL = c.events.filter((e) => e.kind === 'shade');
+const SHADES = ALL.filter((e) => e.area === 'residential');
+/** 影のある場所と、影の数 */
+const COUNT: Record<string, number> = { residential: 6, shopping: 3, station: 3, hospital: 3, school: 3, highway: 3, industrial: 3, river: 3 };
+/** 正体に混ざる、敵になる人間 */
+const FOE: Record<string, string> = { looter: 'HU01', guard: 'HU02', scared: 'HU03' };
 type Fight = Extract<Effect, { type: 'combat' }>;
 
 /** 拠点で動きはじめられるところ（はじめの知らせは読んだ） */
@@ -19,12 +24,12 @@ const start = (seed: number, who = 'miho', set = 'miho_a'): RunState => {
   while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
   return s;
 };
-const at = (seed: number, who = 'miho', set = 'miho_a'): RunState => {
+const at = (seed: number, who = 'miho', set = 'miho_a', area = 'residential'): RunState => {
   const s = start(seed, who, set);
-  s.locationId = 'residential';
+  s.locationId = area;
   s.phase = 'area';
   s.arriving = null;
-  s.arrivals = c.locations.find((l) => l.id === 'residential')?.arrivals?.map((a) => a.id) ?? [];
+  s.arrivals = c.locations.find((l) => l.id === area)?.arrivals?.map((a) => a.id) ?? [];
   return s;
 };
 const ctxOf = (s: RunState, seed = 1): Ctx => ({ s, c, rng: new Rng(seed), changes: [] });
@@ -53,7 +58,7 @@ const outcomes = (ev: EventDef): { where: string; who: string; o: OutcomeDef }[]
       ),
     ),
   );
-const fights = SHADES.flatMap(outcomes).flatMap((x) => (x.o.effects ?? []).filter((e): e is Fight => e.type === 'combat').map((e) => ({ ...x, e })));
+const fights = ALL.flatMap(outcomes).flatMap((x) => (x.o.effects ?? []).filter((e): e is Fight => e.type === 'combat').map((e) => ({ ...x, e })));
 
 /** 遭遇するまで、乱数の種を変えてコマンドを試す */
 const meet = (make: (seed: number) => RunState, cmd: Parameters<typeof step>[1], ok: (s: RunState) => boolean): RunState[] => {
@@ -64,45 +69,70 @@ const meet = (make: (seed: number) => RunState, cmd: Parameters<typeof step>[1],
   }
   return got;
 };
-const isShade = (s: RunState): boolean => !!s.event && SHADES.some((e) => e.id === s.event!.eventId);
+const isShade = (s: RunState): boolean => !!s.event && ALL.some((e) => e.id === s.event!.eventId);
 
 describe('影のデータ（GDD C70）', () => {
-  it('住宅街だけに6つある', () => {
-    expect(SHADES).toHaveLength(6);
-    expect(new Set(SHADES.map((e) => e.area))).toEqual(new Set(['residential']));
+  it('住宅街に6つ、ほかの7か所に3つずつある', () => {
+    const n: Record<string, number> = {};
+    for (const e of ALL) n[e.area] = (n[e.area] ?? 0) + 1;
+    expect(n).toEqual(COUNT);
+    expect(new Set(ALL.map((e) => e.title)).size).toBe(ALL.length);
   });
 
-  it('正体の割合は、見本の表のとおり', () => {
-    for (const e of SHADES) {
+  it('遭遇のある場所には、どこにも影がある', () => {
+    expect(c.locations.filter((l) => l.kind === 'area').map((l) => l.id).sort()).toEqual(Object.keys(COUNT).sort());
+  });
+
+  it('正体の割合は、感染者65・人35。敵になる人間が混ざる影だけ、50・25・25', () => {
+    for (const e of ALL) {
       const t = Object.fromEntries(e.hiddenStateRoll!.table.map((x) => [x.value, x.weight]));
-      expect(t, e.id).toEqual(e.id === 'ev_shade_parcel' ? { echo: 50, person: 25, looter: 25 } : { echo: 65, person: 35 });
+      const foe = Object.keys(t).find((k) => k in FOE);
+      expect(t, e.id).toEqual(foe ? { echo: 50, person: 25, [foe]: 25 } : { echo: 65, person: 35 });
     }
+    const person = ALL.map((e) => e.hiddenStateRoll!.table.find((x) => x.value === 'person')!.weight);
+    expect(person.reduce((a, b) => a + b, 0) / ALL.length).toBeGreaterThan(28);
   });
 
   it('襲ってこない人とは、どの選び方でも戦闘にならない', () => {
     for (const x of fights) expect(x.who, x.where).not.toBe('person');
   });
 
-  it('相手は、住宅街のふつうの感染者か略奪者で、主はいない', () => {
+  it('相手は、その場所にいる感染者か、人間の敵で、主はいない', () => {
     for (const x of fights) {
       const def = c.enemies.find((e) => e.id === x.e.enemies[0])!;
       expect(def.isBoss ?? false, x.where).toBe(false);
-      if (x.who === 'echo') expect(def.human, x.where).toBeUndefined();
-      if (x.who === 'looter') expect(def.id, x.where).toBe('HU01');
+      const area = ALL.find((e) => e.id === x.where.split('/')[0])!.area;
+      if (x.who === 'echo') expect(c.locations.find((l) => l.id === area)!.encounterPool.map((p) => p.enemyId), x.where).toContain(def.id);
+      else if (x.who in FOE) expect(def.id, x.where).toBe(FOE[x.who]);
+      else expect(def.human, x.where).toBeDefined();
     }
   });
 
-  it('荷物の影では、略奪者の手がかりは、襲ってこない人と同じ文', () => {
-    const t = SHADES.find((e) => e.id === 'ev_shade_parcel')!.nodes['start']!.text;
-    expect(typeof t === 'object' && t.map['looter'] === t.map['person']).toBe(true);
+  it('敵になる人間の手がかりは、襲ってこない人と同じ文', () => {
+    const mixed = ALL.filter((e) => e.hiddenStateRoll!.table.some((x) => x.value in FOE));
+    expect(mixed).toHaveLength(7);
+    for (const e of mixed) {
+      const t = e.nodes['start']!.text;
+      const foe = e.hiddenStateRoll!.table.find((x) => x.value in FOE)!.value;
+      expect(typeof t === 'object' && t.map[foe] === t.map['person'], e.id).toBe(true);
+    }
+  });
+
+  it('どの影にも、判定も戦闘もなしで離れる選択肢がある', () => {
+    for (const e of ALL) {
+      const last = e.nodes['start']!.choices.at(-1)!;
+      expect(last.kind, e.id).toBe('auto');
+      const outs = last.success!.byHidden ? Object.values(last.success!.byHidden.map) : [last.success!];
+      if (e.id !== 'ev_shade_run') for (const x of outs) expect((x.effects ?? []).some((f) => f.type === 'combat'), e.id).toBe(false);
+    }
   });
 
   it('帯に出る名前と選択肢は、正体を言わない', () => {
-    for (const e of SHADES) for (const t of [e.title, e.nodes['start']!.pages![0]!.text, ...e.nodes['start']!.choices.map((x) => x.label)]) expect(t, e.id).not.toMatch(/感染|エコー|略奪|帰宅者|配達員/);
+    for (const e of ALL) for (const t of [e.title, e.nodes['start']!.pages![0]!.text, ...e.nodes['start']!.choices.map((x) => x.label)]) expect(t, e.id).not.toMatch(/感染|エコー|略奪|自警団|帰宅者|配達員|店員|通勤者|警備員|叫び手|看護婦|生徒|運転手|消防士|巨体|釣り人/);
   });
 
   it('どの影にも仮の黒い影があり、画面の中におさまる', () => {
-    expect(SHADES.map((e) => e.illust).sort()).toEqual(SHADE_IDS.map((x) => `shade_${x}`).sort());
+    expect(ALL.map((e) => e.illust).sort()).toEqual(SHADE_IDS.map((x) => `shade_${x}`).sort());
     for (const id of SHADE_IDS) {
       const n = shadeCells(id)!.filter((v) => v === 1).length;
       expect(n, id).toBeGreaterThan(400);
@@ -137,10 +167,18 @@ describe('影が出るところ', () => {
     expect(after.arriving).toBe(s.arriving);
   });
 
-  it('ほかの場所では、これまでどおり戦闘になる', () => {
-    const got = meet((n) => ({ ...at(n), locationId: 'shopping' }), { type: 'explore', careful: false }, (s) => isShade(s) || s.phase === 'combat');
-    expect(got.length).toBeGreaterThan(50);
-    expect(got.some(isShade)).toBe(false);
+  it('ほかの場所でも、その場所の影だけが出る。全部出たあとは、これまでどおり戦闘になる', () => {
+    for (const area of Object.keys(COUNT)) {
+      const ids = ALL.filter((e) => e.area === area).map((e) => e.id);
+      const met = (s: RunState): boolean => isShade(s) || s.phase === 'combat';
+      const got = meet((n) => at(n, 'miho', 'miho_a', area), { type: 'explore', careful: false }, met);
+      expect(got.length, area).toBeGreaterThan(30);
+      expect(got.every(isShade), area).toBe(true);
+      expect(new Set(got.map((s) => s.event!.eventId)), area).toEqual(new Set(ids));
+      const all = meet((n) => ({ ...at(n, 'miho', 'miho_a', area), eventCounts: Object.fromEntries(ids.map((x) => [x, 1])) }), { type: 'explore', careful: false }, met);
+      expect(all.length, area).toBeGreaterThan(30);
+      expect(all.some(isShade), area).toBe(false);
+    }
   });
 
   it('同じ影は1ランに1度だけ。6つとも出たあとは、これまでどおり戦闘になる', () => {
@@ -219,6 +257,17 @@ describe('影の結果', () => {
     expect(f.combat!.opening).toBe('first');
     expect(f.combat!.enemies[0]!.enemyId).toBe('HU01');
     expect(step(choose(s, 'leave'), { type: 'continue' }, c).phase).toBe('area');
+  });
+
+  it('どの影も、どの正体・どの選択・判定の成否でも、最後まで進んで元の場所か戦闘に着く', () => {
+    for (const e of ALL)
+      for (const { value } of e.hiddenStateRoll!.table)
+        for (const ch of e.nodes['start']!.choices)
+          for (const want of ch.kind === 'check' ? (['成功', '失敗'] as const) : (['成功'] as const)) {
+            let s = choose(open(e.id.replace('ev_shade_', ''), value, at(1, 'miho', 'miho_a', e.area)), ch.id, want);
+            for (let i = 0; i < 4 && s.phase === 'event'; i++) s = s.event!.result ? step(s, { type: 'continue' }, c) : choose(s, visibleChoices(s, c).at(-1)!.id);
+            expect(['area', 'combat'], `${e.id}/${value}/${ch.id}/${want}`).toContain(s.phase);
+          }
   });
 
   it('依頼へ向かう途中の影が戦わずに終わったら、依頼の場面が始まる', () => {

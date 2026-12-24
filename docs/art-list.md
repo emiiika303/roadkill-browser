@@ -119,9 +119,23 @@
 
 ### 影の絵 512×288 — 6枚（**組み込み済み**、2026-12-24）
 
-住宅街の遭遇の前に出す、正体の分からない人影。絵の内容・AIへの頼み方は `docs/encounter-residential.md` の「3.」。ほかの場所の影を足すときも、同じ頼み方・同じ名前の付け方にする（絵が届くまでは、仮の黒い影が出る）。
+住宅街の遭遇の前に出す、正体の分からない人影。絵の内容・AIへの頼み方は `docs/encounter-residential.md` の「3.」。
 
 `scene_ev_shade_lace.png`（靴ひも）・`scene_ev_shade_phone.png`（電話）・`scene_ev_shade_parcel.png`（荷物）・`scene_ev_shade_wall.png`（塀）・`scene_ev_shade_lap.png`（膝の上）・`scene_ev_shade_run.png`（走る）
+
+### 影の絵（残り7か所） 512×288 — 21枚（**待ち**、2026-12-24）
+
+届くまでは、仮の黒い影が出る。1枚ずつ届いても、入れた分から切り替わる。
+
+| 場所 | ファイル名 | 頼み方 |
+|---|---|---|
+| 商店街 | `scene_ev_shade_stall.png`（店先）・`scene_ev_shade_shutter.png`（シャッター）・`scene_ev_shade_mannequin.png`（マネキン） | `docs/encounter-shopping.md` の「3.」 |
+| 駅前 | `scene_ev_shade_queue.png`（列）・`scene_ev_shade_halt.png`（止まれ）・`scene_ev_shade_shout.png`（叫ぶ人） | `docs/encounter-station.md` の「3.」 |
+| 病院地区 | `scene_ev_shade_pulse.png`（手首）・`scene_ev_shade_window.png`（窓）・`scene_ev_shade_cars.png`（駐車場） | `docs/encounter-hospital.md` の「3.」 |
+| 学校地区 | `scene_ev_shade_tap.png`（水飲み場）・`scene_ev_shade_ball.png`（ボール）・`scene_ev_shade_pool.png`（プール） | `docs/encounter-school.md` の「3.」 |
+| 幹線道路 | `scene_ev_shade_hood.png`（故障車）・`scene_ev_shade_line.png`（白い線）・`scene_ev_shade_bridge.png`（歩道橋） | `docs/encounter-highway.md` の「3.」 |
+| 工業地帯 | `scene_ev_shade_scrap.png`（鉄くずの山）・`scene_ev_shade_meal.png`（食事）・`scene_ev_shade_gate.png`（門） | `docs/encounter-industrial.md` の「3.」 |
+| 河川・郊外 | `scene_ev_shade_nap.png`（寝ている人）・`scene_ev_shade_rope.png`（綱）・`scene_ev_shade_sandbag.png`（土のう） | `docs/encounter-river.md` の「3.」 |
 
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
 
@@ -300,7 +314,7 @@
 
 ## 優先順位
 
-いま必要な絵は、すべてそろっている（影の絵6枚も、2026-12-24に組み込み済み）。
+いま必要な絵は、影の絵21枚（住宅街のほかの7か所。上の「影の絵（残り7か所）」）。届くまでは仮の黒い影が出るので、急がない。
 
 ## 合計
 
