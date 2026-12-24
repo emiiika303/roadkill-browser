@@ -6,7 +6,7 @@
 import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
-import { letterOf, meOf, type Side, splitLog } from '../core/narrate';
+import { letterOf, meOf, type Side, splitLog, titleOf, whoOf } from '../core/narrate';
 import { byId, CONTENT } from '../core/content';
 import {
   areaRisk,
@@ -568,7 +568,7 @@ export function mountGame(
     render();
     if (!cmdWin.contains(document.activeElement)) focusFirst();
     // 1ターン進んだとき・戦闘が始まったときは、出来事を大きな欄で語る
-    if (state.phase === 'combat' && state.combat && (cmd.type === 'combatExecute' || before.phase !== 'combat')) openTell(state.combat.roundLog);
+    if (state.phase === 'combat' && state.combat && (cmd.type === 'combatExecute' || before.phase !== 'combat')) openTell(state.combat.roundLog, before.phase !== 'combat');
   };
 
   // ---------------------------------------------------------------- 上の欄（顔・体力・絶望・能力値）
@@ -1506,9 +1506,9 @@ export function mountGame(
         b.className = `cb-target${on ? ' selected' : ''}`;
         b.setAttribute('role', 'tab');
         b.setAttribute('aria-selected', on ? 'true' : 'false');
-        b.setAttribute('aria-label', `${def.name}${letterOf(c, cs, e)}を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
+        b.setAttribute('aria-label', `${titleOf(def)}（${whoOf(c, cs, e)}）を狙う（HP ${Math.max(0, e.hp)}/${def.hp}・${intent.action}）`);
         // 名前だけ（HPと予兆は、選ぶと下のパネルに出る。読み上げには残す）
-        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(def.name + letterOf(c, cs, e))}</span>`;
+        b.innerHTML = `<span class="ct-name">${on ? '▶' : ''}${esc(whoOf(c, cs, e))}</span>`;
         b.addEventListener('click', () => {
           if (target === e.uid) return;
           target = e.uid;
@@ -1527,7 +1527,7 @@ export function mountGame(
     const panel = document.createElement('div');
     panel.className = `cb-panel card${sel.rage > 0 ? ' enraged' : ''}`;
     panel.innerHTML = `<div class="cbp-art"></div><div class="cbp-info">
-        <div class="cbp-name">${esc(def.name + letterOf(c, cs, sel))}</div>
+        <div class="cbp-name">${esc(def.epithet ?? def.name + letterOf(c, cs, sel))}</div>${def.epithet ? `<div class="cbp-who">${esc(whoOf(c, cs, sel))}</div>` : ''}
         <div class="cbp-hp">HP <b>${Math.max(0, sel.hp)}</b>/${def.hp}</div>
         <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
         <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
@@ -1628,9 +1628,18 @@ export function mountGame(
     for (const el of Array.from(screenEl.children)) if (el !== logFullEl) (el as HTMLElement).inert = false;
     focusFirst();
   };
-  const openTell = (roundLog: string[]): void => {
+  /** 遭遇したときの名乗り：二つ名と、戦闘の文で使う短い名前（同じ敵は1つにまとめて数を出す） */
+  const meetHtml = (cs: CombatState): string =>
+    [...new Set(cs.enemies.map((e) => e.enemyId))]
+      .map((id) => {
+        const def = byId(c.enemies, id);
+        const n = cs.enemies.filter((e) => e.enemyId === id).length;
+        return `<div class="cbt-meet"><b>${esc(titleOf(def))}</b>${def.epithet || n > 1 ? `<span>${esc(def.epithet ? def.narration.who : '')}${n > 1 ? ` ×${n}` : ''}</span>` : ''}</div>`;
+      })
+      .join('');
+  const openTell = (roundLog: string[], meet = false): void => {
     const lines = roundLog.flatMap(splitLog);
-    tellBody.innerHTML = lines.map(lineHtml).join('');
+    tellBody.innerHTML = (meet && state.combat ? meetHtml(state.combat) : '') + lines.map(lineHtml).join('');
     const rows = Array.from(tellBody.children) as HTMLElement[];
     let shown = 0;
     const show = (n: number): void => {
@@ -1725,7 +1734,7 @@ export function mountGame(
           : a.action === 'ask' && a.companionId
             ? `${companionDef(c, a.companionId).name}に頼む`
             : ACTION_DEFS[a.action].label;
-      row.innerHTML = `<span>${i + 1}. ${esc(name)}${en && living.length > 1 ? `→${esc(byId(c.enemies, en.enemyId).name)}` : ''}<small>${actionAp(state, c, a.action)}AP</small></span>`;
+      row.innerHTML = `<span>${i + 1}. ${esc(name)}${en && living.length > 1 ? `→${esc(whoOf(c, cs, en))}` : ''}<small>${actionAp(state, c, a.action)}AP</small></span>`;
       const x = document.createElement('button');
       x.type = 'button';
       x.className = 'q-del';
@@ -1882,7 +1891,7 @@ export function mountGame(
     });
     const box = document.createElement('div');
     box.className = 'answer-box card';
-    box.innerHTML = `<div>${esc(def.name)}に応える（必要 ${actionAp(state, c, 'answer')}AP）</div><div class="answer-note">間違えると激昂する</div><div class="answer-steps"></div>`;
+    box.innerHTML = `<div>${esc(def.narration.who)}に応える（必要 ${actionAp(state, c, 'answer')}AP）</div><div class="answer-note">間違えると激昂する</div><div class="answer-steps"></div>`;
     (box.querySelector('.answer-steps') as HTMLElement).textContent = steps.join('　');
     infoEl.appendChild(box);
     const full = seq.length >= en.answer.length;
@@ -2642,7 +2651,7 @@ export function mountGame(
     );
     infoEl.appendChild(truth);
 
-    const decoded = s.decoded.map((id) => byId(c.enemies, id)).flatMap((e) => (e.echo ? [{ id: e.id, name: e.name, echo: e.echo }] : []));
+    const decoded = s.decoded.map((id) => byId(c.enemies, id)).flatMap((e) => (e.echo ? [{ id: e.id, name: e.epithet ? `${e.epithet}（${e.narration.who}）` : e.name, echo: e.echo }] : []));
     const echo = section(`エコーズの正体 ${decoded.length}種`, 'rec-echo');
     echo.insertAdjacentHTML(
       'beforeend',
@@ -3013,5 +3022,5 @@ export function mountGame(
 
   render();
   focusFirst();
-  if (state.phase === 'combat' && state.combat && !state.combat.history) openTell(state.combat.roundLog);
+  if (state.phase === 'combat' && state.combat && !state.combat.history) openTell(state.combat.roundLog, true);
 }

@@ -104,7 +104,8 @@ describe('戦闘の結果', () => {
     const left = round(bus, [{ action: 'answer', target: e.uid, sequence: e.answer }]).combat!;
     expect(left.over).toBe('win');
     expect(left.result!.end).toBe('left');
-    expect(resultText(left.result!, c, '葵').title).toBe('運転手は去っていった');
+    expect(resultText(left.result!, c, '葵').title).toBe('終着なき運転手は去っていった');
+    expect(resultText(left.result!, c, '葵').text).toMatch(/^運転手の足音/);
     for (let seed = 1; seed < 60; seed++) {
       let s = fight(['HU03'], seed);
       for (let i = 0; i < 6 && s.phase === 'combat' && !s.combat!.over; i++) {
@@ -157,5 +158,11 @@ describe('ログの色分け', () => {
     const lines = ['攻撃が帰宅者に当たった。（5ダメージ）', '（体力−3、精神力−1）', '包帯を使った。（体力+4）', '身構えた。'];
     for (const l of lines) expect(logParts(l).map((p) => p.text).join('')).toBe(l);
     expect(lines.map((l) => logParts(l).filter((p) => p.tone).map((p) => `${p.tone}:${p.text}`))).toEqual([['dealt:5ダメージ'], ['hurt:体力−3', 'hurt:精神力−1'], [], []]);
+  });
+});
+
+describe('二つ名', () => {
+  it('感染者にはあり、呼ぶ者（元の仲間）と人間の敵にはない', () => {
+    for (const e of c.enemies) expect(!!e.epithet, e.id).toBe(!e.id.startsWith('EN15_') && !e.human);
   });
 });

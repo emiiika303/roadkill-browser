@@ -3853,3 +3853,26 @@ span.detail-icon.empty-icon {
 .in-prologue .menu-btn {
   margin-left: auto;
 }
+
+/* 二つ名：遭遇の名乗り（白黒の反転）と、敵の欄の短い名前 */
+.cbt-meet {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+  margin: 0 0 8px;
+  padding: 6px 10px;
+  background: var(--g3);
+  color: var(--g0);
+}
+.cbt-meet b {
+  font-size: 1.2em;
+  letter-spacing: 0.08em;
+}
+.cbt-meet span {
+  font-size: 0.8em;
+}
+.cbp-who {
+  font-size: clamp(12px, 3.4vw, 14px);
+}
