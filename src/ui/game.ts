@@ -84,7 +84,7 @@ import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { endingTitleOf, lastPlace, type RecordRow, recordMain, recordMore, routeOf } from './result';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
-import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
+import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, hudFaceUrl, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
 import { type ArtOpts, ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawShade } from './art/shade';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
@@ -625,7 +625,7 @@ export function mountGame(
     const s = state;
     const p = s.player;
     clockEl.textContent = clockLabel(s.clock);
-    const face = faceUrl(p.characterId);
+    const face = hudFaceUrl(p.characterId);
     if (portrait.getAttribute('src') !== face) portrait.src = face;
     barsEl.innerHTML = vitalBars();
     statsEl.innerHTML = STATS.map((st) => `<div><dt>${STAT_NAME[st]}</dt><dd>${effectiveStat(s, c, st)}</dd></div>`).join('');

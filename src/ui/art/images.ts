@@ -10,12 +10,13 @@
  *   拠点のコマンドの画面は scene_act_○○.png（なければ部屋の絵で代わりにする）
  *   組み立ては sceneArt.ts（場面の絵だけは網点に変えず、白黒の線のまま使う）
  * - 胸から上：assets/busts/bust_（人物のid）.png（256×288、背景は透明。なければ顔の絵で代わりにする）
- *   仲間と話す画面・キャラ選択・八木質店で使う
+ *   仲間と話す画面・キャラ選択・八木質店で使う。上の欄の顔のアップも、ここから切り出す（hudFace.ts）
  * 絵がない人物・敵・アイテムは、これまでのコードで描いた絵（アイテムは種類ごとの仮の絵）を使う。
  * どの絵も緑の4段階（ink.ts）に変えてから出す。
  */
 import type { ItemCategory } from '../../core/types';
 import { itemIconMap, materialIconMap } from './icons';
+import { HUD_FACE_AT, HUD_FACE_SRC } from './hudFace';
 import { drawMap, drawPortrait, faceMap, INK, inkLineArt, scale2x } from './ink';
 
 const FACE_URLS = import.meta.glob<string>('../../../assets/faces/*.png', { eager: true, query: '?url', import: 'default' });
@@ -75,7 +76,7 @@ const ready = (url: string | undefined): HTMLImageElement | null => {
 
 /** 顔と敵の絵をすべて読み込む。読み終わったら画面を描き直す */
 export const artReady: Promise<void> = Promise.all(
-  [...faceUrls.values(), ...standingUrls, ...itemUrls.values(), ...materialUrls.values(), ...(titleUrl ? [titleUrl] : [])].map(load),
+  [...faceUrls.values(), ...Object.keys(HUD_FACE_AT).flatMap((id) => bustUrls.get(id) ?? []), ...standingUrls, ...itemUrls.values(), ...materialUrls.values(), ...(titleUrl ? [titleUrl] : [])].map(load),
 ).then(() => undefined);
 
 // 場面の絵は数が多いので、顔や敵のあとで裏で読んでおく（いま要る場面は sceneImage がすぐに読み始める）
@@ -171,6 +172,34 @@ export function faceUrl(id: string): string {
   }
   const url = cv.toDataURL();
   faceCache.set(key, url);
+  return url;
+}
+
+const hudFaceCache = new Map<string, string>();
+/** 上の欄に出す、顔のアップ（4段階にした288×288のdata URL）。胸から上の絵がまだ読めていなければ、ふつうの顔の絵 */
+export function hudFaceUrl(id: string): string {
+  const hit = hudFaceCache.get(id);
+  if (hit !== undefined) return hit;
+  const at = HUD_FACE_AT[id];
+  const img = ready(bustUrls.get(id));
+  if (!at || !img || typeof document === 'undefined') return faceUrl(id);
+  const src = document.createElement('canvas');
+  src.width = HUD_FACE_SRC;
+  src.height = HUD_FACE_SRC;
+  const sg = src.getContext('2d', { willReadFrequently: true });
+  const cv = document.createElement('canvas');
+  cv.width = HUD_FACE_SRC * 2;
+  cv.height = HUD_FACE_SRC * 2;
+  const g = cv.getContext('2d');
+  if (!sg || !g) return faceUrl(id);
+  sg.drawImage(img, -at.x, -at.y);
+  inkLineArt(sg, HUD_FACE_SRC, HUD_FACE_SRC);
+  g.fillStyle = INK.paper;
+  g.fillRect(0, 0, cv.width, cv.height);
+  g.imageSmoothingEnabled = false;
+  g.drawImage(src, 0, 0, cv.width, cv.height);
+  const url = cv.toDataURL();
+  hudFaceCache.set(id, url);
   return url;
 }
 

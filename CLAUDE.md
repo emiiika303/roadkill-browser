@@ -55,6 +55,7 @@
 - **感染者の二つ名**（GDD C69、2026-12-24）：25種を公開済み・試遊待ち。敵データの `epithet`。出す名前は `narrate.ts` の `titleOf`（二つ名）と `whoOf`（文の中の短い名前）で使い分ける。遭遇の名乗りは `game.ts` の `meetHtml`
 - **遭遇の前置き「影」**（GDD C70、2026-12-24）：全8か所の27個（住宅街6・ほかは3つずつ）を公開済み・試遊待ち。探索中と移動中の遭遇で、まず正体の分からない人影を見せて1回選ばせる（襲ってこない人が約3割）。データは `data/events/shades.json`、書き方は `data/README.md`、読む用の文章は `docs/encounter-（場所）.md`（住宅街以外は `scripts/encounter-doc.py` で作る）。選び方は `engine.ts` の `pickShade`、その戦闘だけの効果は `combat.ts` の `EDGE_LABEL`。絵27枚（`scene_ev_shade_○○.png`）も組み込み済み（新しい影で絵がない時は、`src/ui/art/shade.ts` の仮の影が出る）。見本のページは `npm run build:shadesample`
 - **リザルト画面**（GDD C71、2026-12-24）：公開済み・試遊待ち。結末の絵と文 → 記録の表 →「くわしく」。点数・ランクは付けない。数えるものは `RunStats`（`types.ts`）、足すのは `rules.ts` の `tally`（前の版のセーブにない項目は数えず「記録なし」）、結末の文と絵の並びは `story.ts` の `endingPages`、表の中身は `src/ui/result.ts`、画面は `game.ts` の `renderResult`。結末の絵14枚（`scene_ev_ed_○○.png`、`docs/result-screen-plan.md`）も組み込み済み
+- **上の欄の顔のアップ**（2026-12-24）：作成済み・**未公開**（ディレクターの確認待ち）。操作キャラ5人だけ、胸から上の絵から切り出す（切り出す場所は `src/ui/art/hudFace.ts`、絵を作るのは `images.ts` の `hudFaceUrl`）
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 

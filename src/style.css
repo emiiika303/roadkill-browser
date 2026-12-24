@@ -878,7 +878,7 @@ table.stats td {
 .menu-btn:focus-visible {
   outline: 2px solid var(--ink);
 }
-/* 顔（48×48の絵を整数倍の96pxで、ぼかさずに）・体力などのバー・能力値の3カラム */
+/* 顔のアップ（288×288の絵を96pxに縮める。hudFaceUrl）・体力などのバー・能力値の3カラム */
 .hud-body {
   --face: 96px;
   display: grid;
@@ -890,8 +890,6 @@ table.stats td {
   box-sizing: content-box;
   width: var(--face);
   height: var(--face);
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   border: 2px solid var(--ink);
 }
 .bar-row {
