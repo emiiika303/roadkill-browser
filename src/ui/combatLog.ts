@@ -2,6 +2,7 @@
  * 戦闘ログと結果の表の組み立て（純粋な関数。画面には触らない）。
  * 文字の色分け：受けたダメージだけ差し色、与えたダメージは太字、ほかはふつうの字。
  */
+import { titleOf } from '../core/narrate';
 import { byId } from '../core/content';
 import { companionDef } from '../core/companions';
 import type { CombatResult, Content } from '../core/types';
@@ -96,9 +97,12 @@ export function resultExtra(r: CombatResult, c: Content): ResultRow[] {
 /** 結果の見出しと描写。倒したときは敵ごとの文、それ以外は結末ごとの文 */
 export function resultText(r: CombatResult, c: Content, me: string): { title: string; text: string } {
   const def = c.enemies.find((e) => e.id === r.enemyId);
-  const name = `${def?.name ?? '相手'}${r.others > 0 ? `ほか${r.others}体` : ''}`;
-  if (r.end === 'felled') return { title: `${name}を倒した`, text: def?.fallText ?? '' };
+  // 見出しは二つ名、文の中は戦闘の文と同じ短い名前
+  const others = r.others > 0 ? `ほか${r.others}体` : '';
+  const title = (def ? titleOf(def) : '相手') + others;
+  const who = (def?.narration.who ?? '相手') + others;
+  if (r.end === 'felled') return { title: `${title}を倒した`, text: def?.fallText ?? '' };
   const t = c.text.combatEnd[r.end];
-  const fill = (x: string): string => x.replaceAll('{name}', name).replaceAll('{me}', me);
-  return { title: fill(t.title), text: fill(t.text) };
+  const fill = (x: string, name: string): string => x.replaceAll('{name}', name).replaceAll('{me}', me);
+  return { title: fill(t.title, title), text: fill(t.text, who) };
 }

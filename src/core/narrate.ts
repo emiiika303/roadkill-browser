@@ -36,6 +36,9 @@ export function splitLog(entry: string): { side: Side; text: string }[] {
 
 const defOf = (c: Content, e: EnemyState): EnemyDef => byId(c.enemies, e.enemyId);
 
+/** 大きく出す名前：二つ名。なければ、ふつうの名前 */
+export const titleOf = (def: EnemyDef): string => def.epithet ?? def.name;
+
 /** 操作キャラの下の名前 */
 export function meOf(s: RunState, c: Content): string {
   const name = byId(c.characters, s.player.characterId).name;

@@ -386,6 +386,8 @@ export interface CombatText {
 export interface EnemyDef {
   id: string;
   name: string;
+  /** 二つ名。遭遇・敵の欄・結果・図鑑に大きく出す（戦闘の文は narration.who の短い名前）。呼ぶ者と人間にはない */
+  epithet?: string;
   /** human：人間の敵（残響がない。話しかけて退かせる。噛まないので感染しない） */
   lineage: 'daily' | 'job' | 'mutant' | 'swarm' | 'special' | 'human';
   hp: number;

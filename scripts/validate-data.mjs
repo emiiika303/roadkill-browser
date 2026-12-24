@@ -241,6 +241,9 @@ export function validate(root) {
     if (e.screamNoise !== undefined && !(Number.isInteger(e.screamNoise) && e.screamNoise >= 1 && e.screamNoise <= 3)) errors.push(`enemy ${e.id}: 叫びの騒音（screamNoise）は1〜3の整数`);
     if (typeof e.fallText !== 'string' || !e.fallText || e.fallText.length > 70) errors.push(`enemy ${e.id}: 倒れたときの描写（fallText）は1〜70字`);
     else if (e.fallText.includes('雨')) errors.push(`enemy ${e.id}: 倒れたときの描写に雨を書かない（雨は長雨の回だけ）`);
+    // 二つ名：感染者は必須（呼ぶ者＝元の仲間は、本人の名前のまま）。スマホの敵の欄に入る8文字まで
+    if (e.echo && !e.id.startsWith('EN15_') && !e.epithet) errors.push(`enemy ${e.id}: 二つ名（epithet）がない`);
+    if (e.epithet && (e.epithet.length > 8 || enemies.some((x) => x !== e && x.epithet === e.epithet))) errors.push(`enemy ${e.id}: 二つ名は8文字まで・重複なし（${e.epithet}）`);
     // 戦闘の語り：する行動のぶんの文がそろっているか
     const n = e.narration;
     if (!n) errors.push(`enemy ${e.id}: 戦闘の語り（narration）がない`);
