@@ -437,7 +437,7 @@ export type Effect =
   | { type: 'decode'; enemyId: string }
   | { type: 'flag'; key: string; value: boolean }
   | { type: 'revealHidden'; key: string }
-  | { type: 'combat'; enemies: string[]; start: CombatStart; onWin?: string; stunRounds?: number; predecoded?: boolean }
+  | { type: 'combat'; enemies: string[]; start: CombatStart; onWin?: string; stunRounds?: number; predecoded?: boolean; edge?: CombatEdge; open?: CombatOpen; voice?: string }
   | { type: 'quest'; action: 'setStage'; stageId: string }
   | { type: 'quest'; action: 'subActivate' | 'subComplete' }
   /** クエストを終える。どの結末（ルート）になるかはイベント側で決める */
@@ -505,6 +505,8 @@ export interface OutcomeDef {
   effects?: Effect[];
   fx?: Fx;
   next?: NextRef;
+  /** 隠し状態（hiddenStateRoll）の値ごとに、まるごと別の結果にする（影の正体）。書いたら、ほかの項目は使わない */
+  byHidden?: { key: string; map: Record<string, OutcomeDef> };
 }
 
 export interface ChoiceDef {
@@ -570,7 +572,8 @@ export interface PrologueText {
 export interface EventNodeDef {
   /** text と選択肢の前に、1枚ずつ読むページ */
   pages?: PageDef[];
-  text: string;
+  /** 選択肢といっしょに出す文。隠し状態の値ごとに変えられる（影の手がかり） */
+  text: string | { byHidden: string; map: Record<string, string> };
   choices: ChoiceDef[];
 }
 
@@ -578,13 +581,18 @@ export interface EventDef {
   id: string;
   title: string;
   area: string;
-  /** 'random' = 探索で抽選、'quest' = クエストの場面、'escape' = 脱出ルートの最後の危機。area '*' はどこでも */
-  kind: 'random' | 'quest' | 'escape';
+  /**
+   * 'random' = 探索で抽選、'quest' = クエストの場面、'escape' = 脱出ルートの最後の危機、
+   * 'shade' = 遭遇の前置き「影」（探索中と移動中の遭遇の代わりに出る）。area '*' はどこでも
+   */
+  kind: 'random' | 'quest' | 'escape' | 'shade';
   weight: number;
   repeatPolicy: { maxPerRun: number };
   conditions: Condition[];
   hiddenStateRoll?: { key: string; table: { value: string; weight: number }[] };
   sceneId: string;
+  /** このイベントのあいだ、ずっと出しておく挿絵（影の絵）。まだ絵がなければ、仮の黒い影を重ねる（src/ui/art/shade.ts） */
+  illust?: string;
   entryNode: string;
   nodes: Record<string, EventNodeDef>;
   /** 真相の断片のイベント：その断片をもう知っていれば（前のランを含む）出ない */
@@ -1082,8 +1090,21 @@ export type CombatActionId =
   | 'talk'
   | 'throw';
 
+/**
+ * その戦闘だけの、始まりの有利・不利（影の場面の結果）。
+ * heard＝声を聞いた、braced＝身構えた、sprained＝足をくじいた、loud＝響いた音、struck＝先に殴った
+ */
+export type CombatEdge = 'heard' | 'braced' | 'sprained' | 'loud' | 'struck';
+
+/** その戦闘だけの登場文（始まり方ごと）。不意打ちには、不意打ちを防いだときの normal も書く */
+export type CombatOpen = Partial<Record<'first' | 'normal' | 'ambush', string>>;
+
 export interface CombatState {
   round: number;
+  /** その戦闘だけの、始まりの有利・不利（古いセーブにはない） */
+  edge?: CombatEdge;
+  /** 最初のターンに、敵の欄に出す台詞（影の場面で聞いた声の続き） */
+  voice?: string;
   /** 屋内の戦闘（火炎瓶を投げられない） */
   indoor?: boolean;
   enemies: EnemyState[];

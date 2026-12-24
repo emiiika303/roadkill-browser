@@ -53,6 +53,7 @@
 - **戦闘の文章をGMの語りに直す**（GDD C67、2026-12-23）：全37種の敵・仲間に頼む時・勝敗の文を公開済み・試遊待ち。文章は `data/text/combat.json`・敵の `narration`、選び方は `src/core/narrate.ts`、帰宅者だけの見本のページは `npm run build:combatsample`。どの文にも「誰が」を入れる（`{me}`・`{who}`）、自分の行は左に線、敵の行は右に寄せて薄い緑の下地・激昂は赤（`asFoe`）、ターンごとに大きな欄で1行ずつ出す（`game.ts` の `openTell`）。敵を足すときは `narration` が必須（足りない文と26字をこえる行は `validate:data`、主語のない文は `npm test` が見つける）
 - **導入の話と、絶望値100の結末**（GDD C68、2026-12-24）：5人全員の話を公開済み・試遊待ち。文章は `data/text/prologue.json`、並べ方は `src/core/story.ts` の `prologueScenes`、画面は `game.ts` の `renderPrologue`、読んだ記録は `src/ui/prologue.ts`。読む用は `docs/prologue.md`（`scripts/prologue-doc.py` で作る）、見本のページは `npm run build:prologuesample`。結末のまん中の文は5人それぞれ（`endings.json` の `characterText`、組み立ては `endingText`）。挿絵19枚（`scene_ev_pro_○○.png`、`docs/prologue-illustrations.md`）も組み込み済み
 - **感染者の二つ名**（GDD C69、2026-12-24）：25種を公開済み・試遊待ち。敵データの `epithet`。出す名前は `narrate.ts` の `titleOf`（二つ名）と `whoOf`（文の中の短い名前）で使い分ける。遭遇の名乗りは `game.ts` の `meetHtml`
+- **遭遇の前置き「影」**（GDD C70、2026-12-24）：全8か所の27個（住宅街6・ほかは3つずつ）を公開済み・試遊待ち。探索中と移動中の遭遇で、まず正体の分からない人影を見せて1回選ばせる（襲ってこない人が約3割）。データは `data/events/shades.json`、書き方は `data/README.md`、読む用の文章は `docs/encounter-（場所）.md`（住宅街以外は `scripts/encounter-doc.py` で作る）。選び方は `engine.ts` の `pickShade`、その戦闘だけの効果は `combat.ts` の `EDGE_LABEL`。絵27枚（`scene_ev_shade_○○.png`）も組み込み済み（新しい影で絵がない時は、`src/ui/art/shade.ts` の仮の影が出る）。見本のページは `npm run build:shadesample`
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 
@@ -109,7 +110,7 @@ pushする前に `npm run validate:data && npm test && npm run build` が通る�
 - `src/ui/audio/`：音。`choose.ts` 場面の曲と演出（夜・絶望値・速さ・心音）を選ぶ（純粋な関数）。`cues.ts` 操作の前後の状態から効果音と鳴らす順番を決める（純粋な関数）。`music.ts` 曲を鳴らす（倒れたときの間も）。`sound.ts` 効果音を鳴らす。`output.ts` 音の出口とBGM・効果音の音量（0〜5、新しい音源には2倍でわたす）、最初の操作で音を出す、新しい音源 `player`。`noise.ts` 雨・ラジオの波形（純粋な関数）。`ambience.ts` 雨音とラジオを鳴らす
 - `src/sound/`：新しい8bit音源（ゲームの曲と効果音を鳴らす）。`apu.ts` 2A03のまね（純粋）、`driver.ts` 楽譜を読み進めるドライバ・BGMと効果音のチャンネルの取り合い（純粋）、`mml.ts` 楽譜の書き方、`dpcm.ts` DPCMの録音をコードで作る、`gb/` ゲームボーイ風の音源（ゲームのBGM。`songs.ts` に曲ごとの音色と太鼓）、`data/` 曲と効果音、`render.ts`・`stream.ts` 波形にする、`worklet.ts`・`player.ts` ブラウザで鳴らす。試聴ページは `src/soundtest/`
 - `src/devtools/sim.ts`：自動周回（テストと `npm run sim` で使う。脱出率・部品の数・ルートを集計）
-- `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`boot.ts`・`bootTimeline.ts` 起動画面、`select.ts` キャラ選択、`combatLog.ts` 戦闘ログの色分けと結果の表（純粋な関数）、`rooms.ts` 拠点の部屋とコマンドの専用の画面（純粋な関数）、`dice.ts` サイコロのウィンドウ、`pages.ts` ページの演出を設定に合わせる、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`sceneArt.ts` 用意された場面の絵の組み立て、`blood.ts` 血しぶき、`ink.ts` 白黒変換と顔の絵）
+- `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`boot.ts`・`bootTimeline.ts` 起動画面、`select.ts` キャラ選択、`combatLog.ts` 戦闘ログの色分けと結果の表（純粋な関数）、`rooms.ts` 拠点の部屋とコマンドの専用の画面（純粋な関数）、`dice.ts` サイコロのウィンドウ、`pages.ts` ページの演出を設定に合わせる、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`sceneArt.ts` 用意された場面の絵の組み立て、`blood.ts` 血しぶき、`shade.ts` 仮の黒い影、`ink.ts` 白黒変換と顔の絵）
 - `scripts/validate-data.mjs`：データ検証（参照先、選択肢の数、効果の数、数値の基準、到達可能性）
 
 ## 用語

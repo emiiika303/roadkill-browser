@@ -5,6 +5,7 @@ import { findPath, newRun, pickQuests, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import type { Ctx } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
+import { shadesSeen } from './fixtures';
 
 const c = CONTENT;
 
@@ -62,6 +63,7 @@ describe('駅前・学校（P4後半①）', () => {
       let s = inHub(seed);
       s.locationId = 'school';
       s.phase = 'area';
+      s.eventCounts = shadesSeen('school');
       s = step(s, { type: 'explore', careful: false }, c);
       const ids = s.combat?.enemies.map((e) => e.enemyId) ?? [];
       if (ids[0] !== 'EN05') continue;

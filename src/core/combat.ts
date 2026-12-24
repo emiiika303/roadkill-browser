@@ -57,6 +57,8 @@ import type {
   CombatAction,
   CombatActionId,
   CombatBefore,
+  CombatEdge,
+  CombatOpen,
   CombatResult,
   CombatStart,
   CombatState,
@@ -182,9 +184,33 @@ export function talkReady(c: Content, e: EnemyState): boolean {
 /** 戦闘のAPの上限（特性と仲間を合わせても、ここまで。GDD 12.2） */
 export const AP_CAP = 12;
 
+/** 影の場面の結果で付く、その戦闘だけの効果の大きさ（数字は仮。GDD C70） */
+export const BRACED_AP = 2;
+export const SPRAINED_FLEE = -2;
+export const LOUD_NOISE = 2;
+export const STRUCK_DAMAGE = 3;
+/** 画面に出す名前と、戦闘の始まりに出す知らせ */
+export const EDGE_LABEL: Record<CombatEdge, { name: string; note: string }> = {
+  heard: { name: '声を聞いた', note: '応え方の1手目が分かっている' },
+  braced: { name: '身構えた', note: `最初のターンだけ、AP＋${BRACED_AP}` },
+  sprained: { name: '足をくじいた', note: 'この戦いでは、逃げにくい' },
+  loud: { name: '響いた音', note: `騒音${LOUD_NOISE}で始まる` },
+  struck: { name: '先に殴った', note: `${STRUCK_DAMAGE}ダメージ` },
+};
+
+function applyEdge(cs: CombatState, edge: CombatEdge): void {
+  cs.edge = edge;
+  const e = cs.enemies[0];
+  if (edge === 'loud') cs.noise = LOUD_NOISE;
+  else if (edge === 'heard' && e) e.known = Math.max(e.known, 1);
+  else if (edge === 'struck' && e) e.hp = Math.max(1, e.hp - STRUCK_DAMAGE);
+}
+
 export function apMax(s: RunState, c: Content): number {
   let ap = Math.min(AP_CAP, BASE_AP + (hasTrait(s, c, 'apBonus')?.value ?? 0) + companionApBonus(s, c));
   if (s.combat?.offBalance) ap -= 2;
+  // 身構えた：最初のターンだけ（上限とは別に足す）
+  if (s.combat?.edge === 'braced' && s.combat.round === 1) ap += BRACED_AP;
   return ap;
 }
 
@@ -286,7 +312,7 @@ export function combatTurns(cs: CombatState): CombatTurn[] {
 
 export function startCombat(
   ctx: Ctx,
-  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean; indoor?: boolean },
+  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean; indoor?: boolean; edge?: CombatEdge; open?: CombatOpen; voice?: string },
 ): void {
   const cs: CombatState = {
     round: 1,
@@ -315,6 +341,8 @@ export function startCombat(
     if (def.isBoss) cs.bossFight = true;
     spawnEnemy(ctx, cs, id, opts.stunRounds ?? 0);
   });
+  if (opts.edge) applyEdge(cs, opts.edge);
+  if (opts.voice) cs.voice = opts.voice;
   // 全員そろってから語る（同じ呼び方の相手が2人なら「A」「B」と呼び分けるため）
   cs.opening = rollOpening(ctx, opts.start, opts.careful);
   const log = cs.roundLog;
@@ -325,11 +353,15 @@ export function startCombat(
     if (opts.enemies.indexOf(id) < i) {
       log.push(asFoe(tell(ctx, 'another', ctx.c.combatText.another, { enemy: who })));
     } else {
-      log.push(asFoe(tell(ctx, `${id}.open`, def.narration.open[cs.opening], { who })));
-      log.push(asFoe(`${who}「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`));
+      // 影の場面のあとは、その続きの文にする（いつもの登場文は、はじめて姿を見る文なので話が食い違う）
+      const own = opts.open?.[cs.opening];
+      log.push(asFoe(own ? tell(ctx, 'open', [own], { who }) : tell(ctx, `${id}.open`, def.narration.open[cs.opening], { who })));
+      // 声は、影の場面でもう聞いている（敵の欄にだけ出す）
+      if (!opts.voice) log.push(asFoe(`${who}「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`));
     }
     if (e.stun > 0) log.push(asFoe(`${who}は、まだ動かない。`));
   });
+  if (cs.edge) log.push(`（${EDGE_LABEL[cs.edge].name}：${EDGE_LABEL[cs.edge].note}）`);
   if (cs.opening === 'first') {
     // 先制：最初のターン、敵は動かない
     for (const e of cs.enemies) {
@@ -847,7 +879,7 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       // 全員が全力で走ってくるので、逃げるのは難しい。敵が止まっていれば有利
       const allStopped = living.every((e) => e.intent === 'stunned');
       const enemyBonus = Math.max(0, ...living.map((e) => byId(c.enemies, e.enemyId).fleeBonus ?? 0));
-      const mod = checkMod(s, c, 'AGI') + (allStopped ? 3 : 0) + enemyBonus + conditionFleeMod(s, c) + traitSum(s, c, 'fleeBonus');
+      const mod = checkMod(s, c, 'AGI') + (allStopped ? 3 : 0) + enemyBonus + conditionFleeMod(s, c) + traitSum(s, c, 'fleeBonus') + (cs.edge === 'sprained' ? SPRAINED_FLEE : 0);
       if (d10(ctx, mod, FLEE_TARGET)) {
         cs.over = 'fled';
         const place = cs.indoor ? 'indoor' : byId(c.calamities, s.calamityId).noiseReduce > 0 ? 'rain' : 'outdoor';

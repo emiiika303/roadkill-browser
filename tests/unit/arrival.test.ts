@@ -4,6 +4,7 @@ import { newRun, step } from '../../src/core/engine';
 import { parseSave, wrapRun } from '../../src/core/save';
 import { AREA_LINES_MAX, areaText, arrivalOf, pickArrival, shownPages } from '../../src/core/story';
 import type { RunState } from '../../src/core/types';
+import { shadesSeen } from './fixtures';
 
 const shop = c.locations.find((l) => l.id === 'shopping')!;
 /** 着いた時の場面がある場所 */
@@ -17,12 +18,13 @@ const atHub = (seed: number): RunState => {
   return s;
 };
 const go = (s: RunState, to: string): RunState => step(s, { type: 'travel', to }, c);
-/** 商店街に、遭遇せずに着く（ambush なら、遭遇して着く） */
+/** 商店街に、遭遇せずに着く（ambush なら、着いてすぐ戦闘になる。影の前置きは、もう全部見たことにする） */
 const arrive = (ambush = false, tweak: Partial<RunState> = {}): RunState => {
-  for (let seed = 1; ; seed++) {
-    const s = go({ ...atHub(seed), ...tweak }, 'shopping');
+  for (let seed = 1; seed <= 1000; seed++) {
+    const s = go({ ...atHub(seed), eventCounts: shadesSeen('shopping'), ...tweak }, 'shopping');
     if (s.phase === (ambush ? 'combat' : 'area')) return s;
   }
+  throw new Error('望んだ着き方にならない');
 };
 
 describe('着いた時の場面', () => {

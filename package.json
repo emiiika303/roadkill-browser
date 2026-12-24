@@ -10,6 +10,7 @@
     "build:soundtest": "tsc --noEmit && vite build --config vite.soundtest.config.ts",
     "build:combatsample": "tsc --noEmit && vite build --config vite.combatsample.config.ts",
     "build:prologuesample": "tsc --noEmit && vite build --config vite.prologuesample.config.ts",
+    "build:shadesample": "tsc --noEmit && vite build --config vite.shadesample.config.ts",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "validate:data": "node scripts/validate-data.mjs",

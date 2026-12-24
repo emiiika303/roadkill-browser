@@ -1,0 +1,15 @@
+.ss-menu .cs-go {
+  margin-bottom: 18px;
+}
+.ss-menu fieldset {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.ss-menu label span {
+  height: 100%;
+}
+.ss-menu input:disabled + span {
+  opacity: 0.4;
+}
+.ss-menu .ss-note {
+  margin: -6px 0 14px;
+}

@@ -117,6 +117,26 @@
 
 同じ4つの一覧に、持ち物の絵10枚（64×64）もある（全部組み込み済み）。
 
+### 影の絵 512×288 — 6枚（**組み込み済み**、2026-12-24）
+
+住宅街の遭遇の前に出す、正体の分からない人影。絵の内容・AIへの頼み方は `docs/encounter-residential.md` の「3.」。
+
+`scene_ev_shade_lace.png`（靴ひも）・`scene_ev_shade_phone.png`（電話）・`scene_ev_shade_parcel.png`（荷物）・`scene_ev_shade_wall.png`（塀）・`scene_ev_shade_lap.png`（膝の上）・`scene_ev_shade_run.png`（走る）
+
+### 影の絵（残り7か所） 512×288 — 21枚（**組み込み済み**、2026-12-24）
+
+これで27枚全部がそろった。新しい影を足すときは、絵が届くまで仮の黒い影が出る。
+
+| 場所 | ファイル名 | 頼み方 |
+|---|---|---|
+| 商店街 | `scene_ev_shade_stall.png`（店先）・`scene_ev_shade_shutter.png`（シャッター）・`scene_ev_shade_mannequin.png`（マネキン） | `docs/encounter-shopping.md` の「3.」 |
+| 駅前 | `scene_ev_shade_queue.png`（列）・`scene_ev_shade_halt.png`（止まれ）・`scene_ev_shade_shout.png`（叫ぶ人） | `docs/encounter-station.md` の「3.」 |
+| 病院地区 | `scene_ev_shade_pulse.png`（手首）・`scene_ev_shade_window.png`（窓）・`scene_ev_shade_cars.png`（駐車場） | `docs/encounter-hospital.md` の「3.」 |
+| 学校地区 | `scene_ev_shade_tap.png`（水飲み場）・`scene_ev_shade_ball.png`（ボール）・`scene_ev_shade_pool.png`（プール） | `docs/encounter-school.md` の「3.」 |
+| 幹線道路 | `scene_ev_shade_hood.png`（故障車）・`scene_ev_shade_line.png`（白い線）・`scene_ev_shade_bridge.png`（歩道橋） | `docs/encounter-highway.md` の「3.」 |
+| 工業地帯 | `scene_ev_shade_scrap.png`（鉄くずの山）・`scene_ev_shade_meal.png`（食事）・`scene_ev_shade_gate.png`（門） | `docs/encounter-industrial.md` の「3.」 |
+| 河川・郊外 | `scene_ev_shade_nap.png`（寝ている人）・`scene_ev_shade_rope.png`（綱）・`scene_ev_shade_sandbag.png`（土のう） | `docs/encounter-river.md` の「3.」 |
+
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。
@@ -140,7 +160,7 @@
 | student | 生徒（制服） | 生徒、呼ぶ者（ミオ） |
 | broadcaster | 放送委員（生徒、マイクやメガホン） | 放送委員 |
 | guard | 警備員 | 警備員、呼ぶ者（加藤） |
-| screamer | 叫び手（大きく口を開けた人） | 叫び手 |
+| screamer | 叫び手（大きく口を開けた女の人。髪は長く、半そでのブラウス。2026-12-24に差し替え） | 叫び手 |
 | fireman | 消防士 | 消防士 |
 | fisher | 釣り人 | 釣り人 |
 | swarm | 群れ（数人が重なった人影） | 群れ、給油待ちの群れ、終電を待つ人々、堤防の群れ など6種 |
@@ -175,7 +195,7 @@
 | enemy_down_student.png | **体は描かない**。床に落ちた学生鞄と、片方だけの上履き |
 | enemy_down_broadcaster.png | **体は描かない**。倒れた椅子、腕章、散らばった原稿 |
 | enemy_down_guard.png | あおむけの警備員。光っている懐中電灯 |
-| enemy_down_screamer.png | 横たわる女の人。何かに伸ばした手 |
+| enemy_down_screamer.png | 横たわる女の人。何かに伸ばした手（2026-12-24に差し替え） |
 | enemy_down_fireman.png | 防火服の背中。床に落ちた斧 |
 | enemy_down_fisher.png | 腰から崩れた長靴の老人。折れていない竿 |
 | enemy_down_foreman.png | 作業着の大男。手から離れたジャッキ |
@@ -294,7 +314,7 @@
 
 ## 優先順位
 
-いま必要な絵は、すべてそろった（2026-12-22）。
+いま必要な絵は、すべてそろっている（影の絵27枚も、2026-12-24に組み込み済み）。
 
 ## 合計
 

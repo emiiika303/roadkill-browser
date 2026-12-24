@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, EDGE_LABEL, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
 import { buyCheck, canEnterShop, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { letterOf, meOf, type Side, splitLog, titleOf, whoOf } from '../core/narrate';
@@ -85,6 +85,7 @@ import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, 
 import { INK, inkify } from './art/ink';
 import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
 import { type ArtOpts, ART_W, drawArtRain, sceneArt } from './art/sceneArt';
+import { drawShade } from './art/shade';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
 import { BLOOD_H, BLOOD_W, drawBlood } from './art/blood';
 import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
@@ -750,7 +751,10 @@ export function mountGame(
       return;
     }
     // 挿絵：時間帯の暗さ・雨・火災は重ねない。用意されていなければ、場面の絵を出す
-    const illust = screenEl.dataset.view === 'explore' && page?.illust ? sceneArt(ILLUST + page.illust, ILLUST_OPTS) : null;
+    // 影のイベントは、正体が分かったあとも、終わるまで同じ影の絵を出しておく
+    const shade = screenEl.dataset.view === 'explore' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
+    const illustId = screenEl.dataset.view === 'explore' ? (page?.illust ?? shade) : undefined;
+    const illust = illustId ? sceneArt(ILLUST + illustId, ILLUST_OPTS) : null;
     if (illust) {
       big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
       return;
@@ -769,6 +773,8 @@ export function mountGame(
     });
     if (art) {
       big.drawImage(art.cv, 0, 0, canvas.width, canvas.height);
+      // 影の絵がまだ用意されていなければ、場所の絵に仮の黒い影を重ねる
+      if (shade && !hasScene(ILLUST + shade)) drawShade(big, shade, canvas.width, canvas.height);
       if (rainNow()) drawArtRain(big, id, frame, canvas.width / ART_W);
       return;
     }
@@ -776,6 +782,7 @@ export function mountGame(
     drawScene(g, s.phase === 'prologue' ? 'residential' : (page?.art?.startsWith('enemy:') ? null : page?.art) ?? sceneId(), { period, blackout, rain: isRainy(s), frame });
     inkify(g, SCENE_W, SCENE_H, { lo: 0.06, hi: 0.42 });
     big.drawImage(small, 0, 0, canvas.width, canvas.height);
+    if (shade && !hasScene(ILLUST + shade)) drawShade(big, shade, canvas.width, canvas.height);
   };
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   let last = 0;
@@ -1350,7 +1357,8 @@ export function mountGame(
     }
     if (renderPage()) return;
     const node = ev.nodes[ae.nodeId];
-    typeText('', node?.text ?? '', []);
+    const text = node?.text ?? '';
+    typeText('', typeof text === 'string' ? text : (text.map[ae.hidden[text.byHidden] ?? ''] ?? ''), []);
     const cmds: Cmd[] = visibleChoices(state, c).map((ch) => {
       const ok = choiceAvailable(state, c, ch);
       let sub = '';
@@ -1411,6 +1419,8 @@ export function mountGame(
     const extra = [
       cs.restrained ? '<span class="chip alert">掴まれている</span>' : '',
       cs.aim > 0 ? `<span class="chip">命中+${cs.aim}</span>` : '',
+      // 影の場面で付いた効果のうち、ほかの欄で分からないもの（声を聞いた・響いた音は、敵の欄と騒音に出る）
+      cs.edge === 'sprained' || (cs.edge === 'braced' && cs.round === 1) ? `<span class="chip">${EDGE_LABEL[cs.edge].name}</span>` : '',
     ].join('');
     cbStatusEl.innerHTML = extra + alertChips();
     bindAlerts(cbStatusEl);
