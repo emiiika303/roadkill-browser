@@ -140,7 +140,7 @@ describe('仲間（GDD 12章）', () => {
   it('呼ぶ者の台詞は、操作キャラの名前を呼ぶ', () => {
     const s = withCompanion(inHub(1, 'miho', 'miho_a'), 'sayuri');
     startCombat(ctxOf(s), { enemies: ['EN15_SAYURI'], start: 'normal' });
-    expect(s.combat!.roundLog.join('\n')).toContain('美穂サン');
+    expect(s.combat!.roundLog.join('\n')).toContain('美穂サァンン');
   });
 
   it('源さんがいると、移動の絶望値は2回に1回。信頼が高いと裏道で時間も短い', () => {
