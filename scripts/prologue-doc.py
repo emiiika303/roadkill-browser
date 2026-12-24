@@ -1,9 +1,15 @@
 """導入の話を、読む用の文書にする： python3 scripts/prologue-doc.py → docs/prologue.md"""
 import json
+import re
 
 T = json.load(open('data/text/prologue.json', encoding='utf-8'))
 NAMES = {c['id']: c['name'] for c in json.load(open('data/characters/characters.json', encoding='utf-8'))}
 out = ['# 導入の話（読む用）', '', '- `data/text/prologue.json` から作った一覧。直すときはデータを直して、`python3 scripts/prologue-doc.py` で作り直す。', '- ［　］は、ページをめくるボタンの文字。', '- 順番：前ぶれ → キャラごとの話 → 夜 → 街を出る理由 → 車。2回目からは「短く読む」「飛ばして始める」を選べる。', '']
+
+
+# 挿絵の題は、挿絵の一覧（docs/prologue-illustrations.md）の見出しから
+DOC = open('docs/prologue-illustrations.md', encoding='utf-8').read()
+ART = {m[1]: m[0] for m in re.findall(r'^### (.+)\n\n- ファイル名：`scene_ev_(.+?)\.png`', DOC, re.M)}
 
 
 def pages(ps):
@@ -11,6 +17,8 @@ def pages(ps):
         if p.get('if'):
             out.extend(['**長雨の回**', ''])
         out.extend(['> ' + '  \n> '.join(p['text'].split('\n')), ''])
+        if p.get('illust'):
+            out.extend([f"（絵：{ART[p['illust']]}）", ''])
         if p.get('next'):
             out.extend([f"［{p['next']}］", ''])
 
