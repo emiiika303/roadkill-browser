@@ -4,7 +4,13 @@
  */
 import { evalCondition } from './rules';
 import { Rng } from './rng';
-import type { AreaLine, ArrivalDef, Content, LocationDef, PageDef, PrologueScene, QuestEndingDef, RunState } from './types';
+import type { AreaLine, ArrivalDef, Content, EndingDef, LocationDef, PageDef, PrologueScene, QuestEndingDef, RunState } from './types';
+
+/** 結果の画面の結末の文：共通の文 → キャラごとの文 → 仲間がいるときの一文 → 締め。companions は、同行していた仲間の名前 */
+export function endingText(e: EndingDef, characterId: string, companions: string[]): string {
+  const comp = companions.length ? e.companionText?.replaceAll('{name}', companions.join('と')) : undefined;
+  return [e.text, e.characterText?.[characterId], comp, e.closing].filter((x) => x !== undefined).join('\n\n');
+}
 
 /** 導入で読む場面を、順に並べる。short なら、2回目からの短い話 */
 export function prologueScenes(s: RunState, c: Content, short = false): PrologueScene[] {

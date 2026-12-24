@@ -5,7 +5,7 @@ import { applyEffect, newRun, step } from '../../src/core/engine';
 import { truthOf } from '../../src/core/mystery';
 import { Rng } from '../../src/core/rng';
 import { wrapRun, parseSave } from '../../src/core/save';
-import { AREA_LINES_MAX, areaText, epilogueOf, pageView, prologueScenes, shownPages } from '../../src/core/story';
+import { AREA_LINES_MAX, areaText, epilogueOf, pageView, prologueScenes, endingText, shownPages } from '../../src/core/story';
 import type { PageDef, RunState } from '../../src/core/types';
 import { BGM } from '../../src/sound/data/bgm';
 import { SFX } from '../../src/sound/data/sfx';
@@ -68,6 +68,29 @@ describe('ページのデータ', () => {
         expect(len, `${truth} ${e.id}`).toBeGreaterThanOrEqual(130);
         expect(len, `${truth} ${e.id}`).toBeLessThanOrEqual(400);
       }
+  });
+});
+
+describe('結末の文', () => {
+  const ED06 = c.endings.find((e) => e.id === 'ED06')!;
+  it('絶望値100：5人それぞれの文が、共通の文と締めの間に入る', () => {
+    const seen = new Set<string>();
+    for (const ch of c.characters) {
+      const own = ED06.characterText?.[ch.id];
+      expect(own, ch.id).toBeDefined();
+      seen.add(own!);
+      expect(endingText(ED06, ch.id, [])).toBe([ED06.text, own, ED06.closing].join('\n\n'));
+      // 1ページに出すのは4行まで（欄の下に隠れないように）
+      for (const b of endingText(ED06, ch.id, ['小百合']).split('\n\n')) expect(b.split('\n').length, b).toBeLessThanOrEqual(4);
+    }
+    expect(seen.size).toBe(c.characters.length);
+  });
+  it('仲間がいるときだけ、仲間の一文が入り、名前の印が残らない', () => {
+    const t = endingText(ED06, 'aoi', ['小百合', '源さん']);
+    expect(t).toContain('小百合と源さん');
+    expect(t).not.toContain('{name}');
+    expect(t.endsWith(ED06.closing!)).toBe(true);
+    expect(endingText(ED06, 'aoi', [])).not.toContain('誰かの名前');
   });
 });
 

@@ -807,6 +807,10 @@ export interface EndingDef {
   text: string;
   /** 仲間が同行しているときの結びの一文（{name} は仲間の名前） */
   companionText?: string;
+  /** キャラごとの文（text のあと、仲間の一文の前） */
+  characterText?: Record<string, string>;
+  /** 最後にもう一度、全員に共通の締めの文 */
+  closing?: string;
 }
 
 // ---------------------------------------------------------------- 仲間NPC（GDD 12章）

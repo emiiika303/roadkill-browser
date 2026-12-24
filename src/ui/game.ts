@@ -79,7 +79,7 @@ import {
   type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalOf, epilogueOf, type PageView, pageView, prologueScenes, shownPages } from '../core/story';
+import { areaText, arrivalOf, epilogueOf, type PageView, endingText, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
@@ -1896,6 +1896,8 @@ export function mountGame(
     renderCmds(cmds);
   };
 
+  /** 結末の文の、読んでいるまとまり（空行で区切る）。全部読むと、記録を出す */
+  let endAt = 0;
   const renderResult = (): void => {
     const o = state.outcome;
     const ending = o ? byId(c.endings, o.endingId) : null;
@@ -1909,12 +1911,28 @@ export function mountGame(
     });
     // 仲間が同行していれば、結びに仲間の一文（脱出の台詞、発症のときは鍵を託す場面）
     const comps = presentCompanions(state);
-    const names = comps.map((x) => companionDef(c, x.id).name).join('と');
-    let text = ending?.text ?? '';
-    if (comps.length && ending?.companionText) text += `\n\n${ending.companionText.replaceAll('{name}', names)}`;
+    let text = ending ? endingText(ending, state.player.characterId, comps.map((x) => companionDef(c, x.id).name)) : '';
     if (comps.length && o?.kind === 'clear') text += `\n\n${comps.map((x) => companionDef(c, x.id).escapeLine).join('\n\n')}`;
     const tags = (o?.tags ?? []).map((id) => byId(c.endings, id).name);
-    typeText(`${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`, text, [
+    const title = `${o?.kind === 'clear' ? '脱出' : '敗北'}：${ending?.name ?? ''}`;
+    const blocks = text.split('\n\n');
+    if (endAt < blocks.length) {
+      typeText(title, blocks[endAt] ?? '', []);
+      renderCmds([
+        {
+          label: '次へ ▶',
+          primary: true,
+          run: () => {
+            if (skipTyping()) return;
+            endAt++;
+            render();
+            focusFirst();
+          },
+        },
+      ]);
+      return;
+    }
+    typeText(title, o?.kind === 'clear' ? '灰見を脱出した。' : 'ここで、終わった。', [
       ...unlockedNow.map((id) => `新しく解放：${byId(c.characters, id).name}（キャラ選択で選べる）`),
       ...(tags.length ? [`ほかに達成：${tags.join('・')}`] : []),
       `真相の断片 ${knownFragments(state).length}/${c.fragments.length}（このランで${state.fragments.length}つ）`,
