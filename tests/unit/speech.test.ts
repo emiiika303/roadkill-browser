@@ -60,7 +60,7 @@ describe('エコーズの台詞', () => {
 
   it('呼ぶ者は、操作キャラの名前を呼ぶ', () => {
     const { s, e } = fight('EN15_GEN');
-    expect(s.combat?.roundLog.join('\n')).toContain('「葵……コッチダ……此ノ路地……」');
+    expect(s.combat?.roundLog.join('\n')).toContain('「…葵……コッチダァ……コノ路地ィ……」');
     e.calm = true;
     e.stun = 1;
     expect(currentSpeech(s, CONTENT, e).text).toBe('……葵か。達者でな');
@@ -83,6 +83,17 @@ describe('エコーズの台詞', () => {
     const ng = run(() => [4, 4]);
     expect(ng.combat?.enemies[0]?.calm).toBe(false);
     expect(ng.combat?.roundLog.join('\n')).toContain(`「${speech('EN01').wrong?.[0]}」`);
+  });
+
+  it('どの感染者も、声をのばして、とぎれさせる（人の言葉に戻るときだけ、のばさない）', () => {
+    for (const e of CONTENT.enemies)
+      for (const [k, lines] of Object.entries(e.echo?.speech ?? {}))
+        for (const l of lines) {
+          const stretched = /[ァィゥェォ゛]|ンン/.test(l);
+          if (k === 'right') expect(stretched, l).toBe(false);
+          // 激昂は、同じ言葉のくり返しでもよい
+          else if (k !== 'rage') expect(stretched, `${e.id} ${k}：${l}`).toBe(true);
+        }
   });
 
   it('描写に同じ言葉が入っているときは、くり返さない', () => {
