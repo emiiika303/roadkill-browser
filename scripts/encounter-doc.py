@@ -83,7 +83,7 @@ def write(area):
     L = [f'# 遭遇の前置き「影」：{name}（読む用）', '',
          '- `scripts/encounter-doc.py` で作る。文章を直す時は `data/events/shades.json` を直す。ネタバレがあります。',
          '- きまりと、その戦闘だけの効果は、住宅街と同じ（`docs/encounter-residential.md` の「1.」）。数字はすべて仮。',
-         '- 絵はまだない。届くまでは、仮の黒い影が出る。', '', '# 1. 正体の割合', '',
+         '- 影の絵3枚は組み込み済み（2026-12-24）。', '', '# 1. 正体の割合', '',
          '| 影 | 感染者 | 襲ってこない人 | 敵になる人間 |', '|---|---:|---:|---:|']
     for i, e in enumerate(shades, 1):
         t = {x['value']: x['weight'] for x in e['hiddenStateRoll']['table']}
@@ -117,7 +117,7 @@ def write(area):
                                 for k, t in f['open'].items():
                                     note = '（葵の［サバイバーの勘］や大塚で、不意打ちを防いだ時）' if k == 'normal' and f['start'] == 'ambush' else ''
                                     opens += ['', f"**{ch['label']}{tail}：{label}・{START[k]}{note}**", '', quote(t)]
-    L += ['', '# 3. 影の絵（新しく3枚）', '',
+    L += ['', '# 3. 影の絵（3枚。組み込み済み）', '',
           '**同じ絵を、感染者の時にも人間の時にも使う。** 絵だけで正体が分かってはいけない。気をつけることは、住宅街と同じ（`docs/encounter-residential.md` の「3.1」）。大きさは、住宅街の影と同じ512×288。', '',
           f'「共通の頼み方」のあとに、作りたい絵の文をつなげて使う。添える絵は、どれも {ref}。', '',
           '## 共通の頼み方', '', '```',
