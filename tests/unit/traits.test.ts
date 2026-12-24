@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest';
 import { actionAp, traitAccuracy } from '../../src/core/combat';
 import { healBonusPercent, infectionTick } from '../../src/core/companions';
 import { CONTENT } from '../../src/core/content';
-import { applyEffect, newRun, repairMod, step, traitOffer, travelCost } from '../../src/core/engine';
+import { applyEffect, repairMod, step, traitOffer, travelCost } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addAreaNoise, checkMod, type Ctx } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import type { RunState } from '../../src/core/types';
+import { foundRun } from './fixtures';
 
 const c = CONTENT;
 
@@ -15,7 +16,7 @@ function ctxOf(s: RunState): Ctx {
 }
 
 function inHub(seed = 1, ch = 'aoi', set = 'aoi_a'): RunState {
-  let s = newRun(c, ch, set, seed);
+  let s = foundRun(c, ch, set, seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;

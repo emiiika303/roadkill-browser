@@ -1,12 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
-import { applyEffect, canCraft, newRun, startEvent, step } from '../../src/core/engine';
+import { applyEffect, canCraft, startEvent, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addItem, countItem, type Ctx, isNight, nightPenalty, rollLoot } from '../../src/core/rules';
 import { INDOOR_SCENES } from '../../src/core/scenes';
 import { shopPrice } from '../../src/core/shop';
 import type { RunState } from '../../src/core/types';
+import { foundRun } from './fixtures';
 
 const c = CONTENT;
 
@@ -15,7 +16,7 @@ function ctxOf(s: RunState): Ctx {
 }
 
 function inHub(seed = 1, char = 'miho', set = 'miho_a'): RunState {
-  let s = newRun(c, char, set, seed);
+  let s = foundRun(c, char, set, seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;

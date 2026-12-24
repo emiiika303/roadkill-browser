@@ -163,8 +163,13 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
     if (!isObj(q)) return 'quests';
     const def = c.quests.find((x) => x.id === q['questId']);
     if (!def) return `quest ${String(q['questId'])}`;
+    // 前の版のセーブにはない（＝もう見つけている）。あるなら、数え方がそろっていなければならない
+    const lead = q['lead'];
+    if (lead !== undefined && !(isObj(lead) && [lead['at'], lead['count'], lead['order']].every(isNum))) return `quest ${def.id} lead`;
     if (q['stageId'] !== null && !def.stages.some((st) => st.id === q['stageId'])) return `quest ${def.id} stage`;
   }
+  const omen = r['pendingOmen'];
+  if (omen !== undefined && !(isObj(omen) && has(c.quests, omen['questId']) && (omen['index'] === 0 || omen['index'] === 1))) return 'pendingOmen';
   const v = r['vehicle'];
   if (!isObj(v) || typeof v['repaired'] !== 'boolean' || !isStrArr(v['upgrades'])) return 'vehicle';
   const ev = r['event'];

@@ -6,6 +6,7 @@ import { ACTION_DEFS, actionAp, apMax, canReserve, talkReady, weaponDamage } fro
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
+import { activeLead, openLeads } from '../core/leads';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { truthOf } from '../core/mystery';
 import { Rng } from '../core/rng';
@@ -152,9 +153,11 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
           const best = routes.find((r) => !r.danger) ?? routes[0];
           if (best) return [{ type: 'escape', routeId: best.route.id }];
         }
-        // 依頼ごとに何度か探索して素材を集めてから、依頼に向かう
+        // 見つけた活路がなければ、「？」の印のある近い場所を探す。素材が足りないうちの探索も、できれば「？」の場所で
         const stages = availableQuestStages(s, c);
-        if (s.stats.explores < exploreBudget(s)) return [{ type: 'travel', to: stages[0]?.stage.area ?? 'residential' }];
+        const search = searchArea(s, c);
+        if (search && !stages.some((st) => !st.sub && !st.side)) return [{ type: 'travel', to: search }];
+        if (s.stats.explores < exploreBudget(s)) return [{ type: 'travel', to: search ?? stages[0]?.stage.area ?? 'residential' }];
         // 進めかけのクエストを優先する
         const ordered = [...stages].sort((a, b) => questProgress(s, b.questId) - questProgress(s, a.questId));
         const sub = ordered.find((st) => st.sub);
@@ -183,7 +186,10 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       if (policy !== 'random') {
         // 店：余った物があるか、欲しい物を買えそうなら寄る（P4）
         if (canEnterShop(s, c) && shopWorthVisit(s, c)) return [{ type: 'shop', action: 'enter' }];
-        if (s.player.hp < 12 || s.stats.explores >= exploreBudget(s)) return [{ type: 'travel', to: 'base' }];
+        if (s.player.hp < 12) return [{ type: 'travel', to: 'base' }];
+        // ここに「？」があって、ほかに進める活路がなければ、見つかるまで探す
+        const searching = !!activeLead(s, c, s.locationId) && !availableQuestStages(s, c).some((st) => !st.sub && !st.side);
+        if (!searching && s.stats.explores >= exploreBudget(s)) return [{ type: 'travel', to: 'base' }];
         return [{ type: 'explore', careful: true }];
       }
       return out;
@@ -275,6 +281,13 @@ function exploreBudget(s: RunState): number {
   return EXPLORE_PLAN.base + s.parts.length * EXPLORE_PLAN.perPart;
 }
 
+/** まだ見つけていない活路のある場所（地図の「？」）のうち、いちばん近い所 */
+function searchArea(s: RunState, c: Content): string | null {
+  const areas = openLeads(s).map((q) => byId(c.quests, q.questId).area);
+  const far = (id: string): number => travelCost(s, c, id)?.minutes ?? 0;
+  return areas.sort((a, b) => far(a) - far(b))[0] ?? null;
+}
+
 /** クエストの進み具合（始めたものを先に終わらせる） */
 function questProgress(s: RunState, questId: string): number {
   const q = s.quests.find((x) => x.questId === questId);
@@ -308,6 +321,8 @@ export function pickCommand(s: RunState, c: Content, cmds: Command[], rng: Rng, 
     const qs = s.quests.find((x) => x.questId === s.currentQuestId);
     const ev = s.event ? c.events.find((e) => e.id === s.event?.eventId) : undefined;
     const q = qs ? c.quests.find((x) => x.id === qs.questId) : undefined;
+    // 活路が見つかったら、体力があればそのまま向かう
+    if (ev?.kind === 'call' && choices.length) return choices.find((x) => x.choiceId === (s.player.hp >= 14 ? 'go' : 'remember'));
     const inMain = !!q && !!ev && q.stages.some((st) => st.eventId === ev.id);
     // 謎を解く依頼：questSub は、調べて、届けるものを持って、真相を答える。quest は、調べずに主と戦う
     if (q?.mystery && inMain) {

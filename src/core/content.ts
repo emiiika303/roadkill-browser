@@ -19,6 +19,7 @@ import industrialEvents from '../../data/events/industrial.json';
 import rainEvents from '../../data/events/rain.json';
 import resEvents from '../../data/events/residential.json';
 import riverEvents from '../../data/events/river.json';
+import callEvents from '../../data/events/calls.json';
 import shadeEvents from '../../data/events/shades.json';
 import schoolEvents from '../../data/events/school.json';
 import shopEvents from '../../data/events/shopping.json';
@@ -84,6 +85,7 @@ export const CONTENT: Content = {
   events: [
     ...as<EventDef[]>(resEvents),
     ...as<EventDef[]>(shadeEvents),
+    ...as<EventDef[]>(callEvents),
     ...as<EventDef[]>(shopEvents),
     ...as<EventDef[]>(stationEvents),
     ...as<EventDef[]>(humanEvents),

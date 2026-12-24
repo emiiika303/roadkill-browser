@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT } from '../../src/core/content';
-import { newRun, step } from '../../src/core/engine';
+import { step } from '../../src/core/engine';
 import { parseSave, wrapRun } from '../../src/core/save';
 import { buyCheck, shopLineup, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../../src/core/shop';
 import type { RunState } from '../../src/core/types';
+import { foundRun } from './fixtures';
 
 const c = CONTENT;
 
 /** 商店街にいる状態（シードを変えると品ぞろえが変わる） */
 function atShopping(seed = 5): RunState {
-  let s = newRun(c, 'aoi', 'aoi_b', seed);
+  let s = foundRun(c, 'aoi', 'aoi_b', seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   s.locationId = 'shopping';

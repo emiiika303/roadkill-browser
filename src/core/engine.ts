@@ -28,6 +28,7 @@ import {
 } from './companions';
 import { clueFlag, hasClue, isKeyClue, keyClueFlag } from './mystery';
 import { Rng } from './rng';
+import { activeLead, assignLeads, callOf, questFound } from './leads';
 import { INDOOR_SCENES } from './scenes';
 import {
   addAreaNoise,
@@ -102,6 +103,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
   const calamityId = rng.weighted(c.calamities.map((x) => ({ value: x.id, weight: 1 }))) ?? 'CA01';
   const vehicleId = rng.weighted(c.vehicles.map((v) => ({ value: v.id, weight: 1 }))) ?? 'wagon';
   const questIds = pickQuests(c, rng, calamityId);
+  const leads = assignLeads(c, questIds, seed);
   const s: RunState = {
     runId: `run-${seed.toString(36)}`,
     contentVersion: CONTENT_VERSION,
@@ -145,9 +147,9 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     echoKnown: {},
     base: { used: [], barricade: 0, storage: [], raided: false },
     parts: [],
-    quests: questIds.map((id) => {
+    quests: questIds.map((id, i) => {
       const q = byId(c.quests, id);
-      return { questId: id, stageId: q.stages[0]?.id ?? null, sub: 'hidden' as const, subStageId: null, done: false, endingId: null };
+      return { questId: id, stageId: q.stages[0]?.id ?? null, sub: 'hidden' as const, subStageId: null, done: false, endingId: null, ...(leads[i] ? { lead: leads[i] } : {}) };
     }),
     currentQuestId: null,
     vehicle: { repaired: false, upgrades: [], repairTries: 0 },
@@ -279,6 +281,7 @@ function afterStep(ctx: Ctx, before: number): void {
   companionTick(ctx, before);
   ctx.changes = outer;
   if (checkDefeat(ctx)) return;
+  showPendingOmen(ctx);
   if (s.notices.length > 0 && (s.phase === 'hub' || s.phase === 'area')) s.phase = 'notice';
 }
 
@@ -307,6 +310,8 @@ function dispatch(ctx: Ctx, cmd: Command): void {
         text: byId(ctx.c.calamities, s.calamityId).summary,
         changes: [],
       });
+      // 拠点で最初に、街で見聞きしたことを書いた手帳を見せる（GDD C73）
+      if (s.quests.some((q) => q.lead)) s.notices.push({ title: ctx.c.text.notebook.title, text: ctx.c.text.notebook.text, changes: [], view: 'notebook' });
       s.phase = 'notice';
       return;
     case 'ackNotice':
@@ -568,13 +573,63 @@ function finishArrival(ctx: Ctx): void {
   s.lastResult = { text: a.text, changes: s.lastResult?.changes ?? [] };
 }
 
+/** 探索1回で上がる絶望値。街が壊れるほど増える（起きた崩壊の数 0〜5。GDD C73） */
+export const EXPLORE_DESPAIR = [2, 3, 4, 5, 6, 6] as const;
+export function exploreDespair(s: RunState): number {
+  return EXPLORE_DESPAIR[Math.min(s.worldChanges.length, EXPLORE_DESPAIR.length - 1)] ?? 6;
+}
+
+/** 発生の場面を始める。この時点で「見つけた」になる（途中で閉じても、消えない） */
+function startCall(ctx: Ctx, qs: QuestState): void {
+  delete qs.lead;
+  startEvent(ctx, callOf(ctx.c, qs.questId));
+}
+
+/** 出来事や戦闘が片づいて、探索の画面に戻ったら、取っておいた前ぶれを出す */
+function showPendingOmen(ctx: Ctx): void {
+  const { s, c } = ctx;
+  const p = s.pendingOmen;
+  if (!p || (s.phase !== 'area' && s.phase !== 'hub')) return;
+  delete s.pendingOmen;
+  const ev = callOf(c, p.questId);
+  // 出来事の途中で、ほかの場所へ移っていたら出さない
+  if (ev.area !== s.locationId || !ev.omens) return;
+  const text = [s.lastResult?.text, ev.omens[p.index]].filter((x) => x).join('\n');
+  s.lastResult = { text, changes: s.lastResult?.changes ?? [] };
+}
+
+/** 発生の場面で、この先を選ぶ。どちらを選んでも、時間と絶望値はかからない */
+function chooseCall(ctx: Ctx, ev: EventDef, go: boolean): void {
+  const { s, c } = ctx;
+  const q = byId(c.quests, ev.questId ?? '');
+  ctx.changes.push(`活路を見つけた：${byId(c.parts, q.partId).name}「${q.title}」`);
+  if (go) {
+    s.currentQuestId = q.id;
+    return;
+  }
+  setResult(ctx, '');
+  endEvent(ctx);
+}
+
 function explore(ctx: Ctx, careful: boolean): void {
   const { s, c, rng } = ctx;
   s.lastResult = null;
   s.stats.explores++;
   addTime(ctx, careful ? 40 : 20);
-  changeDespair(ctx, 1);
+  changeDespair(ctx, exploreDespair(s));
   if (checkDefeat(ctx)) return;
+
+  // この場所にまだ見つけていない活路があれば、1回と数える。決めておいた回になったら、発生の場面が出る
+  const qs = activeLead(s, c, s.locationId);
+  let omen: NonNullable<RunState['pendingOmen']> | null = null;
+  if (qs?.lead) {
+    qs.lead.count++;
+    if (qs.lead.count >= qs.lead.at) {
+      startCall(ctx, qs);
+      return;
+    }
+    omen = { questId: qs.questId, index: qs.lead.count === 1 ? 0 : 1 };
+  }
 
   const known = knownFragments(s);
   const candidates = c.events.filter(
@@ -598,6 +653,7 @@ function explore(ctx: Ctx, careful: boolean): void {
     { value: { kind: 'scavenge' }, weight: candidates.length > 0 ? 6 : 14 },
   ];
   const pick = rng.weighted(table) ?? { kind: 'scavenge' };
+  if (omen && pick.kind !== 'scavenge') s.pendingOmen = omen;
   if (pick.kind === 'event') {
     startEvent(ctx, pick.ev);
     return;
@@ -607,6 +663,7 @@ function explore(ctx: Ctx, careful: boolean): void {
     return;
   }
   const loc = byId(c.locations, s.locationId);
+  const after = omen ? `\n${callOf(c, omen.questId).omens?.[omen.index] ?? ''}` : '';
   if (rng.next() < 0.6) {
     rollLoot(ctx, loc.lootPool);
     // ［目ざとさ］［買い出し上手］［目利き］
@@ -617,8 +674,8 @@ function explore(ctx: Ctx, careful: boolean): void {
       if (x.kind === 'item') addItem(ctx, x.id, 1);
       else addMaterial(ctx, x.id, 1);
     }
-    setResult(ctx, '崩れた棚や物置を探り、使えそうな物を拾った。');
-  } else setResult(ctx, 'めぼしい物は、何も見つからなかった。');
+    setResult(ctx, `崩れた棚や物置を探り、使えそうな物を拾った。${after}`);
+  } else setResult(ctx, `めぼしい物は、何も見つからなかった。${after}`);
   returnToLocation(s, c);
 }
 
@@ -688,6 +745,12 @@ function choose(ctx: Ctx, choiceId: string): void {
   if (!choiceAvailable(s, c, ch)) throw new Error('条件を満たしていない');
   const key = `${ae.nodeId}:${ch.id}`;
   ae.resolvedChoices.push(key);
+  const here = byId(c.events, ae.eventId);
+  if (here.kind === 'call') {
+    const go = ch.success.next !== undefined;
+    chooseCall(ctx, here, go);
+    if (!go) return;
+  }
 
   let outcome: OutcomeDef = ch.success;
   let prefix = '';
@@ -980,14 +1043,6 @@ export function currentQuest(s: RunState): QuestState | null {
   return s.currentQuestId ? (s.quests.find((x) => x.questId === s.currentQuestId) ?? null) : null;
 }
 
-/**
- * その部品への行き先（画面では「活路」）を、もう見つけたか。最初の場面を終えるか、寄り道を知ったら「見つけた」。
- * 保存してある進み具合だけから決まる（セーブに項目を足さない）
- */
-export function questFound(c: Content, qs: QuestState): boolean {
-  return qs.done || qs.sub !== 'hidden' || qs.stageId !== byId(c.quests, qs.questId).stages[0]?.id;
-}
-
 /** 集めた部品の数の出し方（どの画面でも同じ） */
 export function partsCount(s: RunState, c: Content): string {
   return `${s.parts.length}／${c.parts.length}`;
@@ -1019,10 +1074,11 @@ export interface QuestStageRef {
   side?: boolean;
 }
 
-/** 拠点から向かえるクエストの場面（すべてのクエストの本編とサブ） */
+/** 拠点から向かえるクエストの場面（見つけたクエストの本編とサブ） */
 export function availableQuestStages(s: RunState, c: Content): QuestStageRef[] {
   const out: QuestStageRef[] = [];
   for (const qs of s.quests) {
+    if (!questFound(qs)) continue;
     for (const stage of currentSideStages(s, c, qs)) out.push({ questId: qs.questId, stage, sub: false, side: true });
     const main = currentMainStage(c, qs);
     if (main) out.push({ questId: qs.questId, stage: main, sub: false });
@@ -1082,20 +1138,13 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
   const qs = currentQuest(s);
   if (!qs) throw new Error('クエストの場面ではない');
   const q = byId(c.quests, qs.questId);
-  const wasFound = questFound(c, qs);
-  /** はじめて見つけたときだけ知らせる。部品の名前は、ここで初めて出る */
-  const tellFound = (): void => {
-    if (!wasFound && questFound(c, qs)) ctx.changes.push(`活路を見つけた：${byId(c.parts, q.partId).name}「${q.title}」`);
-  };
   switch (eff.action) {
     case 'setStage':
       qs.stageId = eff.stageId;
-      tellFound();
       return;
     case 'subActivate':
       if (qs.sub === 'hidden' && q.sub) {
         qs.sub = 'active';
-        tellFound();
         qs.subStageId = q.sub.stages[0]?.id ?? null;
         ctx.changes.push(`寄り道「${q.sub.title}」を見つけた`);
       }
@@ -1113,6 +1162,9 @@ function questEffect(ctx: Ctx, eff: Extract<Effect, { type: 'quest' }>): void {
       return;
   }
 }
+
+/** 部品を手に入れた時の絶望値：必ず下がる（A・B・C。GDD C73） */
+export const QUEST_DESPAIR: Record<QuestEndingId, number> = { special: -5, normal: -3, cost: -1 };
 
 /** クエストの解決：部品、結末、経験値、街の崩壊。報酬と崩壊は一度だけ（GDD 9.2） */
 function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void {
@@ -1133,7 +1185,7 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
   // 結末の通知
   const outer = ctx.changes;
   ctx.changes = [`部品「${partName}」を手に入れた（${partsCount(s, c)}）`];
-  changeDespair(ctx, q.completionDespair);
+  changeDespair(ctx, QUEST_DESPAIR[endingId], true);
   gainXp(ctx, ending?.xp ?? 0);
   // セーフハウスの「1クエストに1回」の設備が、また使えるようになる。拠点襲撃も、また起こりうる
   s.base.used = [];
@@ -1147,9 +1199,12 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
   ctx.changes = [];
   const wc = s.nextWorldChange ? byId(c.worldChanges, s.nextWorldChange) : null;
   if (wc) {
+    // 崩壊そのものでは絶望値は動かない。かわりに、探索で上がる量が増える（GDD C73）
+    const was = exploreDespair(s);
     s.worldChanges.push(wc.id);
-    changeDespair(ctx, wc.despairDelta);
-    const notice: Notice = { title: `街の崩壊：${wc.name}`, text: `${wc.noticeText}\n\n${wc.description}`, changes: ctx.changes };
+    const now = exploreDespair(s);
+    const cost = now > was ? `\n探索で上がる絶望値が＋${now}になった。` : '';
+    const notice: Notice = { title: `街の崩壊：${wc.name}`, text: `${wc.noticeText}\n\n${wc.description}${cost}`, changes: ctx.changes };
     s.notices.push(notice);
     // 崩壊で仲間が怖がる（変化はこの知らせに載る）。気配の出ていた仲間は、ここで去ることがある
     onWorldChange(ctx);

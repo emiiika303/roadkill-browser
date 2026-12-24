@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { actionAp, startCombat } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
-import { findPath, newRun, pickQuests, step } from '../../src/core/engine';
+import { findPath, pickQuests, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import type { Ctx } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
+import { foundRun } from './fixtures';
 
 const c = CONTENT;
 
@@ -13,7 +14,7 @@ function ctxOf(s: RunState): Ctx {
 }
 
 function inHub(seed = 1): RunState {
-  let s = newRun(c, 'aoi', 'aoi_a', seed);
+  let s = foundRun(c, 'aoi', 'aoi_a', seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;

@@ -25,6 +25,7 @@ import {
   currentSideStages,
   currentSubStage,
   escapeRoutes,
+  exploreDespair,
   knownFragments,
   partsCount,
   repairMinutes,
@@ -40,6 +41,7 @@ import {
   visibleChoices,
   type QuestStageRef,
 } from '../core/engine';
+import { openLeads } from '../core/leads';
 import {
   checkMod,
   chancePercent,
@@ -100,7 +102,7 @@ import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './room
 import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { markPrologue, prologueRead } from './prologue';
-import { foundTitle, pathCommand, pathsLabel, PLAN_NAME, planCount, planRows, type PlanRow } from './plan';
+import { areaMarks, foundTitle, pathCommand, pathsLabel, PLAN_NAME, planCount, planRows, type PlanRow } from './plan';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
 import { playCues, playSound, sfx, stopCues } from './audio/sound';
@@ -760,9 +762,10 @@ export function mountGame(
       return;
     }
     // 挿絵：時間帯の暗さ・雨・火災は重ねない。用意されていなければ、場面の絵を出す
-    // 影のイベントは、正体が分かったあとも、終わるまで同じ影の絵を出しておく
-    const shade = screenEl.dataset.view === 'explore' && s.phase !== 'result' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
-    const illustId = endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? shade ?? arrivalIllust(s, c)) : undefined);
+    // 影のイベントと発生の場面は、終わるまで同じ絵を出しておく
+    const steady = screenEl.dataset.view === 'explore' && s.phase !== 'result' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
+    const shade = steady?.startsWith('shade_') ? steady : undefined;
+    const illustId = endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? steady ?? arrivalIllust(s, c)) : undefined);
     const illust = illustId ? sceneArt(ILLUST + illustId, ILLUST_OPTS) : null;
     if (illust) {
       big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
@@ -1072,6 +1075,13 @@ export function mountGame(
     const n = state.notices[0];
     if (!n || renderPage()) return;
     typeText(n.title, n.text, n.changes);
+    // 手帳：書き出しの文の下に、まだ見つけていない活路を1画面で並べる
+    if (n.view === 'notebook') {
+      const box = document.createElement('div');
+      box.className = 'plan card notebook';
+      box.innerHTML = planRows(state, c).filter((r) => r.area !== null).map((r) => planRowHtml(r)).join('');
+      infoEl.appendChild(box);
+    }
     renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'ackNotice' })) }]);
   };
 
@@ -1115,7 +1125,7 @@ export function mountGame(
             run: () => openPanel('mates'),
           };
       renderCmds([
-        { label: PLAN_NAME, sub: stages.length ? `${planCount(s, c)}・行き先 ${stages.length}つ` : pathsLabel(s, c, stages, ''), primary: stages.length > 0 && !allParts, disabled: !stages.length, wide: true, run: () => openPanel('quest') },
+        { label: PLAN_NAME, sub: stages.length ? `${planCount(s, c)}・行き先 ${stages.length}つ` : `${planCount(s, c)}・${pathsLabel(s, c, stages, '')}`, primary: stages.length > 0 && !allParts, wide: true, run: () => openPanel('quest') },
         { label: '出かける', sub: '地図で行き先を選ぶ', run: () => openPanel('map') },
         { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復`, run: () => act({ type: 'rest' }) },
         baseCmd('news', 'ニュース', '街の情報'),
@@ -1322,8 +1332,8 @@ export function mountGame(
         ...(canEnterShop(state, c)
           ? [{ label: `${c.shop.shopName}に寄る`, sub: `${c.shop.visitMinutes}分・物々交換（貸し ${state.shop.credit}）`, run: () => act({ type: 'shop', action: 'enter' }) }]
           : []),
-        { label: '探索する', sub: '20分・絶望+1', run: () => act({ type: 'explore', careful: false }) },
-        { label: '慎重に探索する', sub: '40分・絶望+1・先手を取りやすい', run: () => act({ type: 'explore', careful: true }) },
+        { label: '探索する', sub: `20分・絶望値＋${exploreDespair(state)}`, run: () => act({ type: 'explore', careful: false }) },
+        { label: '慎重に探索する', sub: `40分・絶望値＋${exploreDespair(state)}・先手を取りやすい`, run: () => act({ type: 'explore', careful: true }) },
         { label: '移動する', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
         { label: '活路へ向かう', sub: pathsLabel(state, c, stages, 'ここから直接向かう'), disabled: stages.length === 0, run: () => openPanel('quest') },
         ...(home ? [{ label: '拠点に戻る', sub: `${home.minutes}分・絶望+${home.despair}`, run: () => act({ type: 'travel', to: 'base' }) }] : []),
@@ -2034,10 +2044,10 @@ export function mountGame(
     const cols = Math.max(...locs.map((l) => l.map.x)) + 1;
     const rows = Math.max(...locs.map((l) => l.map.y)) + 1;
     const stages = availableQuestStages(s, c);
-    const questAreas = new Set(stages.map((st) => st.stage.area));
+    const marks = areaMarks(s, c);
     const blocked = blockedEdges(s, c).map(([a, b]) => [a, b].sort().join('-'));
     if (!mapSel || mapSel === s.locationId)
-      mapSel = stages.find((st) => st.stage.area !== s.locationId)?.stage.area ?? locs.find((l) => l.id !== s.locationId && l.kind !== 'locked')?.id ?? null;
+      mapSel = stages.find((st) => st.stage.area !== s.locationId)?.stage.area ?? [...marks.keys()].find((id) => id !== s.locationId) ?? locs.find((l) => l.id !== s.locationId && l.kind !== 'locked')?.id ?? null;
     const sel = mapSel ? byId(c.locations, mapSel) : null;
     const cost = sel && sel.id !== s.locationId ? travelCost(s, c, sel.id) : null;
     const here = byId(c.locations, s.locationId);
@@ -2079,7 +2089,7 @@ export function mountGame(
       b.style.left = `${x}%`;
       b.style.top = `${y}%`;
       b.setAttribute('aria-pressed', l.id === mapSel ? 'true' : 'false');
-      b.innerHTML = `<span class="cm-icon">${esc(l.map.icon)}${questAreas.has(l.id) ? '<b class="cm-mark">！</b>' : ''}</span><span class="cm-name">${esc(l.name.replace(/（.*）/, ''))}${isHere ? '（現在地）' : ''}</span>`;
+      b.innerHTML = `<span class="cm-icon">${esc(l.map.icon)}${marks.has(l.id) ? `<b class="cm-mark">${marks.get(l.id)}</b>` : ''}</span><span class="cm-name">${esc(l.name.replace(/（.*）/, ''))}${isHere ? '（現在地）' : ''}</span>`;
       b.addEventListener('click', () => {
         mapSel = l.id;
         sfx.move();
@@ -2107,12 +2117,11 @@ export function mountGame(
         rows.push(['絶望値', `<span class="bad">+${cost.despair}</span>`]);
         rows.push(['到着予定', clockLabel(s.clock + cost.minutes)]);
       }
-      rows.push([
-        '活路',
-        selStages.length
-          ? selStages.map((st) => `<span class="bad">！</span>${st.sub ? '［寄り道］' : ''}${esc([foundTitle(s, c, st.questId), st.stage.label].filter(Boolean).join('：'))}`).join('<br>')
-          : '<span class="dim">なし</span>',
-      ]);
+      const paths = [
+        ...selStages.map((st) => `<span class="bad">！</span>${st.sub ? '［寄り道］' : ''}${esc([foundTitle(s, c, st.questId), st.stage.label].filter(Boolean).join('：'))}`),
+        ...openLeads(s).map((q) => byId(c.quests, q.questId)).filter((q) => q.area === sel.id).map((q) => `<span class="bad">？</span>${esc(q.note)}`),
+      ];
+      rows.push(['活路', paths.join('<br>') || '<span class="dim">なし</span>']);
       info.innerHTML = `<div class="sel-name">${esc(sel.name)}${status ? `<span class="dim small">　${status}</span>` : ''}</div>
         <dl class="sel-rows">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
       infoEl.appendChild(info);
@@ -2145,7 +2154,8 @@ export function mountGame(
   const planHead = (): string => `<span>${PLAN_NAME}</span><span>${planCount(state, c)}</span>`;
   /** 脱出計画の1行（地図の下の欄と共通）。detail は、見つけた活路にだけ付ける */
   const planRowHtml = (r: PlanRow, detail = ''): string => {
-    const name = !r.found || !r.quest ? esc(r.text) : `<b>${esc(r.text)}</b><span class="dim">（${esc(r.part ?? '')}）</span>`;
+    if (r.area !== null) return `<div class="plan-row"><span class="box">？</span><span><b>${esc(r.area)}</b><div class="small">${esc(r.text)}</div></span></div>`;
+    const name = !r.quest ? esc(r.text) : `<b>${esc(r.text)}</b><span class="dim">（${esc(r.part ?? '')}）</span>`;
     return `<div class="plan-row${r.done ? ' done' : ''}"><span class="box">${r.done ? '☑' : '☐'}</span><span>${name}${detail}</span></div>`;
   };
   /** 見つけた活路の、今やること・寄り道・手がかり */
@@ -2169,7 +2179,8 @@ export function mountGame(
   };
   const renderQuest = (): void => {
     const s = state;
-    typeText('', `部品を${c.parts.length}つ集めて、車を直す。\n行き先を選ぶと、今いる場所から現地へ向かう。`, []);
+    const stages = availableQuestStages(s, c);
+    typeText('', `部品を${c.parts.length}つ集めて、車を直す。\n${stages.length ? '行き先を選ぶと、今いる場所から現地へ向かう。' : openLeads(s).length ? '「？」の場所で、活路を探す。' : ''}`.trim(), []);
     infoEl.innerHTML = '';
     const box = document.createElement('div');
     box.className = 'plan card';
@@ -2177,7 +2188,7 @@ export function mountGame(
       .map((r) => planRowHtml(r, r.quest && r.found ? planDetail(r.quest) : ''))
       .join('')}`;
     infoEl.appendChild(box);
-    const cmds: Cmd[] = availableQuestStages(s, c).map((st) => questCmd(st));
+    const cmds: Cmd[] = stages.map((st) => questCmd(st));
     cmds.push({ label: '閉じる', run: () => openPanel(null) });
     renderCmds(cmds, 'list');
   };
@@ -2809,6 +2820,8 @@ export function mountGame(
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
     screenEl.dataset.view = view;
+    // 手帳を見せる時は、場面の絵をしまって、5本を1画面に収める
+    frameEl.hidden = !panel && state.phase === 'notice' && state.notices[0]?.view === 'notebook';
     // 拠点の部屋を見ているとき：本文を低くして、部屋を移るボタンまで画面に入れやすくする
     screenEl.classList.toggle('in-room', view === 'explore' && panel === null && state.phase === 'hub' && state.player.pendingLevelUps === 0);
     // 導入のあいだは、能力値と時計を隠して、話だけを読ませる

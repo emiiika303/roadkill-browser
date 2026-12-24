@@ -1,23 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
-import {
-  applyEffect,
-  availableQuestStages,
-  canBaseAction,
-  canRepair,
-  escapeRoutes,
-  findPath,
-  newRun,
-  questState,
-  startEvent,
-  step,
-  travelCost,
-  visibleChoices,
-} from '../../src/core/engine';
+import { applyEffect, availableQuestStages, canBaseAction, canRepair, escapeRoutes, findPath, questState, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addCondition, chanceAtLeast, changeDespair, type Ctx, effectiveStat, gainXp, individualKnown, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
-import { BASE_CONTENT } from './fixtures';
+import { BASE_CONTENT, foundRun } from './fixtures';
 
 const c = BASE_CONTENT;
 
@@ -26,7 +13,7 @@ function ctxOf(s: RunState): Ctx {
 }
 
 function inHub(seed = 1, ch = 'aoi', set = 'aoi_a'): RunState {
-  let s = newRun(c, ch, set, seed);
+  let s = foundRun(c, ch, set, seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;
@@ -40,22 +27,22 @@ function garage(s: RunState): ReturnType<typeof questState> {
 
 describe('ラン生成とキャラ（T01・T22）', () => {
   it('選んだ特性セットの初期品だけが入る', () => {
-    const a = newRun(c, 'aoi', 'aoi_a', 1);
+    const a = foundRun(c, 'aoi', 'aoi_a', 1);
     expect(a.equipment.weapon?.itemId).toBe('w_sturdy_tool');
     expect(a.equipment.accessory).toBeNull();
-    const b = newRun(c, 'aoi', 'aoi_b', 1);
+    const b = foundRun(c, 'aoi', 'aoi_b', 1);
     expect(b.equipment.weapon).toBeNull();
     expect(b.equipment.accessory?.itemId).toBe('x_flashlight');
     expect(b.materials['battery']).toBe(2);
   });
 
   it('美穂（常連の顔）は店員を最初から解読している', () => {
-    expect(newRun(c, 'miho', 'miho_a', 1).decoded).toContain('EN03');
-    expect(newRun(c, 'miho', 'miho_b', 1).decoded).not.toContain('EN03');
+    expect(foundRun(c, 'miho', 'miho_a', 1).decoded).toContain('EN03');
+    expect(foundRun(c, 'miho', 'miho_b', 1).decoded).not.toContain('EN03');
   });
 
   it('基本レシピ6つを最初から知っている', () => {
-    expect(newRun(c, 'aoi', 'aoi_a', 1).knownRecipes).toHaveLength(6);
+    expect(foundRun(c, 'aoi', 'aoi_a', 1).knownRecipes).toHaveLength(6);
   });
 });
 
@@ -217,7 +204,7 @@ describe('戦闘（T03・T04）', () => {
     const s = inCombat(['EN01'], 'ambush');
     expect(s.combat!.opening).toBe('ambush');
     expect(s.player.hp).toBeLessThan(20);
-    const b = newRun(c, 'aoi', 'aoi_b', 9);
+    const b = foundRun(c, 'aoi', 'aoi_b', 9);
     b.locationId = 'residential';
     const ctx = ctxOf(b);
     startCombat(ctx, { enemies: ['EN01'], start: 'ambush' });
@@ -352,7 +339,7 @@ describe('戦闘（T03・T04）', () => {
 describe('クエスト（T02・T06・T17）', () => {
   it('ランごとに部品5種のクエストが1本ずつ選ばれる', () => {
     for (let seed = 1; seed <= 20; seed++) {
-      const s = newRun(c, 'aoi', 'aoi_a', seed);
+      const s = foundRun(c, 'aoi', 'aoi_a', seed);
       expect(s.quests).toHaveLength(c.parts.length);
       const parts = s.quests.map((q) => c.quests.find((x) => x.id === q.questId)!.partId);
       expect(new Set(parts).size).toBe(c.parts.length);
@@ -457,8 +444,8 @@ describe('クエスト（T02・T06・T17）', () => {
     expect(q.endingId).toBe('normal');
     expect(s.parts).toEqual(['belt']);
     expect(s.worldChanges).toHaveLength(1);
-    const wc = c.worldChanges.find((w) => w.id === s.worldChanges[0])!;
-    expect(s.despair).toBe(d0 + 6 + wc.despairDelta);
+    // 部品を手に入れると、必ず下がる（B は−3）。街の崩壊では動かない
+    expect(s.despair).toBe(d0 - 3);
     expect(s.outcome).toBeNull();
     expect(s.currentQuestId).toBeNull();
   });

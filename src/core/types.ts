@@ -587,15 +587,22 @@ export interface EventDef {
   area: string;
   /**
    * 'random' = 探索で抽選、'quest' = クエストの場面、'escape' = 脱出ルートの最後の危機、
-   * 'shade' = 遭遇の前置き「影」（探索中と移動中の遭遇の代わりに出る）。area '*' はどこでも
+   * 'shade' = 遭遇の前置き「影」（探索中と移動中の遭遇の代わりに出る）、
+   * 'call' = 活路が見つかる「発生の場面」（ふだんの探索の代わりに出る）。area '*' はどこでも
    */
-  kind: 'random' | 'quest' | 'escape' | 'shade';
+  kind: 'random' | 'quest' | 'escape' | 'shade' | 'call';
   weight: number;
   repeatPolicy: { maxPerRun: number };
   conditions: Condition[];
   hiddenStateRoll?: { key: string; table: { value: string; weight: number }[] };
   sceneId: string;
-  /** このイベントのあいだ、ずっと出しておく挿絵（影の絵）。まだ絵がなければ、仮の黒い影を重ねる（src/ui/art/shade.ts） */
+  /** 発生の場面（kind: 'call'）：見つかるクエストと、見つかる前の探索で足す「前ぶれ」（1つ目・2つ目） */
+  questId?: string;
+  omens?: [string, string];
+  /**
+   * このイベントのあいだ、ずっと出しておく挿絵（影の絵・発生の絵）。まだ絵がなければ、場所の絵のまま
+   * （影だけは、仮の黒い影を重ねる。src/ui/art/shade.ts）
+   */
   illust?: string;
   entryNode: string;
   nodes: Record<string, EventNodeDef>;
@@ -679,7 +686,7 @@ export interface QuestDef {
   partId: string;
   area: string;
   summary: string;
-  /** 手帳の文。まだ見つけていないあいだ、題名と部品の名前の代わりに一覧に出す（部品の名前を書かない） */
+  /** 手帳の文。まだ見つけていないあいだ、場所の名前といっしょに一覧に出す（題名と部品の名前を書かない） */
   note: string;
   stages: QuestStageDef[];
   /** サブクエスト。謎を解く依頼では、寄り道が代わりになるので、なくてもよい */
@@ -692,8 +699,6 @@ export interface QuestDef {
     stages: QuestStageDef[];
   };
   endings: QuestEndingDef[];
-  /** クエスト解決で絶望値に加える量（街が次の段階へ） */
-  completionDespair: number;
   /** 災厄の型の専用クエスト（その型のランで優先して選ぶ） */
   calamity?: string;
   /** 謎を解く依頼（真相・手がかり）。これがある依頼は「大きな依頼」（1周に2本） */
@@ -756,7 +761,6 @@ export interface LootPoolDef {
 export interface WorldChangeDef {
   id: string;
   name: string;
-  despairDelta: number;
   noticeText: string;
   description: string;
   effects: {
@@ -1004,6 +1008,8 @@ export interface Content {
     prologue: PrologueText;
     broadcasts: { id: string; maxDespair: number; text: string }[];
     safehouse: SafehouseText;
+    /** 拠点で最初に見せる手帳の、書き出しの文 */
+    notebook: { title: string; text: string };
     escape: EscapeText;
     /** 戦闘の結果画面。倒さずに終わったときの見出しと描写（{name} は敵の名前） */
     combatEnd: Record<Exclude<CombatEnd, 'felled'>, { title: string; text: string }>;
@@ -1212,12 +1218,26 @@ export interface QuestState {
   subStageId: string | null;
   done: boolean;
   endingId: QuestEndingId | null;
+  /** まだ見つけていないクエストだけが持つ。見つけたら消す（前の版のセーブにはないので、見つけたあととして読む） */
+  lead?: QuestLead;
+}
+
+/** 街で見つけるまでの数え方。周の始めに、シードから決める */
+export interface QuestLead {
+  /** そのエリアを何回探索したら見つかるか（1〜3） */
+  at: number;
+  /** これまでに数えた回数 */
+  count: number;
+  /** 同じエリアに2本あるときの順番（小さいほうから1本ずつ数える） */
+  order: number;
 }
 
 export interface Notice {
   title: string;
   text: string;
   changes: string[];
+  /** 手帳：文の下に、まだ見つけていない活路の一覧を出す */
+  view?: 'notebook';
 }
 
 export interface PlayerState {
@@ -1358,6 +1378,8 @@ export interface RunState {
   outcome: null | { kind: 'clear' | 'defeat'; endingId: string; routeId?: string; tags?: string[] };
   /** 拠点から依頼に出発し、途中で遭遇したときに、戦闘のあとで始める場面 */
   pendingQuestStage: { questId: string; stageId: string } | null;
+  /** 探索が出来事や戦闘になったので、片づいてから出す「前ぶれ」 */
+  pendingOmen?: { questId: string; index: 0 | 1 };
   stats: RunStats;
   revision: number;
   /** 仲間（加わった順） */

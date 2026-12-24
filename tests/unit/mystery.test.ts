@@ -1,14 +1,14 @@
 /** 謎を解く依頼（ガレージのほか）：どの真相でも、手がかり・行き先・答え・結末がつながる */
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
-import { availableQuestStages, BIG_QUESTS, newRun, pickQuests, questState, step, visibleChoices } from '../../src/core/engine';
+import { availableQuestStages, BIG_QUESTS, pickQuests, questState, step, visibleChoices } from '../../src/core/engine';
 import { clueNotes, hasClue, offeredSpots, searchesLeft, truthOf } from '../../src/core/mystery';
 import { Rng } from '../../src/core/rng';
 import { countItem, neededForQuest } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import { epilogueOf, shownPages } from '../../src/core/story';
 import type { MysteryDef, RunState } from '../../src/core/types';
-import { atShade, passShade } from './fixtures';
+import { atShade, passShade, foundRun } from './fixtures';
 
 /** 段階のidは、main＝入口・調べる場所・主の場所。boss＝戦う主（2つめがあれば、答えは合っていて物がないときの主）。cost＝部品だけ取って逃げる場面 */
 const QUESTS = [
@@ -20,7 +20,7 @@ const QUESTS = [
 
 /** その依頼が入っている周回。抽選で外れたときは、同じ部品の枠と入れかえる */
 function hub(questId: string, seed: number, ch = 'aoi'): RunState {
-  let s = step(newRun(c, ch, `${ch}_a`, seed), { type: 'begin' }, c);
+  let s = step(foundRun(c, ch, `${ch}_a`, seed), { type: 'begin' }, c);
   while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
   s = structuredClone(s);
   s.player.hp = s.player.hpMax = 999;
@@ -59,7 +59,7 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
   const M: MysteryDef = quest.mystery!;
   const events = c.events.filter((e) => quest.stages.some((st) => st.eventId === e.id));
   const seedOf = (truth: string): number => {
-    for (let seed = 1; ; seed++) if (truthOf(newRun(c, 'aoi', 'aoi_a', seed), c, Q)?.id === truth) return seed;
+    for (let seed = 1; ; seed++) if (truthOf(foundRun(c, 'aoi', 'aoi_a', seed), c, Q)?.id === truth) return seed;
   };
   const depart = (s: RunState, stageId: string): RunState => settle(step(ack(s), { type: 'questDepart', questId: Q, stageId }, c));
   const stages = (s: RunState): string[] => availableQuestStages(s, c).filter((x) => x.questId === Q).map((x) => x.stage.id);
@@ -81,7 +81,7 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
   };
 
   it('真相はほぼ同じ割合。調べられる場所は毎回4か所で、組み合わせが変わる。調べられるのは3か所まで', () => {
-    const base = newRun(c, 'aoi', 'aoi_a', 1);
+    const base = foundRun(c, 'aoi', 'aoi_a', 1);
     const n: Record<string, number> = {};
     const seen = new Set<string>();
     for (let seed = 1; seed <= 1500; seed++) {
@@ -198,7 +198,7 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
     const lists = [...events.flatMap((e) => Object.entries(e.nodes).map(([id, n]) => ({ w: `${e.id}/${id}`, pages: n.pages ?? [] }))), ...quest.endings.map((e) => ({ w: e.id, pages: e.epilogue ?? [] }))];
     for (const ch of c.characters)
       for (const t of M.truths) {
-        const s = structuredClone(newRun(c, ch.id, ch.traitSets[0]!.id, seedOf(t.id)));
+        const s = structuredClone(foundRun(c, ch.id, ch.traitSets[0]!.id, seedOf(t.id)));
         const own = shownPages(s, c, events[0]!.nodes['start']!.pages!).filter((p) => p.if?.some((x) => x.type === 'character'));
         expect(own, ch.id).toHaveLength(1);
         lines.add(own[0]!.text);
@@ -217,7 +217,7 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
 
   it('後日談は、どの真相でも150〜450文字（Aがいちばん長い）', () => {
     for (const t of M.truths) {
-      const s = newRun(c, 'aoi', 'aoi_a', seedOf(t.id));
+      const s = foundRun(c, 'aoi', 'aoi_a', seedOf(t.id));
       const len = (id: string): number => {
         const e = quest.endings.find((x) => x.id === id)!;
         return [...shownPages(s, c, e.epilogue!).map((p) => p.text), e.text].join('').replace(/[\n　]/g, '').length;

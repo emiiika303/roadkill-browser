@@ -405,6 +405,7 @@ export function validate(root) {
     if ((e.type === 'trust' || e.type === 'fear') && Math.abs(e.value) > 20) errors.push(`${ew}: 信頼・恐怖の変化は±20まで`);
   };
 
+  const PART_WORDS = { battery: 'バッテリー', belt: 'ベルト', plug: 'プラグ', tire: 'タイヤ', fuel: '燃料' };
   for (const ev of events) {
     const where = `event ${ev.id}`;
     if (!ev.nodes?.[ev.entryNode]) errors.push(`${where}: 入口の場面 "${ev.entryNode}" がありません`);
@@ -414,7 +415,7 @@ export function validate(root) {
       if (!(ev.boost.factor > 1 && ev.boost.factor <= 3)) errors.push(`${where}: 出やすさの倍率（boost.factor）は1より大きく3以下`);
       if (ev.kind !== 'random') errors.push(`${where}: boost はランダムイベントだけ`);
     }
-    if (!['random', 'quest', 'escape', 'shade'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape・shade`);
+    if (!['random', 'quest', 'escape', 'shade', 'call'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape・shade・call`);
     // 遭遇の前置き「影」：正体は出た時に決まり、1ランに1度。絵で正体が分からないように、ずっと同じ影の絵を出す
     if (ev.kind === 'shade') {
       if (!(ev.hiddenStateRoll?.table?.length >= 2)) errors.push(`${where}: 影には、正体（hiddenStateRoll）が2つ以上要る`);
@@ -422,7 +423,23 @@ export function validate(root) {
       if (!ev.illust?.startsWith('shade_')) errors.push(`${where}: 影の絵（illust）は shade_○○`);
       if (!has('location', ev.area)) errors.push(`${where}: 影の場所（area）は1つに決める`);
       if (ev.nodes?.[ev.entryNode]?.pages?.length !== 1) errors.push(`${where}: 影の最初の文は、ページ1枚（正体がだれでも同じ文）`);
-    } else if (ev.illust !== undefined) errors.push(`${where}: ずっと出しておく挿絵（illust）は影だけ`);
+    } else if (ev.kind === 'call') {
+      // 発生の場面：活路が見つかる時に、ふだんの探索の代わりに出る。前ぶれは、見つかる前の探索で1つずつ足す
+      const q = quests.find((x) => x.id === ev.questId);
+      if (!q) errors.push(`${where}: 見つかるクエスト（questId）がない`);
+      else if (q.area !== ev.area || q.title !== ev.title) errors.push(`${where}: 場所（area）と題名（title）は、クエスト ${q.id} と同じにする`);
+      if (!/^call_[a-z]+$/.test(ev.illust ?? '')) errors.push(`${where}: 発生の絵（illust）は call_○○`);
+      if (!Array.isArray(ev.omens) || ev.omens.length !== 2) errors.push(`${where}: 前ぶれ（omens）は2つ`);
+      for (const [i, x] of (ev.omens ?? []).entries()) {
+        checkRows(x, `${where} 前ぶれ${i + 1}`);
+        if (q && [PART_WORDS[q.partId], q.title].some((w) => x.includes(w))) errors.push(`${where} 前ぶれ${i + 1}: 見つける前に出る文に、題名か部品の名前がある`);
+      }
+      const n = ev.nodes?.[ev.entryNode];
+      if (Object.keys(ev.nodes ?? {}).length !== 1 || !n?.pages?.length || n.choices.map((ch) => ch.success?.next ?? '').join() !== '@quest,') errors.push(`${where}: 場面は1つ。選ぶのは「このまま向かう」（next: "@quest"）と「場所だけ覚えておく」`);
+      // どちらを選んでも、時間と絶望値はかからない
+      if (n?.choices.some((ch) => ch.kind !== 'auto' || ch.success?.effects?.length)) errors.push(`${where}: 発生の場面の選択肢に、判定と効果は付けない`);
+    } else if (ev.illust !== undefined) errors.push(`${where}: ずっと出しておく挿絵（illust）は影と発生の場面だけ`);
+    if (ev.kind !== 'call' && (ev.omens !== undefined || ev.questId !== undefined)) errors.push(`${where}: 前ぶれ（omens）と questId は、発生の場面だけ`);
     /** 隠し状態の値ごとの表に、過不足がないか */
     const hiddenValues = (ev.hiddenStateRoll?.table ?? []).map((x) => x.value);
     const checkHidden = (key, map, at) => {
@@ -648,12 +665,14 @@ export function validate(root) {
   }
 
   // まだ見つけていない活路には、題名と部品の名前を出さない。手帳の文と、最初の行き先だけが見える
-  const PART_WORDS = { battery: 'バッテリー', belt: 'ベルト', plug: 'プラグ', tire: 'タイヤ', fuel: '燃料' };
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
     if (!q.note) errors.push(`quest ${q.id}: 手帳の文（note）が必要です`);
     const word = PART_WORDS[q.partId];
-    for (const text of [q.note, q.stages[0]?.label]) if (word && text?.includes(word)) errors.push(`quest ${q.id}: 見つける前に出る文に、部品の名前「${word}」がある：${text}`);
+    if (word && q.note?.includes(word)) errors.push(`quest ${q.id}: 見つける前に出る文に、部品の名前「${word}」がある：${q.note}`);
+    if (events.filter((e) => e.kind === 'call' && e.questId === q.id).length !== 1) errors.push(`quest ${q.id}: 発生の場面（data/events/calls.json）は1つ`);
+    // 絶望値は、部品を手に入れた時の−5・−3・−1だけ（engine.ts の QUEST_DESPAIR）
+    if (q.endings.some((e) => e.effects?.some((x) => x.type === 'despair'))) errors.push(`quest ${q.id}: 結末に絶望値の効果は付けない`);
     const subStages = q.sub?.stages ?? [];
     const stageIds = [...q.stages, ...subStages].map((s) => s.id);
     if (new Set(stageIds).size !== stageIds.length) errors.push(`quest ${q.id}: 段階のidが重なっている`);
@@ -715,6 +734,7 @@ export function validate(root) {
 
   // 崩壊で見つかりにくくなる物（lootScarce）は、素材かアイテム
   for (const w of world.worldChanges) {
+    if (w.despairDelta !== undefined) errors.push(`${w.id}: 街の崩壊では絶望値を動かさない`);
     for (const id of w.effects?.lootScarce ?? []) if (!has('material', id) && !has('item', id)) errors.push(`worldChange ${w.id}: lootScarce "${id}" が見つかりません`);
   }
 

@@ -1306,6 +1306,9 @@ button.chip.alert:focus-visible {
   gap: 8px;
   line-height: 1.8;
 }
+.plan-row .small {
+  line-height: 1.5;
+}
 .plan-row.done span:last-child {
   text-decoration: line-through;
 }
