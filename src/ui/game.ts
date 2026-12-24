@@ -88,7 +88,7 @@ import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { endingTitleOf, lastPlace, type RecordRow, recordMain, recordMore, routeOf } from './result';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
-import { artReady, bustReady, bustUrl, enemySprite, faceUrl, fallenSprite, hasScene, hudFaceUrl, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
+import { artReady, bustReady, bustUrl, closeFaceUrl, enemySprite, faceUrl, fallenSprite, hasScene, itemIconUrl, materialIconUrl, sceneImage } from './art/images';
 import { type ArtOpts, ART_W, drawArtRain, sceneArt } from './art/sceneArt';
 import { drawShade } from './art/shade';
 import { drawScene, H as SCENE_H, W as SCENE_W } from './art/scenes';
@@ -630,7 +630,7 @@ export function mountGame(
     const s = state;
     const p = s.player;
     clockEl.textContent = clockLabel(s.clock);
-    const face = hudFaceUrl(p.characterId);
+    const face = closeFaceUrl(p.characterId);
     if (portrait.getAttribute('src') !== face) portrait.src = face;
     barsEl.innerHTML = vitalBars();
     statsEl.innerHTML = STATS.map((st) => `<div><dt>${STAT_NAME[st]}</dt><dd>${effectiveStat(s, c, st)}</dd></div>`).join('');
@@ -2260,7 +2260,7 @@ export function mountGame(
     const set = ch.traitSets.find((t) => t.id === p.traitSetId);
     const next = nextLevelXp(p.level);
     const hpMax = maxHp(s, c);
-    const face = faceUrl(p.characterId);
+    const face = closeFaceUrl(p.characterId);
     const vital = (label: string, now: number, max: number, accent = false): string =>
       `<div class="pv-vital"><div class="pv-vital-label">${label}</div><div class="pv-vital-num"><b>${now}</b>/${max}</div><div class="bar${accent ? ` accent${despairStage(now) >= 3 ? ' hot' : ''}` : ''}"><i style="width:${Math.max(0, Math.min(100, (now / max) * 100))}%"></i></div></div>`;
 
@@ -2377,7 +2377,7 @@ export function mountGame(
       const def = companionDef(c, x.id);
       const here = x.status === 'with' || x.status === 'bitten';
       const skillOn = here && x.trust >= def.skillTrust;
-      const face = faceUrl(x.id);
+      const face = closeFaceUrl(x.id);
       const card = document.createElement('section');
       card.className = `pv-mate card${here ? '' : ' gone'}`;
       const meter = (label: string, v: number, note: string, accent = false): string =>

@@ -878,7 +878,7 @@ table.stats td {
 .menu-btn:focus-visible {
   outline: 2px solid var(--ink);
 }
-/* 顔のアップ（288×288の絵を96pxに縮める。hudFaceUrl）・体力などのバー・能力値の3カラム */
+/* 顔のアップ（288×288の絵を96pxに縮める。closeFaceUrl）・体力などのバー・能力値の3カラム */
 .hud-body {
   --face: 96px;
   display: grid;
@@ -2649,8 +2649,6 @@ span.detail-icon.empty-icon {
   width: 96px;
   height: 96px;
   border: 2px solid var(--ink);
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
 }
 .pv-mate.gone .pv-mate-face {
   filter: grayscale(1) contrast(0.6);
@@ -2720,6 +2718,7 @@ span.detail-icon.empty-icon {
   .pv-face {
     width: 96px;
     height: 96px;
+    image-rendering: auto;
   }
   .pv-mate-face {
     width: 72px;
@@ -2733,6 +2732,7 @@ span.detail-icon.empty-icon {
   .pv-face {
     width: 192px;
     height: 192px;
+    image-rendering: auto;
   }
 }
 
