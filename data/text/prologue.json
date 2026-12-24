@@ -391,7 +391,8 @@
                   "text": "手首に触れると、震えが止まった。\n火のように熱い。脈は、\n速すぎて、数えられない。\nその手が、指を握り返してきた。",
                   "art": "enemy:commuter",
                   "music": "stop",
-                  "sfx": "heartbeat"
+                  "sfx": "heartbeat",
+                  "illust": "pro_nanami_face"
                 }
               ]
             },
@@ -402,7 +403,8 @@
                   "text": "木村さんの腕が、止まった。\n「…マタァ……今夜ネェェ……」\n朝、自分が言った言葉だった。\n真っ赤な目が、大きく開いた。",
                   "art": "enemy:commuter",
                   "music": "stop",
-                  "sfx": "heartbeat"
+                  "sfx": "heartbeat",
+                  "illust": "pro_nanami_face"
                 }
               ]
             }
