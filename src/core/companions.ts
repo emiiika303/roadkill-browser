@@ -207,7 +207,7 @@ export function companionTick(ctx: Ctx, before: number): void {
     if (s.phase === 'hub' && !st.warned && st.fear >= FEAR_WARN) {
       st.warned = true;
       const def = companionDef(c, st.id);
-      s.notices.push({ title: `${def.name}の様子`, text: `${def.warning}\n\n（恐怖が高い。話したり、料理をしたりして落ち着かせないと、次の依頼が終わるころに去ってしまう）`, changes: [] });
+      s.notices.push({ title: `${def.name}の様子`, text: `${def.warning}\n\n（恐怖が高い。話したり、料理をしたりして落ち着かせないと、次の部品を手に入れるころに去ってしまう）`, changes: [] });
     }
   }
 }

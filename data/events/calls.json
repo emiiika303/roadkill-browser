@@ -1,0 +1,492 @@
+[
+  {
+    "id": "ev_call_garage",
+    "title": "閉ざされたガレージ",
+    "area": "residential",
+    "kind": "call",
+    "questId": "q_garage",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "residential",
+    "illust": "call_garage",
+    "omens": [
+      "遠くで、何かを叩く音がした。\n三回鳴って、少し休む。\nそしてまた、三回鳴った。",
+      "コン、コン、コン。\n音は、さっきよりも近い。\n足を止めると、音も止まった。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "角を曲がると、音がはっきりした。\nコン、コン、コン。\n誰かが、薄い鉄の板を叩いている。",
+            "next": "塀の向こうを見る"
+          },
+          {
+            "text": "車庫のある、古い家だった。\n塀ぎわに、洗車用のバケツと\nたたんだ布が、そろえて置いてある。"
+          }
+        ],
+        "text": "車を、大事にしていた家だ。\nここなら、ファンベルトの\n買い置きが、あるかもしれない。\nだが、叩いているのは誰なのか。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_father",
+    "title": "帰らない父親",
+    "area": "residential",
+    "kind": "call",
+    "questId": "q_father",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "residential",
+    "illust": "call_father",
+    "omens": [
+      "子どもの笑い声が、聞こえた。\nすぐに、口をふさいだように\nぷつりと途切れる。",
+      "「…ナナァ……ハチィ……」\n塀の向こうで、男が数えている。\n十のあとは、何も聞こえなかった。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "足もとに、紙飛行機が落ちてきた。\n翼に、太い鉛筆の字がある。",
+            "next": "ひらいて読む"
+          },
+          {
+            "text": "『父さんを　さがしてください。\n　おれいに　タイヤを　あげます』\n字は、何度も書き直してあった。"
+          }
+        ],
+        "text": "また一つ、飛んできた。\nタイヤ店の、裏庭のほうからだ。\n紙飛行機は、よく見ると、\n道のあちこちに落ちていた。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_delivery",
+    "title": "配達未完了",
+    "area": "shopping",
+    "kind": "call",
+    "questId": "q_delivery",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "shopping",
+    "illust": "call_delivery",
+    "omens": [
+      "びいい、と、裂けるような音がした。\n開いている店は、一軒もない。\n音は、裏通りのほうからだった。",
+      "びいい。びいい。\nガムテープを、引きのばす音だった。\n一度も、手を休めていない。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "閉まった店の前に、箱が置いてあった。\n送り状の字は、とてもていねいだ。\nだが、そんな番地は、この街にない。",
+            "next": "となりの店を見る"
+          },
+          {
+            "text": "となりの店の前にも、箱があった。\nその先にも、またその先にも。\n通りの端まで、一軒も抜かさずに。"
+          }
+        ],
+        "text": "箱には、運送会社の印がついている。\nこの裏にある、小さな会社だ。\n整備工場あての点火プラグも、\nそこで止まっているのかもしれない。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_hospital",
+    "title": "23時の院内放送",
+    "area": "hospital",
+    "kind": "call",
+    "questId": "q_hospital",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "hospital",
+    "illust": "call_hospital",
+    "omens": [
+      "ポーン、と、どこかで音がした。\n病院で、人を呼ぶ時の音だ。\nそのあとの声は、聞き取れなかった。",
+      "「…回診ノォ……時間……デスゥ…」\n風に乗って、声が届いた。\n明かりの消えた、病院のほうからだ。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "病院の裏手に、車いすが並んでいた。\n十台が、同じ間をあけて、\n建物のほうを向いている。",
+            "next": "端の一台を見る"
+          },
+          {
+            "text": "座るところに、紙がのせてあった。\n『本日の回診　二十三時』\nインクは、まだ新しい。"
+          }
+        ],
+        "text": "足の裏が、かすかに震えている。\n地下で、発電機が動いているのだ。\n車に使えるバッテリーも、\nそこにあるかもしれない。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_school",
+    "title": "屋上からのSOS",
+    "area": "school",
+    "kind": "call",
+    "questId": "q_school",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "school",
+    "illust": "call_school",
+    "omens": [
+      "校舎の上で、何かが光った。\n目を向けた時には、\nもう消えていた。",
+      "屋上で、また光がまたたく。\n長く、短く。間も、そろっていない。\n誰かが、手で動かしているのだ。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "通学路に、鞄がいくつも落ちていた。\nどれも、学校のほうを向いて、\n一列に続いている。",
+            "next": "鞄をたどる"
+          },
+          {
+            "text": "鞄の列は、校門で終わっていた。\n帰る途中だったはずの子たちが、\nみんな、学校へ戻っていったのだ。"
+          }
+        ],
+        "text": "塀のすき間から、裏庭が見えた。\n用務員の軽トラックが止まっている。\n点火プラグが、使えるかもしれない。\n屋上で、また光がまたたいた。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_station",
+    "title": "駅前の最後の明かり",
+    "area": "station",
+    "kind": "call",
+    "questId": "q_station",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "station",
+    "illust": "call_station",
+    "omens": [
+      "発車のベルが、聞こえた気がした。\n電車は、もう走っていない。\nそれでも、長く、長く鳴っていた。",
+      "水たまりに、明かりが映っている。\n顔を上げると、もう見えない。\n駅ビルの、どこかの窓だった。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "切符が、道に点々と落ちていた。\nどれにも、はさみが入れてある。\n乗るはずの電車は、来なかったのに。",
+            "next": "切符をたどる"
+          },
+          {
+            "text": "切符は、駅の入口まで続いていた。\n奥から、大勢の息づかいが聞こえる。\n話し声は、一つもしなかった。"
+          }
+        ],
+        "text": "見上げると、窓が一つ光っていた。\nあの階には、電気が残っている。\n車に使えるバッテリーも、\nあるかもしれない。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_bus",
+    "title": "動かないバス",
+    "area": "highway",
+    "kind": "call",
+    "questId": "q_bus",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "illust": "call_bus",
+    "omens": [
+      "ぴんぽん。\n車の列のどこかで、音がした。\n聞きなれた音なのに、思い出せない。",
+      "ぴんぽん。\nバスの、降りるボタンの音だった。\n見わたしても、バスは一台もない。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "道に、黒い跡が二本のびていた。\n大きな車が、急に曲がった跡だ。\n土手の手前で、ふっつりと消えている。",
+            "next": "跡をたどる"
+          },
+          {
+            "text": "つり革が一つ、草の上に落ちていた。\nその先に、買い物袋と、ぬれた傘。\n窓から、こぼれ落ちたように続く。"
+          }
+        ],
+        "text": "土手の下に、倒れたバスが見えた。\n車体の下から、\nタイヤが一本のぞいている。\nあれなら、使えるかもしれない。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_gas",
+    "title": "最後の給油",
+    "area": "highway",
+    "kind": "call",
+    "questId": "q_gas",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "highway",
+    "illust": "call_gas",
+    "omens": [
+      "釘を打つ音が、道に響いた。\n一度きりではない。\n誰かが、何かを組み立てている。",
+      "男たちの、怒鳴り声がした。\n感染者ではない。人間の言葉だ。\nそれなのに、足が前に出なかった。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "道のまん中に、看板が立っていた。\n『燃料　あります』\nその上に、線が引いて消してある。",
+            "next": "裏を見る"
+          },
+          {
+            "text": "裏にも、字が書いてあった。\n『来た者は、帰ってもらう。\n　帰らない者は、知らない』"
+          }
+        ],
+        "text": "道の先に、給油所の屋根が見えた。\n積み上げた古タイヤの向こうで、\n懐中電灯の光が、こちらを向く。\n燃料は、まだ残っているらしい。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_factory",
+    "title": "修理工の約束",
+    "area": "industrial",
+    "kind": "call",
+    "questId": "q_factory",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "industrial",
+    "illust": "call_factory",
+    "omens": [
+      "がしゃん。\n止まったはずの工場街で、\n何かが、一度だけ動いた。",
+      "がしゃん。がしゃん。\n音の間が、ぴたりとそろっている。\n誰かが、機械を動かしているのだ。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "道ばたに、ねじが並べてあった。\n大きい順に、まっすぐ一列。\n一つずつ、白い札が結んである。",
+            "next": "札を読む"
+          },
+          {
+            "text": "『検査済』\n札は、石ころにもついていた。\n空き缶にも、死んだ鳥にも。"
+          }
+        ],
+        "text": "札の裏に、工場の名前があった。\n野口自動車整備。ファンベルトを\n取り置くと、約束してくれた所だ。\n機械の音は、そこから聞こえる。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_call_river",
+    "title": "川沿いの農機具小屋",
+    "area": "river",
+    "kind": "call",
+    "questId": "q_river",
+    "weight": 0,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "river",
+    "illust": "call_river",
+    "omens": [
+      "川の音に、人の声が混じっていた。\n歌のようにも、\n何かを数えているようにも聞こえる。",
+      "土手の泥に、足跡が並んでいた。\n何十もの足が、同じ間をあけて、\n川のほうを向いている。"
+    ],
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "堤防の下に、自転車と軽トラックが\n何台も止めてあった。\nどれも、鍵がついたままだ。",
+            "next": "荷台を見る"
+          },
+          {
+            "text": "荷台に、ぬれた毛布が積んである。\n大勢の人が、ここへ集まったのだ。\nそれなのに、話し声がしない。"
+          }
+        ],
+        "text": "川の向こうに、小屋の屋根が見えた。\n農機具の小屋なら、\nガソリンが残っているかもしれない。\n堤防の上に、人の列があった。",
+        "choices": [
+          {
+            "id": "go",
+            "label": "このまま向かう",
+            "kind": "auto",
+            "success": {
+              "next": "@quest"
+            }
+          },
+          {
+            "id": "remember",
+            "label": "場所だけ覚えておく",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  }
+]

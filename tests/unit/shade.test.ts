@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { apMax, executeRound, SPRAINED_FLEE, startCombat, STRUCK_DAMAGE } from '../../src/core/combat';
 import { CONTENT as c } from '../../src/core/content';
-import { newRun, startEvent, step, visibleChoices } from '../../src/core/engine';
+import { startEvent, step, visibleChoices } from '../../src/core/engine';
 import { splitLog } from '../../src/core/narrate';
 import { Rng } from '../../src/core/rng';
 import { type Ctx, individualKnown } from '../../src/core/rules';
@@ -9,6 +9,7 @@ import { parseSave, wrapRun } from '../../src/core/save';
 import { currentSpeech } from '../../src/core/speech';
 import type { CombatEdge, Effect, EventDef, OutcomeDef, RunState } from '../../src/core/types';
 import { SHADE_IDS, shadeCells } from '../../src/ui/art/shade';
+import { foundRun } from './fixtures';
 
 const ALL = c.events.filter((e) => e.kind === 'shade');
 const SHADES = ALL.filter((e) => e.area === 'residential');
@@ -20,7 +21,7 @@ type Fight = Extract<Effect, { type: 'combat' }>;
 
 /** 拠点で動きはじめられるところ（はじめの知らせは読んだ） */
 const start = (seed: number, who = 'miho', set = 'miho_a'): RunState => {
-  let s = step(newRun(c, who, set, seed), { type: 'begin' }, c);
+  let s = step(foundRun(c, who, set, seed), { type: 'begin' }, c);
   while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
   return s;
 };

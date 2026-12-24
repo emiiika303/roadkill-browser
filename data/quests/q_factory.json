@@ -5,7 +5,7 @@
     "partId": "belt",
     "area": "industrial",
     "summary": "工業地帯の野口自動車整備。整備士の野口は、「ハッチバックのベルトは取り置いておく」と約束してくれた。その工場から、いまも機械の音が聞こえる。だが、野口からの連絡はない。",
-    "completionDespair": 6,
+    "note": "『止まった工場街で、機械の音がする』",
     "stages": [
       {
         "id": "f1",
@@ -76,10 +76,6 @@
         "text": "ベルトを、手に入れた。\n工場の門を、工場長が掃いている。",
         "effects": [
           {
-            "type": "despair",
-            "value": -5
-          },
-          {
             "type": "mind",
             "value": 2
           }
@@ -114,10 +110,6 @@
         "xp": 20,
         "text": "ベルトを、手に入れた。\n約束を守ってくれた人を、置いてきた。",
         "effects": [
-          {
-            "type": "despair",
-            "value": 3
-          },
           {
             "type": "mind",
             "value": -2

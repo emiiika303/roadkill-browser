@@ -237,10 +237,11 @@ export function despairStage(despair: number): number {
   return 0;
 }
 
-export function changeDespair(ctx: Ctx, delta: number): void {
+/** free：部品を手に入れた時の報酬。「1周で下げられるのは40まで」に数えず、上限があっても必ず下がる（GDD C73） */
+export function changeDespair(ctx: Ctx, delta: number, free = false): void {
   const { s } = ctx;
   let d = delta;
-  if (d < 0) {
+  if (d < 0 && !free) {
     const room = Math.max(0, DESPAIR_REDUCTION_CAP - s.despairReductionTotal);
     d = -Math.min(-d, room);
     s.despairReductionTotal += -d;

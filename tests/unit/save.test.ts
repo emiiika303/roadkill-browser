@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
-import { newRun, step } from '../../src/core/engine';
+import { step } from '../../src/core/engine';
 import { parseSave, wrapRun } from '../../src/core/save';
+import { foundRun } from './fixtures';
 
 const roundTrip = (v: unknown): unknown => JSON.parse(JSON.stringify(v));
 
 describe('保存と読み込み（T12・GDD 16.3）', () => {
   it('書き出したランを読み込むと、同じ状態に戻る。続きも同じ結果になる', () => {
-    let s = newRun(c, 'takuya', 'takuya_a', 99);
+    let s = foundRun(c, 'takuya', 'takuya_a', 99);
     s = step(s, { type: 'begin' }, c);
     s = step(s, { type: 'ackNotice' }, c);
     const r = parseSave(roundTrip(wrapRun(s)), c);
@@ -20,7 +21,7 @@ describe('保存と読み込み（T12・GDD 16.3）', () => {
   });
 
   it('版が違う・形が壊れている・知らないidがあるデータは読み込まない', () => {
-    const s = newRun(c, 'aoi', 'aoi_a', 1);
+    const s = foundRun(c, 'aoi', 'aoi_a', 1);
     const good = roundTrip(wrapRun(s)) as Record<string, unknown>;
     expect(parseSave(null, c).ok).toBe(false);
     expect(parseSave({ ...good, kind: 'other' }, c).ok).toBe(false);

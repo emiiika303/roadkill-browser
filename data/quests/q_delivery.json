@@ -5,7 +5,7 @@
     "partId": "plug",
     "area": "shopping",
     "summary": "商店街の裏の運送会社に、整備工場あての点火プラグが届いているはずだ。行く所のない人を中に入れていたというが、誰も出てこない。奥で、誰かが休まずに荷造りを続けている。",
-    "completionDespair": 6,
+    "note": "『裏通りで、誰かが夜も働いている』",
     "stages": [
       {
         "id": "d1",
@@ -73,10 +73,6 @@
         "text": "点火プラグを、手に入れた。\nふたの上に、『配達完了』の判を押した。",
         "effects": [
           {
-            "type": "despair",
-            "value": -4
-          },
-          {
             "type": "mind",
             "value": 2
           }
@@ -114,10 +110,6 @@
           {
             "type": "hp",
             "value": -3
-          },
-          {
-            "type": "despair",
-            "value": 2
           }
         ],
         "epilogue": [

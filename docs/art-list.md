@@ -144,6 +144,21 @@
 - 結末ごとの9枚：`scene_ev_ed_rain.png`・`scene_ev_ed_together.png`・`scene_ev_ed_dawn.png`・`scene_ev_ed_infected.png`・`scene_ev_ed_record.png`・`scene_ev_ed_city.png`・`scene_ev_ed_door.png`・`scene_ev_ed_road.png`・`scene_ev_ed_voices.png`
 - 都市陥落の、5人それぞれの5枚：`scene_ev_ed_city_aoi.png`・`scene_ev_ed_city_miho.png`・`scene_ev_ed_city_takuya.png`・`scene_ev_ed_city_nanami.png`・`scene_ev_ed_city_toko.png`
 
+### 活路が見つかる時の絵 512×288 — 10枚（組み込み済み）
+
+探索して活路が見つかる「発生の場面」のあいだ、ずっと出す絵。AIへの頼み方は `docs/quest-trigger-plan.md` の「4.」。差し替える時は、同じ名前で `assets/scenes/` に置く。
+
+- `scene_ev_call_garage.png`：そろえた洗車道具（閉ざされたガレージ）
+- `scene_ev_call_father.png`：紙飛行機の道（帰らない父親）
+- `scene_ev_call_delivery.png`：どの店にも一つずつ（配達未完了）
+- `scene_ev_call_hospital.png`：並んだ車いす（23時の院内放送）
+- `scene_ev_call_school.png`：学校へ戻る鞄（屋上からのSOS）
+- `scene_ev_call_station.png`：落ちた切符（駅前の最後の明かり）
+- `scene_ev_call_bus.png`：土手へ消えた跡（動かないバス）
+- `scene_ev_call_gas.png`：消された看板（最後の給油）
+- `scene_ev_call_factory.png`：札のついた石（修理工の約束）
+- `scene_ev_call_river.png`：鍵のついた自転車（川沿いの農機具小屋）
+
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。

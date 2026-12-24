@@ -1,15 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
-import { newRun, startEvent, step, vehicleDef } from '../../src/core/engine';
+import { startEvent, step, vehicleDef } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { chancePercent, type Ctx, judgeRoll } from '../../src/core/rules';
 import { CONTENT_VERSION } from '../../src/core/version';
 import { parseSave, wrapRun } from '../../src/core/save';
 import type { RunState } from '../../src/core/types';
 import { faceResults, needText, RESULT_LABEL, sumText } from '../../src/ui/dice';
+import { foundRun } from './fixtures';
 
 const ctxOf = (s: RunState): Ctx => ({ s, c, rng: Rng.fromState(s.rng), changes: [] });
-const run = (seed: number): RunState => step(newRun(c, 'aoi', c.characters.find((x) => x.id === 'aoi')!.traitSets[0]!.id, seed), { type: 'begin' }, c);
+const run = (seed: number): RunState => step(foundRun(c, 'aoi', c.characters.find((x) => x.id === 'aoi')!.traitSets[0]!.id, seed), { type: 'begin' }, c);
 
 describe('サイコロのウィンドウの文字', () => {
   it('必要な目の数は、選択肢に出ている成功率と必ず合う', () => {

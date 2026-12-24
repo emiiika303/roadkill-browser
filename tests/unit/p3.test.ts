@@ -1,13 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { executeRound, startCombat, useItemEffect } from '../../src/core/combat';
 import { BITTEN_LEAVE_MINUTES, FEAR_WARN, nextTalkLine, presentCompanions } from '../../src/core/companions';
-import { applyEffect, escapeEndings, knownFragments, newRun, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
+import { applyEffect, escapeEndings, knownFragments, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { carryOf, emptyMeta, isUnlocked, mergeRun, parseMeta } from '../../src/core/meta';
 import { Rng } from '../../src/core/rng';
 import { addTime, checkMod, type Ctx } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import type { RunState } from '../../src/core/types';
-import { BASE_CONTENT } from './fixtures';
+import { BASE_CONTENT, foundRun } from './fixtures';
 
 const c = BASE_CONTENT;
 
@@ -16,7 +16,7 @@ function ctxOf(s: RunState): Ctx {
 }
 
 function inHub(seed = 1, ch = 'aoi', set = 'aoi_a'): RunState {
-  let s = newRun(c, ch, set, seed);
+  let s = foundRun(c, ch, set, seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   return s;
@@ -277,7 +277,7 @@ describe('結末の優先順位（GDD 14.3）', () => {
   });
 
   it('真相の断片が前のランと合わせて5つなら、記録者（ED05）が最優先', () => {
-    const s = newRun(c, 'aoi', 'aoi_a', 3, { fragments: ['tf_delirium', 'tf_voicemail', 'tf_order'], decoded: [] });
+    const s = foundRun(c, 'aoi', 'aoi_a', 3, { fragments: ['tf_delirium', 'tf_voicemail', 'tf_order'], decoded: [] });
     applyEffect(ctxOf(s), { type: 'fragment', id: 'tf_report' });
     expect(knownFragments(s)).toHaveLength(4);
     expect(escapeEndings(s, c)[0]).not.toBe('ED05');
@@ -289,14 +289,14 @@ describe('結末の優先順位（GDD 14.3）', () => {
 
 describe('周回の記録（GDD 14.2）と解放（GDD 14.1）', () => {
   it('図鑑で正体の分かったエコーズは、次のランで最初から解読済み', () => {
-    const s = newRun(c, 'aoi', 'aoi_a', 5, { fragments: [], decoded: ['EN01', 'no_such_enemy'] });
+    const s = foundRun(c, 'aoi', 'aoi_a', 5, { fragments: [], decoded: ['EN01', 'no_such_enemy'] });
     expect(s.decoded).toContain('EN01');
     expect(s.carry.decoded).toEqual(['EN01']);
   });
 
   it('もう知っている断片のイベントは出ない', () => {
     const known = c.fragments.map((f) => f.id);
-    let s = newRun(c, 'toko', 'toko_a', 9, { fragments: known, decoded: [] });
+    let s = foundRun(c, 'toko', 'toko_a', 9, { fragments: known, decoded: [] });
     s = step(s, { type: 'begin' }, c);
     s = step(s, { type: 'ackNotice' }, c);
     s.locationId = 'hospital';

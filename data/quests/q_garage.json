@@ -5,7 +5,7 @@
     "partId": "belt",
     "area": "residential",
     "summary": "北町のはずれの、赤い車の家。新品のファンベルトがありそうだ。だが、主人の老人は感染していて、家の中から妻の名前を呼び続けている。",
-    "completionDespair": 6,
+    "note": "『北町で、同じ音が続いている』",
     "stages": [
       {
         "id": "a1",
@@ -430,10 +430,6 @@
         ],
         "text": "新品のファンベルトを、手に入れた。\n誰も傷つけずに済んだ。\nそのことが、少しだけうれしい。",
         "effects": [
-          {
-            "type": "despair",
-            "value": -5
-          },
           {
             "type": "mind",
             "value": 3

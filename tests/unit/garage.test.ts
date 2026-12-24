@@ -1,13 +1,13 @@
 /** 「閉ざされたガレージ」（謎を解く依頼）：真相・手がかり・行き先・結末 */
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
-import { availableQuestStages, newRun, questState, step, visibleChoices } from '../../src/core/engine';
+import { availableQuestStages, questState, step, visibleChoices } from '../../src/core/engine';
 import { clueNotes, hasClue, offeredSpots, searchesLeft, truthOf } from '../../src/core/mystery';
 import { countItem, neededForQuest } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
 import { epilogueOf, shownPages } from '../../src/core/story';
 import type { RunState } from '../../src/core/types';
-import { atShade, passShade } from './fixtures';
+import { atShade, passShade, foundRun } from './fixtures';
 
 const Q = 'q_garage';
 const QUEST = c.quests.find((q) => q.id === Q)!;
@@ -15,7 +15,7 @@ const M = QUEST.mystery!;
 const TRUTHS = M.truths.map((t) => t.id);
 
 function hub(seed: number, ch = 'aoi'): RunState {
-  let s = step(newRun(c, ch, `${ch}_a`, seed), { type: 'begin' }, c);
+  let s = step(foundRun(c, ch, `${ch}_a`, seed), { type: 'begin' }, c);
   while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
   s = structuredClone(s);
   s.player.hp = s.player.hpMax = 999;
@@ -28,7 +28,7 @@ function hub(seed: number, ch = 'aoi'): RunState {
   return s;
 }
 const seedOf = (truth: string, from = 1): number => {
-  for (let seed = from; ; seed++) if (truthOf(newRun(c, 'aoi', 'aoi_a', seed), c, Q)?.id === truth) return seed;
+  for (let seed = from; ; seed++) if (truthOf(foundRun(c, 'aoi', 'aoi_a', seed), c, Q)?.id === truth) return seed;
 };
 
 /** 戦闘は勝ったことにして、結果の文を読み進め、選択肢の出るところ（か場面の外）まで進める */
@@ -113,7 +113,7 @@ describe('周回ごとの真相と、調べられる場所', () => {
     expect(clueNotes(s, c, Q)).toHaveLength(3);
   });
 });
-const newRunCache = newRun(c, 'aoi', 'aoi_a', 1);
+const newRunCache = foundRun(c, 'aoi', 'aoi_a', 1);
 
 describe('行き先', () => {
   it('家を出ると、病院・写真館・老人の家の3つが選べる。調べた場所は消える', () => {
@@ -204,7 +204,7 @@ describe('文章', () => {
     const pages = c.events.find((e) => e.id === 'ev_q_garage_a1')!.nodes['start']!.pages!;
     const seen = new Set<string>();
     for (const ch of c.characters) {
-      const s = newRun(c, ch.id, ch.traitSets[0]!.id, 1);
+      const s = foundRun(c, ch.id, ch.traitSets[0]!.id, 1);
       const own = shownPages(s, c, pages).filter((p) => p.if?.some((x) => x.type === 'character'));
       expect(own, ch.id).toHaveLength(1);
       seen.add(own[0]!.text);
@@ -215,7 +215,7 @@ describe('文章', () => {
   it('めくるボタンの言葉は、次のページがあるときだけ使う', () => {
     for (const t of TRUTHS)
       for (const ch of c.characters) {
-        const s = newRun(c, ch.id, ch.traitSets[0]!.id, seedOf(t));
+        const s = foundRun(c, ch.id, ch.traitSets[0]!.id, seedOf(t));
         const lists = [...c.events.filter((e) => e.id.startsWith('ev_q_garage')).flatMap((e) => Object.values(e.nodes).map((n) => n.pages ?? [])), ...QUEST.endings.map((e) => e.epilogue ?? [])];
         for (const pages of lists) {
           const shown = shownPages(s, c, pages);
@@ -228,7 +228,7 @@ describe('文章', () => {
   });
   it('どの真相でも、調べた場所・寄り道のページが1枚以上ある', () => {
     for (const t of TRUTHS) {
-      const s = newRun(c, 'aoi', 'aoi_a', seedOf(t));
+      const s = foundRun(c, 'aoi', 'aoi_a', seedOf(t));
       for (const e of c.events.filter((x) => QUEST.stages.some((st) => st.eventId === x.id)))
         for (const [id, n] of Object.entries(e.nodes)) if (n.pages) expect(shownPages(s, c, n.pages).length, `${t} ${e.id}/${id}`).toBeGreaterThan(0);
     }
