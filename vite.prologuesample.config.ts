@@ -6,7 +6,7 @@ const NARROW: [string, string][] = [
   ['assets/faces/*.png', 'assets/faces/*{aoi,miho,takuya,nanami,toko}*.png'],
   ['assets/enemies/*.png', 'assets/enemies/enemy_{clerk,swarm,fisher,commuter,homecomer}.png'],
   ['assets/busts/*.png', 'assets/busts/*{aoi,miho,takuya,nanami,toko}*.png'],
-  ['assets/scenes/*.png', 'assets/scenes/scene_{residential,shopping,livingroom,garage,city_panorama,escape_road,station,factory,industrial,ward,hospital,library}*.png'],
+  ['assets/scenes/*.png', 'assets/scenes/scene_{ev_pro_,residential,shopping,livingroom,garage,city_panorama,escape_road,station,factory,industrial,ward,hospital,library}*.png'],
   ['assets/items/*.png', 'assets/items/item_w_wrench*.png'],
 ];
 export default defineConfig({

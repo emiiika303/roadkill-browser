@@ -549,7 +549,8 @@ export interface PrologueScene {
   pages: PageDef[];
   /** 長雨の回でも、雨を降らせない（雨が降りはじめる前の話） */
   dry?: boolean;
-  ask?: { text: string; choices: { label: string; pages: PageDef[] }[] };
+  /** illust は、選ぶあいだ出しておく挿絵 */
+  ask?: { text: string; illust?: string; choices: { label: string; pages: PageDef[] }[] };
 }
 
 /** 導入：前ぶれ → キャラごとの話 → 夜 → 街を出る理由 → 車。short は、2回目からの短い話 */

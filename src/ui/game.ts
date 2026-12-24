@@ -972,6 +972,10 @@ export function mountGame(
       pagePlayed = -1;
       // めくった瞬間に出せるように、挿絵は先に読んでおく
       for (const x of cur?.pages ?? []) if (x.illust) sceneImage(ILLUST + x.illust);
+      // 導入は、選んだ先と次の場面の分も読んでおく（1枚目から挿絵の場面があるため）
+      if (state.phase === 'prologue')
+        for (const sc of pro.scenes?.slice(pro.at, pro.at + 2) ?? [])
+          for (const x of [...sc.pages, ...(sc.ask?.choices.flatMap((ch) => ch.pages) ?? [])]) if (x.illust) sceneImage(ILLUST + x.illust);
     }
     const p = cur?.pages[pageAt];
     const jumpKey = `${pageKey ?? ''}/${pageAt}`;
@@ -979,6 +983,9 @@ export function mountGame(
     // 見せたことのある「驚かせる演出」は、文章だけにする（いま開いているページは、描き直しても消さない）
     if (fresh || !p) jumpNow = p?.fx === 'jump' ? jumpLevel(settings, jumpSeen(state.runId, jumpKey)) : 'full';
     page = cur ? pageView(cur.pages, pageAt, jumpNow !== 'off') : null;
+    // 導入で選ぶあいだも、挿絵を出しておく
+    const ask = state.phase === 'prologue' && pro.pick === null ? pro.scenes?.[pro.at]?.ask : undefined;
+    if (page && !p && ask?.illust) page.illust = ask.illust;
     if (page?.blood && settings.fx !== 'off') {
       if (bloodKey !== pageKey) drawBlood(bloodCtx, seedOf(pageKey ?? ''), settings.fx === 'weak', INK.accent);
       bloodKey = pageKey;
