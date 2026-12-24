@@ -1,5 +1,5 @@
 """着いた時の場面と描写の「読む用」の文書を作る。使い方：python3 scripts/area-doc.py residential 住宅街"""
-import json, sys
+import json, re, sys
 lid, title = sys.argv[1], sys.argv[2]
 load = lambda p: json.load(open(p, encoding='utf-8'))
 L = next(l for l in load('data/locations/locations.json')['locations'] if l['id'] == lid)
@@ -22,6 +22,14 @@ def cond(cs):
         elif t == 'questState': o.append(f"「{quest(c['questId'])}」が" + {'open': '終わっていない', 'normal': '結末B', 'special': '結末A', 'cost': '結末C'}[c['state']])
         elif t == 'arrived': o.append('場面' + 'か'.join(str(ids.index(i) + 1) for i in c['ids']) + ('を読んだ' if c['value'] else 'をまだ読んでいない'))
     return '、'.join(o)
+# 挿絵の題は、頼み方の文書の見出しとファイル名から拾う
+TITLE = {}
+for f in ('area-illustrations', 'area-shopping-illustrations'):
+    head = ''
+    for r in open(f'docs/{f}.md', encoding='utf-8'):
+        if m := re.match(r'### (?:\S+ )?\d\d (.+)', r): head = m[1].strip()
+        if head and (m := re.search(r'scene_ev_(\w+)\.png', r)): TITLE.setdefault(m[1], head)
+pic = lambda x: [f"（挿絵：{TITLE[x['illust']]}）", ''] if x.get('illust') else []
 q = lambda t: '\n'.join('> ' + r + '  ' for r in t.split('\n'))
 o = [f'# {title}の文章（読む用）', '', '- `data/locations/locations.json` から `scripts/area-doc.py` で作る。**ネタバレがあります。**',
      '- 着いた時の場面は、1回のランでそれぞれ1度だけ。上から順に、条件に合うものを1回の訪問に1つ出す。',
@@ -30,9 +38,10 @@ for i, a in enumerate(L['arrivals'], 1):
     o += [f"## {i}. {cond(a.get('if')) or '初めて着いた時'}", '']
     for p in a['pages']:
         if p.get('if'): o += [f"**{cond(p['if'])}**", '']
+        o += pic(p)
         o += [q(p['text']), '']
         if p.get('next'): o += [f"［{p['next']}］", '']
-    o += ['**（最後の文）**', '', q(a['text']), '']
+    o += ['**（最後の文）**', '', *pic(a), q(a['text']), '']
 o += ['# ふだんの描写', '', '同じまとまり（slot）から1つ選び、上から3つまでつなげる。', '']
 cur = None
 for l in L['lines']:

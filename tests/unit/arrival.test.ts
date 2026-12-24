@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { newRun, step } from '../../src/core/engine';
 import { parseSave, wrapRun } from '../../src/core/save';
-import { AREA_LINES_MAX, areaText, arrivalOf, pickArrival, shownPages } from '../../src/core/story';
+import { AREA_LINES_MAX, areaText, arrivalIllust, arrivalOf, pickArrival, shownPages } from '../../src/core/story';
 import type { RunState } from '../../src/core/types';
 import { shadesSeen } from './fixtures';
 
@@ -40,6 +40,14 @@ describe('着いた時の場面', () => {
     expect(end.clock).toBe(s.clock);
     expect(end.rng).toEqual(s.rng);
     expect(pickArrival(end, c, shop)).toBeNull();
+  });
+  it('結びの文を出しているあいだは挿絵を出し、次の行動をすると、場所の絵に戻る', () => {
+    const s = arrive();
+    expect(arrivalIllust(s, c)).toBeNull();
+    const end = step(s, { type: 'arrive' }, c);
+    expect(arrivalIllust(end, c)).toBe('shop_steps_in');
+    expect(arrivalIllust(step(end, { type: 'explore', careful: true }, c), c)).toBeNull();
+    expect(arrivalIllust({ ...end, locationId: 'residential' }, c)).toBeNull();
   });
   it('2回目は「着いた。」ではなく、場所の描写を出す', () => {
     const s = arrive(false, { arrivals: ['shop_first'] });

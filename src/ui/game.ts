@@ -79,7 +79,7 @@ import {
   type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalOf, epilogueOf, type PageView, endingText, pageView, prologueScenes, shownPages } from '../core/story';
+import { areaText, arrivalIllust, arrivalOf, epilogueOf, type PageView, endingText, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
 import { INK, inkify } from './art/ink';
@@ -753,7 +753,7 @@ export function mountGame(
     // 挿絵：時間帯の暗さ・雨・火災は重ねない。用意されていなければ、場面の絵を出す
     // 影のイベントは、正体が分かったあとも、終わるまで同じ影の絵を出しておく
     const shade = screenEl.dataset.view === 'explore' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
-    const illustId = screenEl.dataset.view === 'explore' ? (page?.illust ?? shade) : undefined;
+    const illustId = screenEl.dataset.view === 'explore' ? (page?.illust ?? shade ?? arrivalIllust(s, c)) : undefined;
     const illust = illustId ? sceneArt(ILLUST + illustId, ILLUST_OPTS) : null;
     if (illust) {
       big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
@@ -979,6 +979,8 @@ export function mountGame(
       pagePlayed = -1;
       // めくった瞬間に出せるように、挿絵は先に読んでおく
       for (const x of cur?.pages ?? []) if (x.illust) sceneImage(ILLUST + x.illust);
+      const end = arrivalOf(state, c)?.illust;
+      if (end) sceneImage(ILLUST + end);
       // 導入は、選んだ先と次の場面の分も読んでおく（1枚目から挿絵の場面があるため）
       if (state.phase === 'prologue')
         for (const sc of pro.scenes?.slice(pro.at, pro.at + 2) ?? [])
