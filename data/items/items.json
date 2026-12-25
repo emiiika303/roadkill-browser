@@ -189,7 +189,7 @@
     "id": "k_letter",
     "name": "妻の手紙",
     "category": "key",
-    "description": "封筒の表に「あなたへ」。几帳面な字。",
+    "description": "封筒の表に『あなたへ』。几帳面な字。",
     "stackLimit": 1
   },
   {
@@ -309,7 +309,7 @@
     "id": "k_receipt",
     "name": "配達票の控え",
     "category": "key",
-    "description": "「配達済」の判が押された控え。",
+    "description": "『配達済』の判が押された控え。",
     "stackLimit": 1
   },
   {
@@ -434,7 +434,7 @@
     "id": "k_tunnel_key",
     "name": "地下通路の鍵",
     "category": "key",
-    "description": "「駅ビル連絡通路」の札がついた真鍮の鍵。",
+    "description": "『駅ビル連絡通路』の札がついた真鍮の鍵。",
     "stackLimit": 1
   },
   {

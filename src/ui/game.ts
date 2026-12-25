@@ -265,6 +265,7 @@ export function mountGame(
       </section>
       <section class="card text-window" aria-live="polite">
         <h2 class="msg-head"></h2>
+        <div class="thinker" hidden><img alt="" width="36" height="36"><span></span></div>
         <p class="message"></p>
         <ul class="changes"></ul>
       </section>
@@ -316,6 +317,7 @@ export function mountGame(
   const questMarkEl = q<HTMLButtonElement>('button.quest-mark');
   const textWin = q<HTMLElement>('.text-window');
   const headEl = q<HTMLElement>('.msg-head');
+  const thinkerEl = q<HTMLElement>('.thinker');
   const msgEl = q<HTMLParagraphElement>('.message');
   const changesEl = q<HTMLUListElement>('.changes');
   const cmdWin = q<HTMLElement>('.cmd-window');
@@ -352,9 +354,16 @@ export function mountGame(
     textWin.classList.toggle('more', textWin.scrollHeight > textWin.clientHeight + 4 && textWin.scrollTop + textWin.clientHeight < textWin.scrollHeight - 4);
   };
   textWin.addEventListener('scroll', markOverflow);
-  const typeText = (head: string, text: string, changes: string[]): void => {
+  /** thought＝主人公が心の中で思ったこと。文の上に、小さな顔と名前の札を出す */
+  const typeText = (head: string, text: string, changes: string[], thought = false): void => {
     headEl.textContent = head;
     headEl.hidden = !head;
+    if (thought) {
+      const who = state.player.characterId;
+      (thinkerEl.firstElementChild as HTMLImageElement).src = closeFaceUrl(who);
+      (thinkerEl.lastElementChild as HTMLElement).textContent = byId(c.characters, who).name;
+    }
+    thinkerEl.hidden = !thought;
     changesEl.innerHTML = '';
     for (const ch of changes) {
       const li = document.createElement('li');
@@ -931,7 +940,7 @@ export function mountGame(
     const p = cur?.pages[pageAt];
     if (scene && cur && p) {
       const last = pageAt >= cur.pages.length - 1 && (!scene.ask || pro.pick !== null);
-      typeText('', p.text, []);
+      typeText('', p.text, [], p.thought);
       renderCmds([
         {
           label: `${p.next ?? '次へ'} ▶`,
@@ -1053,7 +1062,7 @@ export function mountGame(
     const cur = currentPages();
     const p = cur?.pages[pageAt];
     if (!cur || !p) return false;
-    typeText('', jumpWait === undefined ? p.text : '', []);
+    typeText('', jumpWait === undefined ? p.text : '', [], p.thought);
     renderCmds([
       {
         label: `${p.next ?? '次へ'} ▶`,

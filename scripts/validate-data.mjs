@@ -362,9 +362,16 @@ export function validate(root) {
     if (!Array.isArray(pages) || !pages.length) return void errors.push(`${where}: ページ（pages）は1枚以上`);
     pages.forEach((p, i) => {
       const w = `${where} ${i + 1}枚目`;
-      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'illust', 'music', 'sfx', 'fx', 'next'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
+      for (const k of Object.keys(p)) if (!['text', 'if', 'art', 'illust', 'music', 'sfx', 'fx', 'next', 'thought'].includes(k)) errors.push(`${w}: ページに書けない項目 "${k}"`);
       if (typeof p.text !== 'string' || !p.text.trim()) errors.push(`${w}: 文章がない`);
-      else checkRows(p.text, w);
+      else {
+        checkRows(p.text, w);
+        // 心の声は（　）、書いてある字は『　』。人ごとの文は、必ず心の声にする（C74）
+        const mine = (p.if ?? []).some((x) => x.type === 'character');
+        if (p.thought !== undefined && p.thought !== true) errors.push(`${w}: thought は true だけ`);
+        if (p.thought && !mine) errors.push(`${w}: 心の声（thought）には、だれの声か（条件 character）が必要`);
+        if (mine !== !!p.thought || mine !== /^（[^（）『』]*）$/.test(p.text)) errors.push(`${w}: 主人公の心の声は、文の全体を（　）で囲み、thought: true を付ける：${p.text.slice(0, 20)}`);
+      }
       for (const cond of p.if ?? []) {
         if (!KNOWN_CONDS.includes(cond.type)) errors.push(`${w}: 知らない条件 "${cond.type}"`);
         checkCondition(cond, w);

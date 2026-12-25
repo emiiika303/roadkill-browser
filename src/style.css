@@ -3960,3 +3960,27 @@ span.detail-icon.empty-icon {
 .game-screen[data-view='result'] .hud {
   display: none;
 }
+
+/* ---- 主人公の心の声：文の上に、小さな顔と名前の札 ---- */
+.thinker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 4px;
+  font-size: 14px;
+  line-height: 1.2;
+}
+.thinker[hidden] {
+  display: none;
+}
+.thinker img {
+  width: 36px;
+  height: 36px;
+  border: 2px solid var(--g3);
+  image-rendering: pixelated;
+}
+.thinker span {
+  padding: 3px 8px;
+  background: var(--g3);
+  color: var(--g0);
+}
