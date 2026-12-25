@@ -672,12 +672,14 @@ export function validate(root) {
     if (!own.some((q) => q.mystery) || !own.some((q) => !q.mystery)) errors.push(`part ${p.id}: 大きな依頼（mystery）と小さな依頼が、1本ずつは要る`);
   }
 
-  // まだ見つけていない活路には、題名と部品の名前を出さない。手帳の文と、最初の行き先だけが見える
+  // まだ見つけていない活路には、題名を出さない。手帳の文で、どんな部品がなぜそこにありそうかを知らせる（C75）
   for (const q of quests) {
     ref('part', q.partId, `quest ${q.id}`);
     if (!q.note) errors.push(`quest ${q.id}: 手帳の文（note）が必要です`);
     const word = PART_WORDS[q.partId];
-    if (word && q.note?.includes(word)) errors.push(`quest ${q.id}: 見つける前に出る文に、部品の名前「${word}」がある：${q.note}`);
+    if (word && !(q.partId === 'fuel' ? ['燃料', 'ガソリン'] : [word]).some((x) => q.note?.includes(x))) errors.push(`quest ${q.id}: 手帳の文に、部品の名前「${word}」がない：${q.note}`);
+    if (q.note?.includes(q.title)) errors.push(`quest ${q.id}: 手帳の文に、題名を書かない：${q.note}`);
+    if (!/^『[^『』]*』$/.test(q.note ?? '') || q.note.split('\n').length > 2 || q.note.split('\n').some((l) => l.length > 18)) errors.push(`quest ${q.id}: 手帳の文は『　』で囲み、18文字×2行まで：${q.note}`);
     if (events.filter((e) => e.kind === 'call' && e.questId === q.id).length !== 1) errors.push(`quest ${q.id}: 発生の場面（data/events/calls.json）は1つ`);
     // 絶望値は、部品を手に入れた時の−5・−3・−1だけ（engine.ts の QUEST_DESPAIR）
     if (q.endings.some((e) => e.effects?.some((x) => x.type === 'despair'))) errors.push(`quest ${q.id}: 結末に絶望値の効果は付けない`);

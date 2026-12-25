@@ -102,7 +102,7 @@ import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './room
 import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { markPrologue, prologueRead } from './prologue';
-import { areaMarks, foundTitle, pathCommand, pathsLabel, PLAN_NAME, planCount, planRows, type PlanRow } from './plan';
+import { areaMarks, foundTitle, noteLine, pathCommand, pathsLabel, PLAN_NAME, planCount, planRows, type PlanRow } from './plan';
 import { holdOthers, releaseAll } from './overlay';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
@@ -2131,7 +2131,7 @@ export function mountGame(
       }
       const paths = [
         ...selStages.map((st) => `<span class="bad">！</span>${st.sub ? '［寄り道］' : ''}${esc([foundTitle(s, c, st.questId), st.stage.label].filter(Boolean).join('：'))}`),
-        ...openLeads(s).map((q) => byId(c.quests, q.questId)).filter((q) => q.area === sel.id).map((q) => `<span class="bad">？</span>${esc(q.note)}`),
+        ...openLeads(s).map((q) => byId(c.quests, q.questId)).filter((q) => q.area === sel.id).map((q) => `<span class="bad">？</span>${esc(noteLine(q.note))}`),
       ];
       rows.push(['活路', paths.join('<br>') || '<span class="dim">なし</span>']);
       info.innerHTML = `<div class="sel-name">${esc(sel.name)}${status ? `<span class="dim small">　${status}</span>` : ''}</div>
@@ -2833,7 +2833,9 @@ export function mountGame(
     const view = viewOf();
     screenEl.dataset.view = view;
     // 手帳を見せる時は、場面の絵をしまって、5本を1画面に収める
-    frameEl.hidden = !panel && state.phase === 'notice' && state.notices[0]?.view === 'notebook';
+    const notebook = !panel && state.phase === 'notice' && state.notices[0]?.view === 'notebook';
+    frameEl.hidden = notebook;
+    screenEl.classList.toggle('in-notebook', notebook);
     // 拠点の部屋を見ているとき：本文を低くして、部屋を移るボタンまで画面に入れやすくする
     screenEl.classList.toggle('in-room', view === 'explore' && panel === null && state.phase === 'hub' && state.player.pendingLevelUps === 0);
     // 導入のあいだは、能力値と時計を隠して、話だけを読ませる

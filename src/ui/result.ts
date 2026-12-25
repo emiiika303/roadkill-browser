@@ -7,7 +7,7 @@ import { companionDef, presentCompanions } from '../core/companions';
 import { byId } from '../core/content';
 import { knownFragments, partsCount, START_CLOCK } from '../core/engine';
 import { questFound } from '../core/leads';
-import { areaName } from './plan';
+import { areaName, noteLine } from './plan';
 import type { Content, RunState } from '../core/types';
 
 export interface RecordRow {
@@ -95,7 +95,7 @@ export function recordMore(s: RunState, c: Content): { rows: RecordRow[]; quests
     quests: s.quests.map((q) => {
       const def = byId(c.quests, q.questId);
       const e = q.endingId ? def.endings.find((x) => x.id === q.endingId) : undefined;
-      if (!questFound(q)) return { label: `？　${areaName(c, def.area)}`, value: `${def.note}見つけられなかった`, long: true };
+      if (!questFound(q)) return { label: `？　${areaName(c, def.area)}`, value: `${noteLine(def.note)}見つけられなかった`, long: true };
       return { label: def.title, value: e ? `${ROUTE_NAME[e.id]}「${e.title}」` : 'たどり着けなかった', long: true };
     }),
   };

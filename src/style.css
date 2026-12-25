@@ -1305,6 +1305,7 @@ button.chip.alert:focus-visible {
   line-height: 1.8;
 }
 .plan-row .small {
+  white-space: pre-line;
   line-height: 1.5;
 }
 .plan-row.done span:last-child {
@@ -3983,4 +3984,22 @@ span.detail-icon.empty-icon {
   padding: 3px 8px;
   background: var(--g3);
   color: var(--g0);
+}
+
+/* ---- 手帳：書き出しの文と5本を、スマホの1画面に収める ---- */
+.game-screen.in-notebook .scene-card {
+  display: none;
+}
+.game-screen.in-notebook[data-view='explore'] .text-window {
+  height: auto;
+  min-height: 0;
+}
+.game-screen.in-notebook .message {
+  line-height: 1.5;
+}
+.notebook .plan-row {
+  line-height: 1.45;
+}
+.notebook .plan-row + .plan-row {
+  margin-top: 4px;
 }

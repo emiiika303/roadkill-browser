@@ -1,6 +1,6 @@
 /**
  * 脱出計画の一覧の中身（純粋な関数）。「脱出計画」の画面と、地図の下の欄で、同じ名前と数を出す。
- * まだ見つけていない活路は、題名も部品の名前も出さず、場所の名前と手帳の文だけを出す。
+ * まだ見つけていない活路は、題名を出さず、場所の名前と手帳の文（どんな部品が、なぜそこにありそうか）を出す。
  */
 import { byId } from '../core/content';
 import { availableQuestStages, partsCount, vehicleDef, type QuestStageRef } from '../core/engine';
@@ -31,6 +31,9 @@ export function planCount(s: RunState, c: Content): string {
 export function areaName(c: Content, id: string): string {
   return byId(c.locations, id).name.replace(/（.*）/, '');
 }
+
+/** 手帳の文を1行につなげる（地図の下の欄と、記録の表） */
+export const noteLine = (note: string): string => note.replace(/\n　*/g, '');
 
 export type AreaMark = '！' | '？';
 /** 地図の印：進める活路があれば「！」、まだ見つけていない活路があれば「？」。両方あれば「！」 */
