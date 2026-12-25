@@ -337,12 +337,7 @@
               "kind": "auto",
               "success": {
                 "text": "歩きだすと、ぴんぽん、と鳴った。\n離れるほど、間が短くなる。\nぴんぽん。ぴんぽん。ぴんぽん。\n行かないで、と言うように。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -372,12 +367,7 @@
               "kind": "auto",
               "success": {
                 "text": "止まった車の列にそって歩いた。\n背中で、ぴんぽん、と鳴った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -430,12 +420,7 @@
               "kind": "auto",
               "success": {
                 "text": "離れるとき、乗客が全員、\n今度は反対側へ体を傾けた。\nこの人たちの中では、\nバスは、まだ走っているのだ。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -556,7 +541,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 10
+                    "minutes": 30
                   },
                   {
                     "type": "quest",
@@ -690,7 +675,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "found"

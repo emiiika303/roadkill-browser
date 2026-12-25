@@ -183,7 +183,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         if (policy !== 'random') return [shopPlan(s, c) ?? { type: 'shop', action: 'leave' }];
         return shopCommands(s, c);
       }
-      const out: Command[] = [{ type: 'explore', careful: false }, { type: 'explore', careful: true }];
+      const out: Command[] = [{ type: 'explore' }];
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       if (canEnterShop(s, c)) out.push({ type: 'shop', action: 'enter' });
       if (policy !== 'random') {
@@ -193,7 +193,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         // ここに「？」があって、ほかに進める活路がなければ、見つかるまで探す
         const searching = !!activeLead(s, c, s.locationId) && !availableQuestStages(s, c).some((st) => !st.sub && !st.side);
         if (!searching && s.stats.explores >= exploreBudget(s)) return [{ type: 'travel', to: 'base' }];
-        return [{ type: 'explore', careful: true }];
+        return [{ type: 'explore' }];
       }
       return out;
     }

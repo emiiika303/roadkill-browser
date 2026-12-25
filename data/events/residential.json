@@ -91,7 +91,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -128,7 +128,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -157,10 +157,6 @@
             "success": {
               "text": "自分のことで手一杯だ。そう言い聞かせて、窓から離れた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "mind",
                   "value": -1
@@ -224,7 +220,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -315,10 +311,6 @@
             "success": {
               "text": "体重をかけて扉を押し戻し、外からノブを紐で縛った。\n内側から、ドアを叩く音が続いている。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "noise",
                   "value": 1
@@ -411,7 +403,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -423,10 +415,6 @@
             "success": {
               "text": "ハザードランプの点滅が、しばらく視界の端に残った。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 2
@@ -468,10 +456,6 @@
                 {
                   "type": "decode",
                   "enemyId": "EN04"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ],
               "next": "observed"
@@ -580,7 +564,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -656,7 +640,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "mind",
@@ -672,10 +656,6 @@
             "success": {
               "text": "ブランコが、風もないのに小さく揺れていた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 2
@@ -728,10 +708,6 @@
               "text": "「よそ者に教えることはないね」\n老人は障子を閉めた。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "despair",
                   "value": 1
                 }
@@ -744,12 +720,7 @@
             "kind": "auto",
             "success": {
               "text": "「気をつけな。夜は、音を立てずに来るのもいる」",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 5
-                }
-              ]
+              "effects": []
             }
           },
           {
@@ -761,7 +732,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 10
+                  "minutes": 30
                 },
                 {
                   "type": "despair",

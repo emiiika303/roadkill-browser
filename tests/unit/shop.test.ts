@@ -35,11 +35,11 @@ describe('物々交換の店（P4）', () => {
     expect(tradeable(c, { kind: 'item', id: 'w_kitchen_knife' })).toBe(false);
   });
 
-  it('商店街でだけ入れる。入ると10分かかり、絶望値は変わらない', () => {
+  it('商店街でだけ入れる。入っても、時間と絶望値は変わらない', () => {
     const s = atShopping();
     const t = step(s, { type: 'shop', action: 'enter' }, c);
     expect(t.shop.inside).toBe(true);
-    expect(t.clock).toBe(s.clock + 10);
+    expect(t.clock).toBe(s.clock);
     expect(t.despair).toBe(s.despair);
     const home = { ...structuredClone(s), locationId: 'residential' };
     expect(() => step(home, { type: 'shop', action: 'enter' }, c)).toThrow();
@@ -116,7 +116,7 @@ describe('物々交換の店（P4）', () => {
 
   it('店の外の操作をすると、店を出たことになる', () => {
     const s = inShop();
-    const t = step(s, { type: 'explore', careful: false }, c);
+    const t = step(s, { type: 'explore' }, c);
     expect(t.shop.inside).toBe(false);
     const u = step(inShop(), { type: 'shop', action: 'leave' }, c);
     expect(u.shop.inside).toBe(false);

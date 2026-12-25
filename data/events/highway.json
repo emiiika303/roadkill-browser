@@ -28,7 +28,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -80,10 +80,6 @@
               "text": "明るい歌声が、雨の中に遠ざかっていった。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "despair",
                   "value": 1
                 }
@@ -124,10 +120,6 @@
                 {
                   "type": "decode",
                   "enemyId": "EN10"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -191,7 +183,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -237,7 +229,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 10
+                  "minutes": 30
                 }
               ]
             },
@@ -250,7 +242,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 10
+                  "minutes": 30
                 }
               ]
             }
@@ -265,10 +257,6 @@
                 {
                   "type": "mind",
                   "value": 2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -321,10 +309,6 @@
                 {
                   "type": "decode",
                   "enemyId": "EN02"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -388,7 +372,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -431,20 +415,12 @@
                 {
                   "type": "learnRecipe",
                   "recipeId": "r_molotov"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
             "failure": {
               "text": "字は雨でにじんで、ほとんど読めなかった。\n読めたのは『中では絶対に』という一行だけだった。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -463,10 +439,6 @@
                   "type": "material",
                   "materialId": "bottle",
                   "qty": 2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }

@@ -28,7 +28,6 @@ import {
   infectionDecodeMod,
   infectionStage,
   addMaterial,
-  addTime,
   BASE_AP,
   changeDespair,
   changeHp,
@@ -273,8 +272,8 @@ export function spawnEnemy(ctx: Ctx, cs: CombatState, enemyId: string, stun = 0)
   return e;
 }
 
-/** 戦闘の始まり方を決める（random は抽選）。慎重な探索・特性・災厄で変わる */
-export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): CombatState['opening'] {
+/** 戦闘の始まり方を決める（random は抽選）。探索中か・特性・災厄で変わる */
+export function rollOpening(ctx: Ctx, start: CombatStart, exploring = false): CombatState['opening'] {
   const { s, c, rng } = ctx;
   let opening: CombatState['opening'];
   if (start === 'random') {
@@ -284,9 +283,9 @@ export function rollOpening(ctx: Ctx, start: CombatStart, careful = false): Comb
     opening =
       rng.weighted<CombatState['opening']>([
         // ［先読み］：先制が増え、そのぶん「ふつう」が減る
-        { value: 'first', weight: (careful ? 45 : 30) + traitSum(s, c, 'firstStrike') },
-        { value: 'normal', weight: Math.max(0, (careful ? 45 : 50) - traitSum(s, c, 'firstStrike')) },
-        { value: 'ambush', weight: Math.max(0, (careful ? 10 : 20) + (ambushUp ? 10 : 0) - late) },
+        { value: 'first', weight: (exploring ? 35 : 30) + traitSum(s, c, 'firstStrike') },
+        { value: 'normal', weight: Math.max(0, 50 - traitSum(s, c, 'firstStrike')) },
+        { value: 'ambush', weight: Math.max(0, (exploring ? 15 : 20) + (ambushUp ? 10 : 0) - late) },
       ]) ?? 'normal';
   } else opening = start;
   // ［サバイバーの勘］・大塚の「修羅場慣れ」：不意打ちを防ぐ
@@ -316,7 +315,7 @@ export function combatTurns(cs: CombatState): CombatTurn[] {
 
 export function startCombat(
   ctx: Ctx,
-  opts: { enemies: string[]; start: CombatStart; careful?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean; indoor?: boolean; edge?: CombatEdge; open?: CombatOpen; voice?: string },
+  opts: { enemies: string[]; start: CombatStart; exploring?: boolean; stunRounds?: number; onWin?: string | null; raid?: boolean; indoor?: boolean; edge?: CombatEdge; open?: CombatOpen; voice?: string },
 ): void {
   const cs: CombatState = {
     round: 1,
@@ -348,7 +347,7 @@ export function startCombat(
   if (opts.edge) applyEdge(cs, opts.edge);
   if (opts.voice) cs.voice = opts.voice;
   // 全員そろってから語る（同じ呼び方の相手が2人なら「A」「B」と呼び分けるため）
-  cs.opening = rollOpening(ctx, opts.start, opts.careful);
+  cs.opening = rollOpening(ctx, opts.start, opts.exploring);
   const log = cs.roundLog;
   opts.enemies.forEach((id, i) => {
     const def = byId(ctx.c.enemies, id);
@@ -1189,7 +1188,6 @@ export function executeRound(ctx: Ctx, actions: CombatAction[]): void {
     }
   }
 
-  addTime(ctx, 1);
   const sideEffects = ctx.changes.filter((t) => !t.startsWith('体力') && !t.startsWith('精神力'));
   // 「絶望値+1」のような数字だけの知らせは、語りと分けて（ ）に入れる
   log.push(...sideEffects.map((x) => (/^[^。「（]*[+−]\d+$/.test(x) ? `（${x}）` : x)));

@@ -4,7 +4,7 @@
       "id": "wagon",
       "name": "ハッチバック",
       "seats": 2,
-      "repairMinutes": 120,
+      "repairMinutes": 60,
       "repairTarget": 11,
       "upgradeSlots": 3,
       "description": "白いハッチバック。走行距離は十八万キロ。標準的な同乗枠（仲間2人）。"
@@ -106,12 +106,7 @@
               },
               "success": {
                 "text": "ハンドルを切り返し、車と車の間を縫うように進む。\nサイドミラーが一枚もげたが、止まらなかった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "clear"
               },
               "failure": {
@@ -237,12 +232,7 @@
               },
               "success": {
                 "text": "クラクションを長く三回。群れが音のほうへ流れ、欄干の向こうの土手へ降りていく。\n震える足で、アクセルを踏んだ。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "clear"
               },
               "failure": {

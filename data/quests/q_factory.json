@@ -369,12 +369,7 @@
               "kind": "auto",
               "success": {
                 "text": "門を出ても、音は聞こえた。\nがしゃん。がしゃん。\n自分の心臓と、同じ速さだった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -393,10 +388,6 @@
                     "type": "quest",
                     "action": "setStage",
                     "stageId": "f2"
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ],
                 "next": "@quest"
@@ -408,12 +399,7 @@
               "kind": "auto",
               "success": {
                 "text": "機械の音に背を向けて、門を出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -443,12 +429,7 @@
               "kind": "auto",
               "success": {
                 "text": "立ったままの工員に背を向けて、\n門の外へ出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -553,12 +534,7 @@
               "kind": "auto",
               "success": {
                 "text": "出ようとして、気づいてしまった。\n列の最後に、一人ぶんの場所が\n空けてある。\n自分のための、場所だった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ],
@@ -588,12 +564,7 @@
               "kind": "auto",
               "success": {
                 "text": "空いた場所に入らないように、\n壁ぞいに外へ出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -642,12 +613,7 @@
               "kind": "auto",
               "success": {
                 "text": "工場長の腕の下を、くぐりぬけた。\n首すじに、札のひもが触れる。\n外へ出ても、そこだけ冷たかった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -879,12 +845,7 @@
               },
               "success": {
                 "text": "「ハッチバックの……ああ、あなたが」\nくさりが、外れた。\n「最後の朝も、言ってました。\n　待ってるお客さんがいる、って」",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "found"
               },
               "failure": {
@@ -893,10 +854,6 @@
                   {
                     "type": "mind",
                     "value": -1
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ]
               }
@@ -925,12 +882,7 @@
               "kind": "auto",
               "success": {
                 "text": "階段を下りるあいだ、扉のすき間から\nずっと見送られていた。\n主人を知らないかと、聞きたい目だった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ],
@@ -955,12 +907,7 @@
               "kind": "auto",
               "success": {
                 "text": "頭を下げて、階段を下りた。\n背中で、ラジオの音がまた始まった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ],

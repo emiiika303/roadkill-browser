@@ -49,10 +49,6 @@
                 {
                   "type": "mind",
                   "value": 2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -76,12 +72,7 @@
             "kind": "auto",
             "success": {
               "text": "『在室』の札を、そっと『不在』に裏返した。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -117,7 +108,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -149,10 +140,6 @@
             "success": {
               "text": "階段を下りても、ピアノの音は聞こえていた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -232,7 +219,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -243,12 +230,7 @@
             "kind": "auto",
             "success": {
               "text": "献立表の『金曜日』の欄に、カレーと書いてあった。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -330,12 +312,7 @@
             "kind": "auto",
             "success": {
               "text": "引き戸を、音がしないように閉めた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -403,12 +380,7 @@
             "kind": "auto",
             "success": {
               "text": "倉庫の扉を閉めた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -440,7 +412,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "mind",
@@ -459,12 +431,7 @@
             },
             "success": {
               "text": "整列した背中の後ろを、腰をかがめて走り抜けた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             },
             "failure": {
               "text": "列の最後尾が、一斉に振り返った。",
@@ -487,10 +454,6 @@
             "success": {
               "text": "校庭の列は、来ない朝礼を待ち続けていた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 2

@@ -28,7 +28,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -76,12 +76,7 @@
             "kind": "auto",
             "success": {
               "text": "竿の先が、雨に打たれて小さく揺れていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -149,12 +144,7 @@
             "kind": "auto",
             "success": {
               "text": "ビニールの音が、誰かの足音のように聞こえた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -194,7 +184,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             },
@@ -207,7 +197,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -239,10 +229,6 @@
             "success": {
               "text": "拡声器の声が、背中を追ってきた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 2
@@ -280,10 +266,6 @@
                 {
                   "type": "despair",
                   "value": -2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -313,12 +295,7 @@
             "kind": "auto",
             "success": {
               "text": "祠の鈴が、風で小さく鳴った。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -383,7 +360,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -395,10 +372,6 @@
             "success": {
               "text": "背中で、水の音が大きくなっていった。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -435,7 +408,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "mind",
@@ -488,10 +461,6 @@
             "success": {
               "text": "男の影は、雨の中でいつまでも動かなかった。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1

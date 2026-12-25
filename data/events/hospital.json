@@ -29,10 +29,6 @@
                 {
                   "type": "loot",
                   "pool": "hospital"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -94,10 +90,6 @@
             "success": {
               "text": "ニュースの声が消えると、待合室はひどく静かだった。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -181,10 +173,6 @@
               "text": "「誰か……」という声が、背中で小さくなっていった。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "mind",
                   "value": -1
                 }
@@ -250,10 +238,6 @@
                 {
                   "type": "mind",
                   "value": -1
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -287,10 +271,6 @@
             "success": {
               "text": "ランプの点滅だけが、ドアの小窓に映っていた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -331,10 +311,6 @@
             "success": {
               "text": "ドアを閉め、全体重をかけて押さえた。\nやがて、向こう側の力が抜けていった。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "noise",
                   "value": 1
@@ -459,10 +435,6 @@
               "text": "割れたアンプルを踏まないように、そっと離れた。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "despair",
                   "value": 1
                 }
@@ -503,10 +475,6 @@
                 {
                   "type": "decode",
                   "enemyId": "EN09"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -568,7 +536,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",

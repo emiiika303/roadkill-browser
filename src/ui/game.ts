@@ -30,6 +30,8 @@ import {
   partsCount,
   repairMinutes,
   repairMod,
+  EXPLORE_MINUTES,
+  QUEST_SCENE_MINUTES,
   REST_MINUTES,
   restDespair,
   step,
@@ -1223,7 +1225,7 @@ export function mountGame(
     const cost = here ? null : travelCost(s, c, st.stage.area);
     const title = foundTitle(s, c, st.questId);
     const lowHp = s.player.hp <= Math.floor(maxHp(s, c) * 0.3);
-    const where = here ? 'ここで始める' : `${byId(c.locations, st.stage.area).name}・移動${cost?.minutes ?? 0}分・絶望+${cost?.despair ?? 0}`;
+    const where = here ? `ここで始める・${QUEST_SCENE_MINUTES}分` : `${byId(c.locations, st.stage.area).name}・${(cost?.minutes ?? 0) + QUEST_SCENE_MINUTES}分・絶望+${cost?.despair ?? 0}`;
     return {
       label: label ?? `${st.sub ? '［寄り道］' : ''}${title ? `${title}：` : ''}${st.stage.label}`,
       sub: `${label && title ? `${title}・` : ''}${where}${st.stage.boss ? '・活路をふさぐ者' : ''}${lowHp ? '・体力が少ない' : ''}`,
@@ -1345,10 +1347,9 @@ export function mountGame(
       [
         ...hereStages.map((st) => questCmd(st, pathCommand(st, true))),
         ...(canEnterShop(state, c)
-          ? [{ label: `${c.shop.shopName}に寄る`, sub: `${c.shop.visitMinutes}分・物々交換（貸し ${state.shop.credit}）`, run: () => act({ type: 'shop', action: 'enter' }) }]
+          ? [{ label: `${c.shop.shopName}に寄る`, sub: `時間はかからない・物々交換（貸し ${state.shop.credit}）`, run: () => act({ type: 'shop', action: 'enter' }) }]
           : []),
-        { label: '探索する', sub: `20分・絶望値＋${exploreDespair(state)}`, run: () => act({ type: 'explore', careful: false }) },
-        { label: '慎重に探索する', sub: `40分・絶望値＋${exploreDespair(state)}・先手を取りやすい`, run: () => act({ type: 'explore', careful: true }) },
+        { label: '探索する', sub: `${EXPLORE_MINUTES}分・絶望値＋${exploreDespair(state)}`, run: () => act({ type: 'explore' }) },
         { label: '移動する', sub: '都市マップで行き先を選ぶ', run: () => openPanel('map') },
         { label: '活路へ向かう', sub: pathsLabel(state, c, stages, 'ここから直接向かう'), disabled: stages.length === 0, run: () => openPanel('quest') },
         ...(home ? [{ label: '拠点に戻る', sub: `${home.minutes}分・絶望+${home.despair}`, run: () => act({ type: 'travel', to: 'base' }) }] : []),
@@ -2704,7 +2705,7 @@ export function mountGame(
           ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
         ].join('・');
         return {
-          label: cook ? r.name : `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
+          label: cook ? r.name : `${r.name}［${r.category}］ ${craftMinutes(s, c, rid) ? `${craftMinutes(s, c, rid)}分` : '時間がかからない'}`,
           sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,
           disabled: !ok.ok || s.phase !== 'hub',
           run: () => act({ type: 'craft', recipeId: rid }),

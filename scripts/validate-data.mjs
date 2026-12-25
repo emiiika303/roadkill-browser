@@ -224,10 +224,8 @@ export function validate(root) {
   }
   for (const r of recipes) {
     for (const m of r.materials) ref('material', m.materialId, `recipe ${r.id}`);
-    for (const x of r.items ?? []) {
-      ref('item', x.itemId, `recipe ${r.id}`);
-      if (!int(x.qty, 1, 3)) errors.push(`recipe ${r.id}: 材料の持ち物の数（qty）は1〜3`);
-    }
+    if (![30, 60].includes(r.minutes)) errors.push(`recipe ${r.id}: 作る時間は30分か60分`);
+    if (r.kitchen ? !r.cookText || !items.find((i) => i.id === r.resultItemId)?.dish : items.find((i) => i.id === r.resultItemId)?.dish) errors.push(`recipe ${r.id}: 料理（dish）は台所のレシピ（kitchen）で、作ったときの文（cookText）が要る`);
     ref('item', r.resultItemId, `recipe ${r.id}`);
   }
   const combatText = get('text/combat.json') ?? {};
@@ -581,10 +579,11 @@ export function validate(root) {
               const q = stageOwner.get(ev.id);
               if (!q || !q.stages.some((st) => st.id === e.stageId)) errors.push(`${ew}: クエストの段階 "${e.stageId}" がありません`);
             }
+            // 進む時間は30分か60分だけ。小さな動作では、時間を進めない（GDD C81）
+            if (e.type === 'time' && ![30, 60].includes(e.minutes)) errors.push(`${ew}: 進む時間は30分か60分だけ（今は${e.minutes}分）`);
             if (ev.kind === 'random' || ev.kind === 'shade') {
               if (e.type === 'despair' && Math.abs(e.value) > 4) errors.push(`${ew}: ランダムイベントの絶望値は±4まで`);
               if ((e.type === 'hp' || e.type === 'mind') && Math.abs(e.value) > 3) errors.push(`${ew}: 体力・精神力は±3まで`);
-              if (e.type === 'time' && e.minutes > 40) errors.push(`${ew}: 時間は+40分まで`);
             }
           }
           const nexts = [];
@@ -733,7 +732,7 @@ export function validate(root) {
   if (!(escape.vehicles ?? []).length) errors.push('escape: 脱出車両がない');
   for (const v of escape.vehicles ?? []) {
     if (!(v.repairTarget >= 7 && v.repairTarget <= 17)) errors.push(`vehicle ${v.id}: 修理の目標値は7〜17`);
-    if (!(v.repairMinutes > 0)) errors.push(`vehicle ${v.id}: 修理の時間がない`);
+    if (![30, 60].includes(v.repairMinutes)) errors.push(`vehicle ${v.id}: 修理の時間は30分か60分`);
   }
   for (const r of escape.routes ?? []) {
     ref('event', r.eventId, `route ${r.id}`);
@@ -770,7 +769,6 @@ export function validate(root) {
     ref('location', shop.location, w);
     if (!(shop.buyRate > 0 && shop.buyRate < 1)) errors.push(`${w}: 引き取りの割合（buyRate）は0より大きく1より小さく`);
     if (!(shop.stockSize >= 1 && shop.stockSize <= shop.stock.length)) errors.push(`${w}: 品ぞろえの数（stockSize）が候補より多い`);
-    if (!(shop.visitMinutes >= 0)) errors.push(`${w}: visitMinutes`);
     for (const k of ['enter', 'again', 'leave', 'sell', 'sellWanted', 'buy']) if (!shop.texts?.[k]) errors.push(`${w}: texts.${k} がない`);
     const goods = (g, where) => {
       ref(g.kind === 'item' ? 'item' : 'material', g.id, where);

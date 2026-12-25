@@ -25,12 +25,7 @@
             },
             "success": {
               "text": "袖をまくって腕を見せた。\n男たちはしぶしぶ、車の隙間を開けた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             },
             "failure": {
               "text": "「顔色が悪いな。……怪しい」\n木刀が振り上げられた。",
@@ -56,10 +51,6 @@
                 {
                   "type": "loseMaterials",
                   "fraction": 0.3
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -73,7 +64,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 },
                 {
                   "type": "despair",
@@ -177,10 +168,6 @@
               "text": "声は、すぐにやんだ。\n本当に誰かがいたのかどうかは、分からない。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "mind",
                   "value": -1
                 }
@@ -253,10 +240,6 @@
                 {
                   "type": "despair",
                   "value": -1
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -267,12 +250,7 @@
             "kind": "auto",
             "success": {
               "text": "男は肩をすくめて、アーケードの奥へ消えた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -332,12 +310,7 @@
             },
             "success": {
               "text": "改札を飛び越え、構内の暗がりにまぎれた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             },
             "failure": {
               "text": "回りこまれた。男が、鉄パイプを構えた。",
@@ -438,14 +411,14 @@
           },
           {
             "id": "food",
-            "label": "食料を机に置いて、下がる",
+            "label": "食べ物を机に置いて、下がる",
             "kind": "locked",
             "lock": {
               "condition": {
                 "type": "hasMaterial",
                 "materialId": "food"
               },
-              "label": "［要：食料］"
+              "label": "［要：食材］"
             },
             "success": {
               "text": "女は、おずおずと手を伸ばした。\n「……ありがとう」\n小さな声が、背中ごしに聞こえた。",
@@ -468,12 +441,7 @@
             "kind": "auto",
             "success": {
               "text": "扉を閉めると、中から鍵をかける音がした。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -566,12 +534,7 @@
             "kind": "auto",
             "success": {
               "text": "門の上から、男たちがずっとこちらを見ていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]

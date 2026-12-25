@@ -62,10 +62,6 @@
                 {
                   "type": "mind",
                   "value": 1
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -109,10 +105,6 @@
                 {
                   "type": "despair",
                   "value": -2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -197,10 +189,6 @@
                 {
                   "type": "mind",
                   "value": 1
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }

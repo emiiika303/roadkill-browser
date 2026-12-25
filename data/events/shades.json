@@ -68,10 +68,6 @@
                     "text": "男が、びくりと顔を上げた。\n「すまん。手がふるえて、結べんのだ」\n代わりに結ぶと、男は何度も頭を下げ、\n足を引きずって、角を曲がっていった。",
                     "effects": [
                       {
-                        "type": "time",
-                        "minutes": 10
-                      },
-                      {
                         "type": "despair",
                         "value": -2
                       }
@@ -164,7 +160,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -246,10 +242,6 @@
                   "person": {
                     "text": "女は、飛び上がって受話器を落とした。\n台には、十円玉が三枚残っている。\n「実家に、つながらなくて」\n女は一枚を、こちらの手に握らせた。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "despair",
                         "value": -2
@@ -343,7 +335,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -560,7 +552,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 40
+                        "minutes": 60
                       },
                       {
                         "type": "despair",
@@ -573,7 +565,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 40
+                        "minutes": 60
                       },
                       {
                         "type": "despair",
@@ -586,7 +578,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 40
+                        "minutes": 60
                       },
                       {
                         "type": "despair",
@@ -630,10 +622,6 @@
             "success": {
               "text": "踏んだ砂が、一歩ごとに鳴る。\n男は、最後まで振り向かなかった。\n次の家の戸を、二度叩く音がした。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -716,10 +704,6 @@
                     "text": "男は伏せたまま、小声で言った。\n「合わせてくれ。うしろに、娘がいる」\n物置の陰で、小さな靴が動いた。\n外が静かになるまで、遊びにしている。",
                     "effects": [
                       {
-                        "type": "time",
-                        "minutes": 10
-                      },
-                      {
                         "type": "despair",
                         "value": -2
                       }
@@ -784,7 +768,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -797,7 +781,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -978,10 +962,6 @@
             "success": {
               "text": "道の反対側を、ふつうの速さで歩いた。\n急げば、気づかれる気がした。\n何かをなでる音だけが、\nしばらく、うしろに続いていた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 3
@@ -1167,7 +1147,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "mind",
@@ -1344,7 +1324,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -1431,10 +1411,6 @@
                   "person": {
                     "text": "男は、口に指を当てた。\n「中に、兄貴がいるんだ。\n　叩くと、三回返してくる」\n耳を当てると、たしかに三回、鳴った。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "despair",
                         "value": -2
@@ -1562,7 +1538,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -1603,10 +1579,6 @@
             "success": {
               "text": "かちり、と鍵の開く音がした。\nシャッターが上がっていく。\n泣き声が、急に大きく聞こえた。\n耳をふさいで、角まで走った。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 3
@@ -1687,10 +1659,6 @@
                   "person": {
                     "text": "「なんだ。ばれちゃったか」\n若い女が、口だけを動かした。\n「こうしてると、素通りしてくれるの」\n女は笑って、またマネキンに戻った。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "despair",
                         "value": -2
@@ -1776,7 +1744,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -1861,7 +1829,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 10
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -1956,7 +1924,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -2106,12 +2074,7 @@
                   },
                   "guard": {
                     "text": "上げた手の袖に、腕章が見えた。\n柱の陰で、もう一人が木刀を持っている。\n止まった人を、囲むつもりなのだ。\n気づかないふりで、道を戻った。",
-                    "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      }
-                    ]
+                    "effects": []
                   }
                 }
               }
@@ -2173,7 +2136,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -2256,10 +2219,6 @@
                   "person": {
                     "text": "女は首を振り、指を口に当てた。\n三階の窓に、小さな男の子がいる。\n「かぎ　しめた？」「しめた」\n口の形だけで、親子が話していた。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "despair",
                         "value": -2
@@ -2352,7 +2311,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -2434,10 +2393,6 @@
                   "person": {
                     "text": "「脈はある。あなた、足のほうを持って」\n医者と二人で、病人を運んだ。\n玄関の奥まで、たった二十歩だった。\n「助かったよ」と、包帯を一つくれた。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "item",
                         "itemId": "m_bandage",
@@ -2531,7 +2486,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -2613,10 +2568,6 @@
                   "person": {
                     "text": "「娘が、この中にいるんです」\n『あしたも　くるね』と、ガラスに\n指で書いた、裏返しの字があった。\n内側から、小さな指がなぞっている。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "despair",
                         "value": -2
@@ -2710,7 +2661,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -2799,7 +2750,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -2926,7 +2877,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -2967,10 +2918,6 @@
             "success": {
               "text": "車の陰をつたって、離れた。\n捨てられた上着の胸に、\n名札が縫いつけてあるのが見えた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -3053,7 +3000,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "material",
@@ -3149,7 +3096,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -3232,10 +3179,6 @@
                   "person": {
                     "text": "「うまいね」と、少年が笑った。\n「弟が三階にいるんだ。\n　ボールの音がすれば、僕は無事」\n窓から、紙飛行機が一つ下りてきた。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "despair",
                         "value": -3
@@ -3327,7 +3270,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -3409,10 +3352,6 @@
                   "person": {
                     "text": "二人で、ひものついた袋を引き上げた。\n油紙の中に、缶詰が詰まっている。\n「盗まれないように、沈めてたんだ」\n男は、一つ分けてくれた。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "material",
                         "materialId": "food",
@@ -3507,7 +3446,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -3596,7 +3535,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -3725,7 +3664,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -3769,7 +3708,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -3854,7 +3793,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -3941,7 +3880,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -4023,10 +3962,6 @@
                   "person": {
                     "text": "「この先に、うちの車がいるの」\n手の合図で、道を教えているという。\n「進め」の振り方を、二人で送った。\n女の人は、水を一本投げてくれた。",
                     "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      },
                       {
                         "type": "material",
                         "materialId": "water",
@@ -4120,10 +4055,6 @@
               "text": "橋の下を、一気に走り抜けた。\n真上を通る時、手すりが鳴った。\n追ってくる足音は、しなかった。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "despair",
                   "value": 3
                 }
@@ -4205,7 +4136,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -4280,10 +4211,6 @@
                     "text": "足もとの鉄の管が、転がりだした。\nその人は、驚いて走って逃げていく。\n残った山の下で、犬が鳴いていた。\n板をどけると、犬も逃げていった。",
                     "effects": [
                       {
-                        "type": "time",
-                        "minutes": 10
-                      },
-                      {
                         "type": "despair",
                         "value": 2
                       }
@@ -4302,7 +4229,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -4390,10 +4317,6 @@
                     "text": "「三日ぶりなんだ。笑わないでくれよ」\nかじっていたのは、生の米だった。\n男は恥ずかしそうに、頭をかく。\n「炊けばうまい」と、少し分けてくれた。",
                     "effects": [
                       {
-                        "type": "time",
-                        "minutes": 10
-                      },
-                      {
                         "type": "material",
                         "materialId": "food",
                         "qty": 1
@@ -4459,12 +4382,7 @@
                   },
                   "scared": {
                     "text": "女の膝に、包丁がはさんである。\n近づく人がいれば、刺すつもりなのだ。\nそれでも、泣きながら食べていた。\n気づかれないように、道を戻った。",
-                    "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      }
-                    ]
+                    "effects": []
                   }
                 }
               }
@@ -4526,7 +4444,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -4609,10 +4527,6 @@
                     "text": "鎖が落ちると、女が転がり出た。\nうしろの暗がりから、足音が来る。\n二人で門を閉め、鎖を巻き直した。\n「ありがとう。もう、だめかと思った」",
                     "effects": [
                       {
-                        "type": "time",
-                        "minutes": 10
-                      },
-                      {
                         "type": "despair",
                         "value": -3
                       }
@@ -4636,12 +4550,7 @@
                 "map": {
                   "echo": {
                     "text": "「…ザァ…本日ハァ……終了デスゥ……」\n顔を上げずに、男はそう言った。\n感染した警備員だ。鎖が無事なら、\n門の外のことは、気にしないらしい。",
-                    "effects": [
-                      {
-                        "type": "time",
-                        "minutes": 10
-                      }
-                    ]
+                    "effects": []
                   },
                   "person": {
                     "text": "「右の柱の上に、鍵があるの」\n手をのばすと、指の先に触れた。\n女は自分で鎖を外し、走り出てくる。\n何度も振り向いて、手を振っていった。",
@@ -4697,7 +4606,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -4781,7 +4690,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 10
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -4878,7 +4787,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -4962,7 +4871,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "material",
@@ -5058,7 +4967,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -5147,7 +5056,7 @@
                     "effects": [
                       {
                         "type": "time",
-                        "minutes": 20
+                        "minutes": 30
                       },
                       {
                         "type": "despair",
@@ -5281,7 +5190,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",

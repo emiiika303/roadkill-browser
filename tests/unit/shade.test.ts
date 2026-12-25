@@ -145,7 +145,7 @@ describe('影のデータ（GDD C70）', () => {
 
 describe('影が出るところ', () => {
   it('住宅街の探索中の遭遇は影になり、いきなり戦闘にはならない', () => {
-    const got = meet((n) => at(n), { type: 'explore', careful: false }, (s) => isShade(s) || s.phase === 'combat');
+    const got = meet((n) => at(n), { type: 'explore' }, (s) => isShade(s) || s.phase === 'combat');
     expect(got.length).toBeGreaterThan(50);
     expect(got.every((s) => isShade(s) && s.phase === 'event' && !s.combat)).toBe(true);
     expect(new Set(got.map((s) => s.event!.eventId)).size).toBe(6);
@@ -172,11 +172,11 @@ describe('影が出るところ', () => {
     for (const area of Object.keys(COUNT)) {
       const ids = ALL.filter((e) => e.area === area).map((e) => e.id);
       const met = (s: RunState): boolean => isShade(s) || s.phase === 'combat';
-      const got = meet((n) => at(n, 'miho', 'miho_a', area), { type: 'explore', careful: false }, met);
+      const got = meet((n) => at(n, 'miho', 'miho_a', area), { type: 'explore' }, met);
       expect(got.length, area).toBeGreaterThan(30);
       expect(got.every(isShade), area).toBe(true);
       expect(new Set(got.map((s) => s.event!.eventId)), area).toEqual(new Set(ids));
-      const all = meet((n) => ({ ...at(n, 'miho', 'miho_a', area), eventCounts: Object.fromEntries(ids.map((x) => [x, 1])) }), { type: 'explore', careful: false }, met);
+      const all = meet((n) => ({ ...at(n, 'miho', 'miho_a', area), eventCounts: Object.fromEntries(ids.map((x) => [x, 1])) }), { type: 'explore' }, met);
       expect(all.length, area).toBeGreaterThan(30);
       expect(all.some(isShade), area).toBe(false);
     }
@@ -185,9 +185,9 @@ describe('影が出るところ', () => {
   it('同じ影は1ランに1度だけ。6つとも出たあとは、これまでどおり戦闘になる', () => {
     const seen = (ids: string[]) => (n: number): RunState => ({ ...at(n), eventCounts: Object.fromEntries(ids.map((x) => [x, 1])) });
     const five = SHADES.slice(1).map((e) => e.id);
-    const one = meet(seen(five), { type: 'explore', careful: false }, isShade);
+    const one = meet(seen(five), { type: 'explore' }, isShade);
     expect(new Set(one.map((s) => s.event!.eventId))).toEqual(new Set([SHADES[0]!.id]));
-    const all = meet(seen(SHADES.map((e) => e.id)), { type: 'explore', careful: false }, (s) => isShade(s) || s.phase === 'combat');
+    const all = meet(seen(SHADES.map((e) => e.id)), { type: 'explore' }, (s) => isShade(s) || s.phase === 'combat');
     expect(all.length).toBeGreaterThan(50);
     expect(all.some(isShade)).toBe(false);
   });
@@ -200,7 +200,7 @@ describe('影が出るところ', () => {
     };
     const id = c.companions.find((x) => x.id === 'sayuri')?.callerEnemyId;
     expect(id).toBeTruthy();
-    const got = meet(lost, { type: 'explore', careful: false }, (s) => s.phase === 'combat');
+    const got = meet(lost, { type: 'explore' }, (s) => s.phase === 'combat');
     expect(got.length).toBeGreaterThan(5);
     expect(got.every((s) => s.combat!.enemies[0]!.enemyId === id)).toBe(true);
   });

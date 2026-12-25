@@ -127,10 +127,6 @@
                 {
                   "type": "loot",
                   "pool": "shopping"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -238,10 +234,6 @@
               "text": "薬局の看板の十字が、雨に濡れて光っていた。",
               "effects": [
                 {
-                  "type": "time",
-                  "minutes": 10
-                },
-                {
                   "type": "despair",
                   "value": 2
                 }
@@ -303,7 +295,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             },
@@ -312,7 +304,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 },
                 {
                   "type": "material",
@@ -329,10 +321,6 @@
             "success": {
               "text": "店の奥の柱時計が、止まった時刻を指していた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 2
@@ -377,7 +365,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             },
@@ -405,7 +393,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 10
+                  "minutes": 30
                 },
                 {
                   "type": "mind",
@@ -421,10 +409,6 @@
             "success": {
               "text": "歌は、アーケードの端まで追いかけてきた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 2
@@ -502,7 +486,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "mind",
@@ -545,10 +529,6 @@
                 {
                   "type": "learnRecipe",
                   "recipeId": "r_lantern"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -579,7 +559,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -590,12 +570,7 @@
             "kind": "auto",
             "success": {
               "text": "ランタンの明かりを背に、店を出た。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 5
-                }
-              ]
+              "effects": []
             }
           }
         ]

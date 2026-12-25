@@ -5,7 +5,7 @@
  */
 import { byId } from './content';
 import { Rng } from './rng';
-import { addItem, addMaterial, addTime, canAddItem, type Ctx } from './rules';
+import { addItem, addMaterial, canAddItem, type Ctx } from './rules';
 import type { Content, InvEntry, RunState, ShopGoodsRef, ShopState, ShopWantedDef } from './types';
 
 export function emptyShop(): ShopState {
@@ -110,11 +110,10 @@ export function canEnterShop(s: RunState, c: Content): boolean {
   return s.phase === 'area' && s.locationId === c.shop.location && !s.shop.inside;
 }
 
-/** 店に入る（10分、絶望値は変わらない）。返り値は本文 */
+/** 店に入る（時間も絶望値も変わらない）。返り値は本文 */
 export function enterShop(ctx: Ctx): string {
   const { s, c } = ctx;
   if (!canEnterShop(s, c)) throw new Error('店に入れない');
-  addTime(ctx, c.shop.visitMinutes);
   s.shop.inside = true;
   const first = !s.shop.visited;
   s.shop.visited = true;

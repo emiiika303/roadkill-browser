@@ -245,7 +245,7 @@
                   },
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "@quest"
@@ -291,12 +291,7 @@
               "kind": "auto",
               "success": {
                 "text": "駅を離れても、四階の窓は見えた。\n人影は、まだ指をさしている。\n今度は、駅のホームのほうを。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -326,12 +321,7 @@
               "kind": "auto",
               "success": {
                 "text": "止まった時計に背を向けて、\n駅を離れた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -412,12 +402,7 @@
               "kind": "auto",
               "success": {
                 "text": "改札を出る背中に、声がかかった。\n「…オワスレモノハァ……アリマセンカァ…」\n親切な言葉だから、よけいに怖かった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -447,12 +432,7 @@
               "kind": "auto",
               "success": {
                 "text": "散らばった切符を踏まないように、\n駅を出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -500,12 +480,7 @@
               "kind": "auto",
               "success": {
                 "text": "うしろ向きに、階段を下りた。\n空けてくれた場所は、いつまでも\n空いたままだった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ],
@@ -542,7 +517,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   },
                   {
                     "type": "quest",
@@ -684,12 +659,7 @@
               },
               "success": {
                 "text": "終電の切符を、手のひらにのせた。\nぱちん。はさみが鳴る。\n「……まだ、間に合いますよ」\nベルを鳴らしていた、あの人の声だ。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "found"
               },
               "failure": {

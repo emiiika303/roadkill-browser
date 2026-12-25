@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
-import { applyEffect, availableQuestStages, canBaseAction, canRepair, escapeRoutes, findPath, questState, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
+import { applyEffect, availableQuestStages, canBaseAction, canRepair, craftMinutes, escapeRoutes, findPath, questState, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addCondition, chanceAtLeast, changeDespair, type Ctx, effectiveStat, gainXp, individualKnown, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
@@ -51,7 +51,7 @@ describe('決定性（T12）', () => {
     const run = (): RunState => {
       let s = inHub(77);
       s = step(s, { type: 'travel', to: 'residential' }, c);
-      for (let i = 0; i < 3 && s.phase === 'area'; i++) s = step(s, { type: 'explore', careful: false }, c);
+      for (let i = 0; i < 3 && s.phase === 'area'; i++) s = step(s, { type: 'explore' }, c);
       return s;
     };
     expect(JSON.stringify(run())).toEqual(JSON.stringify(run()));
@@ -104,16 +104,26 @@ describe('状態（T21）', () => {
 });
 
 describe('クラフト（T18）', () => {
-  it('素材を消費して作り、30分ごとに絶望値+1（端数は持ち越し）', () => {
+  it('素材を消費して作り、30分ごとに絶望値+1', () => {
     let s = inHub();
     s.materials = { wood: 2, nails: 2 };
     const d0 = s.despair;
-    s = step(s, { type: 'craft', recipeId: 'r_nail_bat' }, c); // 20分
+    s = step(s, { type: 'craft', recipeId: 'r_nail_bat' }, c);
     expect(s.inventory.some((e) => e.itemId === 'w_nail_bat')).toBe(true);
     expect(s.materials['wood']).toBe(1);
-    expect(s.despair).toBe(d0);
-    s = step(s, { type: 'craft', recipeId: 'r_nail_bat' }, c); // 合計40分
     expect(s.despair).toBe(d0 + 1);
+    s = step(s, { type: 'craft', recipeId: 'r_nail_bat' }, c);
+    expect(s.despair).toBe(d0 + 2);
+  });
+
+  it('拓也［機械いじり］は、60分の物が30分に、30分の物は時間がかからない。料理は変わらない（C81）', () => {
+    let s = inHub(1, 'takuya', 'takuya_b');
+    expect([craftMinutes(s, c, 'r_bumper'), craftMinutes(s, c, 'r_nail_bat'), craftMinutes(s, c, 'r_tea')]).toEqual([30, 0, 30]);
+    s.materials = { wood: 1, nails: 1 };
+    const { clock, despair } = s;
+    s = step(s, { type: 'craft', recipeId: 'r_nail_bat' }, c);
+    expect([s.clock, s.despair]).toEqual([clock, despair]);
+    expect(s.lastResult?.text).not.toContain('分）');
   });
 
   it('素材が足りなければ作れない', () => {
@@ -153,7 +163,7 @@ describe('イベント（T09・T20）', () => {
     let s = inHub(11);
     s = step(s, { type: 'travel', to: 'residential' }, c);
     for (let i = 0; i < 60 && s.phase !== 'result'; i++) {
-      if (s.phase === 'area') s = step(s, { type: 'explore', careful: true }, c);
+      if (s.phase === 'area') s = step(s, { type: 'explore' }, c);
       else if (s.phase === 'event') {
         if (s.event?.result) s = step(s, { type: 'continue' }, c);
         else {
@@ -392,7 +402,7 @@ describe('クエスト（T02・T06・T17）', () => {
     s = step(s, { type: 'questDepart', questId: 'q_garage', stageId: main.stage.id }, c);
     expect(s.phase).toBe('event');
     expect(s.event?.eventId).toBe(main.stage.eventId);
-    expect(s.clock - t0).toBe(20);
+    expect(s.clock - t0).toBe(30);
     expect(s.despair).toBe(d0);
     // 別のエリアの依頼へは、移動してから始まる
     let r = inHub();
@@ -626,7 +636,7 @@ describe('経験値とレベル（GDD v0.7 5.4）', () => {
 
     let ex = inHub(3);
     ex = step(ex, { type: 'travel', to: 'residential' }, c);
-    if (ex.phase === 'area') ex = step(ex, { type: 'explore', careful: true }, c);
+    if (ex.phase === 'area') ex = step(ex, { type: 'explore' }, c);
     expect(ex.player.xp).toBe(0);
   });
 

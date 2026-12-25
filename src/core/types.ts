@@ -68,7 +68,7 @@ export type TraitEffect =
   | { type: 'moveMinutes'; value: number }
   /** 戦闘で先制する重みを増やす（その分、ふつうが減る） */
   | { type: 'firstStrike'; value: number }
-  /** 料理で、確率で食料を使わない */
+  /** 料理で、確率で食材が1つ減らずに済む */
   | { type: 'cookSave'; chance: number }
   /** 車の修理の判定に補正 */
   | { type: 'repairBonus'; value: number }
@@ -205,7 +205,6 @@ export interface ShopDef {
   shopName: string;
   location: string;
   keeper: { name: string; fullName: string; kana: string; profile: string };
-  visitMinutes: number;
   stockSize: number;
   /** 引き取るときの割合（欲しがっている種類は満額） */
   buyRate: number;
@@ -1410,7 +1409,7 @@ export type Command =
   | { type: 'travel'; to: string }
   /** 着いた時の場面を読み終わった */
   | { type: 'arrive' }
-  | { type: 'explore'; careful: boolean }
+  | { type: 'explore' }
   | { type: 'questDepart'; questId: string; stageId: string }
   | { type: 'repair' }
   | { type: 'escape'; routeId: string }

@@ -364,12 +364,7 @@
               "kind": "auto",
               "success": {
                 "text": "商店街まで、早足で戻った。\nびいい、という音が、\nまだ耳の奥で続いている。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -399,12 +394,7 @@
               "kind": "auto",
               "success": {
                 "text": "箱を抱えて、住宅街へ向かった。\n歩くたびに、からから、と鳴る。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -464,12 +454,7 @@
               "kind": "auto",
               "success": {
                 "text": "出口まで来て、足が止まった。\n来たときにはなかった箱が、一つある。\nちょうど、自分が入る大きさだった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -748,7 +733,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "deliver"
@@ -811,10 +796,6 @@
                   {
                     "type": "quest",
                     "action": "subComplete"
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ]
               }

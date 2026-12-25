@@ -17,7 +17,7 @@ const standIn = (s: RunState, area: string): RunState => {
   Object.assign(x.player, { hp: 20, mind: 20, pendingLevelUps: 0 });
   return x;
 };
-const explore = (s: RunState): RunState => step(s, { type: 'explore', careful: false }, c);
+const explore = (s: RunState): RunState => step(s, { type: 'explore' }, c);
 const isCall = (s: RunState): boolean => !!s.event && byId(c.events, s.event.eventId).kind === 'call';
 /** その活路だけが、あと1回で見つかる状態 */
 const about = (questId: string, at: number, seed = 1): RunState => {
@@ -132,7 +132,7 @@ describe('前ぶれと発生の場面', () => {
     for (const q of c.quests) {
       const found = explore(about(q.id, 1));
       expect(isCall(found)).toBe(true);
-      expect(found.clock).toBe(about(q.id, 1).clock + 20);
+      expect(found.clock).toBe(about(q.id, 1).clock + 30);
       expect(visibleChoices(found, c).map((x) => x.label)).toEqual(['このまま向かう', '場所だけ覚えておく']);
       const news = `活路を見つけた：${byId(c.parts, q.partId).name}「${q.title}」`;
 

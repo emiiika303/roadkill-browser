@@ -145,7 +145,7 @@ describe('効果音のきっかけ（新しい音源の効果音）', () => {
     expect(soundCues(a, home, { type: 'travel', to: 'base' }, c)).toEqual(['door']);
     const got = clone(a);
     got.materials['m_cloth'] = (got.materials['m_cloth'] ?? 0) + 1;
-    expect(soundCues(a, got, { type: 'explore', careful: false }, c)).toEqual(['found']);
+    expect(soundCues(a, got, { type: 'explore' }, c)).toEqual(['found']);
     const used = clone(got);
     used.materials['m_cloth'] = (used.materials['m_cloth'] ?? 0) - 1;
     expect(soundCues(got, used, { type: 'useItem', index: 0 }, c)).toEqual(['itemUse']);

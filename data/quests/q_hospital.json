@@ -682,10 +682,6 @@
                   {
                     "type": "noise",
                     "value": 2
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ]
               }
@@ -696,12 +692,7 @@
               "kind": "auto",
               "success": {
                 "text": "外へ出たとたん、放送が鳴った。\n「…九名ェ……」\n引かれた一人は、自分だった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -869,12 +860,7 @@
               "kind": "auto",
               "success": {
                 "text": "階段を、息を殺して下りた。\n外から見上げると、三階の窓で、\n看護婦が小さく手を振っていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -888,10 +874,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "beds"
@@ -914,10 +896,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "chart"
                   }
@@ -938,10 +916,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "call"
@@ -964,10 +938,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "log"
                   }
@@ -988,10 +958,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "cart"
@@ -1929,12 +1895,7 @@
               "kind": "auto",
               "success": {
                 "text": "坂を下りるあいだも、呼び鈴は\n同じ間をあけて、鳴り続けていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -1949,10 +1910,6 @@
               "success": {
                 "text": "塀の裏で、やせた犬がもがいていた。\n首輪を外してやると、手を一度なめて、\n坂の下へ走っていった。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -1989,10 +1946,6 @@
                 "text": "「三階の看護婦さんがおかしいの。でも、\n　寝ている人には、何もしない。\n　だから、お願い。起きないで」\n女の人の声で、それだけ言って切れた。",
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "decode",
                     "enemyId": "EN09"
                   }
@@ -2027,10 +1980,6 @@
               "success": {
                 "text": "「院長先生は、いい人だよ。\n　だから、誰にも言えなかったのさ」\nおばあさんは、みかんを一つ\n投げてくれた。甘くて、涙が出た。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -2075,12 +2024,7 @@
               },
               "success": {
                 "text": "呼び鈴が鳴るのに合わせて、\n縁側の戸を、少しずつ開けた。\nピンポーン。きしむ音は、消えた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "study"
               },
               "failure": {
@@ -2484,12 +2428,7 @@
               "kind": "auto",
               "success": {
                 "text": "「…五番ノォ……番号札ノォ……」\n数える声を背中に聞きながら、\n来た道を戻った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -2530,7 +2469,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "counter"
@@ -2548,10 +2487,6 @@
               "success": {
                 "text": "「あそこの客は、呼ばれるまで待つ。\n　店の奥さんに『すみません』と\n　言えば、ちゃんと頭を下げるよ。\n　……昔から、そういう人だった」",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "decode",
                     "enemyId": "EN03"
@@ -2587,10 +2522,6 @@
               "success": {
                 "text": "九番の札のそばに、買い物袋があった。\n持ち主は、見当たらない。\n使えそうな物を、一つもらった。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "loot",
                     "pool": "shopping"
@@ -2639,7 +2570,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "shelf"
@@ -3062,12 +2993,7 @@
               "kind": "auto",
               "success": {
                 "text": "目をそらさずに、階段まで下がった。\n上りはじめると、放送が鳴る。\n「…患者ガァ…一名ェ……逃ゲマシタ」",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3235,12 +3161,7 @@
               "kind": "auto",
               "success": {
                 "text": "そっと体を引いて、階段まで下がった。\n院長は、誰もいない所へ\nまだ、聴診器を当てている。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3280,12 +3201,7 @@
               "kind": "auto",
               "success": {
                 "text": "目をそらさずに、階段まで下がった。\n院長に見せる物を見つけて、\nまた来よう。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]

@@ -38,10 +38,6 @@
                 {
                   "type": "noise",
                   "value": 1
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -59,7 +55,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -70,12 +66,7 @@
             "kind": "auto",
             "success": {
               "text": "画面の光が、背中で小さくなった。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 5
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -150,12 +141,7 @@
             "kind": "auto",
             "success": {
               "text": "赤いランプは、まだ点滅していた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 5
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -189,10 +175,6 @@
                 {
                   "type": "fragment",
                   "id": "tf_order"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -225,10 +207,6 @@
                 {
                   "type": "noise",
                   "value": 2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -239,12 +217,7 @@
             "kind": "auto",
             "success": {
               "text": "伝票は、釘に刺さったまま揺れていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 5
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -324,12 +297,7 @@
             "kind": "auto",
             "success": {
               "text": "割れた窓の奥で、何かが光った気がした。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 5
-                }
-              ]
+              "effects": []
             }
           }
         ]

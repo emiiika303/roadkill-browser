@@ -75,12 +75,7 @@
             "kind": "auto",
             "success": {
               "text": "メーターの数字が、雨ににじんで見えた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -116,7 +111,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -131,10 +126,6 @@
                 {
                   "type": "despair",
                   "value": -2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }
@@ -146,10 +137,6 @@
             "success": {
               "text": "『ここで待つ』の字が、目の端に残った。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -228,7 +215,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -239,12 +226,7 @@
             "kind": "auto",
             "success": {
               "text": "使用中のランプが、背中で灯り続けていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -299,10 +281,6 @@
                 {
                   "type": "decode",
                   "enemyId": "EN11"
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             },
@@ -327,10 +305,6 @@
             "success": {
               "text": "叫び声を背に、駅を離れた。",
               "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                },
                 {
                   "type": "despair",
                   "value": 1
@@ -376,7 +350,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             },
@@ -409,7 +383,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -420,12 +394,7 @@
             "kind": "auto",
             "success": {
               "text": "点滅の間隔が、少しずつ遅くなっていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -509,7 +478,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }

@@ -640,10 +640,6 @@
                   {
                     "type": "noise",
                     "value": 2
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ]
               }
@@ -654,12 +650,7 @@
               "kind": "auto",
               "success": {
                 "text": "校門を出て、振り返った。\nいちばん前の子が、門のすぐ内側で\n片足を上げて、止まっていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -825,12 +816,7 @@
               "kind": "auto",
               "success": {
                 "text": "階段を下り、裏門から外へ出た。\n屋上の光が、背中で点滅していた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -844,10 +830,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "desk"
@@ -870,10 +852,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "board"
                   }
@@ -894,10 +872,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "script"
@@ -920,10 +894,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "shoes"
                   }
@@ -944,10 +914,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "code"
@@ -1912,12 +1878,7 @@
               "kind": "auto",
               "success": {
                 "text": "ぷつ。すうっ。\n糸の音は、角を曲がるまで聞こえた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -1932,10 +1893,6 @@
               "success": {
                 "text": "小さな子が三人、下りたところだった。\n目は澄んでいる。感染していない。\nこちらを見て、口に指を当てると、\n生け垣の穴へ、順番に消えていった。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -1979,10 +1936,6 @@
                 "text": "指が、そっと新聞をつかんだ。\n「…ゴクロウサマァ……」\n手は中へ引っこみ、しばらくして、\n紙をめくる音が聞こえてきた。",
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "mind",
                     "value": 1
                   }
@@ -2019,7 +1972,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "door"
@@ -2075,12 +2028,7 @@
               },
               "success": {
                 "text": "ぷつ、で一歩。すうっ、で一歩。\n糸の音に合わせて、廊下を抜けた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "study"
               },
               "failure": {
@@ -3325,12 +3273,7 @@
               "kind": "auto",
               "success": {
                 "text": "どん。どん。しゃん。\n太鼓は、同じ場所を回り続けていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3371,7 +3314,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "counter"
@@ -3390,10 +3333,6 @@
               "success": {
                 "text": "「あの子たちはね、放送には従うんだ。\n　チャイムを聞くと、教室へ戻る。\n　三年間、体で覚えたことは、\n　なかなか消えないものさ」",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "decode",
                     "enemyId": "EN05"
@@ -3429,10 +3368,6 @@
               "success": {
                 "text": "行き止まりに、箱が置いてあった。\n『ひつような　ひとへ』\n中に、使える物が入っている。\n誰かの、親切だった。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "loot",
                     "pool": "shopping"
@@ -3475,12 +3410,7 @@
               },
               "success": {
                 "text": "演歌の棚。民謡の棚。童謡の棚。\nしゃがんで進み、カウンターの\n裏側へ回りこんだ。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "shelf"
               },
               "failure": {
@@ -4724,12 +4654,7 @@
               "kind": "auto",
               "success": {
                 "text": "うしろ向きに、一段ずつ下りた。\nゆきえは、立ち上がらなかった。\n「…サヨウナラァ……」と言っただけだ。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -5737,12 +5662,7 @@
               "kind": "auto",
               "success": {
                 "text": "放送が鳴りだすのを待って、\n一気に階段を下りた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -5782,12 +5702,7 @@
               "kind": "auto",
               "success": {
                 "text": "次の放送が鳴るのを待って、下がった。\nゆきえに見せる物を見つけて、\nまた来よう。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]

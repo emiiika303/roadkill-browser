@@ -652,10 +652,6 @@
                   {
                     "type": "noise",
                     "value": 2
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ]
               }
@@ -666,12 +662,7 @@
               "kind": "auto",
               "success": {
                 "text": "土手を下りながら、もう一度数えた。\n二十二人。\n一人、いなくなっている。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -842,12 +833,7 @@
               "kind": "auto",
               "success": {
                 "text": "裏の畑から、堤防を離れた。\n茶の匂いが、しばらくついてきた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -861,10 +847,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "log"
@@ -887,10 +869,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "cups"
                   }
@@ -911,10 +889,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "boots"
@@ -937,10 +911,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "altar"
                   }
@@ -961,10 +931,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "scope"
@@ -1873,12 +1839,7 @@
               "kind": "auto",
               "success": {
                 "text": "がしゃん。がしゃん。\n機械の音が、背中を押してくる。\n今日は、ここまでにした。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -1925,7 +1886,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "door"
@@ -1943,10 +1904,6 @@
               "success": {
                 "text": "『おつかれさま　一本どうぞ』と、\n工場の人の字で、紙が貼ってある。\n感染した誰かが、裏で毎日、\n足してくれているらしい。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "loot",
                     "pool": "industrial"
@@ -1982,10 +1939,6 @@
               "success": {
                 "text": "「詰所のやつは、人を助けたがってる。\n　『ここにいる』と叫んでやれ。\n　喜んで、すっ飛んでいくぞ」",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "decode",
                     "enemyId": "EN08"
@@ -2039,12 +1992,7 @@
               },
               "success": {
                 "text": "消防士が背中を向けるたびに、\n毛布から毛布へ移った。\nどの毛布の下も、人形だった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "study"
               },
               "failure": {
@@ -3223,12 +3171,7 @@
               "kind": "auto",
               "success": {
                 "text": "寝息をさまさないように、引き返した。\n一台だけ、窓がくもっていない車がある。\n中の人は、起きていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3243,10 +3186,6 @@
               "success": {
                 "text": "窓が下りて、老夫婦が顔を出した。\n二人とも、感染していない。\n「眠っている人を起こさないようにね」\n飴玉を、ひとつくれた。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -3283,10 +3222,6 @@
                 "text": "下にいたのは、親猫と子猫だった。\n傘は、猫たちの屋根だったのだ。\n横に、使える物の入った袋がある。\n誰かが、餌といっしょに置いたらしい。",
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "loot",
                     "pool": "highway"
                   }
@@ -3321,10 +3256,6 @@
               "success": {
                 "text": "「止まれ……なんだ、感染してないな」\n若い検問の係が、顔を出した。\n「並んでる連中は、発車の合図で動く。\n　通りたいなら、そう言ってやれ」",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "decode",
                     "enemyId": "EN02"
@@ -3373,12 +3304,7 @@
               },
               "success": {
                 "text": "「失礼します」と、つい言ってしまった。\n誰も怒らず、少しずつつめてくれる。\n背中を向けたまま、通りぬけた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "shelf"
               },
               "failure": {
@@ -4603,12 +4529,7 @@
               "kind": "auto",
               "success": {
                 "text": "指を、一本ずつほどいた。\n「…マタァ……ヒトリィ……」\n悲しそうな声が、端まで伝わった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -5568,12 +5489,7 @@
               "kind": "auto",
               "success": {
                 "text": "しゃがんで、両手を引き抜いた。\n手首に、指の跡が赤く残った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -5613,12 +5529,7 @@
               "kind": "auto",
               "success": {
                 "text": "座りこんだ人たちの横を、下りた。\n振り返ると、また手をつないでいる。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]

@@ -46,7 +46,7 @@ describe('着いた時の場面', () => {
     expect(arrivalIllust(s, c)).toBeNull();
     const end = step(s, { type: 'arrive' }, c);
     expect(arrivalIllust(end, c)).toBe('shop_steps_in');
-    expect(arrivalIllust(step(end, { type: 'explore', careful: true }, c), c)).toBeNull();
+    expect(arrivalIllust(step(end, { type: 'explore' }, c), c)).toBeNull();
     expect(arrivalIllust({ ...end, locationId: 'residential' }, c)).toBeNull();
   });
   it('2回目は「着いた。」ではなく、場所の描写を出す', () => {

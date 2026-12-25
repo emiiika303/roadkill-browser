@@ -659,12 +659,7 @@
               "kind": "auto",
               "success": {
                 "text": "足音を立てないように、生け垣を離れた。\n「…タダイマァ……」\n声が、背中を追ってくる。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -836,12 +831,7 @@
               "kind": "auto",
               "success": {
                 "text": "勝手口まで、息を止めて戻った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -855,10 +845,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "calendar"
@@ -881,10 +867,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "table"
                   }
@@ -905,10 +887,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "shoes"
@@ -931,10 +909,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "diary"
                   }
@@ -955,10 +929,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "phone"
@@ -1717,12 +1687,7 @@
               "kind": "auto",
               "success": {
                 "text": "坂を下りるあいだ、背中に\nたくさんの目が貼りついていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -1769,7 +1734,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "desk"
@@ -1787,10 +1752,6 @@
               "success": {
                 "text": "「看護婦さんはね、寝てる人には\n　何もしないよ。ぼく、それで助かった」\n少年は少し笑って、裏の道へ\n走っていった。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "decode",
                     "enemyId": "EN09"
@@ -1855,7 +1816,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "desk"
@@ -1897,7 +1858,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "record"
@@ -2137,7 +2098,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   },
                   {
                     "type": "mind",
@@ -2272,12 +2233,7 @@
               "kind": "auto",
               "success": {
                 "text": "来た道を、走って引き返した。\nどこかの店で、呼び鈴が鳴った。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -2322,7 +2278,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "counter"
@@ -2392,7 +2348,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   },
                   {
                     "type": "mind",
@@ -2463,7 +2419,7 @@
                 "effects": [
                   {
                     "type": "time",
-                    "minutes": 20
+                    "minutes": 30
                   }
                 ],
                 "next": "shelf"
@@ -2861,12 +2817,7 @@
               "kind": "auto",
               "success": {
                 "text": "目をそらさずに、扉まで下がった。\n老人は、帽子を差し出したままだった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3029,12 +2980,7 @@
               "kind": "auto",
               "success": {
                 "text": "目をそらさずに、扉まで下がった。\n老人は、まだ返事を待っている。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3074,12 +3020,7 @@
               "kind": "auto",
               "success": {
                 "text": "目をそらさずに、扉まで下がった。\n奥さんの物を見つけて、また来よう。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]

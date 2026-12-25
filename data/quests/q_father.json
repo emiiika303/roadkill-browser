@@ -664,10 +664,6 @@
                   {
                     "type": "noise",
                     "value": 2
-                  },
-                  {
-                    "type": "time",
-                    "minutes": 10
                   }
                 ]
               }
@@ -678,12 +674,7 @@
               "kind": "auto",
               "success": {
                 "text": "「見つけたら、おしえてね」\n物置の声が、うしろで言った。\n「ぼく、ずっと、ここにいるから」",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -863,12 +854,7 @@
               "kind": "auto",
               "success": {
                 "text": "裏口から、静かに外へ出た。\n物置の前を通ると、中から\n「まだ？」と、小さな声がした。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -882,10 +868,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "diary"
@@ -908,10 +890,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "height"
                   }
@@ -932,10 +910,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "dish"
@@ -958,10 +932,6 @@
               "success": {
                 "effects": [
                   {
-                    "type": "time",
-                    "minutes": 10
-                  },
-                  {
                     "type": "clue",
                     "id": "shoes"
                   }
@@ -982,10 +952,6 @@
               "kind": "auto",
               "success": {
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "clue",
                     "id": "phone"
@@ -1852,12 +1818,7 @@
               "kind": "auto",
               "success": {
                 "text": "オルガンが、また間違えた。\n今度は、弾き直さなかった。\n窓から見られている気がして、\n振り返らずに門を出た。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -1872,10 +1833,6 @@
               "success": {
                 "text": "うさぎは三羽とも、丸々と太っていた。\n人の顔は忘れても、餌の時間だけは、\n忘れなかったのだ。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -1911,10 +1868,6 @@
               "success": {
                 "text": "女の人は、満足そうにうなずいた。\n渡りきるまで、車の来ない道で\nずっと、右と左を見てくれていた。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -1959,10 +1912,6 @@
               "success": {
                 "text": "一人の生徒が、水の中で歌っていた。\nチャイムの節だ。歌いおわると、\n全員が静かになって、頭まで沈んだ。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "decode",
                     "enemyId": "EN05"
@@ -2012,12 +1961,7 @@
               },
               "success": {
                 "text": "「…ユウタクゥン……」\n名前が呼ばれるたびに、一歩ずつ。\n机の陰を伝って、奥へ抜けた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "study"
               },
               "failure": {
@@ -2401,12 +2345,7 @@
               "kind": "auto",
               "success": {
                 "text": "来た道を引き返した。\n並んだ靴が、一足だけ、\nこちらを向いていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -2421,10 +2360,6 @@
               "success": {
                 "text": "中にいたのは、一匹の猫だった。\n鳴きもせず、旅行鞄の上から下りて、\nしっぽを立てて、歩いていった。\n鞄に、使える物が残っていた。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "loot",
                     "pool": "station"
@@ -2460,10 +2395,6 @@
               "success": {
                 "text": "「三つ先の町まで、空のまま」と頼む。\n感染した運転手は、うなずいた。\n車は、ゆっくりと走りだし、\n角を曲がって、見えなくなった。",
                 "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  },
                   {
                     "type": "mind",
                     "value": 1
@@ -2550,12 +2481,7 @@
               },
               "success": {
                 "text": "警備員の靴の先を、よけて進む。\n「…オ年ハァ……」\n質問は、いなくなった場所へ\n続いていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "shelf"
               },
               "failure": {
@@ -2963,12 +2889,7 @@
               "kind": "auto",
               "success": {
                 "text": "声を出さずに、一歩ずつ下がった。\n健一は、まだ笑っている。\n返事を、いつまでも待っていた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3136,12 +3057,7 @@
               "kind": "auto",
               "success": {
                 "text": "口を押さえたまま、うしろへ下がった。\n角を曲がるまで、息もしなかった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -3181,12 +3097,7 @@
               "kind": "auto",
               "success": {
                 "text": "作業着の胸を押して、逃げた。\n健一は追ってこない。電柱に戻って、\nまた、はじめから数えだした。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]

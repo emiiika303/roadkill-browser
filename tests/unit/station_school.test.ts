@@ -77,7 +77,7 @@ describe('駅前・学校（P4後半①）', () => {
       s.locationId = 'school';
       s.phase = 'area';
       s.eventCounts = shadesSeen('school');
-      s = step(s, { type: 'explore', careful: false }, c);
+      s = step(s, { type: 'explore' }, c);
       const ids = s.combat?.enemies.map((e) => e.enemyId) ?? [];
       if (ids[0] !== 'EN05') continue;
       if (ids.length === 2) pairs++;

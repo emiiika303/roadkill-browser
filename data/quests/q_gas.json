@@ -356,12 +356,7 @@
               "kind": "auto",
               "success": {
                 "text": "見張りの男が、大きく息をついた。\n追い返したかったのではない。\n巻きこまずにすんだ、という顔だった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ],
@@ -392,12 +387,7 @@
               "kind": "auto",
               "success": {
                 "text": "スタンドの声が聞こえなくなるまで、\n道の端を歩いた。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -533,12 +523,7 @@
               "kind": "auto",
               "success": {
                 "text": "上着をそのままにして、離れた。\n袖の穴が、頭から消えなかった。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ]
+                "effects": []
               }
             }
           ]
@@ -582,12 +567,7 @@
               },
               "success": {
                 "text": "がしゃん。店員が、顔を上げた。\n「…イラッシャイマセェェ……」\nこぼれた酒の前に膝をついて、\nエプロンで、ていねいにふきはじめる。",
-                "effects": [
-                  {
-                    "type": "time",
-                    "minutes": 10
-                  }
-                ],
+                "effects": [],
                 "next": "found"
               },
               "failure": {

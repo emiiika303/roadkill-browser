@@ -45,12 +45,7 @@
             },
             "failure": {
               "text": "「……ごめんなさい。まだ、信じられない」\n扉の向こうで、息をひそめる気配がする。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -116,7 +111,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -185,12 +180,7 @@
             },
             "failure": {
               "text": "「わしは、ここで待っとる人がおるんだ」\n老人は首を振って、ポストの口を見つめた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -224,12 +214,7 @@
             "kind": "auto",
             "success": {
               "text": "「北へ抜けるなら、ブロック塀の切れ目を通りなさい。奴らはあそこを知らん」\n老人は、また地図に目を落とした。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -256,7 +241,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -397,7 +382,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -467,12 +452,7 @@
             },
             "failure": {
               "text": "「口がうまいやつは信用しねえ主義でな」\n男は窓を閉めた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -538,7 +518,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -608,12 +588,7 @@
             },
             "failure": {
               "text": "「……すみません。まだ、親方が戻ってくる気がして」\n若者は、旋盤の陰から出てこない。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -679,7 +654,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -749,12 +724,7 @@
             },
             "failure": {
               "text": "「……ごめんなさい。まだ、ここで待ってないと」\n女の子は、毛布を頭までかぶった。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -820,7 +790,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -890,12 +860,7 @@
             },
             "failure": {
               "text": "「すまない。私の持ち場はここだ」\n警察官は、また無線機に向き直った。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -961,7 +926,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }
@@ -1030,12 +995,7 @@
             },
             "failure": {
               "text": "「すみません。……まだ、外に出る勇気がなくて」\n扉の向こうで、ページをめくる音がする。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ],
+              "effects": [],
               "next": "wait"
             }
           },
@@ -1101,7 +1061,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 40
+                  "minutes": 60
                 }
               ]
             }

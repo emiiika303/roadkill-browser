@@ -108,7 +108,8 @@ describe('周回ごとの真相と、調べられる場所', () => {
       expect(ids(s)).toEqual(i < 2 ? ['more', 'out'] : ['out']);
       if (i < 2) s = choose(s, 'more');
     }
-    expect(s.clock - t0).toBe(30);
+    // 引き出しを開けるような小さな動作では、時間は進まない（C81）
+    expect(s.clock).toBe(t0);
     expect(searchesLeft(s, c, Q)).toBe(0);
     expect(clueNotes(s, c, Q)).toHaveLength(3);
   });

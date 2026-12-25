@@ -60,7 +60,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -71,12 +71,7 @@
             "kind": "auto",
             "success": {
               "text": "食券機の『本日の定食』の札が、雨風に揺れていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -151,7 +146,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -162,12 +157,7 @@
             "kind": "auto",
             "success": {
               "text": "フォークリフトの警告灯が、雨の中で回り続けていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -203,7 +193,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -254,7 +244,7 @@
               "effects": [
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 },
                 {
                   "type": "despair",
@@ -328,12 +318,7 @@
             "kind": "auto",
             "success": {
               "text": "ロッカーの名札を、一つずつ読んでから出た。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -412,12 +397,7 @@
             "kind": "auto",
             "success": {
               "text": "守衛所の明かりが、背中で灯り続けていた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -500,12 +480,7 @@
             "kind": "auto",
             "success": {
               "text": "風向きが変わる前に、その場を離れた。",
-              "effects": [
-                {
-                  "type": "time",
-                  "minutes": 10
-                }
-              ]
+              "effects": []
             }
           }
         ]
@@ -545,7 +520,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             },
@@ -559,7 +534,7 @@
                 },
                 {
                   "type": "time",
-                  "minutes": 20
+                  "minutes": 30
                 }
               ]
             }
@@ -575,10 +550,6 @@
                   "type": "material",
                   "materialId": "rubber",
                   "qty": 2
-                },
-                {
-                  "type": "time",
-                  "minutes": 10
                 }
               ]
             }

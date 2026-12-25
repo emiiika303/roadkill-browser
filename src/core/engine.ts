@@ -186,7 +186,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     seenEnemies: [],
   };
   const ctx: Ctx = { s, c, rng, changes: [] };
-  // 共通の初期品（GDD外の試作用：水1・食料1、車のトランクの木材1・釘1）＋特性セットの初期品
+  // 共通の初期品（GDD外の試作用：水1・食材1、車のトランクの木材1・釘1）＋特性セットの初期品
   addMaterial(ctx, 'water', 1);
   addMaterial(ctx, 'food', 1);
   addMaterial(ctx, 'wood', 1);
@@ -323,7 +323,7 @@ function dispatch(ctx: Ctx, cmd: Command): void {
       return;
     case 'explore':
       expectPhase(s, ['area']);
-      explore(ctx, cmd.careful);
+      explore(ctx);
       return;
     case 'questDepart':
       expectPhase(s, ['hub', 'area']);
@@ -447,7 +447,7 @@ function pickShade(ctx: Ctx): EventDef | null {
 }
 
 /** 探索中と移動中の遭遇。line は、いきなり戦闘になるときの知らせの文 */
-function startEncounter(ctx: Ctx, careful: boolean, line: string): void {
+function startEncounter(ctx: Ctx, exploring: boolean, line: string): void {
   const { s, c, rng } = ctx;
   const loc = byId(c.locations, s.locationId);
   // 去った仲間が「呼ぶ者」として現れることがある（GDD 12.4）
@@ -465,8 +465,8 @@ function startEncounter(ctx: Ctx, careful: boolean, line: string): void {
   // 集団で現れやすい種類は、もう1体いっしょに来ることがある（GDD 8.4）
   const group = byId(c.enemies, id).groupChance ?? 0;
   const enemies = group > 0 && rng.next() < group ? [id, id] : [id];
-  // 先制・不意打ちは開始時に抽選する（慎重な探索なら先制しやすい）
-  startCombat(ctx, { enemies, start: 'random', careful });
+  // 先制・不意打ちは開始時に抽選する（探索中は、移動中より先手を取りやすい）
+  startCombat(ctx, { enemies, start: 'random', exploring });
   s.phase = 'combat';
 }
 
@@ -605,11 +605,14 @@ function chooseCall(ctx: Ctx, ev: EventDef, go: boolean): void {
   endEvent(ctx);
 }
 
-function explore(ctx: Ctx, careful: boolean): void {
+/** 探索にかかる時間（分） */
+export const EXPLORE_MINUTES = 30;
+
+function explore(ctx: Ctx): void {
   const { s, c, rng } = ctx;
   s.lastResult = null;
   s.stats.explores++;
-  addTime(ctx, careful ? 40 : 20);
+  addTime(ctx, EXPLORE_MINUTES);
   changeDespair(ctx, exploreDespair(s));
   if (checkDefeat(ctx)) return;
 
@@ -638,8 +641,8 @@ function explore(ctx: Ctx, careful: boolean): void {
   );
   const sense = !!hasTrait(s, c, 'fragmentSense');
   const noise = s.areaNoise[s.locationId] ?? 0;
-  let encounterWeight = 4 + areaRisk(s, c, s.locationId) * 2 + noise * 2 + despairStage(s.despair) * 2;
-  if (careful) encounterWeight = Math.floor(encounterWeight / 2);
+  // 前の「探索」と「慎重な探索（遭遇は半分）」の中間（GDD C81）
+  const encounterWeight = Math.floor((4 + areaRisk(s, c, s.locationId) * 2 + noise * 2 + despairStage(s.despair) * 2) * 0.75);
   type Pick = { kind: 'event'; ev: EventDef } | { kind: 'encounter' } | { kind: 'scavenge' };
   const table: { value: Pick; weight: number }[] = [
     ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: eventWeight(s, c, ev, sense) })),
@@ -653,7 +656,7 @@ function explore(ctx: Ctx, careful: boolean): void {
     return;
   }
   if (pick.kind === 'encounter') {
-    startEncounter(ctx, careful, careful ? '物陰から、先に相手を見つけた。' : '角を曲がったところで、目が合った。');
+    startEncounter(ctx, true, '角を曲がったところで、目が合った。');
     return;
   }
   const loc = byId(c.locations, s.locationId);
@@ -769,7 +772,6 @@ function choose(ctx: Ctx, choiceId: string): void {
     if (r.result === 'failure' && ch.failure) outcome = ch.failure;
     if (r.result === 'partial') {
       // 代償付き成功：成功の結果に、小さな消耗が加わる
-      addTime(ctx, 10);
       changeMind(ctx, -1);
     }
   }
@@ -1101,11 +1103,14 @@ function questDepart(ctx: Ctx, questId: string, stageId: string): void {
   beginQuestScene(ctx, questId, found.stage);
 }
 
+/** 活路の場面を始めるときにかかる時間（分） */
+export const QUEST_SCENE_MINUTES = 30;
+
 function beginQuestScene(ctx: Ctx, questId: string, stage: QuestStageDef): void {
   const { s, c } = ctx;
   s.pendingQuestStage = null;
   s.currentQuestId = questId;
-  addTime(ctx, 20);
+  addTime(ctx, QUEST_SCENE_MINUTES);
   if (checkDefeat(ctx)) return;
   startEvent(ctx, byId(c.events, stage.eventId));
 }
@@ -1246,7 +1251,7 @@ function repair(ctx: Ctx): void {
   s.vehicle.repairTries++;
   const minutes = repairMinutes(s, c);
   addTime(ctx, minutes);
-  changeDespair(ctx, Math.max(1, Math.round(minutes / 60)));
+  changeDespair(ctx, Math.max(1, Math.round(minutes / 30)));
   if (checkDefeat(ctx)) return;
   const mod = repairMod(s, c);
   const r = rollCheck(ctx, mod, v.repairTarget);
@@ -1363,7 +1368,8 @@ function maybeRaid(ctx: Ctx): void {
 
 export function craftMinutes(s: RunState, c: Content, recipeId: string): number {
   const r = byId(c.recipes, recipeId);
-  return hasTrait(s, c, 'craftTimeHalf') && !r.kitchen ? Math.ceil(r.minutes / 2) : r.minutes;
+  // 半分にする時も、進む時間は30分きざみ：60分は30分に、30分の物は時間がかからない
+  return hasTrait(s, c, 'craftTimeHalf') && !r.kitchen ? (r.minutes > 30 ? 30 : 0) : r.minutes;
 }
 
 /** 車両強化を取り付けられる数（拓也［機械いじり］は+1） */
@@ -1435,7 +1441,7 @@ function craft(ctx: Ctx, recipeId: string): void {
     text += `\n${c.text.safehouse.cook.fear}`;
   }
   if (checkDefeat(ctx)) return;
-  setResult(ctx, text || `${r.name}を作った。（${minutes}分）`);
+  setResult(ctx, text || `${r.name}を作った。${minutes ? `（${minutes}分）` : ''}`);
 }
 
 // ---------------------------------------------------------------- 持ち物
@@ -1488,7 +1494,6 @@ function inventoryCommand(ctx: Ctx, cmd: Extract<Command, { type: 'equip' | 'une
   }
   useItemEffect(ctx, entry.itemId);
   removeItem(ctx, entry.itemId, 1);
-  addTime(ctx, 5);
   if (checkDefeat(ctx)) return;
   setResult(ctx, `${def.name}を使った。`);
 }
@@ -1569,7 +1574,7 @@ function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind' | 'trait', traitId?: str
 
 export const BASE_ACTIONS: Record<BaseActionId, { label: string; minutes: number; despair: number; oncePerQuest: boolean }> = {
   bath: { label: '入浴', minutes: 30, despair: 1, oncePerQuest: true },
-  news: { label: 'ニュースを見る', minutes: 10, despair: 1, oncePerQuest: true },
+  news: { label: 'ニュースを見る', minutes: 30, despair: 1, oncePerQuest: true },
   barricade: { label: 'バリケード補強', minutes: 60, despair: 2, oncePerQuest: false },
 };
 export const BARRICADE_COST = [

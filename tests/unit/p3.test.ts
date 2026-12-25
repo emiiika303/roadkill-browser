@@ -305,7 +305,7 @@ describe('周回の記録（GDD 14.2）と解放（GDD 14.1）', () => {
     s.locationId = 'hospital';
     s.phase = 'area';
     for (let i = 0; i < 30; i++) {
-      s = step(s, { type: 'explore', careful: false }, c);
+      s = step(s, { type: 'explore' }, c);
       expect(s.event?.eventId ?? '').not.toBe('ev_tf_records');
       s.event = null;
       s.combat = null;
@@ -374,7 +374,7 @@ describe('決定性', () => {
       let s = withCompanion(inHub(77), 'sayuri');
       s = step(s, { type: 'talk', companionId: 'sayuri' }, c);
       s = step(s, { type: 'travel', to: 'hospital' }, c);
-      for (let i = 0; i < 5 && s.phase === 'area'; i++) s = step(s, { type: 'explore', careful: true }, c);
+      for (let i = 0; i < 5 && s.phase === 'area'; i++) s = step(s, { type: 'explore' }, c);
       return s;
     };
     expect(run()).toEqual(run());
