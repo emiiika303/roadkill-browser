@@ -570,7 +570,7 @@
               "illust": "river_line"
             },
             {
-              "text": "端から数えると、二十三人いた。\n小屋へ行くには、あの列を\n通りぬけるしかない。",
+              "text": "端から数えると、二十三人いた。\nどの背中も、少しも動かない。",
               "illust": "river_line",
               "next": "もう一度数える"
             },
@@ -605,6 +605,15 @@
               "text": "（ずっと川風に当たっているのに、\n　誰も震えていない。\n　体の中は、四十度をこえているはず）",
               "thought": true,
               "illust": "river_gap"
+            },
+            {
+              "text": "欲しいのは、ガソリンだ。\n川の向こうの、小屋にある。\nそこへ行く道は、堤防しかない。"
+            },
+            {
+              "text": "その堤防を、感染者がふさいでいる。\n手をつないで、川を見ている。\n誰も、襲ってはこない。"
+            },
+            {
+              "text": "何かを、待っているようだ。\n待っているものが分かれば、\n手を離して、道をあけてくれる\nかもしれない。"
             }
           ],
           "text": "川べりの家の窓で、おばあさんが\n手まねきをしている。目は澄んでいる。\n感染していない人だった。",
@@ -614,7 +623,7 @@
               "label": "おばあさんの家へ行く",
               "kind": "auto",
               "success": {
-                "text": "「お入り。戸を閉めて、早く」\n水門番の家だという。\nあの人たちのことを、\n何か知っているかもしれない。",
+                "text": "「お入り。戸を閉めて、早く」\nこのおばあさんなら、\nあの人たちのことを、\n何か知っているかもしれない。",
                 "effects": [
                   {
                     "type": "quest",
@@ -757,7 +766,7 @@
         "start": {
           "pages": [
             {
-              "text": "「とめ、といいます。八十二です」\nおばあさんは、玄関に鍵をかけた。\n「うちは代々、水門の番をしてきてね」"
+              "text": "「とめ、といいます。八十二です」\nこの家で、夫の清造と二人、\n水門の番をしてきたという。\n清造の姿は、どこにもなかった。"
             },
             {
               "text": "ちゃぶ台いっぱいに、湯のみがある。\nどれにも、熱い茶がついであった。\n「あの人たちに、出すんだよ」",
@@ -798,10 +807,7 @@
               "text": "そう言いながら、右の手のひらを\n何度も、割烹着でぬぐっている。\n「……ぬれた手は、すべるからねえ」"
             },
             {
-              "text": "何かを、隠している。"
-            },
-            {
-              "text": "正しい言葉で応えてやれば、\n感染者は、おとなしくなることがある。\nあの列にも、待つ何かがあるはずだ。"
+              "text": "何かを、隠している。\n正しい言葉で応えてやれば、\n感染者は、おとなしくなることがある。"
             }
           ],
           "text": "「お茶を出してくるよ」と、とめは\n勝手口から出ていった。\nいまのうちに、調べられそうだ。",
@@ -1205,7 +1211,7 @@
                   "id": "lost"
                 }
               ],
-              "text": "まん中の一つだけ、伏せてあった。\n古い、大きな湯のみだ。\n底に『清造』と書いてある。\nとめの、夫の名前だろうか。"
+              "text": "まん中の一つだけ、伏せてあった。\n古い、大きな湯のみだ。\n底に『清造』と書いてある。\nとめの、夫の物だった。"
             },
             {
               "if": [
@@ -2196,7 +2202,8 @@
                     "itemId": "k_mallet",
                     "qty": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2226,7 +2233,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2241,7 +2249,7 @@
               "label": "ハンドルを持っていく",
               "kind": "auto",
               "success": {
-                "text": "肩にかつぐと、骨がきしんだ。\n水門が閉まれば、水は引くはずだ。",
+                "text": "肩にかつぐと、骨がきしんだ。\n直したばかりの軸が、\n新しく光っている。",
                 "effects": [
                   {
                     "type": "clue",
@@ -2252,7 +2260,8 @@
                     "itemId": "k_gate_handle",
                     "qty": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2282,7 +2291,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2297,13 +2307,14 @@
               "label": "出動の記録を覚える",
               "kind": "auto",
               "success": {
-                "text": "列のすき間は、清造の場所だ。\nあの人たちは、まだ待っている。",
+                "text": "記録を、元の場所に戻した。\n赤い線は、何度も引き直してあった。",
                 "effects": [
                   {
                     "type": "clue",
                     "id": "post"
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2328,7 +2339,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2337,6 +2349,811 @@
                   "id": "lost"
                 }
               ]
+            }
+          ]
+        },
+        "recap": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、橋が開くのを\n待っている。開いたら、とめが\n半鐘を鳴らす約束だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、橋が開くのを\n待っている。朝には開くと、\nとめが伝えたからだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n半鐘の木槌は、詰所にあった。\n三つ続けて打てば、\n「もう安心」の合図になる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "二十三人は、橋が開くまで\n待つつもりでいるらしい。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "二十三人は、北橋を渡って、\n家族に会うはずだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みんなが見ているのは、\n川ではなかった。\n火の見櫓の、半鐘だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "だが、橋はもう開かない。\n役所は、それを隠していた。\n合図は、いつまでも鳴らない。\nだから、待ち続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "だが、橋はもう開かない。\n役所は、それを隠していた。\nあの人たちは、知らないまま\n待ち続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "半鐘の木槌は、詰所にあった。\n三つ続けて打てば、\n「もう安心」の合図になる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "半鐘を鳴らす木槌は、\n消防団の詰所にあるらしい。\nとめは、鳴らしたくても\n鳴らせなかったのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、体で堤防を\n押さえている。手を離せば、\n下の団地が、水にのまれる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n水門のハンドルが、直っていた。\n水門を閉めれば、川の水は\n引くはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "あの人たちは、素手で\n川の土を掘って、堤防の穴に\nつめているらしい。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "土のうの袋は、もう一枚もない。\nスコップも、みんな折れていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "昔の大水の夜にも、五十人が\n手をつないで並び、\n朝まで堤防を押さえていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "感染したあとも、ずっと\n四百人を守っているのだ。\n川の水が引かないかぎり、\n手を離すことはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "感染したあとも、ずっと\n押さえ続けているのだ。\n川の水が引かないかぎり、\n手を離すことはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "水門を回すハンドルは、\nもう直してあった。\n水門を閉めれば、川の水は\n引くはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\n川を渡る時に、手が離れて、\nとめの夫の清造が流された。\nあのすき間は、清造の場所だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nとめの夫の清造が、川に\n流された。あのすき間は、\n清造の場所なのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n帰らない一人は、とめの夫の\n清造だった。あのすき間は、\n清造の場所なのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "湯のみは、二十四人ぶんある。\n余った一つは、とめの夫の、\n清造の物だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "泥のつまった男物の長靴が、\n片方だけ、家に戻っていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "とめの夫の清造は、\n騒ぎの夜から帰っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "すき間の両側の人は、\n「はなさないで」と、声を\n出さずに言い続けている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "みんな、清造が戻るのを\nずっと待っている。\nだが、清造は橋の下で、\nもう亡くなっていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みんな、清造が戻るのを\nずっと待っている。\n清造は、まだ見つかっていない。"
+            }
+          ],
+          "text": "詰所の入口で、赤い灯が\nまだ回っている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "詰所を出る",
+              "kind": "auto",
+              "success": {}
             }
           ]
         }
@@ -2687,16 +3504,6 @@
                   "id": "wall"
                 }
               ],
-              "text": "それを見て、とめがまた茶をつぎ足した。\n「明日も、あさっても、いれてあげる。\n　だから、ここでゆっくり休みなさい」"
-            },
-            {
-              "if": [
-                {
-                  "type": "truth",
-                  "questId": "q_river",
-                  "id": "wall"
-                }
-              ],
               "text": "団地の窓に、明かりが見える。\nあの列が手を離せば、\n水は、あそこへ落ちるのだ。"
             },
             {
@@ -2738,13 +3545,14 @@
               "label": "命令書の言葉を覚える",
               "kind": "auto",
               "success": {
-                "text": "橋は開かない。\nそれでも、あの人たちは待っている。\n待つのを終わらせる合図が、いる。",
+                "text": "命令書を、引き出しに戻した。\n日付は、橋が閉まった夜だった。",
                 "effects": [
                   {
                     "type": "clue",
                     "id": "bridge"
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2769,7 +3577,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2784,13 +3593,14 @@
               "label": "団地の明かりを覚える",
               "kind": "auto",
               "success": {
-                "text": "あの人たちは、感染してからもずっと、\n四百人を、守っているのだ。",
+                "text": "団地の明かりを、端から数えた。\n多すぎて、途中でやめた。",
                 "effects": [
                   {
                     "type": "clue",
                     "id": "bridge"
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2815,7 +3625,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2841,7 +3652,8 @@
                     "itemId": "k_tenugui",
                     "qty": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2871,7 +3683,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2880,6 +3693,811 @@
                   "id": "lost"
                 }
               ]
+            }
+          ]
+        },
+        "recap": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、橋が開くのを\n待っている。開いたら、とめが\n半鐘を鳴らす約束だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、橋が開くのを\n待っている。朝には開くと、\nとめが伝えたからだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n半鐘の木槌は、詰所にあった。\n三つ続けて打てば、\n「もう安心」の合図になる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "二十三人は、橋が開くまで\n待つつもりでいるらしい。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "二十三人は、北橋を渡って、\n家族に会うはずだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みんなが見ているのは、\n川ではなかった。\n火の見櫓の、半鐘だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "だが、橋はもう開かない。\n役所は、それを隠していた。\n合図は、いつまでも鳴らない。\nだから、待ち続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "だが、橋はもう開かない。\n役所は、それを隠していた。\nあの人たちは、知らないまま\n待ち続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "半鐘の木槌は、詰所にあった。\n三つ続けて打てば、\n「もう安心」の合図になる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "半鐘を鳴らす木槌は、\n消防団の詰所にあるらしい。\nとめは、鳴らしたくても\n鳴らせなかったのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、体で堤防を\n押さえている。手を離せば、\n下の団地が、水にのまれる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n水門のハンドルが、直っていた。\n水門を閉めれば、川の水は\n引くはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "あの人たちは、素手で\n川の土を掘って、堤防の穴に\nつめているらしい。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "土のうの袋は、もう一枚もない。\nスコップも、みんな折れていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "昔の大水の夜にも、五十人が\n手をつないで並び、\n朝まで堤防を押さえていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "感染したあとも、ずっと\n四百人を守っているのだ。\n川の水が引かないかぎり、\n手を離すことはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "感染したあとも、ずっと\n押さえ続けているのだ。\n川の水が引かないかぎり、\n手を離すことはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "水門を回すハンドルは、\nもう直してあった。\n水門を閉めれば、川の水は\n引くはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\n川を渡る時に、手が離れて、\nとめの夫の清造が流された。\nあのすき間は、清造の場所だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nとめの夫の清造が、川に\n流された。あのすき間は、\n清造の場所なのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n帰らない一人は、とめの夫の\n清造だった。あのすき間は、\n清造の場所なのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "湯のみは、二十四人ぶんある。\n余った一つは、とめの夫の、\n清造の物だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "泥のつまった男物の長靴が、\n片方だけ、家に戻っていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "とめの夫の清造は、\n騒ぎの夜から帰っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "すき間の両側の人は、\n「はなさないで」と、声を\n出さずに言い続けている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "みんな、清造が戻るのを\nずっと待っている。\nだが、清造は橋の下で、\nもう亡くなっていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みんな、清造が戻るのを\nずっと待っている。\n清造は、まだ見つかっていない。"
+            }
+          ],
+          "text": "川の音が、橋の下に\n重く響いている。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "橋を離れる",
+              "kind": "auto",
+              "success": {}
             }
           ]
         }
@@ -2931,7 +4549,7 @@
                   "id": "lost"
                 }
               ],
-              "text": "とめが、すき間のそばに立っていた。\n右手を出しては、引っこめている。\n「わたしが、入ればいいのかねえ」"
+              "text": "水門番のとめが、すき間のそばに\n立っていた。右手を出しては、\n引っこめている。\n「わたしが、入ればいいのかねえ」"
             },
             {
               "text": "小屋へ行くには、列を通りぬける。\nあいているのは、あのすき間だけだ。",
@@ -2998,10 +4616,802 @@
         "gate": {
           "pages": [
             {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、橋が開くのを\n待っている。開いたら、とめが\n半鐘を鳴らす約束だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、橋が開くのを\n待っている。朝には開くと、\nとめが伝えたからだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n半鐘の木槌は、詰所にあった。\n三つ続けて打てば、\n「もう安心」の合図になる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "二十三人は、橋が開くまで\n待つつもりでいるらしい。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "二十三人は、北橋を渡って、\n家族に会うはずだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みんなが見ているのは、\n川ではなかった。\n火の見櫓の、半鐘だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "だが、橋はもう開かない。\n役所は、それを隠していた。\n合図は、いつまでも鳴らない。\nだから、待ち続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "だが、橋はもう開かない。\n役所は、それを隠していた。\nあの人たちは、知らないまま\n待ち続けているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "半鐘の木槌は、詰所にあった。\n三つ続けて打てば、\n「もう安心」の合図になる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "signal"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "半鐘を鳴らす木槌は、\n消防団の詰所にあるらしい。\nとめは、鳴らしたくても\n鳴らせなかったのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nあの人たちは、体で堤防を\n押さえている。手を離せば、\n下の団地が、水にのまれる。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n水門のハンドルが、直っていた。\n水門を閉めれば、川の水は\n引くはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "あの人たちは、素手で\n川の土を掘って、堤防の穴に\nつめているらしい。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "土のうの袋は、もう一枚もない。\nスコップも、みんな折れていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "昔の大水の夜にも、五十人が\n手をつないで並び、\n朝まで堤防を押さえていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "感染したあとも、ずっと\n四百人を守っているのだ。\n川の水が引かないかぎり、\n手を離すことはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "感染したあとも、ずっと\n押さえ続けているのだ。\n川の水が引かないかぎり、\n手を離すことはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "wall"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "scope",
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "水門を回すハンドルは、\nもう直してあった。\n水門を閉めれば、川の水は\n引くはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\n川を渡る時に、手が離れて、\nとめの夫の清造が流された。\nあのすき間は、清造の場所だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nとめの夫の清造が、川に\n流された。あのすき間は、\n清造の場所なのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\n帰らない一人は、とめの夫の\n清造だった。あのすき間は、\n清造の場所なのだろう。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "cups",
+                    "boots",
+                    "altar",
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "cups"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "湯のみは、二十四人ぶんある。\n余った一つは、とめの夫の、\n清造の物だった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "boots"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "泥のつまった男物の長靴が、\n片方だけ、家に戻っていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "altar"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "とめの夫の清造は、\n騒ぎの夜から帰っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "scope"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post",
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "すき間の両側の人は、\n「はなさないで」と、声を\n出さずに言い続けている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "みんな、清造が戻るのを\nずっと待っている。\nだが、清造は橋の下で、\nもう亡くなっていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_river",
+                  "id": "lost"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "log",
+                    "post"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_river",
+                  "any": [
+                    "bridge"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みんな、清造が戻るのを\nずっと待っている。\n清造は、まだ見つかっていない。"
+            },
+            {
               "text": "つながれた手は、火のように熱い。\nどの手のひらも、皮がむけていた。\nそれでも、離そうとしないのだ。"
             }
           ],
-          "text": "この人たちは、何を待っているのか。\n答えをまちがえれば、\nもう止められない。",
+          "text": "何を待っているのかを、\nこの人たちの前で、言い当てる。\n答えをまちがえれば、\nもう止められない。",
           "choices": [
             {
               "id": "bell",

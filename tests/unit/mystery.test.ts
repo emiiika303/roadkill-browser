@@ -207,7 +207,8 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
           for (const { w, pages } of lists) {
             const shown = shownPages(s, c, pages);
             expect(shown.length, `${w} ${t.id}`).toBeLessThanOrEqual(9);
-            if (pages.length) expect(shown.length, `${w} ${t.id}`).toBeGreaterThan(0);
+            // 分かったことの整理は、手がかりを見つけてからしか出ない
+            if (pages.length && (done || !w.endsWith('/recap'))) expect(shown.length, `${w} ${t.id}`).toBeGreaterThan(0);
             expect(shown.at(-1)?.next, `${w} ${t.id} の最後のページ`).toBeUndefined();
           }
         }
@@ -228,6 +229,107 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
       }
       expect(len('special')).toBeGreaterThan(len('cost'));
     }
+  });
+});
+
+/** 分かったことの整理（GDD C79）。only＝この言葉は、どれかの手がかりを見つけるまで書かない */
+const RECAPS = [
+  {
+    id: 'q_school',
+    finds: { home: 'ev_q_sch_b1', shop: 'ev_q_sch_b2' },
+    gate: 'ev_q_sch_3',
+    only: {
+      gone: [['亡くな', ['home', 'desk']], ['悔やんで', ['home']], ['屋上に\nみどりがいた', ['script']], ['葉書', ['shop']], ['合図ではない', ['code']]],
+      lock: [['噛まれ', ['home', 'board', 'script', 'desk']], ['来るな', ['code', 'board', 'shop']], ['鍵', ['home', 'shoes']], ['約束', ['shop']]],
+      bro: [['怖くて', ['shoes']], ['助けを呼ぶ合図', ['code']], ['迎えに来て', ['home']], ['レコード', ['shop']], ['放送室', ['board']]],
+    },
+  },
+  {
+    id: 'q_river',
+    finds: { post: 'ev_q_riv_b1', bridge: 'ev_q_riv_b2' },
+    gate: 'ev_q_riv_3',
+    only: {
+      signal: [['役所', ['bridge']], ['もう開かない', ['bridge']], ['約束', ['log']], ['木槌', ['post', 'altar']], ['北橋', ['boots']]],
+      wall: [['四百人', ['bridge']], ['団地', ['log', 'scope', 'bridge']], ['ハンドル', ['post']], ['大水', ['altar']]],
+      lost: [['亡くなって', ['bridge']], ['流された', ['log', 'post']], ['清造', ['log', 'post', 'bridge', 'cups', 'altar']], ['まだ見つかっていない', ['log', 'post']]],
+    },
+  },
+] as const;
+
+describe.each(RECAPS)('分かったことの整理：$id', ({ id: Q, finds, gate, only }) => {
+  const m = c.quests.find((q) => q.id === Q)!.mystery!;
+  const spots = m.clues.filter((x) => x.spot).map((x) => x.id);
+  const keys = Object.keys(finds);
+  const node = (eventId: string, nodeId: string) => c.events.find((e) => e.id === eventId)!.nodes[nodeId]!;
+  const isRecap = (p: { if?: readonly { type: string }[] }): boolean => !!p.if?.some((x) => x.type === 'clues');
+  const HEAD = '分かったことを、整理する。';
+  /** 調べた場所（3か所まで）と寄り道の、すべての組み合わせ */
+  const sets = [...Array(2 ** (spots.length + keys.length)).keys()].map((n) => [...spots, ...keys].filter((_, i) => n & (1 << i))).filter((x) => x.filter((y) => spots.includes(y)).length <= m.searchLimit);
+  const run = (truth: string, found: readonly string[]): RunState => {
+    let seed = 1;
+    while (truthOf(foundRun(c, 'aoi', 'aoi_a', seed), c, Q)?.id !== truth) seed++;
+    const s = foundRun(c, 'aoi', 'aoi_a', seed);
+    for (const x of found) s.flags[`clue:${Q}:${x}`] = true;
+    return s;
+  };
+
+  it.each(m.truths.map((t) => t.id))('%s：見つけた手がかりの分だけ、見出しは最初に1回。知らないことは書かない', (truth) => {
+    for (const found of sets) {
+      const s = run(truth, found);
+      const lists = [{ w: '答える直前', pages: node(gate, 'gate').pages! }, ...keys.filter((k) => found.includes(k)).map((k) => ({ w: k, pages: node(finds[k as keyof typeof finds], 'recap').pages! }))];
+      for (const { w, pages } of lists) {
+        const at = `${w}（${found.join('・')}）`;
+        const texts = shownPages(s, c, pages).filter(isRecap).map((p) => p.text);
+        expect(texts.filter((x) => x.startsWith(HEAD)).length, at).toBe(found.length ? 1 : 0);
+        if (!found.length) expect(texts, at).toEqual([]);
+        else expect(texts[0], at).toContain(HEAD);
+        expect(new Set(texts).size, at).toBe(texts.length);
+        expect(texts.length, at).toBeLessThanOrEqual(6);
+        const all = texts.join('\n');
+        for (const [word, need] of only[truth as keyof typeof only] as readonly (readonly [string, readonly string[]])[]) if (all.includes(word)) expect(need.some((x) => found.includes(x)), `${at}「${word}」`).toBe(true);
+        // 決め手を見つけたら「まだ、決め手はない」とは言わない
+        if (keys.some((k) => found.includes(k))) expect(all, at).not.toContain('決め手はない');
+      }
+    }
+  });
+
+  it('決め手を見つけた場面でも、答える直前でも、必ず出る。見つけた場面のあとは、街に戻る', () => {
+    for (const t of m.truths)
+      for (const [clue, eventId] of Object.entries(finds)) {
+        const ev = c.events.find((e) => e.id === eventId)!;
+        for (const [nodeId, n] of Object.entries(ev.nodes))
+          for (const ch of n.choices) {
+            const o = ch.success;
+            if (!('effects' in o) || !o.effects?.some((x) => x.type === 'clue')) continue;
+            expect(o.next, `${eventId}/${nodeId}/${ch.id}`).toBe('recap');
+          }
+        let s = structuredClone(hub(Q, run(t.id, []).seed));
+        Object.assign(s, { phase: 'event', currentQuestId: Q, locationId: ev.area });
+        const from = Object.entries(ev.nodes).find(([, n]) => n.choices.some((ch) => 'next' in ch.success && ch.success.next === 'recap'))![0];
+        s.event = { eventId, nodeId: from, hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] };
+        s = choose(s, ids(s)[0]!);
+        expect(s.event?.nodeId).toBe('recap');
+        expect(hasClue(s, Q, clue)).toBe(true);
+        const clock = s.clock;
+        expect(shownPages(s, c, ev.nodes['recap']!.pages!)[0]!.text).toContain(HEAD);
+        s = choose(s, 'go');
+        expect(s.event).toBeNull();
+        expect(s.clock).toBe(clock);
+      }
+  });
+
+  it('同じ条件のページは、3か所とも同じ文（1か所だけ直して、食い違わないように）', () => {
+    const both = new Map<string, string[]>();
+    const owners = [node(gate, 'gate'), ...Object.values(finds).map((e) => node(e, 'recap'))];
+    for (const n of owners) {
+      const mine = new Map<string, string[]>();
+      for (const p of n.pages!.filter(isRecap)) mine.set(JSON.stringify(p.if), [...(mine.get(JSON.stringify(p.if)) ?? []), p.text]);
+      for (const [k, texts] of mine) {
+        expect(both.get(k) ?? texts).toEqual(texts);
+        both.set(k, texts);
+      }
+    }
+    expect(both.size).toBeGreaterThan(20);
   });
 });
 

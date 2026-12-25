@@ -518,10 +518,7 @@
         "start": {
           "pages": [
             {
-              "text": "灰見第二中学校。夕方になると、\n部活の声と、吹奏楽の音が、\n街のどこにいても聞こえてきた。"
-            },
-            {
-              "text": "その屋上で、光が点滅している。\nついて、消えて、またついた。\n誰かが、合図を送っているのだ。",
+              "text": "灰見第二中学校。放課後の音は、\nもう、どこからも聞こえない。\n屋上で、光が点滅している。\n誰かが、合図を送っているのだ。",
               "music": "stop"
             },
             {
@@ -599,16 +596,22 @@
               "text": "（あの熱で、立っていられるわけない。\n　それなのに、三十人も。\n　何が、あの子たちを立たせてるの）",
               "thought": true,
               "illust": "school_yard_near"
+            },
+            {
+              "text": "欲しいのは、点火プラグだ。\n裏庭の軽トラックにある。\nだが、生徒たちが囲んでいる。"
+            },
+            {
+              "text": "生徒たちは、放送に従っている。\n「帰れ」の放送が終われば、\nみんな、帰っていくはずだ。"
             }
           ],
-          "text": "声が流れているうちは、来ない。\n裏庭の軽トラックに、点火プラグが\nあるはずだ。だが、そのまわりにも、\n生徒が何人も立っている。",
+          "text": "なのに、放送は何度も繰り返す。\n声の子は、三階にいるらしい。\nなぜ終わらせないのか。\n分かれば、止められるかもしれない。",
           "choices": [
             {
               "id": "enter",
               "label": "昇降口まで走る",
               "kind": "auto",
               "success": {
-                "text": "あの声が「帰れ」と言えば、生徒たちは\nいなくなる。放送している子は、三階だ。\nあの子がどうして帰らないのかを、\n先に調べたほうがいい。",
+                "text": "放送が流れているうちに、\n昇降口へ駆けこんだ。\n階段を上がるほど、あの子の声が\n大きくなっていく。",
                 "effects": [
                   {
                     "type": "quest",
@@ -784,13 +787,13 @@
               "text": "廊下の奥が、放送室だ。\nその横に、屋上へ上がる階段がある。"
             },
             {
-              "text": "あの声の子は、感染している。\nそれでも、誰かに「帰れ」と\n言い続けている。\nその相手は、誰なのだろう。"
+              "text": "三年二組の黒板に、名前があった。\n『放送委員　ゆきえ』\nさっきから聞こえている、\nあの声の子だ。"
             },
             {
-              "text": "正しい言葉で応えてやれば、\n感染者は、おとなしくなることがある。\nあの子と、戦わずに済むかもしれない。"
+              "text": "ゆきえは、感染している。\nそれでも、正しい言葉で応えれば、\nおとなしくなることがある。\n戦わずに、済むかもしれない。"
             }
           ],
-          "text": "三年二組。黒板に、日直の名前がある。\n『放送委員　ゆきえ』",
+          "text": "ゆきえは、誰かを待っている。\nその人が帰るまで、\n放送を終われないのだろう。\n誰を待っているのか、調べよう。",
           "choices": [
             {
               "id": "look",
@@ -1127,7 +1130,7 @@
                   "id": "gone"
                 }
               ],
-              "text": "黒板のすみに、欠席の名前がある。\n『欠席　みどり』\n日付は、三週間前だった。"
+              "text": "黒板のすみに、欠席の名前がある。\n『欠席　みどり』\n日付は、騒ぎの三週間前だった。"
             },
             {
               "if": [
@@ -1284,7 +1287,7 @@
                   "id": "gone"
                 }
               ],
-              "text": "三週間前の一枚だけ、余白に\n小さな字が書きこんであった。",
+              "text": "騒ぎの三週間前の一枚だけ、\n余白に、小さな字が\n書きこんであった。",
               "next": "余白を読む"
             },
             {
@@ -2249,13 +2252,14 @@
               "label": "案内の日付を覚える",
               "kind": "auto",
               "success": {
-                "text": "封筒を、引き出しに戻した。\nゆきえは、ずっとひとりで\n抱えていたのだろう。",
+                "text": "封筒のしわを、指でのばして、\n引き出しに戻した。",
                 "effects": [
                   {
                     "type": "clue",
                     "id": "home"
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2280,7 +2284,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2306,7 +2311,8 @@
                     "itemId": "k_exchange",
                     "qty": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2336,7 +2342,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2351,13 +2358,14 @@
               "label": "手紙の時刻を覚える",
               "kind": "auto",
               "success": {
-                "text": "弟を迎えに行って、姉は感染した。\n弟は、まだ見つかっていない。",
+                "text": "置き手紙を、机に戻した。\n書いた時刻は、夕方の五時十分。\nちょうど、下校のころだった。",
                 "effects": [
                   {
                     "type": "clue",
                     "id": "home"
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2382,7 +2390,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2391,6 +2400,862 @@
                   "id": "bro"
                 }
               ]
+            }
+          ]
+        },
+        "recap": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは、ゆきえの友だちだった。\n騒ぎの三週間前に、亡くなった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "助けられなかったと、\nゆきえは、ずっと悔やんでいる。\nだから、もういない友だちに\n「帰ろう」と呼びかけているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "みどりは、ゆきえの放送を\nいつも聞いていた。\nリクエストの葉書は、まだ\nゆきえに渡っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは、ゆきえの放送を\nいつも聞いていた。葉書は、\nゆきえに渡らないままだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、騒ぎが起きる前に\n亡くなっていた。\n机の花瓶の水は、いまも\n誰かが替えている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "desk"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、騒ぎの三週間前から\n学校に来ていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "騒ぎの三週間前、屋上に\nみどりがいた。ゆきえは、\n気づいていたのに、いつもの\n原稿を読んだのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりの上ばきには、ごみが\n詰めこまれていた。\n気づいていた子も、いたはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は、合図ではない。\n人が打っている光では、\nないのかもしれない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは噛まれて、屋上にいる。\n友だちを噛まないように、\n自分で中から鍵をかけた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりとゆきえは、友だちだ。\n帰れなくなったら、光で\n合図をすると、約束していた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは噛まれて、屋上にいる。\n『来ないで』と、黒板に\n書き残していた。ゆきえは、\n迎えに行くつもりだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、噛まれていた。\nゆきえは、それを知っていて、\n誰にも言わなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "board",
+                    "script"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、噛まれていた。\n誰にも言わないでほしいと、\n書き残している。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、屋上に上がって\n中から鍵をかけたらしい。\nまだ、出てきていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\n助けを呼んでいるのでは、\nなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\nそれでも、ゆきえは迎えに行き、\n自分も感染してしまった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code",
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\nそれでも、ゆきえの声は、\n帰れと言い続けている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n姉の声が変わったのが怖くて、\n屋上に隠れている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n騒ぎの日から帰らず、まだ\n見つかっていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n卒業祝いのレコードを、まだ\n姉に渡せていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえには、弟がいる。\n同じ学校の一年生で、\nけんたという名前だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "騒ぎの日の夕方、弟は\n放送室をさがしていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえは、けんたに\n『先に帰って』と書いたのに、\n放送では、読まなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "けんたは、姉の声が\n変わったのが怖くて、\n高い所に隠れている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は、助けを呼ぶ合図だ。\n打っているのは、合図を\n覚えたばかりの人だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "屋上の光は、助けを呼ぶ合図だ。\nゆきえは、弟を迎えに来て\n感染した。弟が帰るまで、\n放送をやめるつもりはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえは、弟を迎えに来て\n感染した。弟が帰るまで、\n放送をやめるつもりはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "けんたは、姉のために\n卒業祝いのレコードを\n取り置いていた。\n姉は、まだそれを知らない。"
+            }
+          ],
+          "text": "学校の屋上では、まだ光が\n点滅しているはずだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "家を出る",
+              "kind": "auto",
+              "success": {}
             }
           ]
         }
@@ -2747,7 +3612,8 @@
                     "itemId": "k_request",
                     "qty": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2777,7 +3643,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2798,7 +3665,8 @@
                     "type": "clue",
                     "id": "shop"
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2823,7 +3691,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2849,7 +3718,8 @@
                     "itemId": "k_gift",
                     "qty": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2879,7 +3749,8 @@
                     "type": "mind",
                     "value": 1
                   }
-                ]
+                ],
+                "next": "recap"
               },
               "visibleIf": [
                 {
@@ -2888,6 +3759,862 @@
                   "id": "bro"
                 }
               ]
+            }
+          ]
+        },
+        "recap": {
+          "pages": [
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは、ゆきえの友だちだった。\n騒ぎの三週間前に、亡くなった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "助けられなかったと、\nゆきえは、ずっと悔やんでいる。\nだから、もういない友だちに\n「帰ろう」と呼びかけているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "みどりは、ゆきえの放送を\nいつも聞いていた。\nリクエストの葉書は、まだ\nゆきえに渡っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは、ゆきえの放送を\nいつも聞いていた。葉書は、\nゆきえに渡らないままだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、騒ぎが起きる前に\n亡くなっていた。\n机の花瓶の水は、いまも\n誰かが替えている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "desk"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、騒ぎの三週間前から\n学校に来ていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "騒ぎの三週間前、屋上に\nみどりがいた。ゆきえは、\n気づいていたのに、いつもの\n原稿を読んだのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりの上ばきには、ごみが\n詰めこまれていた。\n気づいていた子も、いたはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は、合図ではない。\n人が打っている光では、\nないのかもしれない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは噛まれて、屋上にいる。\n友だちを噛まないように、\n自分で中から鍵をかけた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりとゆきえは、友だちだ。\n帰れなくなったら、光で\n合図をすると、約束していた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは噛まれて、屋上にいる。\n『来ないで』と、黒板に\n書き残していた。ゆきえは、\n迎えに行くつもりだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、噛まれていた。\nゆきえは、それを知っていて、\n誰にも言わなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "board",
+                    "script"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、噛まれていた。\n誰にも言わないでほしいと、\n書き残している。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、屋上に上がって\n中から鍵をかけたらしい。\nまだ、出てきていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\n助けを呼んでいるのでは、\nなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\nそれでも、ゆきえは迎えに行き、\n自分も感染してしまった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code",
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\nそれでも、ゆきえの声は、\n帰れと言い続けている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n姉の声が変わったのが怖くて、\n屋上に隠れている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n騒ぎの日から帰らず、まだ\n見つかっていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n卒業祝いのレコードを、まだ\n姉に渡せていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえには、弟がいる。\n同じ学校の一年生で、\nけんたという名前だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "騒ぎの日の夕方、弟は\n放送室をさがしていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえは、けんたに\n『先に帰って』と書いたのに、\n放送では、読まなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "けんたは、姉の声が\n変わったのが怖くて、\n高い所に隠れている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は、助けを呼ぶ合図だ。\n打っているのは、合図を\n覚えたばかりの人だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "屋上の光は、助けを呼ぶ合図だ。\nゆきえは、弟を迎えに来て\n感染した。弟が帰るまで、\n放送をやめるつもりはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえは、弟を迎えに来て\n感染した。弟が帰るまで、\n放送をやめるつもりはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "けんたは、姉のために\n卒業祝いのレコードを\n取り置いていた。\n姉は、まだそれを知らない。"
+            }
+          ],
+          "text": "アーケードの太鼓の音は、\nいつのまにか遠くなっていた。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "店を出る",
+              "kind": "auto",
+              "success": {}
             }
           ]
         }
@@ -2958,12 +4685,12 @@
               "illust": "school_stairs"
             },
             {
-              "text": "「…モウ……下校ノォ……時刻デス……」\n赤い目が、ゆっくりとこちらを見た。\nゆきえだった。",
+              "text": "「…モウ……下校ノォ……時刻デス……」\n赤い目が、ゆっくりとこちらを見た。\n腕章に『放送委員　ゆきえ』とある。",
               "illust": "school_stairs",
               "sfx": "step"
             }
           ],
-          "text": "ゆきえは、扉の前から動かない。\n屋上へ行かせたくないのか。それとも、\n誰かが下りてくるのを、待っているのか。",
+          "text": "ゆきえは、扉の前から動かない。\n誰かが下りてくるのを、\nずっと待っているのだ。",
           "choices": [
             {
               "id": "think",
@@ -3010,10 +4737,850 @@
         "gate": {
           "pages": [
             {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは、ゆきえの友だちだった。\n騒ぎの三週間前に、亡くなった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "助けられなかったと、\nゆきえは、ずっと悔やんでいる。\nだから、もういない友だちに\n「帰ろう」と呼びかけているのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "みどりは、ゆきえの放送を\nいつも聞いていた。\nリクエストの葉書は、まだ\nゆきえに渡っていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは、ゆきえの放送を\nいつも聞いていた。葉書は、\nゆきえに渡らないままだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、騒ぎが起きる前に\n亡くなっていた。\n机の花瓶の水は、いまも\n誰かが替えている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "desk"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、騒ぎの三週間前から\n学校に来ていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "騒ぎの三週間前、屋上に\nみどりがいた。ゆきえは、\n気づいていたのに、いつもの\n原稿を読んだのだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりの上ばきには、ごみが\n詰めこまれていた。\n気づいていた子も、いたはずだ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "gone"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は、合図ではない。\n人が打っている光では、\nないのかもしれない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりは噛まれて、屋上にいる。\n友だちを噛まないように、\n自分で中から鍵をかけた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nみどりとゆきえは、友だちだ。\n帰れなくなったら、光で\n合図をすると、約束していた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは噛まれて、屋上にいる。\n『来ないで』と、黒板に\n書き残していた。ゆきえは、\n迎えに行くつもりだった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、噛まれていた。\nゆきえは、それを知っていて、\n誰にも言わなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "board",
+                    "script"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、噛まれていた。\n誰にも言わないでほしいと、\n書き残している。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "みどりは、屋上に上がって\n中から鍵をかけたらしい。\nまだ、出てきていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\n助けを呼んでいるのでは、\nなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop",
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code",
+                    "shop",
+                    "board"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "屋上の光は「来るな」の合図だ。\nそれでも、ゆきえは迎えに行き、\n自分も感染してしまった。\nいまも、扉の前で待っている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "lock"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code",
+                    "shop",
+                    "board"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "それでも、ゆきえは迎えに行き、\n自分も感染してしまった。\nいまも、扉の前で待っている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n姉の声が変わったのが怖くて、\n屋上に隠れている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n騒ぎの日から帰らず、まだ\n見つかっていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nけんたは、ゆきえの弟だ。\n卒業祝いのレコードを、まだ\n姉に渡せていない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk",
+                    "board",
+                    "script",
+                    "shoes",
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "分かったことを、整理する。\nまだ、決め手はない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "desk"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえには、弟がいる。\n同じ学校の一年生で、\nけんたという名前だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "board"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "騒ぎの日の夕方、弟は\n放送室をさがしていた。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "script"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえは、けんたに\n『先に帰って』と書いたのに、\n放送では、読まなかった。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shop"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "けんたは、姉の声が\n変わったのが怖くて、\n高い所に隠れている。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "屋上の光は、助けを呼ぶ合図だ。\n打っているのは、合図を\n覚えたばかりの人だ。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "屋上の光は、助けを呼ぶ合図だ。\nゆきえは、弟を迎えに来て\n感染した。弟が帰るまで、\n放送をやめるつもりはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "code"
+                  ],
+                  "value": false
+                }
+              ],
+              "text": "ゆきえは、弟を迎えに来て\n感染した。弟が帰るまで、\n放送をやめるつもりはない。"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_school",
+                  "id": "bro"
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shop"
+                  ],
+                  "value": true
+                },
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "home",
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "けんたは、姉のために\n卒業祝いのレコードを\n取り置いていた。\n姉は、まだそれを知らない。"
+            },
+            {
               "text": "「…残ッテイルゥ……生徒ハァ……」\nこの何日か、何千回も言ったのだろう。\n声は、もうかすれきっていた。"
             }
           ],
-          "text": "ゆきえは、誰に「帰ろう」と\n呼びかけているのか。\n答えをまちがえれば、\nもう止められない。",
+          "text": "誰に「帰ろう」と言っているのか、\nゆきえの前で、言い当てる。\n答えをまちがえれば、\nもう止められない。",
           "choices": [
             {
               "id": "dead",
@@ -3397,7 +5964,30 @@
               "text": "屋上の扉が、小さく鳴った。\n「……ねえちゃん？　ねえちゃんなの？」\nふつうの、男の子の声だ。"
             },
             {
-              "text": "弟は、姉から隠れていたのだ。\n毎日流れる、変わってしまった声が、\n怖くて、下りてこられなかった。"
+              "if": [
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": true
+                }
+              ],
+              "text": "靴箱の手紙の、とおりだった。\n弟は、変わってしまった声から\n逃げて、ここにいたのだ。"
+            },
+            {
+              "text": "弟は、姉から隠れていたのだ。\n毎日流れる、変わってしまった声が、\n怖くて、下りてこられなかった。",
+              "if": [
+                {
+                  "type": "clues",
+                  "questId": "q_school",
+                  "any": [
+                    "shoes"
+                  ],
+                  "value": false
+                }
+              ]
             }
           ],
           "text": "ゆきえは、包みを胸に抱いている。",

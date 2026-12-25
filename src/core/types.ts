@@ -494,6 +494,8 @@ export type Condition =
   | { type: 'truth'; questId: string; id: string }
   /** 手がかりを見つけたか */
   | { type: 'clue'; questId: string; id: string; value: boolean }
+  /** any の手がかりを、1つでも見つけたか（value が false なら、1つも見つけていないか） */
+  | { type: 'clues'; questId: string; any: string[]; value: boolean }
   /** この周回で調べられる場所で、まだ調べていないか */
   | { type: 'spot'; questId: string; id: string }
   /** まだ調べられる回数が残っているか */

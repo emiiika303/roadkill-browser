@@ -569,6 +569,8 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
       return truthOf(s, c, cond.questId)?.id === cond.id;
     case 'clue':
       return hasClue(s, cond.questId, cond.id) === cond.value;
+    case 'clues':
+      return cond.any.some((id) => hasClue(s, cond.questId, id)) === cond.value;
     case 'spot':
       return searchesLeft(s, c, cond.questId) > 0 && !hasClue(s, cond.questId, cond.id) && offeredSpots(s, c, cond.questId).includes(cond.id);
     case 'searchLeft':

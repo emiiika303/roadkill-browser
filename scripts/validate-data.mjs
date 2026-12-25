@@ -331,13 +331,14 @@ export function validate(root) {
       for (const id of cond.ids ?? []) if (!arrivalIds.has(id)) errors.push(`${where}: 着いた時の場面 "${id}" がありません`);
     }
     if (cond.type === 'character') ref('character', cond.id, where);
-    if (['truth', 'clue', 'spot', 'searchLeft'].includes(cond.type)) {
+    if (['truth', 'clue', 'clues', 'spot', 'searchLeft'].includes(cond.type)) {
       const m = quests.find((q) => q.id === cond.questId)?.mystery;
       if (!m) errors.push(`${where}: "${cond.questId}" は謎を解く依頼ではありません`);
       else if (cond.type === 'truth' && !m.truths.some((t) => t.id === cond.id)) errors.push(`${where}: 真相 "${cond.id}" がありません`);
       else if (cond.type === 'clue' && !m.clues.some((x) => x.id === cond.id)) errors.push(`${where}: 手がかり "${cond.id}" がありません`);
+      else if (cond.type === 'clues' && !(cond.any?.length && cond.any.every((id) => m.clues.some((x) => x.id === id)))) errors.push(`${where}: 手がかりの並び（any）が空か、ない手がかりが入っています`);
       else if (cond.type === 'spot' && !m.clues.some((x) => x.id === cond.id && x.spot)) errors.push(`${where}: 調べる場所 "${cond.id}" がありません`);
-      if (['clue', 'searchLeft'].includes(cond.type) && typeof cond.value !== 'boolean') errors.push(`${where}: ${cond.type} には value（true・false）が必要`);
+      if (['clue', 'clues', 'searchLeft'].includes(cond.type) && typeof cond.value !== 'boolean') errors.push(`${where}: ${cond.type} には value（true・false）が必要`);
     }
     if (cond.type === 'companionWith' && cond.id !== undefined) ref('companion', cond.id, where);
     if (cond.type === 'hasVehicleUpgrade') {
@@ -349,7 +350,7 @@ export function validate(root) {
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
   const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe', 'clue'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'spot', 'searchLeft'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'clues', 'spot', 'searchLeft'];
   const PAGE_FX = ['flash', 'noise', 'shake', 'dark', 'warp', 'blood', 'jump'];
   /** 本文の枠に、スクロールせずに入るか（スマホで幅320のスマホで1行19文字・4行まで） */
   const rowsOf = (text) => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
@@ -500,13 +501,13 @@ export function validate(root) {
       const texts = typeof node.text === 'string' ? [node.text] : Object.values(node.text?.byHidden ? node.text.map : {});
       if (typeof node.text !== 'string') checkHidden(node.text?.byHidden, node.text?.map, w);
       if (node.pages || ev.kind === 'shade') for (const x of texts) checkRows(x, w);
-      // 選択肢は2〜3個。謎を解く依頼だけは5個まで（真相で出し分ける選択肢は、真相ごとに数える）
+      // 選択肢は2〜3個。謎を解く依頼だけは5個まで（真相で出し分ける選択肢は、真相ごとに数える）。分かったことの整理（recap）は、出るだけなので1個でよい
       if (mystery) {
         for (const t of mystery.truths) {
           const shown = node.choices.filter((ch) => (ch.visibleIf ?? []).every((x) => x.type !== 'truth' || x.id === t.id));
           const spots = shown.filter((ch) => (ch.visibleIf ?? []).some((x) => x.type === 'spot')).length;
           const n = shown.length - spots + Math.min(spots, mystery.offerSpots);
-          if (n < 2 || n > 5) errors.push(`${w}: 選択肢は2〜5個（真相 ${t.id} のとき${n}個）`);
+          if (n < (nodeId === 'recap' ? 1 : 2) || n > 5) errors.push(`${w}: 選択肢は2〜5個（真相 ${t.id} のとき${n}個）`);
         }
       } else if (node.choices.length < 2 || node.choices.length > 3) errors.push(`${w}: 選択肢は2〜3個（今は${node.choices.length}個）`);
       if (!node.choices.some((c) => c.kind === 'auto')) errors.push(`${w}: 判定なしの選択肢が最低1つ必要`);
