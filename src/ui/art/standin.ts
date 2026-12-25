@@ -13,6 +13,7 @@ export const SCENE_STANDIN: Readonly<Record<string, string>> = {
   tireshop: 'garage',
   yukiehouse: 'residential',
   workshop: 'factory',
+  convenience: 'shopping',
 };
 
 export const ENEMY_STANDIN: Readonly<Record<string, string>> = {

@@ -487,6 +487,7 @@
               },
               "success": {
                 "text": "「翔太……ほんとに、翔太か」\n見張りは角材を捨てて、泣きだした。\nそれでも、最初にしたことは、\n翔太の袖を、まくることだった。",
+                "illust": "gas_sleeve",
                 "effects": [
                   {
                     "type": "quest",
@@ -540,7 +541,7 @@
         "maxPerRun": 99
       },
       "conditions": [],
-      "sceneId": "shopping",
+      "sceneId": "convenience",
       "entryNode": "start",
       "nodes": {
         "start": {
@@ -567,6 +568,7 @@
               },
               "success": {
                 "text": "がしゃん。店員が、顔を上げた。\n「…イラッシャイマセェェ……」\nこぼれた酒の前に膝をついて、\nエプロンで、ていねいにふきはじめる。",
+                "illust": "gas_spill",
                 "effects": [],
                 "next": "found"
               },
@@ -591,6 +593,7 @@
               "kind": "auto",
               "success": {
                 "text": "肩を引くと、店員は笑顔で振り向いた。\n額が割れて、歯まで赤かった。",
+                "illust": "gas_smile",
                 "effects": [
                   {
                     "type": "combat",
@@ -609,7 +612,8 @@
         "found": {
           "pages": [
             {
-              "text": "倉庫に、若い男がうずくまっていた。\n「翔太です。水を取りに来て、\n　閉じこめられて……」\n腕にも首にも、噛み跡はない。"
+              "text": "倉庫に、若い男がうずくまっていた。\n「翔太です。水を取りに来て、\n　閉じこめられて……」\n腕にも首にも、噛み跡はない。",
+              "illust": "gas_shota"
             }
           ],
           "text": "それでも、翔太は立とうとしない。\n「帰っても、信じてもらえるかな。\n　先輩は、だめだった。\n　ただの、犬の噛み傷だったのに」",
@@ -620,6 +624,7 @@
               "kind": "auto",
               "success": {
                 "text": "「いっしょに、言ってくれる？」\n水の瓶を抱えて、翔太は立った。\n瓶は、全員の分があった。",
+                "illust": "gas_bottles",
                 "effects": [
                   {
                     "type": "quest",
@@ -652,7 +657,8 @@
                 ]
               }
             }
-          ]
+          ],
+          "illust": "gas_shota"
         }
       }
     },

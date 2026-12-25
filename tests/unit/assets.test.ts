@@ -92,7 +92,7 @@ describe('アイテムの仮の絵', () => {
     used.delete('safehouse');
     for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03', ...ACT_ART]) expect(files.has(`scene_${id}.png`), id).toBe(true);
     // 夜の絵を待っている場面（それまでは、昼の絵を暗くして使う）。届いたら、ここから消す
-    for (const id of ['recordshop', 'firehouse', 'checkpoint', 'factory', 'partsroom', 'tireshop', 'yukiehouse']) {
+    for (const id of ['recordshop', 'firehouse', 'checkpoint', 'factory', 'partsroom', 'tireshop', 'yukiehouse', 'convenience']) {
       expect(files.has(`scene_${id}_night.png`), id).toBe(false);
       used.delete(id);
     }

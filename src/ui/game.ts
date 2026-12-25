@@ -1012,6 +1012,9 @@ export function mountGame(
       if (end) sceneImage(ILLUST + end);
       const ask = nodeIllust(state, c);
       if (ask) sceneImage(ILLUST + ask);
+      // 選んだ結果の挿絵も
+      const node = state.phase === 'event' && state.event ? byId(c.events, state.event.eventId).nodes[state.event.nodeId] : undefined;
+      for (const ch of node?.choices ?? []) for (const o of [ch.success, ch.failure]) if (o?.illust) sceneImage(ILLUST + o.illust);
       // 導入は、選んだ先と次の場面の分も読んでおく（1枚目から挿絵の場面があるため）
       if (state.phase === 'prologue')
         for (const sc of pro.scenes?.slice(pro.at, pro.at + 2) ?? [])

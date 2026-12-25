@@ -112,10 +112,11 @@ export function arrivalIllust(s: RunState, c: Content): string | null {
   return (a && a.text === s.lastResult?.text && a.illust) || null;
 }
 
-/** イベントの、選択肢といっしょの文を出しているあいだの挿絵。選んだ結果を読むときは、場所の絵に戻る */
+/** イベントの、選択肢といっしょの文を出しているあいだの挿絵。選んだ結果を読むときは、結果の挿絵（なければ場所の絵） */
 export function nodeIllust(s: RunState, c: Content): string | null {
   const ae = s.phase === 'event' ? s.event : null;
-  if (!ae || ae.result) return null;
+  if (!ae) return null;
+  if (ae.result) return ae.result.illust ?? null;
   return c.events.find((e) => e.id === ae.eventId)?.nodes[ae.nodeId]?.illust ?? null;
 }
 

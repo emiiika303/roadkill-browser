@@ -526,6 +526,7 @@ export function validate(root) {
           const effects = out.effects ?? [];
           // メモに残すだけの「手がかり（clue）」は数えない
           if (effects.filter((e) => e.type !== 'clue').length > 2) errors.push(`${cw}(${label}): 効果は2つまで`);
+          if (out.illust !== undefined && (typeof out.illust !== 'string' || !out.text || ev.illust !== undefined)) errors.push(`${cw}(${label}): 結果の挿絵（illust）は、文のある結果と、ずっと出しておく挿絵のないイベントだけ`);
           if (ev.kind === 'shade' && !out.text) errors.push(`${cw}(${label}): 影の結果には文が要る`);
           if ((mystery || ev.kind === 'shade') && out.text) checkRows(out.text, `${cw}(${label})`);
           for (const e of effects) {

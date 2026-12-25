@@ -822,7 +822,7 @@ function choose(ctx: Ctx, choiceId: string): void {
     ae.nodeId = next;
     return;
   }
-  ae.result = { text, changes: ctx.changes.slice(), ...(outcome.fx ? { fx: outcome.fx } : {}) };
+  ae.result = { text, changes: ctx.changes.slice(), ...(outcome.fx ? { fx: outcome.fx } : {}), ...(outcome.illust ? { illust: outcome.illust } : {}) };
   ae.next = next;
   if (outcome.text) s.log.push(outcome.text.split('\n')[0] ?? '');
 }

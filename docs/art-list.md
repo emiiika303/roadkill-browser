@@ -176,8 +176,9 @@
 | scene_partsroom.png | 工場の部品倉庫 | ○ |
 | scene_tireshop.png | タイヤ店の作業場 | ○ |
 | scene_yukiehouse.png | ゆきえの家 | |
+| scene_convenience.png | コンビニ店内（帰らない見張り） | ○ |
 
-- **夜の絵はまだない**（7か所とも）。昼の絵を暗くして使っている。`scene_○○_night.png` を置けば切りかわる（置いたら `tests/unit/assets.test.ts` の待ちの一覧から消す）。
+- **夜の絵はまだない**（8か所とも）。昼の絵を暗くして使っている。`scene_○○_night.png` を置けば切りかわる（置いたら `tests/unit/assets.test.ts` の待ちの一覧から消す）。
 - 前の整備工場の絵（車のある修理場。昼と夜）は `scene_workshop.png`・`scene_workshop_night.png` に名前を変えて、拓也の導入の「仕事場」だけで使う。
 - 挿絵：`scene_ev_school_room.png`（姉と弟の部屋）・`scene_ev_school_swing.png`（公園のブランコ）・`scene_ev_school_sheet.png`（人の形のシーツ）・`scene_ev_school_chindon.png`（ちんどん屋の列）・`scene_ev_levelup.png`（レベルアップ）
 
@@ -195,7 +196,7 @@
 | swarm_platform | 終電を待つ人々 |
 | levee | 堤防の列、半分になった列 |
 
-倒れた工場長 `enemy_down_foreman.png` は前の絵（太った大男）のままなので、今の立ち絵と体つきがちがう。描き直しが届いたら差し替える。
+倒れた工場長 `enemy_down_foreman.png` も、今の立ち絵に合わせて描き直した絵に差し替え済み（2026-12-25）。
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。
 - 1種につき**1枚**（2026-12-21に「立つ」「襲いかかる」の2コマをやめた）。白黒（＋赤）。背景は黒でも白でもよい。
@@ -256,7 +257,7 @@
 | enemy_down_screamer.png | 横たわる女の人。何かに伸ばした手（2026-12-24に差し替え） |
 | enemy_down_fireman.png | 防火服の背中。床に落ちた斧 |
 | enemy_down_fisher.png | 腰から崩れた長靴の老人。折れていない竿 |
-| enemy_down_foreman.png | 作業着の大男。手から離れたジャッキ |
+| enemy_down_foreman.png | 作業着の男。首から下げた白い札と、手から離れたレンチ |
 | enemy_down_looter.png | 横向きに倒れた男。ずれた布と鉄パイプ |
 | enemy_down_vigilante.png | 腕章の男の背中。転がった木刀 |
 | enemy_down_survivor.png | うずくまって動かない若い女の人。落ちた包丁 |

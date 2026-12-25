@@ -45,12 +45,29 @@ describe('ページのデータ', () => {
 
   it('挿絵は、依頼ごとの一覧（docs/（名前）-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
     // 影の絵は、ページではなくイベントに付く（一覧は docs/encounter-（場所）.md）
-    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.flatMap((e) => [e.illust, ...Object.values(e.nodes).map((n) => n.illust)]), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})]), 'levelup'];
+    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.flatMap((e) => [e.illust, ...Object.values(e.nodes).flatMap((n) => [n.illust, ...n.choices.flatMap((x) => [x.success.illust, x.failure?.illust])])]), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})]), 'levelup'];
     const used = new Set(ids.flatMap((id) => (id ? [`scene_ev_${id}.png`] : [])));
     const listed = Object.values(import.meta.glob<string>(['../../docs/*-illustrations.md', '../../docs/encounter-*.md', '../../docs/result-screen-plan.md', '../../docs/quest-trigger-plan.md', '../../docs/playtest-fixes-1.md'], { eager: true, query: '?raw', import: 'default' })).join('');
     for (const f of used) expect(listed, f).toContain(f);
     for (const f of FILES) if (f?.startsWith('scene_ev_')) expect(used.has(f), f).toBe(true);
   });
+  it('選んだ結果の挿絵は、結果を読むあいだだけ出る（帰らない見張り）', () => {
+    const at = (nodeId: string): RunState => {
+      let s = newRun(c, 'aoi', 'aoi_a', 1);
+      for (let seed = 2; !s.quests.some((q) => q.questId === 'q_gas'); seed++) s = newRun(c, 'aoi', 'aoi_a', seed);
+      return { ...s, phase: 'event', locationId: 'highway', currentQuestId: 'q_gas', event: { eventId: 'ev_q_gas_s1', nodeId, hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] } };
+    };
+    expect(nodeIllust(at('found'), c)).toBe('gas_shota');
+    const take = step(at('found'), { type: 'choose', choiceId: 'take' }, c);
+    expect(nodeIllust(take, c)).toBe('gas_bottles');
+    expect(nodeIllust(step(take, { type: 'continue' }, c), c)).toBeNull();
+    expect(nodeIllust(step(at('found'), { type: 'choose', choiceId: 'hurry' }, c), c)).toBeNull();
+    // 戦いになる結果でも、文を読むあいだは出る
+    const fight = step(at('start'), { type: 'choose', choiceId: 'fight' }, c);
+    expect(nodeIllust(fight, c)).toBe('gas_smile');
+    expect(step(fight, { type: 'continue' }, c).phase).toBe('combat');
+  });
+
   it('選択肢といっしょの文の挿絵は、選ぶあいだだけ出る', () => {
     const base = newRun(c, 'aoi', 'aoi_a', 1);
     const s: RunState = { ...base, phase: 'event', event: { eventId: 'ev_q_sta_s1', nodeId: 'start', hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] } };

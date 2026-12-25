@@ -510,6 +510,8 @@ export type NextRef = string | { byHidden: string; map: Record<string, string> }
 
 export interface OutcomeDef {
   text?: string;
+  /** 結果の文を読むあいだの挿絵。まだ絵がなければ、場面の絵のまま */
+  illust?: string;
   effects?: Effect[];
   fx?: Fx;
   next?: NextRef;
@@ -1057,6 +1059,8 @@ export interface ResultView {
   /** 「絶望値 +2」など、何が変わったかの一覧 */
   changes: string[];
   fx?: Fx;
+  /** 結果を読むあいだの挿絵 */
+  illust?: string;
 }
 
 export type CheckResult = 'success' | 'partial' | 'failure';
