@@ -58,7 +58,7 @@
 - **顔のアップ**（2026-12-24）：上の欄と人物画面（本人・仲間）を公開済み・試遊待ち。胸から上の絵から切り出す（切り出す場所は `src/ui/art/faceCrop.ts`、絵を作るのは `images.ts` の `closeFaceUrl`）
 - **画面での呼び名「脱出計画」「活路」**（GDD C72、2026-12-24）：公開済み・試遊待ち。並べ方と文字は `src/ui/plan.ts`
 - **活路を街で見つける**（GDD C73、2026-12-24）：公開済み・試遊待ち。手帳 → 地図の「？」→ 前ぶれ → 発生の場面。きまりと文章の正本は `docs/quest-trigger-plan.md`、数え方は `src/core/leads.ts`、発生の場面と前ぶれは `data/events/calls.json`。部品を手に入れると絶望値が下がり、探索で上がる量は崩壊の数で増える（`engine.ts` の `QUEST_DESPAIR`・`EXPLORE_DESPAIR`）。発生の挿絵10枚（`scene_ev_call_○○.png`）も組み込み済み
-- **試遊で見つかった直し・組A**（GDD C74〜C78、2026-12-25）：実装済み・公開待ち。指示書は `docs/playtest-fixes-1.md`。戦闘ログの閉じるボタン、心の声の（　）と名前の札、手帳の文、レベルアップの演出（`story.ts` の `levelCard`）、敵「母親」（EN17）、新しい場面6つ・挿絵5枚・主の専用の絵の受け口（絵は未着。届くまでの代わりは `src/ui/art/standin.ts`、一覧は `docs/art-list.md`）。組B（学校と堤防の文章）・組C（難しさが変わる直し）はまだ作っていない
+- **試遊で見つかった直し・組A**（GDD C74〜C78、2026-12-25）：実装済み・公開待ち。指示書は `docs/playtest-fixes-1.md`。戦闘ログの閉じるボタン、心の声の（　）と名前の札、手帳の文、レベルアップの演出（`story.ts` の `levelCard`）、敵「母親」（EN17）、新しい場面6つと整備工場の差し替え・挿絵5枚・主の専用の絵（全部組み込み済み。夜の絵7枚と、倒れた工場長の描き直しだけ未着。一覧は `docs/art-list.md`。前の整備工場の絵は、拓也の仕事場 `workshop` に残した）。組B（学校と堤防の文章）・組C（難しさが変わる直し）はまだ作っていない
 - P4の分（前半の仕組み3つと後半①〜⑤）は版0.4.0として公開済み（2026-12-20、試遊待ち）
 - 次は **ディレクターの試遊**。そのあと、GDDのv1.0の目標数に届いていない分（操作キャラ・災厄の型・崩壊・脱出の車など）を**P4の続き**として作る（P5ではない）。表と順番の案は `docs/p4-plan.md` の「5.」。場面の絵とアイテムの絵は、ディレクターが用意したら随時組み込む
 
@@ -116,7 +116,7 @@ pushする前に `npm run validate:data && npm test && npm run build` が通る�
 - `src/ui/audio/`：音。`choose.ts` 場面の曲と演出（夜・絶望値・速さ・心音）を選ぶ（純粋な関数）。`cues.ts` 操作の前後の状態から効果音と鳴らす順番を決める（純粋な関数）。`music.ts` 曲を鳴らす（倒れたときの間も）。`sound.ts` 効果音を鳴らす。`output.ts` 音の出口とBGM・効果音の音量（0〜5、新しい音源には2倍でわたす）、最初の操作で音を出す、新しい音源 `player`。`noise.ts` 雨・ラジオの波形（純粋な関数）。`ambience.ts` 雨音とラジオを鳴らす
 - `src/sound/`：新しい8bit音源（ゲームの曲と効果音を鳴らす）。`apu.ts` 2A03のまね（純粋）、`driver.ts` 楽譜を読み進めるドライバ・BGMと効果音のチャンネルの取り合い（純粋）、`mml.ts` 楽譜の書き方、`dpcm.ts` DPCMの録音をコードで作る、`gb/` ゲームボーイ風の音源（ゲームのBGM。`songs.ts` に曲ごとの音色と太鼓）、`data/` 曲と効果音、`render.ts`・`stream.ts` 波形にする、`worklet.ts`・`player.ts` ブラウザで鳴らす。試聴ページは `src/soundtest/`
 - `src/devtools/sim.ts`：自動周回（テストと `npm run sim` で使う。脱出率・部品の数・ルートを集計）
-- `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`boot.ts`・`bootTimeline.ts` 起動画面、`select.ts` キャラ選択、`combatLog.ts` 戦闘ログの色分けと結果の表（純粋な関数）、`plan.ts` 脱出計画の一覧と活路のボタンの文字（純粋な関数）、`rooms.ts` 拠点の部屋とコマンドの専用の画面（純粋な関数）、`result.ts` リザルトの記録の表（純粋な関数）、`dice.ts` サイコロのウィンドウ、`pages.ts` ページの演出を設定に合わせる、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`sceneArt.ts` 用意された場面の絵の組み立て、`blood.ts` 血しぶき、`shade.ts` 仮の黒い影、`ink.ts` 白黒変換と顔の絵、`standin.ts` 絵が届くまでの代わりの一覧）
+- `src/ui/`：画面（`game.ts` 本編：探索・戦闘・都市マップ・依頼・脱出・装備・人物・記録、`boot.ts`・`bootTimeline.ts` 起動画面、`select.ts` キャラ選択、`combatLog.ts` 戦闘ログの色分けと結果の表（純粋な関数）、`plan.ts` 脱出計画の一覧と活路のボタンの文字（純粋な関数）、`rooms.ts` 拠点の部屋とコマンドの専用の画面（純粋な関数）、`result.ts` リザルトの記録の表（純粋な関数）、`dice.ts` サイコロのウィンドウ、`pages.ts` ページの演出を設定に合わせる、`title.ts` タイトルと書き出し・読み込み、`records.ts` 記録画面）、`art/` ドット絵（`scenes.ts` 場面、`sprites.ts` エコーズ、`sceneArt.ts` 用意された場面の絵の組み立て、`blood.ts` 血しぶき、`shade.ts` 仮の黒い影、`ink.ts` 白黒変換と顔の絵、`standin.ts` 絵がまだない場面・敵の代わりの一覧）
 - `scripts/validate-data.mjs`：データ検証（参照先、選択肢の数、効果の数、数値の基準、到達可能性）
 
 ## 用語

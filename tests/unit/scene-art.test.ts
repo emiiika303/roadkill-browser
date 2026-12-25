@@ -14,11 +14,12 @@ describe('用意された場面の絵の組み立て', () => {
     expect(top('ward', '夜', true)).toBeGreaterThan(0);
   });
 
-  it('新しい場面は、夜の絵が届くまで、昼の絵を暗くして使う。前からある場面は変えない', () => {
+  it('夜の絵がない場面は、昼の絵を暗くして使う。挿絵と拠点のコマンドの画面は変えない', () => {
     expect(dimDay('recordshop', '夜', false)).not.toBeNull();
     expect(dimDay('recordshop', '夜', true)).toBeNull();
     expect(dimDay('recordshop', '昼', false)).toBeNull();
-    expect(dimDay('ward', '夜', false)).toBeNull();
+    expect(dimDay('act_rest', '夜', false)).toBeNull();
+    expect(dimDay('ev_levelup', '夜', false)).toBeNull();
   });
 
   it('網点は白い部分だけに打ち、線と線のとなりは変えない', () => {

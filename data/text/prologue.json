@@ -250,7 +250,7 @@
         "pages": [
           {
             "text": "昨日の夕方、仕事場に\n豆腐屋の堀さんが車で来た。\n「ブレーキの音が、おかしいんだ。\n　急がないから、明日でもいいよ」",
-            "art": "factory",
+            "art": "workshop",
             "music": "exploration"
           },
           {
@@ -316,7 +316,7 @@
         "pages": [
           {
             "text": "車が、突っこんできた。\n横へ飛んで、よけた。\n柱が折れ、棚の工具が落ちる。\nブレーキの音は、しなかった。",
-            "art": "factory",
+            "art": "workshop",
             "sfx": "glass",
             "music": "dangerous",
             "fx": "shake"

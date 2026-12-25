@@ -1,9 +1,9 @@
 /**
- * 絵が届くまでの代わり（GDD C78）。左が新しい絵のid、右がそれまで使う今の絵のid。
- * assets/ に同じ名前のファイルを置けば、1枚ずつ新しい絵に切りかわる（ここを消す必要はない）。
- *   場面：assets/scenes/scene_（id）.png（夜は _night。夜の絵だけまだなら、昼の絵を暗くして使う）
+ * あとから足した場面と敵の、代わりの絵（GDD C78）。左が新しい絵のid、右が代わりに使う絵のid。
+ * 専用の絵は全部届いたので（2026-12-25）、ふだんは使わない。絵が読めるまでの、コードで描いた絵を選ぶときに使う。
+ * これから絵のない場面や敵を足すときも、ここに書いておけば、assets/ に同じ名前のファイルを置いた時に1枚ずつ切りかわる。
+ *   場面：assets/scenes/scene_（id）.png（夜は _night。夜の絵がない場面は、昼の絵を暗くして使う）
  *   敵　：assets/enemies/enemy_（id）.png と、倒れた絵 enemy_down_（id）.png（別々に届いてよい）
- * 内容と頼み方は docs/playtest-fixes-1.md の3章。
  */
 export const SCENE_STANDIN: Readonly<Record<string, string>> = {
   recordshop: 'photoshop',
@@ -12,6 +12,7 @@ export const SCENE_STANDIN: Readonly<Record<string, string>> = {
   partsroom: 'factory',
   tireshop: 'garage',
   yukiehouse: 'residential',
+  workshop: 'factory',
 };
 
 export const ENEMY_STANDIN: Readonly<Record<string, string>> = {

@@ -163,37 +163,39 @@
 - `scene_ev_call_factory.png`：札のついた石（修理工の約束）
 - `scene_ev_call_river.png`：鍵のついた自転車（川沿いの農機具小屋）
 
-### 新しい場面 6か所と挿絵 5枚 512×288（**絵を待っている**、2026-12-25）
+### 新しい場面 7枚と挿絵 5枚 512×288（組み込み済み、2026-12-25）
 
-絵の内容・AIへの頼み方は `docs/playtest-fixes-1.md` の「3.」。`assets/scenes/` に置けば、1枚ずつ切りかわる。夜の絵（`_night`）はあとでもよい（届くまでは昼の絵を暗くして使う）。
+絵の内容・AIへの頼み方は `docs/playtest-fixes-1.md` の「3.」。
 
-| ファイル名 | 場面 | 屋内 | 届くまで使う絵 |
-|---|---|---|---|
-| scene_recordshop.png | レコード店 | ○ | 写真館 |
-| scene_firehouse.png | 消防団の詰所 | ○ | 配送営業所 |
-| scene_checkpoint.png | 北橋のたもとの検問所 | | 幹線道路 |
-| scene_partsroom.png | 工場の部品倉庫 | ○ | 整備工場 |
-| scene_tireshop.png | タイヤ店の作業場 | ○ | ガレージ |
-| scene_yukiehouse.png | ゆきえの家 | | 住宅街 |
-
-整備工場 `scene_factory.png` は、今の絵との差し替え。夜の絵 `scene_factory_night.png` は今の絵のまま残るので、昼と一緒に差し替えるのがよい。
-
-挿絵：`scene_ev_school_room.png`（姉と弟の部屋）・`scene_ev_school_swing.png`（公園のブランコ）・`scene_ev_school_sheet.png`（人の形のシーツ）・`scene_ev_school_chindon.png`（ちんどん屋の列）・`scene_ev_levelup.png`（レベルアップ）。届くまでは、その場所の絵が出る。
-
-## 2. 敵 256×384 — 21種 × 1枚（21枚）
-
-**専用の絵を待っている敵（2026-12-25）**：頼み方は `docs/playtest-fixes-1.md` の「3.4」「3.5」。立っている絵と倒れた絵は、別々に届いてよい。
-
-| ○○ | この絵を使う敵 | 届くまで使う絵 |
+| ファイル名 | 場面 | 屋内 |
 |---|---|---|
-| mother | 母親 | homecomer |
-| manager | 所長 | giant |
-| father | 少年の父親 | homecomer |
-| busdriver | 最終便の運転手 | driver |
-| swarm_gas | 給油待ちの群れ、スタンドを囲む群れ | swarm |
-| swarm_platform | 終電を待つ人々 | swarm |
-| levee | 堤防の列、半分になった列 | swarm |
+| scene_recordshop.png | レコード店 | ○ |
+| scene_firehouse.png | 消防団の詰所 | ○ |
+| scene_checkpoint.png | 北橋のたもとの検問所 | |
+| scene_factory.png | 整備工場（差し替え） | ○ |
+| scene_partsroom.png | 工場の部品倉庫 | ○ |
+| scene_tireshop.png | タイヤ店の作業場 | ○ |
+| scene_yukiehouse.png | ゆきえの家 | |
 
+- **夜の絵はまだない**（7か所とも）。昼の絵を暗くして使っている。`scene_○○_night.png` を置けば切りかわる（置いたら `tests/unit/assets.test.ts` の待ちの一覧から消す）。
+- 前の整備工場の絵（車のある修理場。昼と夜）は `scene_workshop.png`・`scene_workshop_night.png` に名前を変えて、拓也の導入の「仕事場」だけで使う。
+- 挿絵：`scene_ev_school_room.png`（姉と弟の部屋）・`scene_ev_school_swing.png`（公園のブランコ）・`scene_ev_school_sheet.png`（人の形のシーツ）・`scene_ev_school_chindon.png`（ちんどん屋の列）・`scene_ev_levelup.png`（レベルアップ）
+
+## 2. 敵 256×384 — 28種 × 1枚（28枚）
+
+**専用の絵7種を足し、工場長を差し替えた（組み込み済み、2026-12-25）**。倒れた絵も7枚ある。これで敵の絵は28種。頼み方は `docs/playtest-fixes-1.md` の「3.4」「3.5」。
+
+| ○○ | この絵を使う敵 |
+|---|---|
+| mother | 母親 |
+| manager | 所長 |
+| father | 少年の父親 |
+| busdriver | 最終便の運転手 |
+| swarm_gas | 給油待ちの群れ、スタンドを囲む群れ |
+| swarm_platform | 終電を待つ人々 |
+| levee | 堤防の列、半分になった列 |
+
+倒れた工場長 `enemy_down_foreman.png` は前の絵（太った大男）のままなので、今の立ち絵と体つきがちがう。描き直しが届いたら差し替える。
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。
 - 1種につき**1枚**（2026-12-21に「立つ」「襲いかかる」の2コマをやめた）。白黒（＋赤）。背景は黒でも白でもよい。
@@ -203,23 +205,23 @@
 
 | ○○ | 絵の内容 | この絵を使う敵 |
 |---|---|---|
-| homecomer | 帰宅者（スーツや普段着の大人） | 帰宅者、呼ぶ者（源さん・大塚）、少年の父親 |
+| homecomer | 帰宅者（スーツや普段着の大人） | 帰宅者、呼ぶ者（源さん・大塚） |
 | commuter | 通勤者 | 通勤者、呼ぶ者（律） |
 | clerk | 店員（エプロン） | 店員、呼ぶ者（千鶴） |
 | courier | 配達員（帽子） | 配達員、呼ぶ者（誠） |
 | nurse | 看護婦 | 看護婦、呼ぶ者（小百合） |
-| driver | 運転手（制帽） | 運転手、最終便の運転手 |
+| driver | 運転手（制帽） | 運転手 |
 | oldman | 老人 | 老人 |
 | director | 院長（白衣） | 院長 |
-| giant | 巨体 | 所長、巨体 |
-| foreman | 工場長（作業着の巨体） | 工場長 |
+| giant | 巨体 | 巨体 |
+| foreman | 工場長（肩幅の広い作業着の男。首から白い札） | 工場長 |
 | student | 生徒（制服） | 生徒、呼ぶ者（ミオ） |
 | broadcaster | 放送委員（生徒、マイクやメガホン） | 放送委員 |
 | guard | 警備員 | 警備員、呼ぶ者（加藤） |
 | screamer | 叫び手（大きく口を開けた女の人。髪は長く、半そでのブラウス。2026-12-24に差し替え） | 叫び手 |
 | fireman | 消防士 | 消防士 |
 | fisher | 釣り人 | 釣り人 |
-| swarm | 群れ（数人が重なった人影） | 群れ、給油待ちの群れ、終電を待つ人々、堤防の群れ など6種 |
+| swarm | 群れ（数人が重なった人影） | 群れ |
 | looter | 略奪者（人間） | 略奪者 |
 | vigilante | 自警団（人間、腕章） | 自警団 |
 | survivor | 怯えた生存者（人間） | 怯えた生存者 |

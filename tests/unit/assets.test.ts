@@ -63,12 +63,11 @@ describe('用意された絵（assets/）', () => {
   it('代わりの絵の一覧：左はデータで使っているid、右は用意された絵', () => {
     const sprites = new Set(c.enemies.map((e) => e.spriteId));
     for (const id of Object.keys(ENEMY_STANDIN)) expect(sprites, id).toContain(id);
-    const used = JSON.stringify([c.events, c.locations]);
+    const used = JSON.stringify([c.events, c.locations, c.text.prologue]);
     const scenes = new Set(Object.keys(SCENE_FILES).map(fileName));
     for (const [id, now] of Object.entries(SCENE_STANDIN)) {
       expect(used, id).toContain(`"${id}"`);
       expect(scenes, id).toContain(`scene_${now}.png`);
-      expect(scenes, id).toContain(`scene_${now}_night.png`);
     }
   });
 });
@@ -91,10 +90,13 @@ describe('アイテムの仮の絵', () => {
     const used = new Set<string>([...c.locations.map((l) => l.sceneId), ...c.events.map((e) => e.sceneId), 'pawnshop', 'city_panorama']);
     used.delete('*');
     used.delete('safehouse');
-    // 新しい場面は、昼も夜も、あとから1枚ずつ届く
-    for (const id of Object.keys(SCENE_STANDIN)) used.delete(id);
     for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03', ...ACT_ART]) expect(files.has(`scene_${id}.png`), id).toBe(true);
-    // 場面と拠点には昼と夜の2枚がある。夜の絵には、昼の絵もある
+    // 夜の絵を待っている場面（それまでは、昼の絵を暗くして使う）。届いたら、ここから消す
+    for (const id of ['recordshop', 'firehouse', 'checkpoint', 'factory', 'partsroom', 'tireshop', 'yukiehouse']) {
+      expect(files.has(`scene_${id}_night.png`), id).toBe(false);
+      used.delete(id);
+    }
+    // ほかの場面と拠点には昼と夜の2枚がある。夜の絵には、昼の絵もある
     for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03']) expect(files.has(`scene_${id}_night.png`), `${id}_night`).toBe(true);
     for (const f of files.keys()) if (f.endsWith('_night.png')) expect(files.has(f.replace('_night', '')), f).toBe(true);
     for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
