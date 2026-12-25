@@ -52,7 +52,7 @@ def load(path):
 
 
 ENEMY = {e['id']: e['name'] for e in load('enemies/enemies.json')}
-ITEM = {e['id']: e['name'] for e in load('items/items.json')}
+ITEM = {e['id']: e['name'] for e in load('items/items.json') + load('materials/materials.json')}
 quote = lambda t: '\n'.join(f'> {l}  ' for l in t.split('\n'))
 sign = lambda v: f'＋{v}' if v > 0 else f'−{-v}'
 
@@ -67,6 +67,7 @@ def result(effects):
     for e in effects:
         t = e['type']
         if t == 'time': out.append(f"{e['minutes']}分たつ")
+        elif t == 'material': out.append(f"{ITEM[e['materialId']]}を{e['qty']}つもらう")
         elif t == 'item': out.append(f"{ITEM[e['itemId']]}を{e['qty']}つもらう")
         else: out.append({'despair': '絶望値', 'mind': '精神力', 'hp': '体力'}[t] + sign(e['value']))
     return '。'.join(out)
