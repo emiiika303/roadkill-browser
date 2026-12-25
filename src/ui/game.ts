@@ -103,6 +103,7 @@ import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
 import { markPrologue, prologueRead } from './prologue';
 import { areaMarks, foundTitle, pathCommand, pathsLabel, PLAN_NAME, planCount, planRows, type PlanRow } from './plan';
+import { holdOthers, releaseAll } from './overlay';
 import { settings } from './settings';
 import { clearRun, exportRun, saveRun } from './store';
 import { playCues, playSound, sfx, stopCues } from './audio/sound';
@@ -1634,7 +1635,7 @@ export function mountGame(
     logOpener = act instanceof HTMLButtonElement && cmdWin.contains(act) ? buttonKey(act) : null;
     logFullBody.innerHTML = turnsHtml(cs);
     logFullEl.hidden = false;
-    for (const el of Array.from(screenEl.children)) if (el !== logFullEl) (el as HTMLElement).inert = true;
+    holdOthers(screenEl, logFullEl);
     logFullBody.scrollTop = lastTurnTop(logFullBody);
     logFullBody.focus({ preventScroll: true });
     sfx.menuOpen();
@@ -1642,7 +1643,7 @@ export function mountGame(
   const closeLog = (): void => {
     if (logFullEl.hidden) return;
     logFullEl.hidden = true;
-    for (const el of Array.from(screenEl.children)) (el as HTMLElement).inert = false;
+    releaseAll(screenEl);
     sfx.cancel();
     if (logOpener !== null) focusKey(logOpener);
     else if (screenEl.dataset.view === 'combat') zoomBtn.focus({ preventScroll: true });
@@ -1659,7 +1660,7 @@ export function mountGame(
   const closeTell = (): void => {
     window.clearTimeout(tellTimer);
     tellEl.hidden = true;
-    for (const el of Array.from(screenEl.children)) if (el !== logFullEl) (el as HTMLElement).inert = false;
+    releaseAll(screenEl);
     focusFirst();
   };
   /** 遭遇したときの名乗り：二つ名と、戦闘の文で使う短い名前（同じ敵は1つにまとめて数を出す） */
@@ -1692,7 +1693,7 @@ export function mountGame(
     window.scrollTo(0, 0); // 敵の絵と名前が見えるところに合わせる
     tellEl.style.top = `${Math.max(0, cbEnemiesEl.getBoundingClientRect().bottom + 4)}px`;
     tellEl.hidden = false;
-    for (const el of Array.from(screenEl.children)) if (el !== tellEl) (el as HTMLElement).inert = true;
+    holdOthers(screenEl, tellEl);
     if (settings.fastText || settings.fx === 'off') show(rows.length);
     else tick();
     tellEl.onclick = () => {
