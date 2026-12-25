@@ -28,6 +28,7 @@ import {
 import { clueFlag, hasClue, isKeyClue, keyClueFlag } from './mystery';
 import { Rng } from './rng';
 import { activeLead, assignLeads, callOf, questFound } from './leads';
+import { rollFinds } from './finds';
 import { INDOOR_SCENES } from './scenes';
 import {
   addAreaNoise,
@@ -35,6 +36,7 @@ import {
   addItem,
   addMaterial,
   addTime,
+  areaRisk,
   hasCondition,
   canAddItem,
   changeDespair,
@@ -74,6 +76,7 @@ import type {
   EventDef,
   LevelTraitDef,
   EscapeRouteDef,
+  Find,
   NextRef,
   Notice,
   OutcomeDef,
@@ -276,7 +279,11 @@ function afterStep(ctx: Ctx, before: number): void {
   companionTick(ctx, before);
   ctx.changes = outer;
   if (checkDefeat(ctx)) return;
-  showPendingOmen(ctx);
+  // レベルアップを選んでいるあいだは待つ（選んだ知らせで、消えてしまうため）
+  if (s.player.pendingLevelUps === 0) {
+    showPendingFinds(ctx);
+    showPendingOmen(ctx);
+  }
   if (s.notices.length > 0 && (s.phase === 'hub' || s.phase === 'area')) s.phase = 'notice';
 }
 
@@ -427,15 +434,6 @@ function afterNotices(ctx: Ctx): void {
 
 // ---------------------------------------------------------------- 移動と探索
 
-export function areaRisk(s: RunState, c: Content, locId: string): number {
-  let risk = byId(c.locations, locId).risk;
-  for (const id of s.worldChanges) {
-    const eff = byId(c.worldChanges, id).effects;
-    if (eff.riskUp && eff.riskUp.area === locId) risk += eff.riskUp.value;
-    risk += eff.riskUpAll ?? 0;
-  }
-  return risk;
-}
 
 /** この場所でまだ出ていない「影」を1つ選ぶ。なければ null（影のない場所か、もう全部出た） */
 function pickShade(ctx: Ctx): EventDef | null {
@@ -581,6 +579,21 @@ function startCall(ctx: Ctx, qs: QuestState): void {
 }
 
 /** 出来事や戦闘が片づいて、探索の画面に戻ったら、取っておいた前ぶれを出す */
+/** 出来事や戦いが片づいて、探索の画面に戻ったら、見つけた物を拾う */
+function showPendingFinds(ctx: Ctx): void {
+  const { s, c } = ctx;
+  const p = s.pendingFinds;
+  if (!p || (s.phase !== 'area' && s.phase !== 'hub')) return;
+  delete s.pendingFinds;
+  const t = c.text.explore;
+  const before = s.lastResult;
+  const outer = ctx.changes;
+  ctx.changes = [];
+  const text = giveFinds(ctx, p.finds, p.area !== s.locationId ? t.moved : p.fled ? t.fled : t.after);
+  s.lastResult = { text: [before?.text, text].filter((x) => x).join('\n'), changes: [...(before?.changes ?? []), ...ctx.changes] };
+  ctx.changes = outer;
+}
+
 function showPendingOmen(ctx: Ctx): void {
   const { s, c } = ctx;
   const p = s.pendingOmen;
@@ -617,12 +630,22 @@ function explore(ctx: Ctx): void {
   changeDespair(ctx, exploreDespair(s));
   if (checkDefeat(ctx)) return;
 
+  // 何が見つかるかは、出来事より先に決めておく。出来事や戦いがあれば、片づいたあとに拾う（GDD C83）
+  const area = s.locationId;
+  const nth = (s.areaExplores?.[area] ?? 0) + 1;
+  s.areaExplores = { ...s.areaExplores, [area]: nth };
+  const finds = rollFinds(s, c, area, nth);
+  const keepFinds = (): void => {
+    if (finds.length) s.pendingFinds = { area, finds };
+  };
+
   // この場所にまだ見つけていない活路があれば、1回と数える。決めておいた回になったら、発生の場面が出る
   const qs = activeLead(s, c, s.locationId);
   let omen: NonNullable<RunState['pendingOmen']> | null = null;
   if (qs?.lead) {
     qs.lead.count++;
     if (qs.lead.count >= qs.lead.at) {
+      keepFinds();
       startCall(ctx, qs);
       return;
     }
@@ -651,7 +674,10 @@ function explore(ctx: Ctx): void {
     { value: { kind: 'scavenge' }, weight: candidates.length > 0 ? 6 : 14 },
   ];
   const pick = rng.weighted(table) ?? { kind: 'scavenge' };
-  if (omen && pick.kind !== 'scavenge') s.pendingOmen = omen;
+  if (pick.kind !== 'scavenge') {
+    if (omen) s.pendingOmen = omen;
+    keepFinds();
+  }
   if (pick.kind === 'event') {
     startEvent(ctx, pick.ev);
     return;
@@ -660,21 +686,24 @@ function explore(ctx: Ctx): void {
     startEncounter(ctx, true, '角を曲がったところで、目が合った。');
     return;
   }
-  const loc = byId(c.locations, s.locationId);
-  const after = omen ? `\n${callOf(c, omen.questId).omens?.[omen.index] ?? ''}` : '';
-  if (rng.next() < 0.6) {
-    rollLoot(ctx, loc.lootPool);
-    // ［目ざとさ］［買い出し上手］［目利き］
-    for (const x of traitsOf(s, c, 'lootExtra')) if (rng.next() < x.chance) rollLoot(ctx, loc.lootPool);
-    for (const x of traitsOf(s, c, 'findExtra')) {
-      if (x.area && x.area !== s.locationId) continue;
-      if (rng.next() >= x.chance) continue;
-      if (x.kind === 'item') addItem(ctx, x.id, 1);
-      else addMaterial(ctx, x.id, 1);
-    }
-    setResult(ctx, `崩れた棚や物置を探り、使えそうな物を拾った。${after}`);
-  } else setResult(ctx, `めぼしい物は、何も見つからなかった。${after}`);
+  const text = giveFinds(ctx, finds, finds.length ? c.text.explore.found : c.text.explore.none);
+  setResult(ctx, omen ? `${text}\n${callOf(c, omen.questId).omens?.[omen.index] ?? ''}` : text);
   returnToLocation(s, c);
+}
+
+/** 見つけた物を渡して、出す文を返す。持ちきれない物があれば、そう知らせる */
+function giveFinds(ctx: Ctx, finds: readonly Find[], text: string): string {
+  const { s, c } = ctx;
+  let left = false;
+  for (const x of finds) {
+    if (x.kind === 'item') left = !addItem(ctx, x.id, x.qty) || left;
+    else {
+      const have = s.materials[x.id] ?? 0;
+      addMaterial(ctx, x.id, x.qty);
+      left = (s.materials[x.id] ?? 0) < have + x.qty || left;
+    }
+  }
+  return left ? `${text}\n${c.text.explore.full}` : text;
 }
 
 /** ランダムイベントの出やすさ：断片の勘で断片は2倍、boost の条件を満たせば factor 倍 */
@@ -857,6 +886,7 @@ function finishCombat(ctx: Ctx): void {
   const cs = s.combat;
   if (!cs || !cs.over) throw new Error('戦闘は終わっていない');
   s.combat = null;
+  if (cs.over === 'fled' && s.pendingFinds) s.pendingFinds.fled = true;
   if (cs.over === 'lose') {
     s.phase = 'result';
     return;

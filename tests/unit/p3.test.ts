@@ -191,8 +191,7 @@ describe('感染度（GDD 6.3）', () => {
     applyEffect(ctx, { type: 'infect', chance: 1 });
     expect(s.player.infection).toBe(30);
     let x = s;
-    for (const action of ['bath', 'news'] as const) x = step(x, { type: 'baseAction', action }, c); // 合わせて1時間
-    x = ackAll(x);
+    for (const action of ['bath', 'news'] as const) x = ackAll(step(x, { type: 'baseAction', action }, c)); // 合わせて1時間
     expect(x.player.infection).toBe(35);
     x.player.infection = 95;
     x.player.infectionBank = 0;

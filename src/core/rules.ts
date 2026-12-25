@@ -5,7 +5,7 @@
 import { byId } from './content';
 import { hasClue, offeredSpots, searchesLeft, truthOf } from './mystery';
 import type { Rng } from './rng';
-import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, RunState, RunStats, Stat, TraitEffect } from './types';
+import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, LootPoolDef, RunState, RunStats, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -429,22 +429,36 @@ export function learnRecipe(ctx: Ctx, recipeId: string): void {
   ctx.changes.push(`作り方を覚えた：${byId(c.recipes, recipeId).name}`);
 }
 
-export function rollLoot(ctx: Ctx, poolId: string): void {
-  const { s, c, rng } = ctx;
-  const pool = byId(c.lootPools, poolId);
+/** 表の中身と、いまの出やすさ。断水で水が半分、燃料の枯渇などで見つかりにくくなった物も半分 */
+export function lootWeights(s: RunState, c: Content, poolId: string): { value: LootPoolDef['entries'][number]; weight: number }[] {
   const waterHalf = s.worldChanges.some((id) => byId(c.worldChanges, id).effects.lootWaterHalf);
-  // 崩壊で見つかりにくくなった物（燃料の枯渇など）は、出る重みが半分
   const scarce = new Set(s.worldChanges.flatMap((id) => byId(c.worldChanges, id).effects.lootScarce ?? []));
-  const entries = pool.entries.map((e) => ({
+  return byId(c.lootPools, poolId).entries.map((e) => ({
     value: e,
     weight: (waterHalf && e.id === 'water') || scarce.has(e.id) ? e.weight / 2 : e.weight,
   }));
-  for (let i = 0; i < pool.rolls; i++) {
+}
+
+export function rollLoot(ctx: Ctx, poolId: string): void {
+  const { s, c, rng } = ctx;
+  const entries = lootWeights(s, c, poolId);
+  for (let i = 0; i < byId(c.lootPools, poolId).rolls; i++) {
     const e = rng.weighted(entries);
     if (!e) continue;
     if (e.kind === 'item') addItem(ctx, e.id, e.qty);
     else addMaterial(ctx, e.id, e.qty);
   }
+}
+
+/** エリアの危険度（崩壊で上がった分を足す） */
+export function areaRisk(s: RunState, c: Content, locId: string): number {
+  let risk = byId(c.locations, locId).risk;
+  for (const id of s.worldChanges) {
+    const eff = byId(c.worldChanges, id).effects;
+    if (eff.riskUp && eff.riskUp.area === locId) risk += eff.riskUp.value;
+    risk += eff.riskUpAll ?? 0;
+  }
+  return risk;
 }
 
 // ---------------------------------------------------------------- 判定（GDD v0.7 5.1：10面サイコロ＋能力値）

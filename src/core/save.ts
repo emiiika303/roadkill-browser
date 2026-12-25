@@ -202,6 +202,10 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   }
   const omen = r['pendingOmen'];
   if (omen !== undefined && !(isObj(omen) && has(c.quests, omen['questId']) && (omen['index'] === 0 || omen['index'] === 1))) return 'pendingOmen';
+  const finds = r['pendingFinds'];
+  if (finds !== undefined && !(isObj(finds) && Array.isArray(finds['finds']) && finds['finds'].every((x) => isObj(x) && isNum(x['qty']) && has(x['kind'] === 'item' ? c.items : c.materials, x['id'])))) return 'pendingFinds';
+  const seen = r['areaExplores'];
+  if (seen !== undefined && !(isObj(seen) && Object.values(seen).every(isNum))) return 'areaExplores';
   const v = r['vehicle'];
   if (!isObj(v) || typeof v['repaired'] !== 'boolean' || !isStrArr(v['upgrades'])) return 'vehicle';
   const ev = r['event'];

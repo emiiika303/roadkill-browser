@@ -138,7 +138,9 @@ describe('前ぶれと発生の場面', () => {
 
       const stay = step(found, { type: 'choose', choiceId: 'remember' }, c);
       expect(stay).toMatchObject({ phase: 'area', locationId: q.area, clock: found.clock, despair: found.despair, event: null });
-      expect(stay.lastResult!.changes).toEqual([news]);
+      // 探索で見つけた物があれば、知らせのあとに足される
+      expect(stay.lastResult!.changes[0]).toBe(news);
+      expect(stay.lastResult!.changes.length > 1).toBe(found.pendingFinds !== undefined);
       expect(availableQuestStages(stay, c).some((x) => x.questId === q.id)).toBe(true);
 
       const told = step(found, { type: 'choose', choiceId: 'go' }, c);

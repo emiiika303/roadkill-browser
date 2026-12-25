@@ -762,6 +762,13 @@ export interface LocationDef {
   lootPool: string;
 }
 
+/** 探索で見つかった物 */
+export interface Find {
+  kind: 'item' | 'material';
+  id: string;
+  qty: number;
+}
+
 export interface LootPoolDef {
   id: string;
   entries: { kind: 'item' | 'material'; id: string; qty: number; weight: number }[];
@@ -1021,6 +1028,8 @@ export interface Content {
     prologue: PrologueText;
     broadcasts: { id: string; maxDespair: number; text: string }[];
     safehouse: SafehouseText;
+    /** 探索で物を見つけた時の文（after：出来事が片づいたあと、fled：逃げたあと、moved：ほかの場所へ移っていた時、full：持ちきれない時） */
+    explore: { found: string; none: string; after: string; fled: string; moved: string; full: string };
     /** 拠点で最初に見せる手帳の、書き出しの文 */
     notebook: { title: string; text: string };
     /** レベルアップの演出の文。上がったあとのレベルが小さい順（最後の文は、それより上のレベルでも使う） */
@@ -1393,6 +1402,10 @@ export interface RunState {
   pendingQuestStage: { questId: string; stageId: string } | null;
   /** 探索が出来事や戦闘になったので、片づいてから出す「前ぶれ」 */
   pendingOmen?: { questId: string; index: 0 | 1 };
+  /** 場所ごとの探索の回数。見つかる物は、シードとこの回数で決まる */
+  areaExplores?: Record<string, number>;
+  /** 出来事や戦いが片づいたあとに拾う物。fled：逃げて終わった */
+  pendingFinds?: { area: string; finds: Find[]; fled?: boolean };
   stats: RunStats;
   revision: number;
   /** 仲間（加わった順） */

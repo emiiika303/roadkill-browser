@@ -917,7 +917,7 @@
           "weight": 3
         }
       ],
-      "lootPool": "residential",
+      "lootPool": "find_residential",
       "map": {
         "x": 0,
         "y": 0,
@@ -1876,7 +1876,7 @@
           "weight": 3
         }
       ],
-      "lootPool": "shopping",
+      "lootPool": "find_shopping",
       "map": {
         "x": 1,
         "y": 1,
@@ -2696,7 +2696,7 @@
           "weight": 2
         }
       ],
-      "lootPool": "hospital",
+      "lootPool": "find_hospital",
       "map": {
         "x": 1,
         "y": 0,
@@ -3543,7 +3543,7 @@
           "weight": 1
         }
       ],
-      "lootPool": "highway"
+      "lootPool": "find_highway"
     },
     {
       "id": "police",
@@ -4400,7 +4400,7 @@
           "weight": 1
         }
       ],
-      "lootPool": "industrial",
+      "lootPool": "find_industrial",
       "map": {
         "x": 3,
         "y": 1,
@@ -5212,7 +5212,7 @@
           "weight": 1
         }
       ],
-      "lootPool": "school",
+      "lootPool": "find_school",
       "map": {
         "x": 0,
         "y": 2,
@@ -6063,7 +6063,7 @@
           "weight": 1
         }
       ],
-      "lootPool": "station",
+      "lootPool": "find_station",
       "map": {
         "x": 2,
         "y": 2,
@@ -6919,7 +6919,7 @@
           "weight": 1
         }
       ],
-      "lootPool": "river",
+      "lootPool": "find_river",
       "map": {
         "x": 2,
         "y": 3,
@@ -6951,78 +6951,6 @@
       "id": "none",
       "rolls": 0,
       "entries": []
-    },
-    {
-      "id": "residential",
-      "rolls": 1,
-      "entries": [
-        {
-          "kind": "material",
-          "id": "cloth",
-          "qty": 1,
-          "weight": 4
-        },
-        {
-          "kind": "material",
-          "id": "wood",
-          "qty": 1,
-          "weight": 4
-        },
-        {
-          "kind": "material",
-          "id": "nails",
-          "qty": 1,
-          "weight": 3
-        },
-        {
-          "kind": "material",
-          "id": "metal",
-          "qty": 1,
-          "weight": 2
-        },
-        {
-          "kind": "material",
-          "id": "water",
-          "qty": 1,
-          "weight": 3
-        },
-        {
-          "kind": "material",
-          "id": "food",
-          "qty": 1,
-          "weight": 2
-        },
-        {
-          "kind": "item",
-          "id": "w_iron_pipe",
-          "qty": 1,
-          "weight": 1
-        },
-        {
-          "kind": "material",
-          "id": "bottle",
-          "weight": 2,
-          "qty": 1
-        },
-        {
-          "kind": "item",
-          "id": "w_golf_club",
-          "weight": 1,
-          "qty": 1
-        },
-        {
-          "kind": "item",
-          "id": "w_machete",
-          "weight": 1,
-          "qty": 1
-        },
-        {
-          "kind": "item",
-          "id": "a_leather",
-          "weight": 1,
-          "qty": 1
-        }
-      ]
     },
     {
       "id": "shopping",
@@ -7649,62 +7577,512 @@
       ]
     },
     {
-      "id": "river",
+      "id": "find_residential",
       "rolls": 1,
       "entries": [
         {
           "kind": "material",
-          "id": "wood",
-          "qty": 1,
-          "weight": 4
-        },
-        {
-          "kind": "material",
-          "id": "cloth",
-          "qty": 1,
-          "weight": 2
-        },
-        {
-          "kind": "material",
-          "id": "nails",
-          "qty": 1,
-          "weight": 2
-        },
-        {
-          "kind": "material",
-          "id": "medicine",
-          "qty": 1,
-          "weight": 1
-        },
-        {
-          "kind": "material",
           "id": "food",
           "qty": 1,
-          "weight": 2
+          "weight": 18
         },
         {
           "kind": "material",
           "id": "water",
           "qty": 1,
-          "weight": 3
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 22
+        },
+        {
+          "kind": "material",
+          "id": "wood",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "nails",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 4
         },
         {
           "kind": "material",
           "id": "bottle",
-          "weight": 2,
-          "qty": 1
+          "qty": 1,
+          "weight": 8
         },
         {
-          "kind": "material",
-          "id": "fuel",
-          "weight": 1,
-          "qty": 1
+          "kind": "item",
+          "id": "w_golf_club",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "w_iron_pipe",
+          "qty": 1,
+          "weight": 2
         },
         {
           "kind": "item",
           "id": "w_machete",
-          "weight": 1,
-          "qty": 1
+          "qty": 1,
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "find_shopping",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "food",
+          "qty": 1,
+          "weight": 22
+        },
+        {
+          "kind": "material",
+          "id": "water",
+          "qty": 1,
+          "weight": 16
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 16
+        },
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 2
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "item",
+          "id": "w_golf_club",
+          "qty": 1,
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "find_hospital",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "water",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 32
+        },
+        {
+          "kind": "item",
+          "id": "m_bandage",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "item",
+          "id": "m_painkiller",
+          "qty": 1,
+          "weight": 12
+        },
+        {
+          "kind": "item",
+          "id": "m_suppressant",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "qty": 1,
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "id": "find_highway",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "food",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "water",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 12
+        },
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 20
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 6
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "qty": 1,
+          "weight": 6
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "qty": 1,
+          "weight": 22
+        },
+        {
+          "kind": "item",
+          "id": "t_toolbox",
+          "qty": 1,
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "id": "find_station",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "food",
+          "qty": 1,
+          "weight": 12
+        },
+        {
+          "kind": "material",
+          "id": "water",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 6
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 26
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "item",
+          "id": "c_drink",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "item",
+          "id": "x_flashlight",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "w_fire_axe",
+          "qty": 1,
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "id": "find_school",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "food",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "material",
+          "id": "water",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 22
+        },
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 18
+        },
+        {
+          "kind": "material",
+          "id": "wood",
+          "qty": 1,
+          "weight": 20
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "m_bandage",
+          "qty": 1,
+          "weight": 6
+        },
+        {
+          "kind": "item",
+          "id": "a_kendo",
+          "qty": 1,
+          "weight": 4
+        }
+      ]
+    },
+    {
+      "id": "find_industrial",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "tape",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "nails",
+          "qty": 1,
+          "weight": 18
+        },
+        {
+          "kind": "material",
+          "id": "metal",
+          "qty": 1,
+          "weight": 26
+        },
+        {
+          "kind": "material",
+          "id": "battery",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "rubber",
+          "qty": 1,
+          "weight": 14
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "item",
+          "id": "w_wrench",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "w_iron_pipe",
+          "qty": 1,
+          "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "w_crowbar",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "w_fire_axe",
+          "qty": 1,
+          "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "a_leather",
+          "qty": 1,
+          "weight": 2
+        }
+      ]
+    },
+    {
+      "id": "find_river",
+      "rolls": 1,
+      "entries": [
+        {
+          "kind": "material",
+          "id": "food",
+          "qty": 1,
+          "weight": 18
+        },
+        {
+          "kind": "material",
+          "id": "water",
+          "qty": 1,
+          "weight": 18
+        },
+        {
+          "kind": "material",
+          "id": "cloth",
+          "qty": 1,
+          "weight": 6
+        },
+        {
+          "kind": "material",
+          "id": "wood",
+          "qty": 1,
+          "weight": 26
+        },
+        {
+          "kind": "material",
+          "id": "nails",
+          "qty": 1,
+          "weight": 8
+        },
+        {
+          "kind": "material",
+          "id": "medicine",
+          "qty": 1,
+          "weight": 6
+        },
+        {
+          "kind": "material",
+          "id": "bottle",
+          "qty": 1,
+          "weight": 10
+        },
+        {
+          "kind": "material",
+          "id": "fuel",
+          "qty": 1,
+          "weight": 5
+        },
+        {
+          "kind": "item",
+          "id": "w_machete",
+          "qty": 1,
+          "weight": 3
         }
       ]
     }

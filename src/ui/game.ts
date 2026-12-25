@@ -9,7 +9,6 @@ import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '..
 import { letterOf, meOf, type Side, splitLog, titleOf, whoOf } from '../core/narrate';
 import { byId, CONTENT } from '../core/content';
 import {
-  areaRisk,
   availableQuestStages,
   BASE_ACTIONS,
   blockedEdges,
@@ -46,6 +45,7 @@ import {
 } from '../core/engine';
 import { openLeads } from '../core/leads';
 import {
+  areaRisk,
   checkMod,
   chancePercent,
   clockText,
@@ -99,6 +99,7 @@ import { drawSpriteBig, SPRITE_H, SPRITE_W } from './art/sprites';
 import { setRain } from './audio/ambience';
 import { chooseMusic, chooseRain, isRainy } from './audio/choose';
 import { type Cue, soundCues } from './audio/cues';
+import { easyFinds, whereToFind } from '../core/finds';
 import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, roomText } from './rooms';
 import { openDice } from './dice';
@@ -2171,6 +2172,7 @@ export function mountGame(
       const status =
         sel.kind === 'locked' ? '封鎖中（P4以降で行けるようになる）' : sel.id === s.locationId ? 'ここにいる' : cost ? '' : '道がふさがれている';
       const rows: [string, string][] = [['危険度', risk]];
+      if (sel.kind === 'area') rows.push(['見つかりやすい物', esc(easyFinds(s, c, sel.id).join('・'))]);
       if (cost) {
         const via = cost.path.slice(1, -1).map((id) => byId(c.locations, id).name.replace(/（.*）/, ''));
         rows.push(['移動時間', `${cost.minutes}分${via.length ? `<span class="dim">（${esc(via.join('→'))} 経由）</span>` : ''}`]);
@@ -2710,9 +2712,13 @@ export function mountGame(
         const need = [
           ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
         ].join('・');
+        // 足りない素材には、見つかりやすい場所を添える
+        const lack = craftCost(s, c, r.id)
+          .filter((m) => (s.materials[m.materialId] ?? 0) < m.qty)
+          .map((m) => `${byId(c.materials, m.materialId).name}は${whereToFind(s, c, m.materialId).join('・')}`);
         return {
           label: cook ? r.name : `${r.name}［${r.category}］ ${craftMinutes(s, c, rid) ? `${craftMinutes(s, c, rid)}分` : '時間がかからない'}`,
-          sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,
+          sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}${lack.length ? `（見つかりやすい場所：${lack.join('、')}）` : ''}`,
           disabled: !ok.ok || s.phase !== 'hub',
           run: () => act({ type: 'craft', recipeId: rid }),
         };
