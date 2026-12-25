@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { canReserve, executeRound, startCombat } from '../../src/core/combat';
-import { applyEffect, availableQuestStages, canBaseAction, canRepair, craftMinutes, escapeRoutes, findPath, questState, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
+import { applyEffect, availableQuestStages, canBaseAction, canRepair, canRest, craftMinutes, escapeRoutes, findPath, questState, startEvent, step, travelCost, visibleChoices } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addCondition, chanceAtLeast, changeDespair, type Ctx, effectiveStat, gainXp, individualKnown, revealStep } from '../../src/core/rules';
 import type { RunState } from '../../src/core/types';
@@ -83,11 +83,19 @@ describe('絶望値（T05）', () => {
     expect(s.outcome).toEqual({ kind: 'defeat', endingId: 'ED06' });
   });
 
-  it('休息で絶望値+3、時間+2時間', () => {
+  it('休息で絶望値+6、時間+6時間。体力+10、精神力+7（悪夢なら半分）', () => {
     const s0 = inHub();
     const s1 = step(s0, { type: 'rest' }, c);
-    expect(s1.despair - s0.despair).toBe(3);
-    expect(s1.clock - s0.clock).toBe(120);
+    expect(s1.despair - s0.despair).toBe(6);
+    expect(s1.clock - s0.clock).toBe(360);
+    const tired = inHub();
+    tired.player.hp = 5;
+    tired.player.mind = 5;
+    tired.player.fatigue = 2;
+    const a = step(tired, { type: 'rest' }, c);
+    expect([a.player.hp, a.player.mind, a.player.fatigue]).toEqual([15, 12, 0]);
+    addCondition(ctxOf(tired), 'nightmare');
+    expect(step(tired, { type: 'rest' }, c).player.mind).toBe(8);
   });
 });
 
@@ -572,6 +580,59 @@ describe('拠点襲撃（GDD 3.4の簡易版）', () => {
   });
 });
 
+describe('失血・感染と休息（GDD C82）', () => {
+  it('失血中は休めない。「傷口を縛る」で必ず止まり、休めるようになる', () => {
+    for (const cloth of [0, 2]) {
+      const s = inHub();
+      s.materials = { cloth };
+      s.player.hp = 8;
+      addCondition(ctxOf(s), 'bleeding');
+      expect(canRest(s, c)).toEqual({ ok: false, reason: '血が、止まらない。\nこのまま眠れば、目は覚めない。' });
+      expect(() => step(s, { type: 'rest' }, c)).toThrow();
+      const t = step(s, { type: 'baseAction', action: 'tend' }, c);
+      expect(t.clock - s.clock).toBe(30);
+      expect(t.despair).toBe(s.despair);
+      expect(t.player.conditions).toEqual([]);
+      expect(t.materials['cloth']).toBe(cloth ? 1 : 0);
+      expect(t.player.hp).toBe(cloth ? 8 : 7);
+      expect(canRest(t, c).ok).toBe(true);
+      expect(canBaseAction(t, c, 'tend').ok).toBe(false);
+    }
+  });
+
+  it('何も持たず、体力1で、状態が4つ重なっていても、縛れば手詰まりにならない', () => {
+    const s = inHub();
+    Object.assign(s, { inventory: [], materials: {}, despair: 99 });
+    s.player.hp = 1;
+    for (const id of ['bleeding', 'leg_cut', 'rib_crack', 'nightmare']) addCondition(ctxOf(s), id);
+    s.base.used = ['bath', 'news', 'cook'];
+    // 次に体力が減る1分前でも、先に血を止める
+    s.clock += 59 - (s.clock % 60);
+    const t = step(s, { type: 'baseAction', action: 'tend' }, c);
+    expect(t.phase).toBe('hub');
+    expect(t.player.hp).toBe(1);
+    t.despair = 50;
+    expect(step(t, { type: 'rest' }, c).player.hp).toBe(11);
+  });
+
+  it('感染中は休めない。休み始める時に抑制薬が効いていれば、休める', () => {
+    const s = inHub();
+    s.player.infection = 30;
+    expect(canRest(s, c).reason).toContain('眠るのが怖い');
+    expect(() => step(s, { type: 'rest' }, c)).toThrow();
+    // 休めなくても、出かける・料理・入浴はできる
+    expect(canBaseAction(s, c, 'bath').ok).toBe(true);
+    expect(step(s, { type: 'travel', to: 'residential' }, c).phase).not.toBe('hub');
+    s.inventory = [{ itemId: 'm_suppressant', qty: 1 }];
+    const t = step(s, { type: 'useItem', index: 0 }, c);
+    expect(canRest(t, c).ok).toBe(true);
+    expect(step(t, { type: 'rest' }, c).player.infection).toBe(30);
+    // 途中で切れてもよい（残り1分）
+    t.player.suppressedUntil = t.clock + 1;
+    expect(step(t, { type: 'rest' }, c).player.infection).toBeGreaterThan(30);
+  });
+});
+
 describe('判定（GDD v0.7 5.1：10面サイコロ＋能力値）', () => {
   it('能力値が1上がると成功率が10%上がる。出目1は必ず失敗で、最大90%', () => {
     expect(chanceAtLeast(5, 11)).toBeCloseTo(0.5);
@@ -692,7 +753,7 @@ describe('セーフハウス', () => {
     expect(s.materials['wood']).toBe(0);
     const d0 = s.despair;
     s = step(s, { type: 'rest' }, c);
-    expect(s.despair).toBe(d0 + 2);
+    expect(s.despair).toBe(d0 + 5);
   });
 
   it('物置に預けて、取り出せる', () => {

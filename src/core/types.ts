@@ -988,7 +988,10 @@ export interface SafehouseText {
   bath: { done: string; noWater: string };
   news: { tv: string; radio: string; silent: string; hints: Record<string, string>; noHint: string };
   barricade: { done: string; max: string; levels: string[] };
-  rest: { done: string; barricaded: string };
+  /** bleeding・infected：休めない時に、ボタンに出すわけ */
+  rest: { done: string; barricaded: string; bleeding: string; infected: string };
+  /** 傷口を縛る（布がある時・ない時） */
+  tend: { cloth: string; bare: string };
 }
 
 export interface Content {
@@ -1434,4 +1437,4 @@ export type Command =
   | { type: 'shopSell'; kind: 'material'; id: string }
   | { type: 'shopBuy'; slot: number };
 
-export type BaseActionId = 'bath' | 'news' | 'barricade';
+export type BaseActionId = 'tend' | 'bath' | 'news' | 'barricade';

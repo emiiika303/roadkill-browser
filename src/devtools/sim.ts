@@ -5,7 +5,7 @@
 import { ACTION_DEFS, actionAp, apMax, canReserve, talkReady, weaponDamage } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
-import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
+import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, canRest, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
 import { activeLead, openLeads } from '../core/leads';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { truthOf } from '../core/mystery';
@@ -127,7 +127,9 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
       for (const x of presentCompanions(s)) out.push({ type: 'talk', companionId: x.id });
       for (const to of reachable(s, c)) out.push({ type: 'travel', to });
       for (const st of availableQuestStages(s, c)) out.push({ type: 'questDepart', questId: st.questId, stageId: st.stage.id });
-      if (s.player.hp < 12 || s.player.mind < 10) out.push({ type: 'rest' });
+      const sleep = canRest(s, c).ok;
+      if (sleep && (s.player.hp < 12 || s.player.mind < 10)) out.push({ type: 'rest' });
+      if (canBaseAction(s, c, 'tend').ok) out.push({ type: 'baseAction', action: 'tend' });
       for (const r of s.knownRecipes) if (canCraft(s, c, r).ok && simCraftOk(s, c, r)) out.push({ type: 'craft', recipeId: r });
       if (canRepair(s, c).ok) out.push({ type: 'repair' });
       const routes = escapeRoutes(s, c).filter((r) => r.open);
@@ -142,15 +144,17 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         if (crafts.length && s.despair < 60) return [crafts[0]!];
         // 崩壊末期の襲撃に備えて、バリケードを補強しておく
         if (s.despair >= 55 && s.base.barricade < 2 && canBaseAction(s, c, 'barricade').ok) return [{ type: 'baseAction', action: 'barricade' }];
+        // 失血は、まず止める（止めないと休めない）
+        if (canBaseAction(s, c, 'tend').ok) return [{ type: 'baseAction', action: 'tend' }];
         const meal = mealCommand(s, c);
         if (meal) return [meal];
         if (canBaseAction(s, c, 'bath').ok && s.player.mind < 16) return [{ type: 'baseAction', action: 'bath' }];
-        if (s.player.hp < 14 || s.player.mind < 10) return [{ type: 'rest' }];
+        if (sleep && (s.player.hp < 14 || s.player.mind < 10)) return [{ type: 'rest' }];
         // 疲れがたまると判定が下がる。料理では疲れは取れないので、出かける前に休む
-        if (s.player.fatigue >= 1 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
+        if (sleep && s.player.fatigue >= 1 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
         // クエストの主に挑む前は、体力を満タン近くまで戻す
         // 依頼は途中で戻れずにボスまで続くことがあるので、出発前は満タン近くまで戻す
-        if (s.player.hp < maxHp(s, c) - 3 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
+        if (sleep && s.player.hp < maxHp(s, c) - 3 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
         if (canRepair(s, c).ok) return [{ type: 'repair' }];
         if (s.vehicle.repaired) {
           const best = routes.find((r) => !r.danger) ?? routes[0];

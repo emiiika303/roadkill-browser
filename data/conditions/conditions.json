@@ -38,7 +38,7 @@
   {
     "id": "bleeding",
     "name": "失血",
-    "description": "1時間ごとに体力−1。",
+    "description": "1時間ごとに体力−1。拠点で休めない。",
     "hpPerHour": -1,
     "cure": { "items": ["m_bandage"] }
   },

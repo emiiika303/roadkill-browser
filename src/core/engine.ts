@@ -35,6 +35,7 @@ import {
   addItem,
   addMaterial,
   addTime,
+  hasCondition,
   canAddItem,
   changeDespair,
   changeHp,
@@ -1303,22 +1304,37 @@ function startEscape(ctx: Ctx, routeId: string): void {
 
 // ---------------------------------------------------------------- 拠点
 
-export const REST_MINUTES = 120;
-export const REST_DESPAIR = 3;
+export const REST_MINUTES = 360;
+export const REST_DESPAIR = 6;
+export const REST_HP = 10;
+export const REST_MIND = 7;
 
 export function restDespair(s: RunState): number {
   return REST_DESPAIR - (s.base.barricade >= 1 ? 1 : 0);
 }
 
+/**
+ * 休めるか（GDD C82）。失血中は休めない。感染中は、休み始める時に抑制薬が効いていれば休める。
+ * 失血は拠点の「傷口を縛る」でいつでも止められるので、手詰まりにはならない
+ */
+export function canRest(s: RunState, c: Content): { ok: boolean; reason?: string } {
+  const t = c.text.safehouse.rest;
+  if (hasCondition(s, 'bleeding')) return { ok: false, reason: t.bleeding };
+  if (s.player.infection !== null && s.player.suppressedUntil <= s.clock) return { ok: false, reason: t.infected };
+  return { ok: true };
+}
+
 function rest(ctx: Ctx): void {
   const { s, c } = ctx;
+  const check = canRest(s, c);
+  if (!check.ok) throw new Error(check.reason);
   s.lastResult = null;
   addTime(ctx, REST_MINUTES);
   changeDespair(ctx, restDespair(s));
   const half = s.player.conditions.some((x) => byId(c.conditions, x.id).restMindHalf);
   const bonus = traitSum(s, c, 'restBonus');
-  changeHp(ctx, 6 + bonus);
-  changeMind(ctx, (half ? 2 : 4) + bonus);
+  changeHp(ctx, REST_HP + bonus);
+  changeMind(ctx, (half ? Math.floor(REST_MIND / 2) : REST_MIND) + bonus);
   // 千鶴の炊き出し
   const soup = activeSkill(s, c, 'soupKitchen');
   if (soup) changeMind(ctx, soup.skill.mind);
@@ -1575,6 +1591,7 @@ function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind' | 'trait', traitId?: str
 export const BASE_ACTIONS: Record<BaseActionId, { label: string; minutes: number; despair: number; oncePerQuest: boolean }> = {
   bath: { label: '入浴', minutes: 30, despair: 1, oncePerQuest: true },
   news: { label: 'ニュースを見る', minutes: 30, despair: 1, oncePerQuest: true },
+  tend: { label: '傷口を縛る', minutes: 30, despair: 0, oncePerQuest: false },
   barricade: { label: 'バリケード補強', minutes: 60, despair: 2, oncePerQuest: false },
 };
 export const BARRICADE_COST = [
@@ -1591,6 +1608,7 @@ function hasWorldEffect(s: RunState, c: Content, key: 'blackout' | 'noWater' | '
 export function canBaseAction(s: RunState, c: Content, id: BaseActionId): { ok: boolean; reason?: string } {
   const def = BASE_ACTIONS[id];
   if (def.oncePerQuest && s.base.used.includes(id)) return { ok: false, reason: '次の部品を手に入れるまで使えない' };
+  if (id === 'tend' && !hasCondition(s, 'bleeding')) return { ok: false, reason: '失血していない' };
   if (id === 'bath' && hasWorldEffect(s, c, 'noWater')) return { ok: false, reason: '断水で使えない' };
   if (id === 'barricade') {
     if (s.base.barricade >= BARRICADE_MAX) return { ok: false, reason: 'これ以上は補強できない' };
@@ -1607,10 +1625,20 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
   const t = c.text.safehouse;
   s.lastResult = null;
   if (def.oncePerQuest) s.base.used.push(id);
+  // 傷口を縛る：先に血を止めてから時間を進める。布がなければ体力−1（1より下がらない）。だから、いつでもできる
+  const cloth = (s.materials['cloth'] ?? 0) > 0;
+  if (id === 'tend') {
+    if (cloth) addMaterial(ctx, 'cloth', -1);
+    else if (s.player.hp > 1) changeHp(ctx, -1);
+    removeCondition(ctx, 'bleeding');
+  }
   addTime(ctx, def.minutes);
-  changeDespair(ctx, def.despair);
+  if (def.despair) changeDespair(ctx, def.despair);
   let text = '';
   switch (id) {
+    case 'tend':
+      text = cloth ? t.tend.cloth : t.tend.bare;
+      break;
     case 'bath':
       changeMind(ctx, 4);
       text = t.bath.done;

@@ -17,6 +17,7 @@ import {
   canBaseAction,
   canCraft,
   canRepair,
+  canRest,
   choiceAvailable,
   choiceCheckMod,
   craftCost,
@@ -1133,6 +1134,7 @@ export function mountGame(
       const stages = availableQuestStages(s, c);
       const mates = presentCompanions(s);
       const only = mates.length === 1 ? mates[0] : undefined;
+      const sleep = canRest(s, c);
       const talk: Cmd = only
         ? talkCmd(only, `${companionDef(c, only.id).name}と話す`)
         : {
@@ -1144,7 +1146,11 @@ export function mountGame(
       renderCmds([
         { label: PLAN_NAME, sub: stages.length ? `${planCount(s, c)}・行き先 ${stages.length}つ` : `${planCount(s, c)}・${pathsLabel(s, c, stages, '')}`, primary: stages.length > 0 && !allParts, wide: true, run: () => openPanel('quest') },
         { label: '出かける', sub: '地図で行き先を選ぶ', run: () => openPanel('map') },
-        { label: '休む', sub: `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復`, run: () => act({ type: 'rest' }) },
+        // 休めない時は、消さずに薄く出して、わけを書く
+        { label: '休む', sub: sleep.ok ? `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復` : (sleep.reason ?? '').replaceAll('\n', ''), disabled: !sleep.ok, wide: !sleep.ok, run: () => act({ type: 'rest' }) },
+        ...(canBaseAction(s, c, 'tend').ok
+          ? [{ label: '傷口を縛る', sub: `${BASE_ACTIONS.tend.minutes}分・${(s.materials['cloth'] ?? 0) > 0 ? '布−1' : '布がないので体力−1'}・失血が止まる`, primary: true, wide: true, run: () => act({ type: 'baseAction', action: 'tend' }) }]
+          : []),
         baseCmd('news', 'ニュース', '街の情報'),
         talk,
       ]);
@@ -2379,7 +2385,7 @@ export function mountGame(
       html += foldHtml(
         'infection',
         '感染の詳しいこと',
-        `<p>いまの影響：${effect}</p><p>1時間ごとに+5。100で発症する（敗北）。</p><p>抑制薬で6時間止められる。${stopped ? `いまは ${clockText(p.suppressedUntil)} まで止まっている。` : ''}</p><p class="dim">60%から発熱（判定−1・残響の解読+1）、80%から末期（判定−2）。</p>`,
+        `<p>いまの影響：${effect}</p><p>1時間ごとに+5。100で発症する（敗北）。</p><p>抑制薬で6時間止められる。効いていないあいだは、拠点で休めない。${stopped ? `いまは ${clockText(p.suppressedUntil)} まで止まっている。` : ''}</p><p class="dim">60%から発熱（判定−1・残響の解読+1）、80%から末期（判定−2）。</p>`,
       );
     } else {
       html += '<div class="pv-clean">感染：なし</div>';

@@ -52,6 +52,8 @@ export function actScreen(cmd: Command, after: RunState, c: Content): ActScreen 
     }
     case 'baseAction':
       switch (cmd.action) {
+        case 'tend':
+          return make('傷口を縛る', ROOM_ART.living, 'living');
         case 'bath':
           return make('入浴', 'act_bath', 'back');
         case 'barricade':

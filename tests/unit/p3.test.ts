@@ -190,12 +190,15 @@ describe('感染度（GDD 6.3）', () => {
     const ctx = ctxOf(s);
     applyEffect(ctx, { type: 'infect', chance: 1 });
     expect(s.player.infection).toBe(30);
-    let x = step(s, { type: 'rest' }, c); // 2時間
+    let x = s;
+    for (const action of ['bath', 'news'] as const) x = step(x, { type: 'baseAction', action }, c); // 合わせて1時間
     x = ackAll(x);
-    expect(x.player.infection).toBe(40);
+    expect(x.player.infection).toBe(35);
     x.player.infection = 95;
     x.player.infectionBank = 0;
     if (x.phase !== 'hub') return;
+    // 抑制薬が切れるころに休み始めて、眠っているあいだに発症する
+    x.player.suppressedUntil = x.clock + 1;
     x = step(x, { type: 'rest' }, c);
     expect(x.phase).toBe('result');
     expect(x.outcome?.endingId).toBe('ED07');

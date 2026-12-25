@@ -304,6 +304,7 @@ export function cureText(c: Content, id: string): string {
   for (const it of cure.items ?? []) ways.push(byId(c.items, it).name);
   if (cure.rests) ways.push(`休む×${cure.rests}`);
   if (cure.afterCombat) ways.push('戦闘を1回終える');
+  if (id === 'bleeding') ways.push('拠点で傷口を縛る');
   if (id === 'nightmare') ways.push('料理を食べる');
   return ways.join('／') || 'なし';
 }
