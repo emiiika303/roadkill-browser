@@ -578,6 +578,8 @@ export interface EventNodeDef {
   pages?: PageDef[];
   /** 選択肢といっしょに出す文。隠し状態の値ごとに変えられる（影の手がかり） */
   text: string | { byHidden: string; map: Record<string, string> };
+  /** その文と選択肢を出しているあいだの挿絵（ページには出さない） */
+  illust?: string;
   choices: ChoiceDef[];
 }
 

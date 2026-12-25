@@ -83,7 +83,7 @@ import {
   type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, pageView, prologueScenes, shownPages } from '../core/story';
+import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, nodeIllust, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { endingTitleOf, lastPlace, type RecordRow, recordMain, recordMore, routeOf } from './result';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
@@ -765,7 +765,7 @@ export function mountGame(
     // 影のイベントと発生の場面は、終わるまで同じ絵を出しておく
     const steady = screenEl.dataset.view === 'explore' && s.phase !== 'result' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
     const shade = steady?.startsWith('shade_') ? steady : undefined;
-    const illustId = endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? steady ?? arrivalIllust(s, c)) : undefined);
+    const illustId = endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? steady ?? (currentPages()?.pages[pageAt] ? null : nodeIllust(s, c)) ?? arrivalIllust(s, c)) : undefined);
     const illust = illustId ? sceneArt(ILLUST + illustId, ILLUST_OPTS) : null;
     if (illust) {
       big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
@@ -993,6 +993,8 @@ export function mountGame(
       for (const x of cur?.pages ?? []) if (x.illust) sceneImage(ILLUST + x.illust);
       const end = arrivalOf(state, c)?.illust;
       if (end) sceneImage(ILLUST + end);
+      const ask = nodeIllust(state, c);
+      if (ask) sceneImage(ILLUST + ask);
       // 導入は、選んだ先と次の場面の分も読んでおく（1枚目から挿絵の場面があるため）
       if (state.phase === 'prologue')
         for (const sc of pro.scenes?.slice(pro.at, pro.at + 2) ?? [])

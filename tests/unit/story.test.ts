@@ -5,7 +5,7 @@ import { applyEffect, newRun, step } from '../../src/core/engine';
 import { truthOf } from '../../src/core/mystery';
 import { Rng } from '../../src/core/rng';
 import { wrapRun, parseSave } from '../../src/core/save';
-import { AREA_LINES_MAX, areaText, epilogueOf, pageView, prologueScenes, endingText, shownPages } from '../../src/core/story';
+import { AREA_LINES_MAX, areaText, epilogueOf, nodeIllust, pageView, prologueScenes, endingText, shownPages } from '../../src/core/story';
 import type { PageDef, RunState } from '../../src/core/types';
 import { BGM } from '../../src/sound/data/bgm';
 import { SFX } from '../../src/sound/data/sfx';
@@ -43,11 +43,19 @@ describe('ページのデータ', () => {
 
   it('挿絵は、依頼ごとの一覧（docs/（名前）-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
     // 影の絵は、ページではなくイベントに付く（一覧は docs/encounter-（場所）.md）
-    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.map((e) => e.illust), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})])];
+    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.flatMap((e) => [e.illust, ...Object.values(e.nodes).map((n) => n.illust)]), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})])];
     const used = new Set(ids.flatMap((id) => (id ? [`scene_ev_${id}.png`] : [])));
     const listed = Object.values(import.meta.glob<string>(['../../docs/*-illustrations.md', '../../docs/encounter-*.md', '../../docs/result-screen-plan.md', '../../docs/quest-trigger-plan.md'], { eager: true, query: '?raw', import: 'default' })).join('');
     for (const f of used) expect(listed, f).toContain(f);
     for (const f of FILES) if (f?.startsWith('scene_ev_')) expect(used.has(f), f).toBe(true);
+  });
+  it('選択肢といっしょの文の挿絵は、選ぶあいだだけ出る', () => {
+    const base = newRun(c, 'aoi', 'aoi_a', 1);
+    const s: RunState = { ...base, phase: 'event', event: { eventId: 'ev_q_sta_s1', nodeId: 'start', hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] } };
+    expect(nodeIllust(s, c)).toBe('station_fingers');
+    expect(nodeIllust({ ...s, event: { ...s.event!, nodeId: 'found' } }, c)).toBeNull();
+    expect(nodeIllust({ ...s, event: { ...s.event!, result: { text: 'x' } as NonNullable<RunState['event']>['result'] } }, c)).toBeNull();
+    expect(nodeIllust({ ...s, phase: 'area' }, c)).toBeNull();
   });
   it('驚かせるページの前は静かにする。文章だけでも何が起きたか分かる', () => {
     let n = 0;

@@ -112,6 +112,13 @@ export function arrivalIllust(s: RunState, c: Content): string | null {
   return (a && a.text === s.lastResult?.text && a.illust) || null;
 }
 
+/** イベントの、選択肢といっしょの文を出しているあいだの挿絵。選んだ結果を読むときは、場所の絵に戻る */
+export function nodeIllust(s: RunState, c: Content): string | null {
+  const ae = s.phase === 'event' ? s.event : null;
+  if (!ae || ae.result) return null;
+  return c.events.find((e) => e.id === ae.eventId)?.nodes[ae.nodeId]?.illust ?? null;
+}
+
 /** 描写の mix の選び方：シード・時刻・場所・枠から決まる（ゲームの乱数は使わない。画面を見るだけでは変わらない） */
 const mixIndex = (s: RunState, key: string, n: number): number => {
   const h = [...key].reduce((x, ch) => Math.imul(x, 31) + ch.charCodeAt(0), 7);
