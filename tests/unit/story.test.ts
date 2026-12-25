@@ -1,5 +1,6 @@
 /** 物語・ホラー演出（見本）：ページ、後日談、状況で変わる場所の描写、演出の設定 */
 import { describe, expect, it } from 'vitest';
+import { SCENE_STANDIN } from '../../src/ui/art/standin';
 import { CONTENT as c } from '../../src/core/content';
 import { applyEffect, newRun, step } from '../../src/core/engine';
 import { truthOf } from '../../src/core/mystery';
@@ -37,15 +38,16 @@ describe('ページのデータ', () => {
         if (p.music && !['stop', 'scene'].includes(p.music)) expect(BGM[p.music], `${where} ${p.music}`).toBeDefined();
         if (!p.art || p.art === 'scene') continue;
         const file = p.art.startsWith('enemy:') ? `enemy_${p.art.slice(6)}.png` : `scene_${p.art}.png`;
-        expect(FILES.has(file), `${where} ${file}`).toBe(true);
+        const now = SCENE_STANDIN[p.art] ? `scene_${SCENE_STANDIN[p.art]}.png` : file;
+        expect(FILES.has(file) || FILES.has(now), `${where} ${file}`).toBe(true);
       }
   });
 
   it('挿絵は、依頼ごとの一覧（docs/（名前）-illustrations.md）に書いたファイル名だけを使う。届いた絵は、どれも使っている', () => {
     // 影の絵は、ページではなくイベントに付く（一覧は docs/encounter-（場所）.md）
-    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.flatMap((e) => [e.illust, ...Object.values(e.nodes).map((n) => n.illust)]), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})])];
+    const ids = [...ALL.flatMap(({ pages }) => pages.map((p) => p.illust)), ...c.events.flatMap((e) => [e.illust, ...Object.values(e.nodes).map((n) => n.illust)]), ...c.locations.flatMap((l) => (l.arrivals ?? []).map((a) => a.illust)), ...c.endings.flatMap((e) => [e.illust, ...Object.values(e.characterIllust ?? {})]), 'levelup'];
     const used = new Set(ids.flatMap((id) => (id ? [`scene_ev_${id}.png`] : [])));
-    const listed = Object.values(import.meta.glob<string>(['../../docs/*-illustrations.md', '../../docs/encounter-*.md', '../../docs/result-screen-plan.md', '../../docs/quest-trigger-plan.md'], { eager: true, query: '?raw', import: 'default' })).join('');
+    const listed = Object.values(import.meta.glob<string>(['../../docs/*-illustrations.md', '../../docs/encounter-*.md', '../../docs/result-screen-plan.md', '../../docs/quest-trigger-plan.md', '../../docs/playtest-fixes-1.md'], { eager: true, query: '?raw', import: 'default' })).join('');
     for (const f of used) expect(listed, f).toContain(f);
     for (const f of FILES) if (f?.startsWith('scene_ev_')) expect(used.has(f), f).toBe(true);
   });

@@ -4,6 +4,7 @@
  */
 import { PAL } from '../palette';
 import { drawMap, scale2x } from './ink';
+import { ENEMY_STANDIN } from './standin';
 
 type Sprite = { map: string[]; colors: Record<string, string> };
 
@@ -625,6 +626,9 @@ export const SPRITES: Record<string, Sprite> = {
   },
 };
 
+/** コードで描いた絵。専用の絵を待っている敵は、今の絵で代わりにする */
+export const codeSprite = (id: string): Sprite | undefined => SPRITES[id] ?? SPRITES[ENEMY_STANDIN[id] ?? ''];
+
 export const SPRITE_W = 16;
 export const SPRITE_H = 24;
 
@@ -638,7 +642,7 @@ export function drawSprite(
   frame: 0 | 1,
   opts: { dim?: boolean } = {},
 ): void {
-  const sp = SPRITES[id];
+  const sp = codeSprite(id);
   if (!sp) return;
   const headEnd = sp.map.findIndex((row) => /[cC]/.test(row));
   sp.map.forEach((row, ry) => {
@@ -669,7 +673,7 @@ export function drawSprite(
 
 /** 2枚目（攻撃時）の文字マップ：頭が1ドット前に出て、口が開く */
 export function spriteFrameMap(id: string, frame: 0 | 1): string[] {
-  const sp = SPRITES[id];
+  const sp = codeSprite(id);
   if (!sp) return [];
   if (frame === 0) return sp.map;
   const headEnd = sp.map.findIndex((row) => /[cC]/.test(row));
@@ -700,7 +704,7 @@ function bigSprite(id: string, frame: 0 | 1): HTMLCanvasElement | null {
   const key = `${id}:${frame}`;
   const hit = bigCache.get(key);
   if (hit) return hit;
-  const sp = SPRITES[id];
+  const sp = codeSprite(id);
   if (!sp) return null;
   const map = outline(scale2x(scale2x(spriteFrameMap(id, frame))));
   const cv = document.createElement('canvas');

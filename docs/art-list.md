@@ -163,7 +163,37 @@
 - `scene_ev_call_factory.png`：札のついた石（修理工の約束）
 - `scene_ev_call_river.png`：鍵のついた自転車（川沿いの農機具小屋）
 
+### 新しい場面 6か所と挿絵 5枚 512×288（**絵を待っている**、2026-12-25）
+
+絵の内容・AIへの頼み方は `docs/playtest-fixes-1.md` の「3.」。`assets/scenes/` に置けば、1枚ずつ切りかわる。夜の絵（`_night`）はあとでもよい（届くまでは昼の絵を暗くして使う）。
+
+| ファイル名 | 場面 | 屋内 | 届くまで使う絵 |
+|---|---|---|---|
+| scene_recordshop.png | レコード店 | ○ | 写真館 |
+| scene_firehouse.png | 消防団の詰所 | ○ | 配送営業所 |
+| scene_checkpoint.png | 北橋のたもとの検問所 | | 幹線道路 |
+| scene_partsroom.png | 工場の部品倉庫 | ○ | 整備工場 |
+| scene_tireshop.png | タイヤ店の作業場 | ○ | ガレージ |
+| scene_yukiehouse.png | ゆきえの家 | | 住宅街 |
+
+整備工場 `scene_factory.png` は、今の絵との差し替え。夜の絵 `scene_factory_night.png` は今の絵のまま残るので、昼と一緒に差し替えるのがよい。
+
+挿絵：`scene_ev_school_room.png`（姉と弟の部屋）・`scene_ev_school_swing.png`（公園のブランコ）・`scene_ev_school_sheet.png`（人の形のシーツ）・`scene_ev_school_chindon.png`（ちんどん屋の列）・`scene_ev_levelup.png`（レベルアップ）。届くまでは、その場所の絵が出る。
+
 ## 2. 敵 256×384 — 21種 × 1枚（21枚）
+
+**専用の絵を待っている敵（2026-12-25）**：頼み方は `docs/playtest-fixes-1.md` の「3.4」「3.5」。立っている絵と倒れた絵は、別々に届いてよい。
+
+| ○○ | この絵を使う敵 | 届くまで使う絵 |
+|---|---|---|
+| mother | 母親 | homecomer |
+| manager | 所長 | giant |
+| father | 少年の父親 | homecomer |
+| busdriver | 最終便の運転手 | driver |
+| swarm_gas | 給油待ちの群れ、スタンドを囲む群れ | swarm |
+| swarm_platform | 終電を待つ人々 | swarm |
+| levee | 堤防の列、半分になった列 | swarm |
+
 
 - 大きさは **256×384**（2:3）。戦闘では、敵の欄に半分の128×192で出す（スマホの2倍の画面では元の画素どおり）。
 - 1種につき**1枚**（2026-12-21に「立つ」「襲いかかる」の2コマをやめた）。白黒（＋赤）。背景は黒でも白でもよい。

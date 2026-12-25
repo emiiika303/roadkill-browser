@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { INDOOR_SCENES } from '../../src/core/scenes';
-import { applyTone, FIRE_AT, hideSkyBody, isDark, lightsOut, SKY_BODY, skyAround, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
+import { applyTone, dimDay, FIRE_AT, hideSkyBody, isDark, lightsOut, SKY_BODY, skyAround, skyBottom, toneFor } from '../../src/ui/art/sceneArt';
 
 describe('用意された場面の絵の組み立て', () => {
   it('夜は夕方より暗く、停電の夜はもっと暗い。昼と、明かりのついた屋内は暗くしない', () => {
@@ -12,6 +12,13 @@ describe('用意された場面の絵の組み立て', () => {
     expect(top('residential', '夜', true)).toBeGreaterThan(top('residential', '夜', false));
     expect(top('ward', '夜', false)).toBe(0);
     expect(top('ward', '夜', true)).toBeGreaterThan(0);
+  });
+
+  it('新しい場面は、夜の絵が届くまで、昼の絵を暗くして使う。前からある場面は変えない', () => {
+    expect(dimDay('recordshop', '夜', false)).not.toBeNull();
+    expect(dimDay('recordshop', '夜', true)).toBeNull();
+    expect(dimDay('recordshop', '昼', false)).toBeNull();
+    expect(dimDay('ward', '夜', false)).toBeNull();
   });
 
   it('網点は白い部分だけに打ち、線と線のとなりは変えない', () => {

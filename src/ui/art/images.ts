@@ -17,6 +17,7 @@
 import type { ItemCategory } from '../../core/types';
 import { itemIconMap, materialIconMap } from './icons';
 import { FACE_CROP } from './faceCrop';
+import { ENEMY_STANDIN, SCENE_STANDIN } from './standin';
 import { drawMap, drawPortrait, faceMap, INK, inkLineArt, scale2x } from './ink';
 
 const FACE_URLS = import.meta.glob<string>('../../../assets/faces/*.png', { eager: true, query: '?url', import: 'default' });
@@ -89,6 +90,10 @@ function loadNow(url: string | undefined): HTMLImageElement | null {
 /** 専用の画面の絵（act_○○）など、用意されているかどうか */
 export function hasScene(sceneId: string): boolean {
   return sceneUrls.has(SCENE_FILE[sceneId] ?? sceneId);
+}
+/** 実際に描く場面のid。新しい場面の絵が届くまでは、今の絵のid */
+export function sceneToDraw(sceneId: string): string {
+  return hasScene(sceneId) ? sceneId : (SCENE_STANDIN[sceneId] ?? sceneId);
 }
 const bustCache = new Map<string, string>();
 /** 胸から上の絵が読めるのを待つ（用意されていなければ、すぐ終わる） */
@@ -209,6 +214,7 @@ const spriteCache = new Map<string, HTMLCanvasElement>();
  * まだ読めていない・用意されていなければ null。
  */
 export function enemySprite(spriteId: string, hot = false): HTMLCanvasElement | null {
+  if (!enemyUrls.has(spriteId) && ENEMY_STANDIN[spriteId]) return enemySprite(ENEMY_STANDIN[spriteId], hot);
   const key = hot ? `${spriteId}:hot` : spriteId;
   const hit = spriteCache.get(key);
   if (hit) return hit;
@@ -228,6 +234,7 @@ export function enemySprite(spriteId: string, hot = false): HTMLCanvasElement | 
 
 /** 倒れた敵の絵（512×288）。用意されていない・まだ読めていなければ null */
 export function fallenSprite(spriteId: string): HTMLCanvasElement | null {
+  if (!enemyUrls.has(DOWN + spriteId) && ENEMY_STANDIN[spriteId]) return fallenSprite(ENEMY_STANDIN[spriteId]);
   loadNow(enemyUrls.get(DOWN + spriteId));
   return enemySprite(DOWN + spriteId);
 }

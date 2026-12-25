@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
+import { ENEMY_STANDIN, SCENE_STANDIN } from '../../src/ui/art/standin';
 import { ACT_ART } from '../../src/ui/rooms';
 
 // 絵をdata URLとして読み込む（PNGの幅と高さを見るため）
@@ -42,7 +43,7 @@ describe('用意された絵（assets/）', () => {
     const sprites = new Set(c.enemies.map((e) => e.spriteId));
     for (const [path, url] of Object.entries(ENEMIES)) {
       const f = fileName(path);
-      const m = /^enemy_(down_)?([a-z]+)\.png$/.exec(f);
+      const m = /^enemy_(down_)?([a-z_]+)\.png$/.exec(f);
       expect(m, f).not.toBeNull();
       expect(sprites, f).toContain(m?.[2]);
       const [w, h] = pngSize(url);
@@ -54,8 +55,20 @@ describe('用意された絵（assets/）', () => {
   it('どの敵にも、立っている絵と倒れた絵がある', () => {
     const files = new Set(Object.keys(ENEMIES).map(fileName));
     for (const id of new Set(c.enemies.map((e) => e.spriteId))) {
-      expect(files, id).toContain(`enemy_${id}.png`);
-      expect(files, id).toContain(`enemy_down_${id}.png`);
+      // 専用の絵を待っている敵は、今の絵で代わりにする（立っている絵と倒れた絵は、別々に届いてよい）
+      for (const kind of ['enemy_', 'enemy_down_']) expect(files.has(`${kind}${id}.png`) || files.has(`${kind}${ENEMY_STANDIN[id]}.png`), kind + id).toBe(true);
+    }
+  });
+
+  it('代わりの絵の一覧：左はデータで使っているid、右は用意された絵', () => {
+    const sprites = new Set(c.enemies.map((e) => e.spriteId));
+    for (const id of Object.keys(ENEMY_STANDIN)) expect(sprites, id).toContain(id);
+    const used = JSON.stringify([c.events, c.locations]);
+    const scenes = new Set(Object.keys(SCENE_FILES).map(fileName));
+    for (const [id, now] of Object.entries(SCENE_STANDIN)) {
+      expect(used, id).toContain(`"${id}"`);
+      expect(scenes, id).toContain(`scene_${now}.png`);
+      expect(scenes, id).toContain(`scene_${now}_night.png`);
     }
   });
 });
@@ -78,6 +91,8 @@ describe('アイテムの仮の絵', () => {
     const used = new Set<string>([...c.locations.map((l) => l.sceneId), ...c.events.map((e) => e.sceneId), 'pawnshop', 'city_panorama']);
     used.delete('*');
     used.delete('safehouse');
+    // 新しい場面は、昼も夜も、あとから1枚ずつ届く
+    for (const id of Object.keys(SCENE_STANDIN)) used.delete(id);
     for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03', ...ACT_ART]) expect(files.has(`scene_${id}.png`), id).toBe(true);
     // 場面と拠点には昼と夜の2枚がある。夜の絵には、昼の絵もある
     for (const id of [...used, 'safehouse_01', 'safehouse_02', 'safehouse_03']) expect(files.has(`scene_${id}_night.png`), `${id}_night`).toBe(true);

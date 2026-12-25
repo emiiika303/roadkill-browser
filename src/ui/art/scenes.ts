@@ -3,6 +3,7 @@
  * 差分：時間帯（空の色）、停電（窓の明かり）、雨。
  */
 import { INDOOR_SCENES } from '../../core/scenes';
+import { SCENE_STANDIN } from './standin';
 import { Rng } from '../../core/rng';
 import { PAL } from '../palette';
 
@@ -1147,7 +1148,7 @@ const INDOOR = INDOOR_SCENES;
 
 export function drawScene(ctx: CanvasRenderingContext2D, sceneId: string, o: SceneOpts): void {
   const p = new Painter(ctx);
-  const fn = SCENES[sceneId] ?? residential;
+  const fn = SCENES[sceneId] ?? SCENES[SCENE_STANDIN[sceneId] ?? ''] ?? residential;
   fn(p, o);
   if (!INDOOR.has(sceneId)) {
     darken(p, o);

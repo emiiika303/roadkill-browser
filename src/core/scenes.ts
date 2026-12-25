@@ -17,4 +17,8 @@ export const INDOOR_SCENES: ReadonlySet<string> = new Set([
   'pawnshop',
   'library',
   'building',
+  'recordshop',
+  'firehouse',
+  'partsroom',
+  'tireshop',
 ]);

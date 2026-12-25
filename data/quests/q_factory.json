@@ -610,7 +610,7 @@
         "maxPerRun": 99
       },
       "conditions": [],
-      "sceneId": "factory",
+      "sceneId": "partsroom",
       "entryNode": "start",
       "nodes": {
         "start": {

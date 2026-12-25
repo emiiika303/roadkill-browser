@@ -1872,7 +1872,7 @@
           }
         ]
       },
-      "sceneId": "residential",
+      "sceneId": "yukiehouse",
       "entryNode": "start",
       "nodes": {
         "start": {
@@ -1956,7 +1956,8 @@
                 "next": "door"
               }
             }
-          ]
+          ],
+          "illust": "school_swing"
         },
         "i_hand": {
           "pages": [
@@ -2045,7 +2046,8 @@
                 "fx": "shake"
               }
             }
-          ]
+          ],
+          "illust": "school_sheet"
         },
         "door": {
           "pages": [
@@ -2084,7 +2086,7 @@
                   {
                     "type": "combat",
                     "enemies": [
-                      "EN01"
+                      "EN17"
                     ],
                     "start": "ambush",
                     "onWin": "study"
@@ -2103,7 +2105,7 @@
                   {
                     "type": "combat",
                     "enemies": [
-                      "EN01"
+                      "EN17"
                     ],
                     "start": "random",
                     "onWin": "study"
@@ -2139,10 +2141,12 @@
           "pages": [
             {
               "text": "子ども部屋は、二つに分けてあった。\nカーテンのこちらが、姉。\n向こうが、弟だ。",
-              "art": "livingroom"
+              "art": "livingroom",
+              "illust": "school_room"
             },
             {
-              "text": "姉の机に、賞状が飾ってある。\n『放送コンクール　最優秀』\nその横に、原稿を読む練習のための\n小さな鏡が立ててあった。"
+              "text": "姉の机に、賞状が飾ってある。\n『放送コンクール　最優秀』\nその横に、原稿を読む練習のための\n小さな鏡が立ててあった。",
+              "illust": "school_room"
             },
             {
               "if": [
@@ -2508,7 +2512,8 @@
                 "next": "counter"
               }
             }
-          ]
+          ],
+          "illust": "school_chindon"
         },
         "i_book": {
           "text": "本屋の奥で、店主が本を読んでいた。\n眼鏡ごしの目は、澄んでいる。\n感染していない。\n「立ち読みなら、静かに頼むよ」",
@@ -2586,7 +2591,7 @@
           "pages": [
             {
               "text": "レコード店の戸は、開いていた。\n棚いっぱいに、レコードが並ぶ。\n針の音も、曲も、聞こえない。",
-              "art": "photoshop",
+              "art": "recordshop",
               "next": "中に入る"
             },
             {
@@ -2674,7 +2679,7 @@
           "pages": [
             {
               "text": "取り置きの棚に、テープが一本あった。\n『第二中　放送委員　ゆきえ様』\n横に、電池で動くカセットの機械と、\n大きなヘッドホンがある。",
-              "art": "photoshop"
+              "art": "recordshop"
             },
             {
               "text": "聞けば、何か分かるかもしれない。\nだが、耳をふさぐことになる。",

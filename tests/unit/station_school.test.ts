@@ -56,6 +56,19 @@ describe('駅前・学校（P4後半①）', () => {
     for (const id of ['q_hospital', 'q_station', 'q_delivery', 'q_school']) expect(seen).toContain(id);
   });
 
+  it('ゆきえの母親は、ゆきえの家の2か所の戦闘だけに出る。「ただいま」「名札、つけて」で止まる', () => {
+    const fights = c.events.flatMap((e) => Object.entries(e.nodes).flatMap(([node, n]) => n.choices.flatMap((ch) => (JSON.stringify(ch).includes('"EN17"') ? [`${e.id}/${node}/${ch.id}`] : []))));
+    expect(fights).toEqual(['ev_q_sch_b1/door/back', 'ev_q_sch_b1/door/push']);
+    expect(JSON.stringify([c.locations, c.raid, c.companions])).not.toContain('EN17');
+    expect(c.enemies.find((e) => e.id === 'EN17')!.areas).toEqual([]);
+    let s = fightWith(['EN17']);
+    const e = s.combat!.enemies[0]!;
+    expect(e.answer).toEqual([0, 1]);
+    s = step(s, { type: 'combatExecute', actions: [{ action: 'answer', target: e.uid, sequence: [0, 1] }] }, c);
+    expect(s.combat!.enemies[0]!.calm).toBe(true);
+    expect(s.combat!.roundLog.join('\n')).toContain('「……おかえり。ごはん、もうすぐよ」');
+  });
+
   it('生徒は、もう1体いっしょに現れることがある', () => {
     let pairs = 0;
     let singles = 0;

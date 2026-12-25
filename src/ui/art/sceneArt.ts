@@ -6,9 +6,10 @@
  */
 import { Rng } from '../../core/rng';
 import { INDOOR_SCENES } from '../../core/scenes';
-import { hasScene, overlayImage, sceneImage } from './images';
+import { hasScene, overlayImage, sceneImage, sceneToDraw } from './images';
 import { INK, RED, TONE_RGB } from './ink';
 import type { SceneOpts } from './scenes';
+import { SCENE_STANDIN } from './standin';
 
 export const ART_W = 512;
 export const ART_H = 288;
@@ -61,6 +62,10 @@ export function toneFor(sceneId: string, period: SceneOpts['period'], blackout: 
   if (night) return blackout ? { top: 0.8, bottom: 0.45 } : { top: 0.55, bottom: 0.25 };
   return { top: 0.25, bottom: 0 };
 }
+
+/** 夜の絵がまだ届いていない新しい場面：昼の絵を暗くする（外は toneFor がもう暗くしている） */
+export const dimDay = (sceneId: string, period: SceneOpts['period'], hasNight: boolean): Tone =>
+  period === '夜' && !hasNight && sceneId in SCENE_STANDIN ? { top: 0.45, bottom: 0.2 } : null;
 
 /** 大部分が黒い絵（もともと夜の絵）か */
 export function isDark(cells: Cells): boolean {
@@ -122,6 +127,8 @@ export const FIRE_AT: Record<string, [x: number, y: number, scale?: number]> = {
   escape_road: [250, 140],
   escape_bridge: [300, 85],
   city_panorama: [215, 152, 0.25],
+  checkpoint: [300, 85],
+  yukiehouse: [430, 95],
 };
 
 type Box = readonly [x: number, y: number, w: number, h: number];
@@ -249,7 +256,8 @@ const cache = new Map<string, { cv: HTMLCanvasElement; dark: boolean }>();
 const CACHE_MAX = 8;
 
 /** 組み立てた場面の絵（512×288）。絵がない・まだ読めていなければ null */
-export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; dark: boolean } | null {
+export function sceneArt(want: string, o: ArtOpts): { cv: HTMLCanvasElement; dark: boolean } | null {
+  const scene = sceneToDraw(want);
   // 夜の絵（○○_night）が用意されていれば、夜はそちらを使う
   const sceneId = o.period === '夜' && hasScene(`${scene}_night`) ? `${scene}_night` : scene;
   const img = sceneImage(sceneId);
@@ -260,7 +268,7 @@ export function sceneArt(scene: string, o: ArtOpts): { cv: HTMLCanvasElement; da
   const fire = fireAt && (clip || FIRE_AT[sceneId]) ? overlayImage('fire') : null;
   const unlit = o.blackout && sceneId !== scene && !OWN_POWER.has(sceneId);
   const block = o.blockade ? overlayImage('blockade') : null;
-  const tone = toneFor(sceneId, o.period, o.blackout);
+  const tone = toneFor(sceneId, o.period, o.blackout) ?? dimDay(scene, o.period, sceneId !== scene);
   const key = [sceneId, tone ? `${tone.top}-${tone.bottom}` : '', fire ? 'f' : '', block ? 'b' : '', o.rainy && SKY_BODY[sceneId] ? 'r' : '', unlit ? 'd' : ''].join('|');
   const hit = cache.get(key);
   if (hit) return hit;
