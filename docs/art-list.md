@@ -305,10 +305,10 @@
 | item_d_alarm.png | 目覚まし囮 | 囮 |
 | item_m_bandage.png | 簡易包帯 | 薬・治療 |
 | item_m_painkiller.png | 鎮痛剤 | 薬・治療 |
-| item_c_onigiri.png | おにぎり（2つ、皿かラップ） | 料理（**まだない**） |
-| item_c_tea.png | 熱いお茶（湯のみ、湯気） | 料理（**まだない**） |
-| item_c_zosui.png | 具だくさんの雑炊（どんぶり、湯気） | 料理（**まだない**） |
-| item_c_bento.png | 力の出る弁当（布で包んだ弁当箱） | 料理（**まだない**） |
+| item_c_onigiri.png | おにぎり | 料理 |
+| item_c_tea.png | 熱いお茶（湯のみ、湯気） | 料理 |
+| item_c_zosui.png | 具だくさんの雑炊（どんぶり、湯気） | 料理 |
+| item_c_bento.png | 力の出る弁当 | 料理 |
 | item_k_letter.png | 妻の手紙 | 大事な物 |
 | item_k_bundle.png | 風呂敷包み（結び目に無地の名札） | 大事な物 |
 | item_k_dose.png | さとみちゃんの薬（紙の薬袋と折り鶴） | 大事な物 |
