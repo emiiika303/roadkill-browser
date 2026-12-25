@@ -1144,14 +1144,17 @@ export function mountGame(
             disabled: !mates.length,
             run: () => openPanel('mates'),
           };
+      // 休めない時は、消さずに薄く出して、わけを書く。失血していれば、縛るボタンといっしょにいちばん上へ
+      const restCmd: Cmd = { label: '休む', sub: sleep.ok ? `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復` : (sleep.reason ?? '').replaceAll('\n', ''), disabled: !sleep.ok, wide: !sleep.ok, run: () => act({ type: 'rest' }) };
+      const top: Cmd[] = canBaseAction(s, c, 'tend').ok
+        ? [{ label: '傷口を縛る', sub: `${BASE_ACTIONS.tend.minutes}分・${(s.materials['cloth'] ?? 0) > 0 ? '布−1' : '布がないので体力−1'}・失血が止まる`, primary: true, wide: true, run: () => act({ type: 'baseAction', action: 'tend' }) }]
+        : [];
       renderCmds([
-        { label: PLAN_NAME, sub: stages.length ? `${planCount(s, c)}・行き先 ${stages.length}つ` : `${planCount(s, c)}・${pathsLabel(s, c, stages, '')}`, primary: stages.length > 0 && !allParts, wide: true, run: () => openPanel('quest') },
+        ...top,
+        ...(sleep.ok ? [] : [restCmd]),
+        { label: PLAN_NAME, sub: stages.length ? `${planCount(s, c)}・行き先 ${stages.length}つ` : `${planCount(s, c)}・${pathsLabel(s, c, stages, '')}`, primary: stages.length > 0 && !allParts && !canBaseAction(s, c, 'tend').ok, wide: true, run: () => openPanel('quest') },
         { label: '出かける', sub: '地図で行き先を選ぶ', run: () => openPanel('map') },
-        // 休めない時は、消さずに薄く出して、わけを書く
-        { label: '休む', sub: sleep.ok ? `${REST_MINUTES / 60}時間・絶望+${restDespair(s)}・回復` : (sleep.reason ?? '').replaceAll('\n', ''), disabled: !sleep.ok, wide: !sleep.ok, run: () => act({ type: 'rest' }) },
-        ...(canBaseAction(s, c, 'tend').ok
-          ? [{ label: '傷口を縛る', sub: `${BASE_ACTIONS.tend.minutes}分・${(s.materials['cloth'] ?? 0) > 0 ? '布−1' : '布がないので体力−1'}・失血が止まる`, primary: true, wide: true, run: () => act({ type: 'baseAction', action: 'tend' }) }]
-          : []),
+        ...(sleep.ok ? [restCmd] : []),
         baseCmd('news', 'ニュース', '街の情報'),
         talk,
       ]);
@@ -2172,7 +2175,7 @@ export function mountGame(
       const status =
         sel.kind === 'locked' ? '封鎖中（P4以降で行けるようになる）' : sel.id === s.locationId ? 'ここにいる' : cost ? '' : '道がふさがれている';
       const rows: [string, string][] = [['危険度', risk]];
-      if (sel.kind === 'area') rows.push(['見つかりやすい物', esc(easyFinds(s, c, sel.id).join('・'))]);
+      if (sel.kind === 'area') rows.push(['見つかる物', `${esc(easyFinds(s, c, sel.id).join('・'))}など`]);
       if (cost) {
         const via = cost.path.slice(1, -1).map((id) => byId(c.locations, id).name.replace(/（.*）/, ''));
         rows.push(['移動時間', `${cost.minutes}分${via.length ? `<span class="dim">（${esc(via.join('→'))} 経由）</span>` : ''}`]);
