@@ -27,6 +27,7 @@ describe('効果音のきっかけ（新しい音源の効果音）', () => {
     const a = run();
     const b = clone(a);
     b.parts.push('battery');
+    a.phase = b.phase = 'hub';
     b.player.pendingLevelUps += 1;
     b.outcome = { kind: 'clear', endingId: 'ED01' };
     expect(soundCues(a, b, NOOP, c)).toEqual(['levelUp', 'itemGet', 'questDone']);
@@ -71,7 +72,19 @@ describe('効果音のきっかけ（新しい音源の効果音）', () => {
     killB.combat!.result = { levels: 1 } as never;
     const next = clone(killB);
     next.combat = null;
+    killB.phase = 'combat';
+    next.phase = 'area';
     expect(soundCues(killB, next, { type: 'continue' }, c)).toEqual(['levelUp']);
+    // 2つ続けて上がったら、1つ選んだあとにもう一度鳴る。選び終わったら鳴らない
+    next.player.pendingLevelUps = 2;
+    next.player.level = 3;
+    const one = clone(next);
+    one.player.pendingLevelUps = 1;
+    const none = clone(next);
+    none.player.pendingLevelUps = 0;
+    const pick: Command = { type: 'levelUp', choice: 'hp' };
+    expect(soundCues(next, one, pick, c)).toEqual(['levelUp']);
+    expect(soundCues(one, none, pick, c)).toEqual([]);
   });
 
   it('守って体力が減らなければ「回避」', () => {

@@ -380,6 +380,14 @@ export function validate(root) {
       if (p.fx !== undefined && !PAGE_FX.includes(p.fx)) errors.push(`${w}: 知らない演出 "${p.fx}"`);
     });
   };
+  // レベルアップの演出の文（GDD C76）：Lv2から、上がったあとのレベル順。19文字×2行まで
+  const ups = get('text/story.json')?.levelUp ?? [];
+  if (ups[0]?.level !== 2) errors.push('levelUp: 最初の文は Lv2');
+  ups.forEach((x, i) => {
+    if (i > 0 && !(x.level > ups[i - 1].level)) errors.push(`levelUp: レベルの順に並べる（${x.level}）`);
+    const lines = String(x.text ?? '').split('\n');
+    if (!x.text || lines.length > 2 || lines.some((l) => l.length > 19)) errors.push(`levelUp Lv${x.level}: 文は19文字×2行まで`);
+  });
   // 導入：場面ごとに、読むページと時間帯。続けて読むのは9ページまで
   const pro = get('text/prologue.json') ?? {};
   const scenes = [['car', pro.car], ['short', pro.short], ...Object.entries(pro.why ?? {}).map(([k, x]) => [`why/${k}`, x])];

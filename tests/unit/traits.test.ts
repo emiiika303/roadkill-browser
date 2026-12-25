@@ -6,6 +6,7 @@ import { applyEffect, repairMod, step, traitOffer, travelCost } from '../../src/
 import { Rng } from '../../src/core/rng';
 import { addAreaNoise, checkMod, type Ctx } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
+import { levelCard } from '../../src/core/story';
 import type { RunState } from '../../src/core/types';
 import { foundRun } from './fixtures';
 
@@ -29,6 +30,22 @@ function levelReady(s: RunState, n = 1): RunState {
 }
 
 const kind = (id: string): string | undefined => c.levelTraits.find((x) => x.id === id)?.characterId;
+
+describe('レベルアップの演出（GDD C76）', () => {
+  it('選ぶ画面の前に1枚。続けて上がったら、1つずつ見せる。Lv5からは同じ文', () => {
+    const s = levelReady(inHub(5), 2);
+    expect(levelCard(s, c)).toMatchObject({ from: 1, to: 2, text: c.text.levelUp[0]!.text });
+    expect(levelCard({ ...s, player: { ...s.player, pendingLevelUps: 1 } }, c)).toMatchObject({ from: 2, to: 3, text: c.text.levelUp[1]!.text });
+    expect(levelCard({ ...s, player: { ...s.player, pendingLevelUps: 0 } }, c)).toBeNull();
+    expect(levelCard({ ...s, player: { ...s.player, level: 9, pendingLevelUps: 1 } }, c)?.text).toBe(c.text.levelUp.at(-1)!.text);
+  });
+
+  it('戦闘やイベントの結果を読んでいるあいだは、出さない', () => {
+    const s = levelReady(inHub(5));
+    for (const phase of ['combat', 'event', 'notice', 'result'] as const) expect(levelCard({ ...s, phase }, c)).toBeNull();
+    expect(levelCard({ ...s, phase: 'area' }, c)).not.toBeNull();
+  });
+});
 
 describe('レベルアップの特性（P3手直し）', () => {
   it('候補は共通2つ＋キャラ専用1つ。何度見ても同じで、ゲームの乱数を使わない', () => {

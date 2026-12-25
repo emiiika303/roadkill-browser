@@ -1014,6 +1014,8 @@ export interface Content {
     safehouse: SafehouseText;
     /** 拠点で最初に見せる手帳の、書き出しの文 */
     notebook: { title: string; text: string };
+    /** レベルアップの演出の文。上がったあとのレベルが小さい順（最後の文は、それより上のレベルでも使う） */
+    levelUp: { level: number; text: string }[];
     escape: EscapeText;
     /** 戦闘の結果画面。倒さずに終わったときの見出しと描写（{name} は敵の名前） */
     combatEnd: Record<Exclude<CombatEnd, 'felled'>, { title: string; text: string }>;

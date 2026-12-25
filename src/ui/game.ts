@@ -83,7 +83,7 @@ import {
   type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, nodeIllust, pageView, prologueScenes, shownPages } from '../core/story';
+import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, levelCard, nodeIllust, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { endingTitleOf, lastPlace, type RecordRow, recordMain, recordMore, routeOf } from './result';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
@@ -197,8 +197,11 @@ export function mountGame(
   let pagePlayed = -1;
   /** 驚かせるページの前に、画面を暗くして待っているあいだのタイマー */
   let jumpWait: number | undefined;
+  /** レベルアップの演出：「次へ」を押して選ぶ画面に進んだレベルと、もう光らせたレベル */
+  let levelRead = 0;
+  let levelFlashed = 0;
   /** 後日談のあとの知らせで鳴らす音 */
-  const END_CUES: ReadonlySet<Cue> = new Set<Cue>(['questDone', 'itemGet', 'found', 'levelUp']);
+  const END_CUES: ReadonlySet<Cue> = new Set<Cue>(['questDone', 'itemGet', 'found']);
   let heldCues: Cue[] = [];
   signal.addEventListener('abort', stopCues);
   let queue: CombatAction[] = [];
@@ -756,6 +759,9 @@ export function mountGame(
     return true;
   };
 
+  /** レベルアップの挿絵（届くまでは、その場所の絵のまま） */
+  const levelIllust = (): string | null => (levelShown() && hasScene(ILLUST + 'levelup') ? 'levelup' : null);
+
   let frame = 0;
   const drawFrame = (): void => {
     const s = state;
@@ -775,7 +781,7 @@ export function mountGame(
     // 影のイベントと発生の場面は、終わるまで同じ絵を出しておく
     const steady = screenEl.dataset.view === 'explore' && s.phase !== 'result' && s.event ? byId(c.events, s.event.eventId).illust : undefined;
     const shade = steady?.startsWith('shade_') ? steady : undefined;
-    const illustId = endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? steady ?? (currentPages()?.pages[pageAt] ? null : nodeIllust(s, c)) ?? arrivalIllust(s, c)) : undefined);
+    const illustId = levelIllust() ?? endingIllust() ?? (screenEl.dataset.view === 'explore' ? (page?.illust ?? steady ?? (currentPages()?.pages[pageAt] ? null : nodeIllust(s, c)) ?? arrivalIllust(s, c)) : undefined);
     const illust = illustId ? sceneArt(ILLUST + illustId, ILLUST_OPTS) : null;
     if (illust) {
       big.drawImage(illust.cv, 0, 0, canvas.width, canvas.height);
@@ -1354,11 +1360,30 @@ export function mountGame(
     );
   };
 
+  /** 選ぶ画面の前の1枚を出しているあいだだけ、その中身 */
+  const levelShown = (): ReturnType<typeof levelCard> => {
+    const x = panel || actView ? null : levelCard(state, c);
+    return x && x.to !== levelRead ? x : null;
+  };
+
   const renderLevelUp = (): void => {
+    const card = levelShown();
+    if (card) {
+      typeText(`LEVEL UP　${card.from} → ${card.to}`, card.text, []);
+      renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : ((levelRead = card.to), render(), focusFirst())) }]);
+      if (levelFlashed === card.to) return;
+      levelFlashed = card.to;
+      // 一度だけ白く光る。演出を弱める・止める設定では光らせない
+      if (settings.fx === 'full' && settings.blink) {
+        screenEl.classList.add('level-flash');
+        window.setTimeout(() => screenEl.classList.remove('level-flash'), 700);
+      }
+      return;
+    }
     const p = state.player;
     const offer = traitOffer(state, c);
     typeText(
-      `LEVEL UP — Lv${p.level}`,
+      `LEVEL UP — Lv${p.level - p.pendingLevelUps + 1}`,
       offer.length ? '特性を1つ身につけるか、能力値を1つ上げるか、体力か精神力を少し回復する。' : '能力値を1つ上げるか、体力か精神力を少し回復する。',
       p.pendingLevelUps > 1 ? [`あと${p.pendingLevelUps}回選べる`] : [],
     );
@@ -2794,7 +2819,7 @@ export function mountGame(
 
   /** 描き直しても、ページの位置と選んでいたボタンの位置を保つ（GDD v0.7 4.1） */
   let keptKey = '';
-  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}`;
+  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}|${levelShown()?.to ?? ''}`;
   let keptHeight = 0;
   const render = (): void => {
     const y = window.scrollY;
@@ -2843,6 +2868,7 @@ export function mountGame(
     // 結末でも隠す：読んでいる途中で、数字を見せない
     screenEl.classList.toggle('in-result', state.phase === 'result');
     screenEl.classList.toggle('in-garage', room === 'garage');
+    screenEl.classList.toggle('in-levelup', levelShown() !== null);
     // 本文の欄を隠す画面では、文字送りを終わらせておく（隠れた文字送りでキー入力が消えないように）
     if (view === 'map' || view === 'equip' || view === 'person' || view === 'record' || view === 'combat') skipTyping();
     updatePage();

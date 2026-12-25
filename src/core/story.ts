@@ -139,3 +139,14 @@ export function areaText(s: RunState, c: Content, loc: LocationDef): string {
   }
   return out.length ? out.join('\n') : loc.description;
 }
+
+/**
+ * レベルアップの演出（GDD C76）：特性や能力を選ぶ画面の前に出す1枚。
+ * 選んでいないレベルアップがなければ null。戦闘やイベントの途中では、終わるまで出さない。
+ */
+export function levelCard(s: RunState, c: Content): { from: number; to: number; text: string } | null {
+  if (s.player.pendingLevelUps <= 0 || (s.phase !== 'hub' && s.phase !== 'area')) return null;
+  const to = s.player.level - s.player.pendingLevelUps + 1;
+  const text = c.text.levelUp.filter((x) => x.level <= to).at(-1)?.text ?? '';
+  return { from: to - 1, to, text };
+}

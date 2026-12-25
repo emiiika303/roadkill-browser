@@ -4003,3 +4003,25 @@ span.detail-icon.empty-icon {
 .notebook .plan-row + .plan-row {
   margin-top: 4px;
 }
+
+/* ---- レベルアップの演出：大きな字と、一度だけの白い光 ---- */
+.game-screen.in-levelup .msg-head {
+  margin: 0 0 10px;
+  font-size: clamp(24px, 7.2vw, 36px);
+  line-height: 1.25;
+  text-align: center;
+}
+.level-flash::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: #fff;
+  pointer-events: none;
+  animation: fx-fade 0.6s steps(4) forwards;
+}
+@media (prefers-reduced-motion: reduce) {
+  .level-flash::after {
+    display: none;
+  }
+}
