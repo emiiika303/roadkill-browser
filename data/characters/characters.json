@@ -32,13 +32,14 @@
             "itemId": "w_sturdy_tool",
             "qty": 1,
             "equip": true
-          },
-          {
-            "itemId": "c_water",
-            "qty": 2
           }
         ],
-        "startingMaterials": []
+        "startingMaterials": [
+          {
+            "materialId": "water",
+            "qty": 2
+          }
+        ]
       },
       {
         "id": "aoi_b",
@@ -89,7 +90,7 @@
       {
         "id": "miho_a",
         "name": "常連の顔",
-        "description": "商店街で探索の候補が増える。「店員」のエコーを最初から解読している。\n初期品：スコップ、食料2",
+        "description": "商店街で探索の候補が増える。「店員」のエコーを最初から解読している。\n初期品：スコップ、食材2",
         "effects": [
           {
             "type": "extraEvents",
@@ -105,18 +106,19 @@
             "itemId": "w_shovel",
             "qty": 1,
             "equip": true
-          },
-          {
-            "itemId": "c_food",
-            "qty": 2
           }
         ],
-        "startingMaterials": []
+        "startingMaterials": [
+          {
+            "materialId": "food",
+            "qty": 2
+          }
+        ]
       },
       {
         "id": "miho_b",
         "name": "母の強さ",
-        "description": "仲間が同行していると、精神力の減少が1少なくなる。仲間の恐怖度の上昇が半分。\n初期品：食料3、布2",
+        "description": "仲間が同行していると、精神力の減少が1少なくなる。仲間の恐怖度の上昇が半分。\n初期品：食材3、布2",
         "effects": [
           {
             "type": "mindLossReduce",
@@ -127,13 +129,12 @@
             "type": "fearHalf"
           }
         ],
-        "startingItems": [
-          {
-            "itemId": "c_food",
-            "qty": 3
-          }
-        ],
+        "startingItems": [],
         "startingMaterials": [
+          {
+            "materialId": "food",
+            "qty": 3
+          },
           {
             "materialId": "cloth",
             "qty": 2
@@ -361,7 +362,7 @@
       {
         "id": "toko_b",
         "name": "聞き込み",
-        "description": "「仲間と話す」で信頼がさらに3上がる。仲間に誘う判定+2。\n初期品：鉄パイプ、食料2",
+        "description": "「仲間と話す」で信頼がさらに3上がる。仲間に誘う判定+2。\n初期品：鉄パイプ、食材2",
         "effects": [
           {
             "type": "trustBonus",
@@ -373,13 +374,14 @@
             "itemId": "w_iron_pipe",
             "qty": 1,
             "equip": true
-          },
-          {
-            "itemId": "c_food",
-            "qty": 2
           }
         ],
-        "startingMaterials": []
+        "startingMaterials": [
+          {
+            "materialId": "food",
+            "qty": 2
+          }
+        ]
       }
     ]
   }

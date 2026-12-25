@@ -34,11 +34,10 @@ describe('拠点の部屋', () => {
 });
 
 describe('コマンドごとの専用の画面', () => {
-  it('休む・料理・入浴・バリケードは、それぞれの絵と、変わったことを出す', () => {
+  it('休む・入浴・バリケードは、それぞれの絵と、変わったことを出す', () => {
     const s = hub((x) => (x.materials = { ...x.materials, wood: 3, nails: 3 }));
     const cases: [Command, string, string][] = [
       [{ type: 'rest' }, 'act_rest', 'living'],
-      [{ type: 'baseAction', action: 'cook' }, 'act_cook', 'back'],
       [{ type: 'baseAction', action: 'bath' }, 'act_bath', 'back'],
       [{ type: 'baseAction', action: 'barricade' }, 'act_barricade', 'back'],
     ];

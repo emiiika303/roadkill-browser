@@ -157,8 +157,8 @@
               "text": "男の横から腕を伸ばし、ダッシュボードの中身をつかみ出した。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 },
                 {
@@ -354,8 +354,8 @@
               "text": "引き返してくる前に、鞄をつかんで物陰へ転がりこんだ。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 },
                 {

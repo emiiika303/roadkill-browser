@@ -14,8 +14,8 @@
   { "id": "lt_aoi_march", "characterId": "aoi", "name": "健脚", "description": "移動の時間−10分（1区間20分より短くはならない）。", "effects": [{ "type": "moveMinutes", "value": 10 }] },
   { "id": "lt_aoi_foresight", "characterId": "aoi", "name": "先読み", "description": "戦闘で先制しやすくなる（+10%）。", "effects": [{ "type": "firstStrike", "value": 10 }] },
 
-  { "id": "lt_miho_shopper", "characterId": "miho", "name": "買い出し上手", "description": "商店街の探索で物を見つけたとき、50%で食料も見つける。", "effects": [{ "type": "findExtra", "area": "shopping", "kind": "item", "id": "c_food", "chance": 0.5 }] },
-  { "id": "lt_miho_thrift", "characterId": "miho", "name": "やりくり", "description": "料理で、50%の確率で食料を使わない。", "effects": [{ "type": "cookSave", "chance": 0.5 }] },
+  { "id": "lt_miho_shopper", "characterId": "miho", "name": "買い出し上手", "description": "商店街の探索で物を見つけたとき、50%で食材も見つける。", "effects": [{ "type": "findExtra", "area": "shopping", "kind": "material", "id": "food", "chance": 0.5 }] },
+  { "id": "lt_miho_thrift", "characterId": "miho", "name": "やりくり", "description": "料理をしたとき、50%で食材が1つ減らずに済む。", "effects": [{ "type": "cookSave", "chance": 0.5 }] },
   { "id": "lt_miho_guts", "characterId": "miho", "name": "肝っ玉", "description": "精神力の最大値+3。仲間と話すと、恐怖が2多く下がる。", "effects": [{ "type": "maxUp", "hp": 0, "mind": 3 }, { "type": "talkBonus", "trust": 0, "fear": 2 }] },
 
   { "id": "lt_takuya_tools", "characterId": "takuya", "name": "工具さばき", "description": "レンチ・頑丈な工具で攻撃すると、命中+1。", "effects": [{ "type": "accuracyBonus", "value": 1, "weaponIds": ["w_wrench", "w_sturdy_tool"] }] },

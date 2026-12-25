@@ -6981,14 +6981,14 @@
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 3
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 2
         },
@@ -7059,14 +7059,14 @@
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 3
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 3
         },
@@ -7095,14 +7095,14 @@
       "rolls": 2,
       "entries": [
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 3
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 3
         },
@@ -7185,14 +7185,14 @@
       "rolls": 3,
       "entries": [
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 4
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 4
         },
@@ -7257,8 +7257,8 @@
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 2
         },
@@ -7311,14 +7311,14 @@
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 2
         },
@@ -7365,14 +7365,14 @@
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 3
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 2
         },
@@ -7467,14 +7467,14 @@
           "weight": 1
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 3
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 2
         },
@@ -7539,14 +7539,14 @@
           "weight": 1
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 3
         },
@@ -7611,8 +7611,8 @@
           "weight": 1
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 1
         },
@@ -7677,14 +7677,14 @@
           "weight": 1
         },
         {
-          "kind": "item",
-          "id": "c_food",
+          "kind": "material",
+          "id": "food",
           "qty": 1,
           "weight": 2
         },
         {
-          "kind": "item",
-          "id": "c_water",
+          "kind": "material",
+          "id": "water",
           "qty": 1,
           "weight": 3
         },

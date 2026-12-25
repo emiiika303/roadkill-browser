@@ -155,10 +155,10 @@ export interface ItemDef {
   decoy?: { rounds: number };
   /** 戦闘で投げる（火炎瓶）：敵全員にダメージ。屋内では使えない */
   throw?: { damage: number; noise: number };
-  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
-  use?: { hp?: number; mind?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
-  /** 食べ物・飲み物を使ったとき、「口にした食料・水」の記録に足す数 */
-  eaten?: { food?: number; water?: number };
+  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、nextAp：次の戦闘だけAPが増える、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
+  use?: { hp?: number; mind?: number; nextAp?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
+  /** 台所で作った料理。千鶴がいると回復が2倍、戦闘中にも食べられる、「食べた料理」に数える */
+  dish?: boolean;
   /** 拠点の設備（持ち物の枠を使わない）。firstStrike：拠点が襲われたとき必ず先制 */
   base?: { firstStrike?: boolean };
 }
@@ -233,8 +233,10 @@ export interface RecipeDef {
   name: string;
   category: string;
   materials: { materialId: string; qty: number }[];
-  /** 材料に使う持ち物（温かい食事の食料・水など） */
-  items?: { itemId: string; qty: number }[];
+  /** 台所で作る料理（作業台には出ない。工作の時間や素材が減る特性・仲間は効かない） */
+  kitchen?: boolean;
+  /** 料理を作ったときの文（台所の料理だけ） */
+  cookText?: string;
   minutes: number;
   basic: boolean;
   /** 作るとアイテムになる。車両強化は vehicleUpgrade（所持品を使わない） */
@@ -364,6 +366,7 @@ export interface CombatText {
   lured: string[];
   throw: string[];
   heal: string[];
+  eat: string[];
   shake: string[];
   shakeFail: string[];
   release: string[];
@@ -468,6 +471,8 @@ export type Condition =
   | { type: 'flag'; key: string; value: boolean }
   /** 持っているか（value が false なら、持っていないか） */
   | { type: 'hasItem'; itemId: string; value?: boolean }
+  /** その素材を1つ以上持っている */
+  | { type: 'hasMaterial'; materialId: string }
   | { type: 'decoded'; enemyId: string }
   | { type: 'trait'; tag: string }
   | { type: 'night'; value: boolean }
@@ -979,8 +984,8 @@ export interface SafehouseText {
     garage: { name: string; text: string; ready: string; repaired: string };
   };
   /** 作業台・車の改造・物置の画面の説明 */
-  screens: { workbench: string; modify: string; storage: string };
-  cook: { done: string; noFood: string };
+  screens: { workbench: string; kitchen: string; modify: string; storage: string };
+  cook: { fear: string };
   bath: { done: string; noWater: string };
   news: { tv: string; radio: string; silent: string; hints: Record<string, string>; noHint: string };
   barricade: { done: string; max: string; levels: string[] };
@@ -1095,7 +1100,8 @@ export interface EnemyState {
 export interface CombatAction {
   action: CombatActionId;
   target?: number;
-  itemIndex?: number;
+  /** 料理を食べる：どの料理か */
+  itemId?: string;
   /** 残響に応える：選んだ応え方の順番（options の番号） */
   sequence?: number[];
   /** 仲間に頼む：頼む相手 */
@@ -1110,6 +1116,7 @@ export type CombatActionId =
   | 'decoy'
   | 'aim'
   | 'heal'
+  | 'eat'
   | 'shake'
   | 'observe'
   | 'answer'
@@ -1273,6 +1280,8 @@ export interface PlayerState {
   suppressedUntil: number;
   /** 手製のランタン：この時刻まで夜の不利がない */
   lightUntil?: number;
+  /** 力の出る弁当：次に終わる戦闘まで、APがこれだけ増える */
+  mealAp?: number;
   /** 七海［処置の手順］の判定を使ったか（1ランに1回） */
   biteCareUsed: boolean;
 }
@@ -1318,12 +1327,8 @@ export interface RunStats {
   echoes?: number;
   /** 手にかけた人間（戦闘で殺した人と、影の場面で殴ってしまった人） */
   humans?: number;
-  /** 口にした食料・水（時間で減った分と、自分で使った分。捨てた・渡した分は入れない） */
-  food?: number;
-  water?: number;
-  /** 食料・水がなくて、がまんした回数 */
-  hungry?: number;
-  thirsty?: number;
+  /** 食べた料理（捨てた分は入れない） */
+  dishes?: number;
   /** 出会った影と、そのうち戦わずに済んだ数 */
   shades?: number;
   shadesPassed?: number;
@@ -1337,8 +1342,6 @@ export interface RunState {
   phase: Phase;
   /** 1日目0:00からの経過分 */
   clock: number;
-  nextWaterAt: number;
-  nextFoodAt: number;
   calamityId: string;
   vehicleId: string;
   locationId: string;
@@ -1432,4 +1435,4 @@ export type Command =
   | { type: 'shopSell'; kind: 'material'; id: string }
   | { type: 'shopBuy'; slot: number };
 
-export type BaseActionId = 'cook' | 'bath' | 'news' | 'barricade';
+export type BaseActionId = 'bath' | 'news' | 'barricade';

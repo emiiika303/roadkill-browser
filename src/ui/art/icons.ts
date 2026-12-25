@@ -96,6 +96,69 @@ const ICONS: Record<string, string[]> = {
     '................',
     '................',
   ],
+  c_onigiri: [
+    '.......kk.......',
+    '......kwwk......',
+    '.....kwwwwk.....',
+    '.....kwwwwk.....',
+    '....kwwwwwwk....',
+    '...kwwwwwwwwk...',
+    '...kwwwwwwwwk...',
+    '..kwwkkkkkkwwk..',
+    '..kwwkkkkkkwwk..',
+    '.kwwwkkkkkkwwwk.',
+    '.kwwwkkkkkkwwwk.',
+    '.kwwwkkkkkkwwwk.',
+    '..kkkkkkkkkkkk..',
+  ],
+  c_tea: [
+    '.....kkkkkk.....',
+    '.....kwwwwk.....',
+    '.....kwwwwk.....',
+    '....kkkkkkkk....',
+    '....kwwwwwwk.k..',
+    '....kwkkkkwkk.k.',
+    '....kwkkkkwk..k.',
+    '....kwkkkkwk..k.',
+    '....kwkkkkwkk.k.',
+    '....kwwwwwwk.k..',
+    '....kwwwwwwk....',
+    '....kkkkkkkk....',
+    '....kwwwwwwk....',
+    '.....kkkkkk.....',
+  ],
+  c_zosui: [
+    '....k...k...k...',
+    '...k...k...k....',
+    '....k...k...k...',
+    '................',
+    '..kkkkkkkkkkkk..',
+    '.kwwkwwwkwwkwwk.',
+    '.kkkkkkkkkkkkkk.',
+    '.kwwwwwwwwwwwwk.',
+    '..kwwwwwwwwwwk..',
+    '..kwwwwwwwwwwk..',
+    '...kwwwwwwwwk...',
+    '....kkkkkkkk....',
+    '.....kwwwwk.....',
+    '.....kkkkkk.....',
+  ],
+  c_bento: [
+    '................',
+    '................',
+    '.kkkkkkkkkkkkkk.',
+    '.kwwwwwkwwwwwwk.',
+    '.kwwwwwkwkkwwwk.',
+    '.kwwwwwkwkkwkwk.',
+    '.kwwkkwkwwwwkwk.',
+    '.kwwkkwkkkkkkkk.',
+    '.kwwwwwkwwwwwwk.',
+    '.kwwwwwkwkwkwwk.',
+    '.kwwwwwkwwkwkwk.',
+    '.kkkkkkkkkkkkkk.',
+    '..kwwwwwwwwwwk..',
+    '..kkkkkkkkkkkk..',
+  ],
   water: [
     '......kkkk......',
     '......kwwk......',
@@ -246,12 +309,12 @@ const ICONS: Record<string, string[]> = {
 const norm = (map: string[]): string[] =>
   Array.from({ length: 16 }, (_, y) => (map[y] ?? '').padEnd(16, '.').slice(0, 16));
 
-/** アイテムの仮の絵のマップ。水は種類（食べ物）とは別の絵にする */
+/** アイテムの仮の絵のマップ。専用の仮の絵があれば、種類の絵より先に使う */
 export function itemIconMap(itemId: string, category: ItemCategory): string[] {
-  const key = itemId === 'c_water' ? 'water' : category;
-  return norm(ICONS[key] ?? ICONS.tool ?? []);
+  return norm(ICONS[itemId] ?? ICONS[category] ?? ICONS.tool ?? []);
 }
-export function materialIconMap(): string[] {
-  return norm(ICONS.material ?? []);
+/** 素材の仮の絵。食材と水だけは、専用の絵 */
+export function materialIconMap(id = ''): string[] {
+  return norm((id === 'water' || id === 'food' ? ICONS[id] : ICONS.material) ?? []);
 }
 export const ICON_KEYS = Object.keys(ICONS);

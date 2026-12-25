@@ -11,7 +11,7 @@ function fullBag(): RunState {
   const s = structuredClone(step(newRun(c, 'aoi', 'aoi_a', 5), { type: 'begin' }, c));
   s.notices = [];
   s.phase = 'hub';
-  s.inventory = Array.from({ length: 8 }, () => ({ itemId: 'c_food', qty: 3 }));
+  s.inventory = Array.from({ length: 8 }, () => ({ itemId: 'c_onigiri', qty: 3 }));
   return s;
 }
 /** サブの最後の場面で、達成になる選択肢を選んだあとの状態 */
@@ -117,7 +117,7 @@ describe('セーブの検証', () => {
   it('計算に使う項目が欠けたセーブは、読み込まずに理由を返す', () => {
     const s = fullBag();
     expect(parseSave(JSON.parse(JSON.stringify(wrapRun(s))), c).ok).toBe(true);
-    for (const k of ['equipment', 'materials', 'nextWaterAt', 'nextFoodAt', 'areaNoise', 'eventCounts', 'decoded', 'notices', 'log', 'echoKnown']) {
+    for (const k of ['equipment', 'materials', 'areaNoise', 'eventCounts', 'decoded', 'notices', 'log', 'echoKnown']) {
       const raw = JSON.parse(JSON.stringify(wrapRun(s))) as { run: Record<string, unknown> };
       delete raw.run[k];
       expect(parseSave(raw, c).ok, k).toBe(false);

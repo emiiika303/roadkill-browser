@@ -58,7 +58,7 @@ export function recordMain(s: RunState, c: Content, unlocked: readonly string[] 
     // 前の版では、人間と合わせた数しか数えていない
     { label: '倒した感染者', value: st.echoes === undefined && st.kills > 0 ? `${NO_RECORD}（人間と合わせて${st.kills}人）` : count(st.echoes ?? 0, '人') },
     ...(st.humans === 0 ? [] : [{ label: '手にかけた人間', value: count(st.humans, '人') }]),
-    { label: '口にした食料・水', value: st.food === undefined || st.water === undefined ? NO_RECORD : `食料 ${st.food}・水 ${st.water}` },
+    { label: '食べた料理', value: count(st.dishes, '食') },
     { label: '一緒にいた仲間', value: mates.join('、') || NONE },
     ...unlocked.map((id) => ({ label: '新しく解放', value: `${byId(c.characters, id).name}（キャラ選択で選べる）`, long: true })),
     ...(tags.length ? [{ label: 'ほかに達成した結末', value: tags.join('、'), long: true }] : []),
@@ -73,16 +73,11 @@ export function recordMore(s: RunState, c: Content): { rows: RecordRow[]; quests
   const gone = s.companions
     .filter((x) => x.status === 'left' || x.status === 'lost')
     .map((x) => `${companionDef(c, x.id).name}（${x.status === 'lost' ? '感染した' : '去った'}）`);
-  const { shades, shadesPassed, hungry, thirsty } = st;
+  const { shades, shadesPassed } = st;
   return {
     rows: [
       { label: '帰ってこなかった仲間', value: gone.join('、') || NONE },
       { label: '影との遭遇', value: shades === undefined || shadesPassed === undefined ? NO_RECORD : shades ? `${shades}回（戦わずに済んだ ${shadesPassed}回）` : NONE, long: !!shades },
-      {
-        label: '飢えと渇き',
-        value: hungry === undefined || thirsty === undefined ? NO_RECORD : hungry + thirsty ? `がまん ${hungry + thirsty}回（食料 ${hungry}・水 ${thirsty}）` : NONE,
-        long: !!hungry || !!thirsty,
-      },
       { label: '真相の断片', value: `${knownFragments(s).length}/${c.fragments.length}（今回 ${s.fragments.length}）` },
       { label: '解読した感染者', value: `${s.decoded.length}種` },
       { label: 'レベル', value: `${s.player.level}` },

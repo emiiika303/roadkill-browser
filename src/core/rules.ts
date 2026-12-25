@@ -170,7 +170,7 @@ export function nightPenalty(s: RunState, c: Content): number {
   return s.worldChanges.some((id) => byId(c.worldChanges, id).effects.blackout) ? 2 : 1;
 }
 
-/** 時間を進める。水・食料の消費、出血、疲労、気配の減少もここで処理する */
+/** 時間を進める。出血、疲労、気配の減少もここで処理する */
 export function addTime(ctx: Ctx, minutes: number): void {
   if (minutes <= 0) return;
   const { s, c } = ctx;
@@ -191,32 +191,6 @@ export function addTime(ctx: Ctx, minutes: number): void {
   if (ticks > 0) {
     for (const key of Object.keys(s.areaNoise)) {
       s.areaNoise[key] = Math.max(0, (s.areaNoise[key] ?? 0) - ticks);
-    }
-  }
-
-  // 水と食料
-  while (s.clock >= s.nextWaterAt) {
-    s.nextWaterAt += 360;
-    if (removeItem(ctx, 'c_water', 1)) {
-      ctx.changes.push('水を1本飲んだ');
-      tally(s, 'water');
-    } else {
-      tally(s, 'thirsty');
-      ctx.changes.push('喉が渇いている（水がない）');
-      changeHp(ctx, -1);
-      changeMind(ctx, -1);
-    }
-  }
-  while (s.clock >= s.nextFoodAt) {
-    s.nextFoodAt += 720;
-    if (removeItem(ctx, 'c_food', 1)) {
-      ctx.changes.push('食料を1つ食べた');
-      tally(s, 'food');
-    } else {
-      tally(s, 'hungry');
-      ctx.changes.push('空腹だ（食料がない）');
-      changeHp(ctx, -1);
-      changeMind(ctx, -2);
     }
   }
 
@@ -330,7 +304,7 @@ export function cureText(c: Content, id: string): string {
   for (const it of cure.items ?? []) ways.push(byId(c.items, it).name);
   if (cure.rests) ways.push(`休む×${cure.rests}`);
   if (cure.afterCombat) ways.push('戦闘を1回終える');
-  if (id === 'nightmare') ways.push('料理');
+  if (id === 'nightmare') ways.push('料理を食べる');
   return ways.join('／') || 'なし';
 }
 
@@ -438,7 +412,8 @@ export function addMaterial(ctx: Ctx, materialId: string, qty: number): void {
     s.materials[materialId] = Math.max(0, have + qty);
     return;
   }
-  const next = Math.min(def.stackLimit, have + qty);
+  // 前の版のセーブでは、上限より多く持っていることがある。その分は減らさない
+  const next = Math.max(have, Math.min(def.stackLimit, have + qty));
   s.materials[materialId] = next;
   const added = next - have;
   if (added > 0) ctx.changes.push(`${def.name} +${added}`);
@@ -461,7 +436,7 @@ export function rollLoot(ctx: Ctx, poolId: string): void {
   const scarce = new Set(s.worldChanges.flatMap((id) => byId(c.worldChanges, id).effects.lootScarce ?? []));
   const entries = pool.entries.map((e) => ({
     value: e,
-    weight: (waterHalf && e.id === 'c_water') || scarce.has(e.id) ? e.weight / 2 : e.weight,
+    weight: (waterHalf && e.id === 'water') || scarce.has(e.id) ? e.weight / 2 : e.weight,
   }));
   for (let i = 0; i < pool.rolls; i++) {
     const e = rng.weighted(entries);
@@ -533,6 +508,8 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
       return (s.flags[cond.key] ?? false) === cond.value;
     case 'hasItem':
       return countItem(s, cond.itemId) > 0 === (cond.value ?? true);
+    case 'hasMaterial':
+      return (s.materials[cond.materialId] ?? 0) > 0;
     case 'decoded':
       return s.decoded.includes(cond.enemyId);
     case 'trait':

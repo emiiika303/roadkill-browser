@@ -222,8 +222,8 @@
             "kind": "locked",
             "lock": {
               "condition": {
-                "type": "hasItem",
-                "itemId": "c_water"
+                "type": "hasMaterial",
+                "materialId": "water"
               },
               "label": "［要：水］"
             },
@@ -231,13 +231,13 @@
               "text": "男は缶詰を二つ差し出した。\n「助かるよ。……駅前には近づくな。顔を隠した連中が、荷物を狙ってる」",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": -1
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 2
                 }
               ]
@@ -442,8 +442,8 @@
             "kind": "locked",
             "lock": {
               "condition": {
-                "type": "hasItem",
-                "itemId": "c_food"
+                "type": "hasMaterial",
+                "materialId": "food"
               },
               "label": "［要：食料］"
             },
@@ -451,8 +451,8 @@
               "text": "女は、おずおずと手を伸ばした。\n「……ありがとう」\n小さな声が、背中ごしに聞こえた。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": -1
                 },
                 {

@@ -63,7 +63,39 @@ function migrate(raw: Record<string, unknown>): Record<string, unknown> {
     const shop = { inside: false, visited: false, credit: 0, round: 0, bought: [] };
     data = { ...data, schemaVersion: 5, contentVersion: 5, run: { shop, ...run, contentVersion: 5 } };
   }
+  // P4（形5・データ5）→ 形6・データ6：食料と水をかばんから素材へ。空腹と渇きをなくし、料理を足した（GDD C80）
+  if (data['schemaVersion'] === 5 && data['contentVersion'] === 5) {
+    const run = data['run'];
+    if (!isObj(run)) return data;
+    data = { ...data, schemaVersion: 6, contentVersion: 6, run: { ...foodToMaterials(run), contentVersion: 6 } };
+  }
   return data;
+}
+
+/** かばんと物置の食料・水を、素材袋に移す。上限を超えても捨てない（減るまで、新しくは拾えないだけ） */
+function foodToMaterials(run: Record<string, unknown>): Record<string, unknown> {
+  const MOVED: Record<string, string> = { c_food: 'food', c_water: 'water' };
+  const { nextWaterAt: _w, nextFoodAt: _f, ...rest } = run;
+  const materials: Record<string, unknown> = isObj(run['materials']) ? { ...run['materials'] } : {};
+  const keep = (list: unknown): unknown => {
+    if (!Array.isArray(list)) return list;
+    return list.filter((e: unknown) => {
+      const to = isObj(e) ? MOVED[String(e['itemId'])] : undefined;
+      if (!to || !isObj(e)) return true;
+      const have = materials[to];
+      materials[to] = (isNum(have) ? have : 0) + (isNum(e['qty']) ? e['qty'] : 1);
+      return false;
+    });
+  };
+  const out: Record<string, unknown> = { ...rest, inventory: keep(run['inventory']) };
+  if (isObj(run['base'])) out['base'] = { ...run['base'], storage: keep(run['base']['storage']) };
+  if (isObj(run['materials'])) out['materials'] = materials;
+  if (isStrArr(run['knownRecipes'])) out['knownRecipes'] = [...new Set([...run['knownRecipes'], 'r_onigiri', 'r_tea', 'r_zosui', 'r_bento'])];
+  if (isObj(run['stats'])) {
+    const { food: _a, water: _b, hungry: _c, thirsty: _d, ...stats } = run['stats'];
+    out['stats'] = stats;
+  }
+  return out;
 }
 
 /** もう使わなくなった大事な物（前の版のセーブに残っていることがある） */
@@ -188,7 +220,7 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   if (!isObj(carry) || !isStrArr(carry['fragments']) || !isStrArr(carry['decoded'])) return 'carry';
   if (!isStrArr(r['seenEnemies'])) return 'seenEnemies';
   // 画面や計算がそのまま使う項目。欠けていると、開いたあとで止まってしまう
-  for (const k of ['nextWaterAt', 'nextFoodAt', 'despairReductionTotal', 'craftMinutesBank']) if (!isNum(r[k])) return k;
+  for (const k of ['despairReductionTotal', 'craftMinutesBank']) if (!isNum(r[k])) return k;
   for (const k of ['equipment', 'materials', 'echoKnown', 'areaNoise', 'eventCounts']) if (!isObj(r[k])) return k;
   for (const k of ['decoded', 'notices', 'log']) if (!Array.isArray(r[k])) return k;
   const shop = r['shop'];

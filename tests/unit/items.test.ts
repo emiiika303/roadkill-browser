@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canReserve, startCombat } from '../../src/core/combat';
+import { actionAp, apMax, canReserve, executeRound, startCombat, useItemEffect } from '../../src/core/combat';
 import { CONTENT } from '../../src/core/content';
 import { applyEffect, canCraft, startEvent, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
@@ -43,10 +43,10 @@ function atNight(s: RunState): RunState {
 }
 
 describe('アイテム50個（P4後半⑤）', () => {
-  it('アイテムは50個以上、素材は10種、レシピは16種', () => {
+  it('アイテムは50個以上、素材は12種、レシピは20種（うち料理5つ）', () => {
     expect(c.items.length).toBeGreaterThanOrEqual(50);
-    expect(c.materials).toHaveLength(10);
-    expect(c.recipes).toHaveLength(16);
+    expect(c.materials).toHaveLength(12);
+    expect(c.recipes).toHaveLength(20);
     for (const id of ['fuel', 'bottle', 'rubber']) expect(c.materials.some((m) => m.id === id)).toBe(true);
   });
 
@@ -111,21 +111,55 @@ describe('アイテム50個（P4後半⑤）', () => {
     expect(raided?.combat?.indoor).toBe(true);
   });
 
-  it('温かい食事：燃料と、食料・水を1つずつ使う。食べると精神力+5', () => {
-    let s = inHub();
-    s.knownRecipes.push('r_hot_meal');
-    s.materials['fuel'] = 1;
-    const food = countItem(s, 'c_food');
-    const water = countItem(s, 'c_water');
-    expect(food).toBeGreaterThan(0);
-    s = step(s, { type: 'craft', recipeId: 'r_hot_meal' }, c);
-    expect(countItem(s, 'c_food')).toBe(food - 1);
-    expect(countItem(s, 'c_water')).toBe(water - 1);
-    expect(countItem(s, 'c_hot_meal')).toBe(1);
-    s.player.mind = 5;
-    const idx = s.inventory.findIndex((e) => e.itemId === 'c_hot_meal');
-    s = step(s, { type: 'useItem', index: idx }, c);
-    expect(s.player.mind).toBe(10);
+  it('料理：食材・水・燃料から作り、体力と精神力が戻る。何度でも作れる', () => {
+    const want = { r_onigiri: [3, 0], r_tea: [0, 3], r_hot_meal: [3, 5], r_zosui: [8, 0], r_bento: [3, 0] } as const;
+    for (const [id, [hp, mind]] of Object.entries(want)) {
+      let s = inHub();
+      const r = c.recipes.find((x) => x.id === id)!;
+      if (!s.knownRecipes.includes(id)) s.knownRecipes.push(id);
+      s.inventory = [];
+      s.materials = { food: 5, water: 5, fuel: 5 };
+      s.player.hp = s.player.mind = 5;
+      const before = s;
+      s = step(s, { type: 'craft', recipeId: id }, c);
+      expect(s.clock - before.clock).toBe(30);
+      expect(s.despair).toBe(before.despair + 1);
+      for (const m of r.materials) expect(s.materials[m.materialId], `${id} ${m.materialId}`).toBe(5 - m.qty);
+      s = step(step(s, { type: 'craft', recipeId: id }, c), { type: 'useItem', index: 0 }, c);
+      expect([s.player.hp - 5, s.player.mind - 5], id).toEqual([hp, mind]);
+      expect(s.inventory[0]).toMatchObject({ itemId: r.resultItemId, qty: 1 });
+      expect(s.stats.crafted).toBe(before.stats.crafted);
+    }
+  });
+
+  it('料理は戦闘中にも2APで食べられる。弁当は、次に終わる戦闘までAPが1増える', () => {
+    const s = inHub();
+    s.inventory = [{ itemId: 'c_bento', qty: 1 }, { itemId: 'c_onigiri', qty: 1 }];
+    s.player.hp = 5;
+    const base = apMax(s, c);
+    const ctx: Ctx = { s, c, rng: new Rng(1), changes: [] };
+    useItemEffect(ctx, 'c_bento');
+    expect(apMax(s, c)).toBe(base + 1);
+    startCombat(ctx, { enemies: ['EN01'], start: 'first' });
+    s.combat!.enemies[0]!.hp = 1;
+    const eat = { action: 'eat', itemId: 'c_onigiri' } as const;
+    expect(actionAp(s, c, 'eat')).toBe(2);
+    expect(canReserve(s, c, [], eat).ok).toBe(true);
+    expect(canReserve(s, c, [eat], eat).reason).toBe('料理がない');
+    s.combat!.restrained = true;
+    expect(canReserve(s, c, [], eat).ok).toBe(false);
+    s.combat!.restrained = false;
+    s.combat!.enemies[0]!.stun = 9;
+    s.combat!.enemies[0]!.intent = 'stunned';
+    s.combat!.enemies[0]!.hp = 99;
+    executeRound(ctx, [eat]);
+    expect(s.player.hp).toBe(11);
+    expect(countItem(s, 'c_onigiri')).toBe(0);
+    s.combat!.enemies[0]!.hp = 1;
+    s.player.stats.STR = 30;
+    for (let i = 0; i < 30 && !s.combat!.over; i++) executeRound(ctx, [{ action: 'attack', target: s.combat!.enemies[0]!.uid }]);
+    expect(s.combat!.over).toBe('win');
+    expect(apMax(s, c)).toBe(base);
   });
 
   it('手製のランタン：灯すと6時間、夜の不利がない', () => {

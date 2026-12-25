@@ -62,8 +62,8 @@
               "text": "扉がゆがみ、水の瓶が転がり出た。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 2
                 },
                 {
@@ -202,8 +202,8 @@
             "kind": "locked",
             "lock": {
               "condition": {
-                "type": "hasItem",
-                "itemId": "c_water"
+                "type": "hasMaterial",
+                "materialId": "water"
               },
               "label": "［要：水］"
             },
@@ -211,8 +211,8 @@
               "text": "水の瓶を口元に当てると、老人は少しずつ飲んだ。\n「ありがとう。……もう、行きなさい」",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": -1
                 },
                 {

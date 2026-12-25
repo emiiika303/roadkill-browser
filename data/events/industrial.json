@@ -27,8 +27,8 @@
               "text": "冷蔵庫の音にまぎれて、食品庫から缶詰を持ち出した。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 2
                 }
               ]

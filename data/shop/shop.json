@@ -42,7 +42,10 @@
         "food"
       ],
       "items": [],
-      "materials": []
+      "materials": [
+        "food",
+        "water"
+      ]
     },
     {
       "id": "metal",
@@ -107,13 +110,13 @@
       "weight": 1
     },
     {
-      "kind": "item",
-      "id": "c_water",
+      "kind": "material",
+      "id": "water",
       "weight": 3
     },
     {
-      "kind": "item",
-      "id": "c_food",
+      "kind": "material",
+      "id": "food",
       "weight": 3
     },
     {
@@ -242,10 +245,10 @@
     {
       "worldChange": "WC02",
       "mult": 2,
-      "items": [
-        "c_water"
+      "items": [],
+      "materials": [
+        "water"
       ],
-      "materials": [],
       "note": "断水：水が貴重になる"
     },
     {

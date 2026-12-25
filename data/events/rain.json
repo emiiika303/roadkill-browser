@@ -32,8 +32,8 @@
               "text": "布で漉して、水筒に詰めた。煮沸すれば飲めるはずだ。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 }
               ]

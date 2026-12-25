@@ -14,7 +14,7 @@ import {
   changeTrust,
   activeSkill,
   companionDef,
-  foodMultiplier,
+  dishMultiplier,
   healBonusPercent,
   infectionCheck,
   onCallerDefeated,
@@ -81,6 +81,7 @@ export const ACTION_DEFS: Record<CombatActionId, { label: string; ap: number; ne
   decoy: { label: '囮を投げる', ap: 2, needsTarget: true, help: '敵の次の行動を囮に向け、騒音を移す' },
   aim: { label: '狙う', ap: 2, needsTarget: false, help: '次の攻撃の命中+2' },
   heal: { label: '応急処置', ap: 5, needsTarget: false, help: '治療品を使う' },
+  eat: { label: '料理を食べる', ap: 2, needsTarget: false, help: '持っている料理を1つ食べる' },
   shake: { label: '振りほどく', ap: 4, needsTarget: false, help: '掴まれた状態から抜け出す' },
   observe: { label: '観察する', ap: 2, needsTarget: true, help: '応え方が1手分かる（感覚）' },
   answer: { label: '残響に応える', ap: 2, needsTarget: true, help: '応え方を順に選ぶ。正解で停止、失敗で激昂' },
@@ -210,6 +211,8 @@ function applyEdge(cs: CombatState, edge: CombatEdge): void {
 export function apMax(s: RunState, c: Content): number {
   let ap = Math.min(AP_CAP, BASE_AP + (hasTrait(s, c, 'apBonus')?.value ?? 0) + companionApBonus(s, c));
   if (s.combat?.offBalance) ap -= 2;
+  // 力の出る弁当：食べたあとの戦闘が終わるまで（上限とは別に足す）
+  ap += s.player.mealAp ?? 0;
   // 身構えた：最初のターンだけ（上限とは別に足す）
   if (s.combat?.edge === 'braced' && s.combat.round === 1) ap += BRACED_AP;
   return ap;
@@ -413,7 +416,7 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
   if (used + actionAp(s, c, next.action) > apMax(s, c)) return { ok: false, reason: 'APが足りない' };
   const target = next.target !== undefined ? cs.enemies.find((e) => e.uid === next.target && !e.dead) : undefined;
   if (def.needsTarget && !target) return { ok: false, reason: '相手がいない' };
-  const restrainedBlock: CombatActionId[] = ['push', 'heal', 'flee', 'guard'];
+  const restrainedBlock: CombatActionId[] = ['push', 'heal', 'eat', 'flee', 'guard'];
   if (cs.restrained && restrainedBlock.includes(next.action)) return { ok: false, reason: '掴まれていてできない' };
   const queued = (id: CombatActionId): number => queue.filter((a) => a.action === id).length;
   switch (next.action) {
@@ -444,6 +447,13 @@ export function canReserve(s: RunState, c: Content, queue: CombatAction[], next:
     case 'heal': {
       const meds = s.inventory.filter((e) => byId(c.items, e.itemId).category === 'medical').reduce((n, e) => n + e.qty, 0);
       if (meds <= queued('heal')) return { ok: false, reason: '治療品がない' };
+      return { ok: true };
+    }
+    case 'eat': {
+      // どの料理かは itemId。UIのボタン判定で省かれているときは、何か1つあればよい
+      const have = s.inventory.filter((e) => (next.itemId ? e.itemId === next.itemId : true) && byId(c.items, e.itemId).dish).reduce((n, e) => n + e.qty, 0);
+      const eaten = queue.filter((a) => a.action === 'eat' && (!next.itemId || a.itemId === next.itemId)).length;
+      if (have <= eaten) return { ok: false, reason: '料理がない' };
       return { ok: true };
     }
     case 'shake':
@@ -712,6 +722,19 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
       log.push(tell(ctx, 'heal', t.heal, { item: byId(c.items, entry.itemId).name }), `（体力+${s.player.hp - hpBefore}）`);
       return;
     }
+    case 'eat': {
+      const entry = s.inventory.find((e) => byId(c.items, e.itemId).dish && (!a.itemId || e.itemId === a.itemId));
+      if (!entry) {
+        log.push('（料理がない）');
+        return;
+      }
+      const [hp, mind] = [s.player.hp, s.player.mind];
+      useItemEffect(ctx, entry.itemId);
+      removeItem(ctx, entry.itemId, 1);
+      const got = [s.player.hp > hp && `体力+${s.player.hp - hp}`, s.player.mind > mind && `精神力+${s.player.mind - mind}`].filter(Boolean);
+      log.push(tell(ctx, 'eat', t.eat, { item: byId(c.items, entry.itemId).name }), `（${got.join('、') || '変わらない'}）`);
+      return;
+    }
     case 'shake': {
       if (!cs.restrained) return;
       addNoise(ctx, cs, 1);
@@ -902,12 +925,17 @@ export function useItemEffect(ctx: Ctx, itemId: string): void {
   const item = byId(c.items, itemId);
   const use = item.use;
   if (!use) return;
-  tally(s, 'food', item.eaten?.food ?? 0);
-  tally(s, 'water', item.eaten?.water ?? 0);
-  // 治療品は特性・仲間の上乗せ、食べ物は千鶴がいると2倍
-  const mult = item.category === 'food' ? foodMultiplier(s, c) : 1 + healBonusPercent(s, c) / 100;
+  if (item.dish) tally(s, 'dishes');
+  // 治療品は特性・仲間の上乗せ、料理は千鶴がいると2倍
+  const mult = item.dish ? dishMultiplier(s, c) : item.category === 'food' ? 1 : 1 + healBonusPercent(s, c) / 100;
   if (use.hp) changeHp(ctx, Math.floor(use.hp * mult));
-  if (use.mind) changeMind(ctx, item.category === 'food' ? use.mind * mult : use.mind);
+  if (use.mind) changeMind(ctx, item.dish ? use.mind * mult : use.mind);
+  if (use.nextAp) {
+    s.player.mealAp = use.nextAp;
+    ctx.changes.push(`次の戦闘だけ、AP +${use.nextAp}`);
+  }
+  // 温かい物を口にすると、悪い夢が遠のく
+  if (item.dish && hasCondition(s, 'nightmare')) removeCondition(ctx, 'nightmare');
   if (use.suppress && s.player.infection !== null) {
     s.player.suppressedUntil = Math.max(s.player.suppressedUntil, s.clock) + use.suppress;
     ctx.changes.push(`感染の進行が止まった（${use.suppress / 60}時間）`);
@@ -1049,6 +1077,7 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
   const loot: string[] = [];
   const notes: string[] = [];
   s.stats.battles++;
+  delete s.player.mealAp;
   const summary: string[] = [];
   const outer: string[] = ctx.changes;
   ctx.changes = summary;

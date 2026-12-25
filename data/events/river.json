@@ -45,13 +45,13 @@
               "text": "中には、手つかずの弁当と水筒が入っていた。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 }
               ]
@@ -112,8 +112,8 @@
               "text": "赤く熟れた実を、袋いっぱいに摘んだ。\n口に入れると、少しだけ気持ちが落ち着いた。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 },
                 {
@@ -296,8 +296,8 @@
               "text": "湯呑みの水を、水筒に移した。\n少しだけ、後ろめたかった。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 },
                 {

@@ -243,7 +243,7 @@
     "buff": {
       "type": "foodDouble"
     },
-    "buffText": "食料を食べたときの効果が2倍（料理も）",
+    "buffText": "料理を食べたときの回復が2倍",
     "skill": {
       "type": "soupKitchen",
       "mind": 3

@@ -41,8 +41,8 @@ describe('ラン生成とキャラ（T01・T22）', () => {
     expect(foundRun(c, 'miho', 'miho_b', 1).decoded).not.toContain('EN03');
   });
 
-  it('基本レシピ6つを最初から知っている', () => {
-    expect(foundRun(c, 'aoi', 'aoi_a', 1).knownRecipes).toHaveLength(6);
+  it('基本レシピ6つと、料理4つを最初から知っている', () => {
+    expect(foundRun(c, 'aoi', 'aoi_a', 1).knownRecipes).toHaveLength(10);
   });
 });
 
@@ -651,14 +651,14 @@ describe('経験値とレベル（GDD v0.7 5.4）', () => {
 });
 
 describe('セーフハウス', () => {
-  it('料理・入浴・ニュースは1クエストに1回。絶望値が上がる', () => {
+  it('入浴・ニュースは1クエストに1回。絶望値が上がる', () => {
     let s = inHub();
     const d0 = s.despair;
     s = step(s, { type: 'baseAction', action: 'news' }, c);
     expect(s.despair).toBe(d0 + 1);
     expect(canBaseAction(s, c, 'news').ok).toBe(false);
-    s = step(s, { type: 'baseAction', action: 'cook' }, c);
-    expect(canBaseAction(s, c, 'cook').ok).toBe(false);
+    s = step(s, { type: 'baseAction', action: 'bath' }, c);
+    expect(canBaseAction(s, c, 'bath').ok).toBe(false);
     // クエストを終えると、また使える
     garage(s);
     applyEffect(ctxOf(s), { type: 'quest', action: 'complete', ending: 'normal' });
@@ -687,6 +687,7 @@ describe('セーフハウス', () => {
 
   it('物置に預けて、取り出せる', () => {
     let s = inHub();
+    s.inventory = [{ itemId: 'm_bandage', qty: 1 }];
     const n = s.inventory.length;
     s = step(s, { type: 'deposit', index: 0 }, c);
     expect(s.inventory.length).toBe(n - 1);

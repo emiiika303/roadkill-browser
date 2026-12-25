@@ -155,7 +155,7 @@ describe('仲間（GDD 12章）', () => {
     expect(travelCost(s, c, 'hospital')!.minutes).toBe(before - 10);
   });
 
-  it('小百合がいると治療の効果が上がり、千鶴がいると食べ物の効果が2倍', () => {
+  it('小百合がいると治療の効果が上がり、千鶴がいると料理の回復が2倍（栄養ドリンクは変わらない）', () => {
     const s = inHub();
     s.player.hp = 5;
     useItemEffect(ctxOf(s), 'm_bandage');
@@ -166,8 +166,11 @@ describe('仲間（GDD 12章）', () => {
     expect(t.player.hp - 5).toBe(Math.floor(solo * 1.5));
     const u = withCompanion(inHub(), 'chizuru');
     u.player.hp = 5;
-    useItemEffect(ctxOf(u), 'c_food');
-    expect(u.player.hp).toBe(9);
+    u.player.mind = 5;
+    useItemEffect(ctxOf(u), 'c_hot_meal');
+    expect([u.player.hp, u.player.mind]).toEqual([11, 15]);
+    useItemEffect(ctxOf(u), 'c_drink');
+    expect(u.player.mind).toBe(17);
   });
 
   it('美穂［母の強さ］は、仲間がいるときだけ精神力の減少が減る', () => {

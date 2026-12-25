@@ -232,29 +232,105 @@
     "description": "感染の進行を6時間止める。"
   },
   {
-    "id": "r_hot_meal",
-    "name": "温かい食事",
-    "category": "回復",
+    "id": "r_onigiri",
+    "name": "おにぎり",
+    "category": "料理",
+    "kitchen": true,
     "materials": [
       {
-        "materialId": "fuel",
+        "materialId": "food",
         "qty": 1
       }
     ],
-    "items": [
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "c_onigiri",
+    "description": "体力+3。",
+    "cookText": "残りの飯に塩をつけて、握った。\n三つとも、形がちがう。\n誰かに持たせるつもりの、\n大きさになっていた。"
+  },
+  {
+    "id": "r_tea",
+    "name": "熱いお茶",
+    "category": "料理",
+    "kitchen": true,
+    "materials": [
       {
-        "itemId": "c_food",
+        "materialId": "water",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "c_tea",
+    "description": "精神力+3。",
+    "cookText": "やかんが鳴る前に、火を止めた。\n音を立てれば、外に聞こえる。\n湯気ごと、水筒に詰めた。"
+  },
+  {
+    "id": "r_hot_meal",
+    "name": "温かい食事",
+    "category": "料理",
+    "kitchen": true,
+    "materials": [
+      {
+        "materialId": "food",
         "qty": 1
       },
       {
-        "itemId": "c_water",
+        "materialId": "water",
+        "qty": 1
+      },
+      {
+        "materialId": "fuel",
         "qty": 1
       }
     ],
     "minutes": 30,
     "basic": false,
     "resultItemId": "c_hot_meal",
-    "description": "精神力+5。"
+    "description": "体力+3、精神力+5。",
+    "cookText": "コンロに小さな鍋をかけ、\n缶詰と残りの米を温めた。\nふたの隙間から、湯気が立つ。\n雨の音が、少し遠くなった。"
+  },
+  {
+    "id": "r_zosui",
+    "name": "具だくさんの雑炊",
+    "category": "料理",
+    "kitchen": true,
+    "materials": [
+      {
+        "materialId": "food",
+        "qty": 2
+      },
+      {
+        "materialId": "water",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "c_zosui",
+    "description": "体力+8。",
+    "cookText": "缶詰を二つ開けて、米と煮こむ。\nいい匂いが、部屋に広がった。\n窓の外で、足音が止まる。\n火を消して、しばらく待った。"
+  },
+  {
+    "id": "r_bento",
+    "name": "力の出る弁当",
+    "category": "料理",
+    "kitchen": true,
+    "materials": [
+      {
+        "materialId": "food",
+        "qty": 2
+      },
+      {
+        "materialId": "water",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "c_bento",
+    "description": "体力+3。次の戦闘だけAP+1。",
+    "cookText": "ある物を、残らず弁当箱に詰めた。\nすみに、梅干しを一つ入れる。\nふたを閉めると、\n出かける日の朝のようだった。"
   },
   {
     "id": "r_lantern",

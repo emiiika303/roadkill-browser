@@ -62,7 +62,6 @@ import {
   nextLevelXp,
   periodOf,
   STAT_CAP,
-  countItem,
   neededForQuest,
 } from '../core/rules';
 import {
@@ -117,7 +116,7 @@ function changeTone(text: string): string {
   if (/感染した|噛まれた|恐怖 \+|信頼 −/.test(text)) return 'bad';
   if (/^仲間：|真相の断片|信頼 \+|恐怖 −|感染を防いだ|進行が止まった/.test(text)) return 'good';
   if (/^絶望値 −/.test(text)) return 'good';
-  if (/−|がない|渇|空腹|失|果たせなく|状態「|疲労|置いていった|入りきらなかった|これ以上/.test(text)) return 'bad';
+  if (/−|がない|失|果たせなく|状態「|疲労|置いていった|入りきらなかった|これ以上/.test(text)) return 'bad';
   if (/\+|治った|達成|果たした|解読|手に入れた|見つけた|おさまった/.test(text)) return 'good';
   return '';
 }
@@ -140,7 +139,7 @@ const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
 /** 持ち物の枠の数 */
 const INV_SLOTS = 8;
 
-type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues';
+type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'kitchen' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues';
 
 interface Cmd {
   label: string;
@@ -164,6 +163,7 @@ const ACTION_KIND: Record<CombatActionId, string> = {
   decoy: '囮',
   aim: '狙いをつける',
   heal: '治療',
+  eat: '食事',
   shake: '拘束を解く',
   observe: '解読',
   answer: '残響',
@@ -576,7 +576,7 @@ export function mountGame(
       seenResult = resultKey(state.lastResult);
     }
     panelNote = null;
-    if (panel === 'craft' || panel === 'modify' || panel === 'storage') {
+    if (panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage') {
       panelNote = state.lastResult;
       seenResult = resultKey(state.lastResult);
     }
@@ -653,9 +653,6 @@ export function mountGame(
     const meta: string[] = [
       `<span>Lv${p.level}${p.pendingLevelUps ? '↑' : ''}</span>`,
       `<span>XP ${p.xp}/${nextLevelXp(p.level)}</span>`,
-      // 持ち歩いている数（時間がたつと自動で減るのは、この2つの持ち物だけ。物置の分は入れない）
-      `<span>食料 ${countItem(s, 'c_food')}</span>`,
-      `<span>水 ${countItem(s, 'c_water')}</span>`,
       `<span>気配 ${showNum ? `${noise}/10` : meter}</span>`,
       `<span>${planCount(s, c)}</span>`,
       `<span>${esc(byId(c.calamities, s.calamityId).name)}</span>`,
@@ -706,7 +703,7 @@ export function mountGame(
   const artId = (): string => {
     if (screenEl.dataset.view === 'record') return 'city_panorama';
     if (state.phase === 'prologue') return page?.art && !page.art.startsWith('enemy:') ? page.art : 'city_panorama';
-    const special = actView?.art ?? (panel === 'craft' ? 'act_workbench' : panel === 'modify' ? 'act_repair' : panel === 'storage' ? 'act_storage' : null);
+    const special = actView?.art ?? (panel === 'craft' ? 'act_workbench' : panel === 'kitchen' ? 'act_cook' : panel === 'modify' ? 'act_repair' : panel === 'storage' ? 'act_storage' : null);
     if (special && hasScene(special)) return special;
     if (page?.art && !page.art.startsWith('enemy:')) return page.art;
     const id = sceneId();
@@ -884,7 +881,7 @@ export function mountGame(
     else focusFirst();
   };
   /** 拠点の部屋から開くパネル（閉じたら、開いたボタンを選んでおく） */
-  const ROOM_PANELS: Panel[] = ['craft', 'modify', 'storage', 'mates', 'quest', 'escape'];
+  const ROOM_PANELS: Panel[] = ['craft', 'kitchen', 'modify', 'storage', 'mates', 'quest', 'escape'];
   const openPanel = (p: Panel): void => {
     const was = panel;
     if (p && ROOM_PANELS.includes(p)) actFrom = buttonKey(document.activeElement instanceof HTMLButtonElement ? document.activeElement : undefined);
@@ -1153,7 +1150,7 @@ export function mountGame(
     } else if (room === 'back') {
       renderCmds([
         { label: '作業台', sub: '工作（クラフト）', run: () => openPanel('craft') },
-        baseCmd('cook', '料理', '食料−1'),
+        { label: '料理', sub: `30分・食材${s.materials['food'] ?? 0}・水${s.materials['water'] ?? 0}`, run: () => openPanel('kitchen') },
         baseCmd('bath', '入浴', '精神が回復'),
         { label: '物置', sub: `預ける・出す（${s.base.storage.length}/${STORAGE_SLOTS}）`, run: () => openPanel('storage') },
         { ...baseCmd('barricade', 'バリケード補強', `木材2・釘1（いま${s.base.barricade}段階）`), wide: true },
@@ -1829,7 +1826,7 @@ export function mountGame(
       renderAnswer();
       return;
     }
-    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'flee', 'shake', 'talk', 'observe', 'answer', 'heal', 'throw', 'ask', 'decoy'];
+    const order: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'flee', 'shake', 'talk', 'observe', 'answer', 'heal', 'eat', 'throw', 'ask', 'decoy'];
     /** いつも出す基本の行動 */
     const BASIC: CombatActionId[] = ['attack', 'strong', 'push', 'guard', 'aim', 'flee'];
     const alive = living.map((x) => byId(c.enemies, x.enemyId));
@@ -1848,6 +1845,25 @@ export function mountGame(
       if ((id === 'observe' || id === 'answer') && !anyEcho) continue;
       // 火炎瓶は持っているときだけ出す（屋内では理由つきで押せない）
       if (id === 'throw' && !state.inventory.some((x) => byId(c.items, x.itemId).category === 'throw')) continue;
+      if (id === 'eat') {
+        // 料理は、持っている種類ごとにボタンを出す
+        for (const iid of new Set(state.inventory.map((x) => x.itemId).filter((x) => byId(c.items, x).dish))) {
+          const eat: CombatAction = { action: 'eat', itemId: iid };
+          const ck = canReserve(state, c, queue, eat);
+          const dish = byId(c.items, iid);
+          (ck.ok && lowHp && dish.use?.hp ? main : more).push({
+            label: `${dish.name}を食べる`,
+            sub: ck.ok ? byId(c.recipes, `r_${iid.slice(2)}`).description.replace(/。$/, '') : (ck.reason ?? ''),
+            ap: actionAp(state, c, 'eat'),
+            disabled: !ck.ok,
+            run: () => {
+              queue.push(eat);
+              render();
+            },
+          });
+        }
+        continue;
+      }
       if (id === 'ask') {
         // 仲間に頼む（P4）：同行している仲間ごとにボタンを出す。成功率と噛まれる確率は前もって見せる
         for (const st of state.companions.filter((x) => x.status === 'with')) {
@@ -2665,33 +2681,40 @@ export function mountGame(
     renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
-  /** 作業台（mod＝false）と、ガレージの「車の改造」（mod＝true） */
-  const renderCraft = (mod: boolean): void => {
+  /** 作業台・台所の料理・ガレージの「車の改造」 */
+  const renderCraft = (kind: 'craft' | 'kitchen' | 'modify'): void => {
     const s = state;
+    const mod = kind === 'modify';
+    const cook = kind === 'kitchen';
     const scr = c.text.safehouse.screens;
-    typeText('', panelNote?.text || (mod ? scr.modify : scr.workbench), panelNote?.changes ?? []);
+    typeText('', panelNote?.text || (mod ? scr.modify : cook ? scr.kitchen : scr.workbench), panelNote?.changes ?? []);
     skipTyping();
     const box = document.createElement('div');
     box.className = 'panel card';
     box.innerHTML = `${mod ? `<p>${modsHtml()}</p>` : ''}<h3>素材袋</h3><p>${c.materials.map((m) => `${m.name}${s.materials[m.id] ?? 0}`).join('　')}</p>${
-      !mod && (s.base.installed ?? []).length ? `<h3>拠点のしかけ</h3><p>${esc((s.base.installed ?? []).map((id) => byId(c.items, id).name).join('・'))}</p>` : ''
-    }${!mod && s.knownRecipes.some(isModRecipe) ? '<p class="dim">車の改造は、ガレージでできる。</p>' : ''}`;
+      kind === 'craft' && (s.base.installed ?? []).length ? `<h3>拠点のしかけ</h3><p>${esc((s.base.installed ?? []).map((id) => byId(c.items, id).name).join('・'))}</p>` : ''
+    }${kind === 'craft' && s.knownRecipes.some(isModRecipe) ? '<p class="dim">車の改造は、ガレージでできる。</p>' : ''}`;
     infoEl.appendChild(box);
     const cmds: Cmd[] = s.knownRecipes
-      .filter((rid) => isModRecipe(rid) === mod)
+      .filter((rid) => isModRecipe(rid) === mod && !!byId(c.recipes, rid).kitchen === cook)
       .map((rid) => {
         const r = byId(c.recipes, rid);
         const ok = canCraft(s, c, rid);
         const need = [
           ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
-          ...(r.items ?? []).map((x) => `${byId(c.items, x.itemId).name}${x.qty}（${countItem(s, x.itemId)}）`),
         ].join('・');
         return {
-          label: `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
+          label: cook ? r.name : `${r.name}［${r.category}］ ${craftMinutes(s, c, rid)}分`,
           sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}`,
           disabled: !ok.ok || s.phase !== 'hub',
           run: () => act({ type: 'craft', recipeId: rid }),
         };
+      });
+    // 持っている料理は、台所でそのまま食べられる
+    if (cook)
+      s.inventory.forEach((e, i) => {
+        const def = byId(c.items, e.itemId);
+        if (def.dish) cmds.push({ label: `食べる：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => act({ type: 'useItem', index: i }) });
       });
     renderCmds(cmds, 'list');
     renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
@@ -2806,7 +2829,7 @@ export function mountGame(
   type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act' | 'after' | 'result';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
-    if (actView || panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
+    if (actView || panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
     if (panel === 'record') return 'record';
     if (panel === 'map') return 'map';
     if (panel === 'equip') return 'equip';
@@ -2851,7 +2874,7 @@ export function mountGame(
   };
 
   const renderInner = (): void => {
-    if ((panel === 'craft' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'escape') && state.phase !== 'hub') panel = null;
+    if ((panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'escape') && state.phase !== 'hub') panel = null;
     if (panel === 'quest' && !canManage()) panel = null;
     if (panel === 'clues' && !eventClues().length) panel = null;
     if (state.phase !== 'combat') combatMore = false;
@@ -2890,7 +2913,7 @@ export function mountGame(
     eqHeadEl.innerHTML = '';
     if (view === 'act') {
       const p = state.player;
-      const title = actView?.title ?? (panel === 'craft' ? '作業台' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
+      const title = actView?.title ?? (panel === 'craft' ? '作業台' : panel === 'kitchen' ? '料理' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
       eqHeadEl.innerHTML = `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
     }
     renderMate();
@@ -2902,8 +2925,9 @@ export function mountGame(
     else if (panel === 'equip') renderEquip();
     else if (panel === 'person') renderPerson();
     else if (panel === 'record') renderRecord();
-    else if (panel === 'craft') renderCraft(false);
-    else if (panel === 'modify') renderCraft(true);
+    else if (panel === 'craft') renderCraft('craft');
+    else if (panel === 'kitchen') renderCraft('kitchen');
+    else if (panel === 'modify') renderCraft('modify');
     else if (panel === 'mates') renderMateSelect();
     else if (panel === 'storage') renderStorage();
     else if (panel === 'quest') renderQuest();

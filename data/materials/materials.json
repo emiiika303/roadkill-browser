@@ -1,4 +1,6 @@
 [
+  { "id": "food", "name": "食材", "stackLimit": 5, "value": 20 },
+  { "id": "water", "name": "水", "stackLimit": 5, "value": 15 },
   { "id": "cloth", "name": "布", "stackLimit": 5, "value": 10 },
   { "id": "tape", "name": "テープ", "stackLimit": 5, "value": 10 },
   { "id": "wood", "name": "木材", "stackLimit": 5, "value": 10 },

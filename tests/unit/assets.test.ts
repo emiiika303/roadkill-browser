@@ -102,8 +102,8 @@ describe('アイテムの仮の絵', () => {
     for (const id of ['fire', 'blockade']) expect(files.has(`overlay_${id}.png`), id).toBe(true);
   });
 
-  /** ディレクターの絵を待っているもの。それまでは種類ごとの仮の絵が出る */
-  const WAITING: string[] = [];
+  /** ディレクターの絵を待っているもの。それまでは仮の絵が出る */
+  const WAITING: string[] = ['item_c_onigiri.png', 'item_c_tea.png', 'item_c_zosui.png', 'item_c_bento.png'];
   it('アイテムと素材の絵は64×64で、（待っているもののほかは）すべてのアイテム・素材に1枚ずつある', () => {
     const files = Object.keys(ITEM_FILES).map(fileName).sort();
     for (const [p, url] of Object.entries(ITEM_FILES)) expect(pngSize(url), p).toEqual([64, 64]);

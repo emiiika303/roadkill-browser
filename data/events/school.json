@@ -192,13 +192,13 @@
               "text": "食品庫には、缶詰と水の箱が残っていた。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 2
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 }
               ]
@@ -366,8 +366,8 @@
               "text": "毛布と非常食を、鞄に押しこんだ。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 },
                 {
@@ -386,8 +386,8 @@
               "text": "必要な分だけ取り、残りは箱に戻した。\n誰かが、まだここを頼りにするかもしれない。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 },
                 {

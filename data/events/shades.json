@@ -431,8 +431,8 @@
                     "text": "「よかった、まともな人だ」\n箱の中は、缶詰だった。\n「一人暮らしのばあさんなんだ。\n　出てこないなら、あんたが持っていけ」",
                     "effects": [
                       {
-                        "type": "item",
-                        "itemId": "c_food",
+                        "type": "material",
+                        "materialId": "food",
                         "qty": 1
                       }
                     ]
@@ -1253,8 +1253,8 @@
                     "text": "「すみません。お金は、払いますから」\n女は、店の人に見つかったと思ったのだ。\nちがうと分かると、大きく息をついて、\n食べられるほうを、半分くれた。",
                     "effects": [
                       {
-                        "type": "item",
-                        "itemId": "c_food",
+                        "type": "material",
+                        "materialId": "food",
                         "qty": 1
                       }
                     ]
@@ -3056,8 +3056,8 @@
                         "minutes": 20
                       },
                       {
-                        "type": "item",
-                        "itemId": "c_water",
+                        "type": "material",
+                        "materialId": "water",
                         "qty": 1
                       }
                     ]
@@ -3414,8 +3414,8 @@
                         "minutes": 10
                       },
                       {
-                        "type": "item",
-                        "itemId": "c_food",
+                        "type": "material",
+                        "materialId": "food",
                         "qty": 1
                       }
                     ]
@@ -4028,8 +4028,8 @@
                         "minutes": 10
                       },
                       {
-                        "type": "item",
-                        "itemId": "c_water",
+                        "type": "material",
+                        "materialId": "water",
                         "qty": 1
                       }
                     ]
@@ -4394,8 +4394,8 @@
                         "minutes": 10
                       },
                       {
-                        "type": "item",
-                        "itemId": "c_food",
+                        "type": "material",
+                        "materialId": "food",
                         "qty": 1
                       }
                     ]
@@ -4965,8 +4965,8 @@
                         "minutes": 20
                       },
                       {
-                        "type": "item",
-                        "itemId": "c_food",
+                        "type": "material",
+                        "materialId": "food",
                         "qty": 1
                       }
                     ]

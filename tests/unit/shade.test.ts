@@ -232,11 +232,12 @@ describe('影の結果', () => {
     expect(step(s, { type: 'continue' }, c).phase).toBe('area');
   });
 
-  it('食料と包帯をもらえる', () => {
+  it('食材と包帯をもらえる', () => {
     const n = (s: RunState, id: string): number => s.inventory.filter((x) => x.itemId === id).reduce((a, x) => a + x.qty, 0);
     const a = open('parcel', 'person');
     a.inventory = [];
-    expect(n(choose(a, 'call'), 'c_food')).toBe(1);
+    a.materials = {};
+    expect(choose(a, 'call').materials['food']).toBe(1);
     const b = open('lap', 'person');
     b.inventory = [];
     expect(n(choose(b, 'sit'), 'm_bandage')).toBe(1);

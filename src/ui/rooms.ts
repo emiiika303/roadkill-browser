@@ -52,8 +52,6 @@ export function actScreen(cmd: Command, after: RunState, c: Content): ActScreen 
     }
     case 'baseAction':
       switch (cmd.action) {
-        case 'cook':
-          return make('料理', 'act_cook', 'back');
         case 'bath':
           return make('入浴', 'act_bath', 'back');
         case 'barricade':

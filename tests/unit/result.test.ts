@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { executeRound, startCombat, useItemEffect } from '../../src/core/combat';
 import { CONTENT as c } from '../../src/core/content';
-import { applyEffect, newRun, START_CLOCK, startEvent, step } from '../../src/core/engine';
+import { newRun, startEvent, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addTime, changeDespair, checkDefeat, type Ctx } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
@@ -10,7 +10,7 @@ import type { CompanionState, RunState, RunStats } from '../../src/core/types';
 import { simulate } from '../../src/devtools/sim';
 import { lastPlace, NO_RECORD, recordMain, recordMore, survivedText } from '../../src/ui/result';
 
-const LATER = ['despairMax', 'echoes', 'humans', 'food', 'water', 'hungry', 'thirsty', 'shades', 'shadesPassed'] as const satisfies (keyof RunStats)[];
+const LATER = ['despairMax', 'echoes', 'humans', 'dishes', 'shades', 'shadesPassed'] as const satisfies (keyof RunStats)[];
 const ctxOf = (s: RunState, seed = 1): Ctx => ({ s, c, rng: new Rng(seed), changes: [] });
 const inHub = (seed = 7, who = 'aoi'): RunState => {
   let s = newRun(c, who, `${who}_a`, seed);
@@ -46,34 +46,27 @@ describe('リザルトの記録を数える（GDD C71）', () => {
     expect(s.stats.despairMax).toBe(100);
   });
 
-  it('時間で減った食料・水を数え、なければ、がまんした回数を数える', () => {
-    const s = inHub();
-    s.inventory = [{ itemId: 'c_water', qty: 1 }, { itemId: 'c_food', qty: 1 }];
-    addTime(ctxOf(s), 24 * 60);
-    expect(s.stats).toMatchObject({ water: 1, thirsty: 3, food: 1, hungry: 1 });
+  it('食べた料理を数える。作っただけ・捨てた分・飲み物・治療品は数えない', () => {
+    let s = inHub();
+    s.inventory = [{ itemId: 'c_onigiri', qty: 2 }, { itemId: 'c_tea', qty: 1 }, { itemId: 'c_drink', qty: 1 }];
+    s.materials = { food: 1 };
+    s = step(s, { type: 'craft', recipeId: 'r_onigiri' }, c);
+    expect(s.stats.dishes).toBe(0);
+    s = step(s, { type: 'useItem', index: 0 }, c);
+    s = step(s, { type: 'dropItem', index: 0 }, c);
+    s = step(s, { type: 'useItem', index: s.inventory.findIndex((e) => e.itemId === 'c_tea') }, c);
+    s = step(s, { type: 'useItem', index: s.inventory.findIndex((e) => e.itemId === 'c_drink') }, c);
+    useItemEffect(ctxOf(s), 'm_painkiller');
+    expect(s.stats.dishes).toBe(2);
   });
 
-  it('自分で使った分と料理は数える。捨てた分・渡した分・作るのに使った分は数えない', () => {
-    let s = inHub();
-    s.inventory = [{ itemId: 'c_water', qty: 2 }, { itemId: 'c_food', qty: 3 }, { itemId: 'c_hot_meal', qty: 1 }, { itemId: 'c_drink', qty: 1 }];
-    s = step(s, { type: 'useItem', index: 0 }, c);
-    expect(s.stats).toMatchObject({ water: 1, food: 0 });
-    s = step(s, { type: 'baseAction', action: 'cook' }, c);
-    expect(s.stats).toMatchObject({ water: 1, food: 1 });
-    // 温かい食事は、食料1と水1で作る
-    s = step(s, { type: 'useItem', index: s.inventory.findIndex((e) => e.itemId === 'c_hot_meal') }, c);
-    expect(s.stats).toMatchObject({ water: 2, food: 2 });
-    s = step(s, { type: 'useItem', index: s.inventory.findIndex((e) => e.itemId === 'c_drink') }, c);
-    applyEffect(ctxOf(s), { type: 'item', itemId: 'c_water', qty: -1 });
-    s.knownRecipes.push('r_hot_meal');
-    s.materials['fuel'] = 1;
-    s.inventory.push({ itemId: 'c_water', qty: 1 });
-    s = step(s, { type: 'craft', recipeId: 'r_hot_meal' }, c);
-    s = step(s, { type: 'dropItem', index: s.inventory.findIndex((e) => e.itemId === 'c_food') }, c);
-    expect(s.stats).toMatchObject({ water: 2, food: 2 });
-    // 治療品は食べ物に入れない
-    useItemEffect(ctxOf(s), 'm_painkiller');
-    expect(s.stats).toMatchObject({ water: 2, food: 2 });
+  it('時間がたっても、空腹や渇きは起きない（C80）', () => {
+    const s = inHub();
+    s.materials = {};
+    const ctx = ctxOf(s);
+    addTime(ctx, 24 * 60);
+    expect(JSON.stringify([ctx.changes, s.log])).not.toMatch(/渇|空腹|食料/);
+    expect(s.player.hp).toBe(inHub().player.hp);
   });
 
   it('倒した感染者と、殺した人間を分けて数える', () => {
@@ -115,7 +108,6 @@ describe('リザルトの記録を数える（GDD C71）', () => {
       expect(st.shadesPassed).toBeLessThanOrEqual(st.shades);
       expect(st.shades).toBe(c.events.filter((e) => e.kind === 'shade').reduce((n, e) => n + (s.eventCounts[e.id] ?? 0), 0));
       expect(st.despairMax).toBeGreaterThanOrEqual(s.despair);
-      expect(st.water + st.thirsty).toBeGreaterThanOrEqual(Math.floor((s.clock - START_CLOCK) / 360));
       const { rows, quests } = recordMore(s, c);
       const text = JSON.stringify([recordMain(s, c), rows, quests, endingPages(s, c, all)]);
       expect(text).not.toMatch(/undefined|NaN|記録なし|\{name\}/);
@@ -133,7 +125,8 @@ describe('前の版のセーブ', () => {
     let s = r.save.run;
     const now = step(inHub(), { type: 'rest' }, c);
     s = step(s, { type: 'rest' }, c);
-    s = step(s, { type: 'baseAction', action: 'cook' }, c);
+    s = step(s, { type: 'craft', recipeId: 'r_onigiri' }, c);
+    s = step(s, { type: 'useItem', index: s.inventory.findIndex((e) => e.itemId === 'c_onigiri') }, c);
     addTime(ctxOf(s), 24 * 60);
     startEvent(ctxOf(s), c.events.find((e) => e.kind === 'shade')!);
     for (const k of LATER) expect(s.stats[k], k).toBeUndefined();
@@ -145,17 +138,16 @@ describe('前の版のセーブ', () => {
     expect(value(main, '最後の絶望値')).toContain(`最高 ${NO_RECORD}`);
     expect(value(main, '倒した感染者')).toBe('記録なし（人間と合わせて4人）');
     expect(value(main, '手にかけた人間')).toBe(NO_RECORD);
-    expect(value(main, '口にした食料・水')).toBe(NO_RECORD);
+    expect(value(main, '食べた料理')).toBe(NO_RECORD);
     // 1人も倒していなければ、感染者も0人だと分かる
     expect(value(recordMain({ ...end, stats: { ...end.stats, kills: 0 } }, c), '倒した感染者')).toBe('0人');
     const more = recordMore(end, c).rows;
     expect(value(more, '影との遭遇')).toBe(NO_RECORD);
-    expect(value(more, '飢えと渇き')).toBe(NO_RECORD);
   });
 
   it('記録が数でないデータは読み込まない', () => {
     const s = inHub();
-    const bad = { ...s, stats: { ...s.stats, food: 'たくさん' } };
+    const bad = { ...s, stats: { ...s.stats, dishes: 'たくさん' } };
     expect(parseSave(JSON.parse(JSON.stringify(wrapRun(bad as unknown as RunState))), c).ok).toBe(false);
   });
 });

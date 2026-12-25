@@ -28,8 +28,8 @@
                   "qty": 1
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 }
               ]
@@ -189,8 +189,8 @@
               "text": "扉が外れた。中には、旅行鞄が一つ。\n着替えと、手つかずの非常食が入っていた。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 },
                 {

@@ -161,31 +161,6 @@
     }
   },
   {
-    "id": "c_water",
-    "name": "水",
-    "category": "food",
-    "description": "6時間ごとに1本飲む。飲むと精神力+1。",
-    "stackLimit": 3,
-    "value": 15,
-    "eaten": { "water": 1 },
-    "use": {
-      "mind": 1
-    }
-  },
-  {
-    "id": "c_food",
-    "name": "食料",
-    "category": "food",
-    "description": "12時間ごとに1つ食べる。食べると体力+2、精神力+1。",
-    "stackLimit": 3,
-    "value": 20,
-    "eaten": { "food": 1 },
-    "use": {
-      "hp": 2,
-      "mind": 1
-    }
-  },
-  {
     "id": "k_letter",
     "name": "妻の手紙",
     "category": "key",
@@ -640,22 +615,59 @@
     "description": "茶色い小瓶。飲むと精神力+2。",
     "stackLimit": 3,
     "value": 20,
-    "eaten": {},
     "use": {
       "mind": 2
     }
   },
   {
+    "id": "c_onigiri",
+    "name": "おにぎり",
+    "category": "food",
+    "description": "塩だけで握った、小さなおにぎり。食べると体力+3。",
+    "stackLimit": 3,
+    "value": 20,
+    "dish": true,
+    "use": { "hp": 3 }
+  },
+  {
+    "id": "c_tea",
+    "name": "熱いお茶",
+    "category": "food",
+    "description": "水筒に詰めた、熱いお茶。飲むと精神力+3。",
+    "stackLimit": 3,
+    "value": 15,
+    "dish": true,
+    "use": { "mind": 3 }
+  },
+  {
     "id": "c_hot_meal",
     "name": "温かい食事",
     "category": "food",
-    "description": "燃料で温めた、湯気の立つ食事。食べると精神力+5。",
-    "stackLimit": 2,
+    "description": "燃料で温めた、湯気の立つ食事。食べると体力+3、精神力+5。",
+    "stackLimit": 3,
     "value": 35,
-    "eaten": { "food": 1, "water": 1 },
-    "use": {
-      "mind": 5
-    }
+    "dish": true,
+    "use": { "hp": 3, "mind": 5 }
+  },
+  {
+    "id": "c_zosui",
+    "name": "具だくさんの雑炊",
+    "category": "food",
+    "description": "缶詰を二つ使った、濃い雑炊。食べると体力+8。",
+    "stackLimit": 3,
+    "value": 45,
+    "dish": true,
+    "use": { "hp": 8 }
+  },
+  {
+    "id": "c_bento",
+    "name": "力の出る弁当",
+    "category": "food",
+    "description": "すみまで詰めた弁当。食べると体力+3。次の戦闘だけ、APが1増える。",
+    "stackLimit": 3,
+    "value": 45,
+    "dish": true,
+    "use": { "hp": 3, "nextAp": 1 }
   },
   {
     "id": "t_repair_kit",

@@ -47,11 +47,11 @@ describe('物々交換の店（P4）', () => {
 
   it('渡すと帳面に価値の7割がつく（欲しがっている種類は満額）。帳面の分だけもらえる', () => {
     let s = inShop();
-    const water = s.inventory.findIndex((e) => e.itemId === 'c_water');
+    s.materials = { water: 1 };
     const wantedFood = shopWanted(s, c)?.id === 'food';
-    s = step(s, { type: 'shopSell', kind: 'item', index: water }, c);
+    s = step(s, { type: 'shopSell', kind: 'material', id: 'water' }, c);
     expect(s.shop.credit).toBe(wantedFood ? 15 : Math.floor(15 * 0.7));
-    expect(s.inventory.some((e) => e.itemId === 'c_water')).toBe(false);
+    expect(s.materials['water']).toBe(0);
     // 貸しが足りない品物はもらえない
     const expensive = shopStock(s, c).find((g) => shopPrice(s, c, g.ref) > s.shop.credit);
     if (expensive) expect(buyCheck(s, c, expensive.slot).reason).toBe('貸しが足りない');
@@ -103,7 +103,7 @@ describe('物々交換の店（P4）', () => {
 
   it('崩壊で値段が変わる：断水で水が2倍、警察機能の崩壊で店の品物が1.5倍（引き取りは変わらない）', () => {
     const s = inShop();
-    const water = { kind: 'item' as const, id: 'c_water' };
+    const water = { kind: 'material' as const, id: 'water' };
     const before = shopPrice(s, c, water);
     s.worldChanges.push('WC02');
     expect(shopPrice(s, c, water)).toBe(before * 2);

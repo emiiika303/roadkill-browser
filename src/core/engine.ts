@@ -13,7 +13,6 @@ import {
   companionDef,
   companionTick,
   fearAll,
-  foodMultiplier,
   infectionCheck,
   infectionTick,
   onQuestComplete,
@@ -111,8 +110,6 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     rng: rng.toState(),
     phase: 'prologue',
     clock: START_CLOCK,
-    nextWaterAt: START_CLOCK + 360,
-    nextFoodAt: START_CLOCK + 720,
     calamityId,
     vehicleId,
     locationId: 'base',
@@ -174,10 +171,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
       despairMax: START_DESPAIR,
       echoes: 0,
       humans: 0,
-      food: 0,
-      water: 0,
-      hungry: 0,
-      thirsty: 0,
+      dishes: 0,
       shades: 0,
       shadesPassed: 0,
     },
@@ -193,8 +187,8 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
   };
   const ctx: Ctx = { s, c, rng, changes: [] };
   // 共通の初期品（GDD外の試作用：水1・食料1、車のトランクの木材1・釘1）＋特性セットの初期品
-  addItem(ctx, 'c_water', 1);
-  addItem(ctx, 'c_food', 1);
+  addMaterial(ctx, 'water', 1);
+  addMaterial(ctx, 'food', 1);
   addMaterial(ctx, 'wood', 1);
   addMaterial(ctx, 'nails', 1);
   for (const it of set.startingItems) {
@@ -1369,7 +1363,7 @@ function maybeRaid(ctx: Ctx): void {
 
 export function craftMinutes(s: RunState, c: Content, recipeId: string): number {
   const r = byId(c.recipes, recipeId);
-  return hasTrait(s, c, 'craftTimeHalf') ? Math.ceil(r.minutes / 2) : r.minutes;
+  return hasTrait(s, c, 'craftTimeHalf') && !r.kitchen ? Math.ceil(r.minutes / 2) : r.minutes;
 }
 
 /** 車両強化を取り付けられる数（拓也［機械いじり］は+1） */
@@ -1381,7 +1375,7 @@ export function upgradeSlots(s: RunState, c: Content): number {
 export function craftCost(s: RunState, c: Content, recipeId: string): { materialId: string; qty: number }[] {
   const r = byId(c.recipes, recipeId);
   const list = r.materials.map((m) => ({ materialId: m.materialId, qty: m.qty }));
-  if (companionBuffs(s, c, 'craftSave').length === 0) return list;
+  if (r.kitchen || companionBuffs(s, c, 'craftSave').length === 0) return list;
   const top = list.reduce<{ materialId: string; qty: number } | null>((best, m) => (!best || m.qty > best.qty ? m : best), null);
   if (top && top.qty >= 2) top.qty -= 1;
   return list;
@@ -1391,7 +1385,6 @@ export function canCraft(s: RunState, c: Content, recipeId: string): { ok: boole
   const r = byId(c.recipes, recipeId);
   if (!s.knownRecipes.includes(r.id)) return { ok: false, reason: '作り方を知らない' };
   for (const m of craftCost(s, c, recipeId)) if ((s.materials[m.materialId] ?? 0) < m.qty) return { ok: false, reason: '素材が足りない' };
-  for (const x of r.items ?? []) if (countItem(s, x.itemId) < x.qty) return { ok: false, reason: `${byId(c.items, x.itemId).name}が足りない` };
   const item = byId(c.items, r.resultItemId);
   if (item.category === 'vehicle') {
     if (s.vehicle.upgrades.includes(item.id)) return { ok: false, reason: 'もう取り付けた' };
@@ -1413,7 +1406,10 @@ function craft(ctx: Ctx, recipeId: string): void {
   const r = byId(c.recipes, recipeId);
   s.lastResult = null;
   for (const m of craftCost(s, c, recipeId)) addMaterial(ctx, m.materialId, -m.qty);
-  for (const x of r.items ?? []) removeItem(ctx, x.itemId, x.qty);
+  // ［やりくり］：料理の食材が、1つ減らずに済むことがある
+  if (r.kitchen && r.materials.some((m) => m.materialId === 'food') && traitsOf(s, c, 'cookSave').some((x) => ctx.rng.next() < x.chance)) {
+    addMaterial(ctx, 'food', 1);
+  }
   const minutes = craftMinutes(s, c, recipeId);
   addTime(ctx, minutes);
   // 制作の時間30分ごとに絶望値+1（端数は持ち越す）
@@ -1429,9 +1425,17 @@ function craft(ctx: Ctx, recipeId: string): void {
     s.base.installed = [...(s.base.installed ?? []), item.id];
     ctx.changes.push(`拠点に「${item.name}」を仕掛けた`);
   } else addItem(ctx, r.resultItemId, 1);
-  s.stats.crafted++;
+  // 料理は「食べた料理」で数える
+  if (!r.kitchen) s.stats.crafted++;
+  let text = r.cookText ?? '';
+  // 湯気の立つ台所で、仲間も落ち着く（部品1つにつき1回）
+  if (r.kitchen && !s.base.used.includes('cook') && s.companions.some((x) => x.status === 'with' || x.status === 'bitten')) {
+    s.base.used.push('cook');
+    fearAll(ctx, -3);
+    text += `\n${c.text.safehouse.cook.fear}`;
+  }
   if (checkDefeat(ctx)) return;
-  setResult(ctx, `${r.name}を作った。（${minutes}分）`);
+  setResult(ctx, text || `${r.name}を作った。（${minutes}分）`);
 }
 
 // ---------------------------------------------------------------- 持ち物
@@ -1564,7 +1568,6 @@ function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind' | 'trait', traitId?: str
 // ---------------------------------------------------------------- セーフハウスの設備
 
 export const BASE_ACTIONS: Record<BaseActionId, { label: string; minutes: number; despair: number; oncePerQuest: boolean }> = {
-  cook: { label: '料理', minutes: 30, despair: 1, oncePerQuest: true },
   bath: { label: '入浴', minutes: 30, despair: 1, oncePerQuest: true },
   news: { label: 'ニュースを見る', minutes: 10, despair: 1, oncePerQuest: true },
   barricade: { label: 'バリケード補強', minutes: 60, despair: 2, oncePerQuest: false },
@@ -1583,7 +1586,6 @@ function hasWorldEffect(s: RunState, c: Content, key: 'blackout' | 'noWater' | '
 export function canBaseAction(s: RunState, c: Content, id: BaseActionId): { ok: boolean; reason?: string } {
   const def = BASE_ACTIONS[id];
   if (def.oncePerQuest && s.base.used.includes(id)) return { ok: false, reason: '次の部品を手に入れるまで使えない' };
-  if (id === 'cook' && countItem(s, 'c_food') <= 0) return { ok: false, reason: '食料がない' };
   if (id === 'bath' && hasWorldEffect(s, c, 'noWater')) return { ok: false, reason: '断水で使えない' };
   if (id === 'barricade') {
     if (s.base.barricade >= BARRICADE_MAX) return { ok: false, reason: 'これ以上は補強できない' };
@@ -1604,23 +1606,6 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
   changeDespair(ctx, def.despair);
   let text = '';
   switch (id) {
-    case 'cook': {
-      // ［やりくり］：食料を使わないことがある
-      if (traitsOf(s, c, 'cookSave').some((x) => ctx.rng.next() < x.chance)) ctx.changes.push('食料は使わずに済んだ');
-      else {
-        removeItem(ctx, 'c_food', 1);
-        ctx.changes.push('食料 −1');
-        tally(s, 'food');
-      }
-      const k = foodMultiplier(s, c);
-      changeHp(ctx, 3 * k);
-      changeMind(ctx, 2 * k);
-      // 温かい食事で、仲間も落ち着く
-      fearAll(ctx, -3);
-      if (s.player.conditions.some((x) => x.id === 'nightmare')) removeCondition(ctx, 'nightmare');
-      text = t.cook.done;
-      break;
-    }
     case 'bath':
       changeMind(ctx, 4);
       text = t.bath.done;

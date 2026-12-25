@@ -84,7 +84,7 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
     if (cs.restrained && tryAdd('shake')) continue;
     if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
-    if (s.player.hp <= 8 && tryAdd('heal')) continue;
+    if (s.player.hp <= 8 && (tryAdd('heal') || eatInFight(s, c, queue))) continue;
     // 火炎瓶は、敵が2体以上いるときに投げる（屋内では投げられない）
     if (cs.enemies.filter((e) => !e.dead).length >= 2 && tryAdd('throw')) continue;
     if (target && talkGood(target.uid) && tryAdd('talk')) continue;
@@ -138,13 +138,16 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
         if (idx >= 0 && (!s.equipment.weapon || byId(c.items, s.inventory[idx]!.itemId).category === 'armor')) return [{ type: 'equip', index: idx }];
         const tool = toolCommand(s, c);
         if (tool) return [tool];
-        const crafts = out.filter((x) => x.type === 'craft');
+        const crafts = out.filter((x) => x.type === 'craft' && !byId(c.recipes, x.recipeId).kitchen);
         if (crafts.length && s.despair < 60) return [crafts[0]!];
         // 崩壊末期の襲撃に備えて、バリケードを補強しておく
         if (s.despair >= 55 && s.base.barricade < 2 && canBaseAction(s, c, 'barricade').ok) return [{ type: 'baseAction', action: 'barricade' }];
-        if (canBaseAction(s, c, 'cook').ok && s.player.hp < 18) return [{ type: 'baseAction', action: 'cook' }];
+        const meal = mealCommand(s, c);
+        if (meal) return [meal];
         if (canBaseAction(s, c, 'bath').ok && s.player.mind < 16) return [{ type: 'baseAction', action: 'bath' }];
         if (s.player.hp < 14 || s.player.mind < 10) return [{ type: 'rest' }];
+        // 疲れがたまると判定が下がる。料理では疲れは取れないので、出かける前に休む
+        if (s.player.fatigue >= 1 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
         // クエストの主に挑む前は、体力を満タン近くまで戻す
         // 依頼は途中で戻れずにボスまで続くことがあるので、出発前は満タン近くまで戻す
         if (s.player.hp < maxHp(s, c) - 3 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
@@ -248,13 +251,37 @@ function shopCommands(s: RunState, c: Content): Command[] {
   return out;
 }
 
-/** 新しいレシピ（P4後半⑤）の作りすぎを防ぐ：食料・水を食べつくさない、道具は少しだけ持つ */
+/** 新しいレシピ（P4後半⑤）の作りすぎを防ぐ：道具と料理は少しだけ持つ */
 function simCraftOk(s: RunState, c: Content, recipeId: string): boolean {
   const r = byId(c.recipes, recipeId);
-  if (r.items?.length) return r.items.every((x) => countItem(s, x.itemId) >= x.qty + 1);
+  if (r.kitchen) return countItem(s, r.resultItemId) < 2;
   const cat = byId(c.items, r.resultItemId).category;
   if (cat === 'throw' || cat === 'tool') return countItem(s, r.resultItemId) < 2;
   return true;
+}
+
+/** 戦闘中：体力の戻る料理を1つ食べる（同じターンに1つまで） */
+function eatInFight(s: RunState, c: Content, queue: CombatAction[]): boolean {
+  if (queue.some((a) => a.action === 'eat')) return false;
+  const best = s.inventory.map((e) => byId(c.items, e.itemId)).filter((d) => d.dish && d.use?.hp).sort((a, b) => (b.use?.hp ?? 0) - (a.use?.hp ?? 0))[0];
+  const a: CombatAction | null = best ? { action: 'eat', itemId: best.id } : null;
+  if (!a || !canReserve(s, c, queue, a).ok) return false;
+  queue.push(a);
+  return true;
+}
+
+/** 拠点での食事：減った分に見合う料理があれば食べる。なければ作る（休むより時間も絶望値も少なくてすむ） */
+function mealCommand(s: RunState, c: Content): Command | null {
+  const p = s.player;
+  const lost = { hp: maxHp(s, c) - p.hp, mind: p.mindMax - p.mind };
+  const fits = (id: string): boolean => {
+    const u = byId(c.items, id).use;
+    return (u?.hp ?? 0) <= lost.hp && (u?.mind ?? 0) <= lost.mind && (lost.hp >= 3 || lost.mind >= 6);
+  };
+  const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).dish && fits(e.itemId));
+  if (idx >= 0) return { type: 'useItem', index: idx };
+  const cook = ['r_hot_meal', 'r_zosui', 'r_onigiri', 'r_tea'].find((id) => canCraft(s, c, id).ok && fits(byId(c.recipes, id).resultItemId));
+  return cook ? { type: 'craft', recipeId: cook } : null;
 }
 
 /** 補修キットは武器が傷んだら、ランタンは夜に明かりがなければ使う */

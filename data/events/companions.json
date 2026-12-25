@@ -318,8 +318,8 @@
                   "companionId": "chizuru"
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 2
                 }
               ]
@@ -741,8 +741,8 @@
                   "companionId": "mio"
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 }
               ]

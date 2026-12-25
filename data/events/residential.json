@@ -262,8 +262,8 @@
             "kind": "locked",
             "lock": {
               "condition": {
-                "type": "hasItem",
-                "itemId": "c_water"
+                "type": "hasMaterial",
+                "materialId": "water"
               },
               "label": "［要：水］"
             },
@@ -271,8 +271,8 @@
               "text": "彼女は水を受け取ると、少し泣いた。\n「北町の公民館に、まだ人がいるって聞いた。あなたも、生きて」",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": -1
                 },
                 {
@@ -621,13 +621,13 @@
               "text": "鍋の陰に、未開封の水と缶詰が残っていた。",
               "effects": [
                 {
-                  "type": "item",
-                  "itemId": "c_water",
+                  "type": "material",
+                  "materialId": "water",
                   "qty": 1
                 },
                 {
-                  "type": "item",
-                  "itemId": "c_food",
+                  "type": "material",
+                  "materialId": "food",
                   "qty": 1
                 }
               ]

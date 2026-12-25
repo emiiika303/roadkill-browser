@@ -270,5 +270,5 @@ export function itemIconUrl(itemId: string, category: ItemCategory): string {
 }
 export function materialIconUrl(materialId: string): string {
   const img = ready(materialUrls.get(materialId));
-  return iconUrl(img ? `mat:${materialId}:png` : 'mat:code', img, materialIconMap);
+  return iconUrl(img ? `mat:${materialId}:png` : `mat:${materialId}:code`, img, () => materialIconMap(materialId));
 }

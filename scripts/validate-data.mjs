@@ -162,9 +162,7 @@ export function validate(root) {
     if (it.category === 'throw' && !(it.throw && int(it.throw.damage, 1, 10) && int(it.throw.noise, 0, 10))) errors.push(`item ${it.id}: 投げる物には throw（damage 1〜10、noise 0〜10）が要る`);
     if (it.category !== 'throw' && it.throw) errors.push(`item ${it.id}: throw は投げる物（throw）にだけつける`);
     // リザルトの「口にした食料・水」に足す数。付け忘れると、食べても記録に残らない（どちらにも数えない物は {}）
-    if (it.category === 'food' && !it.eaten) errors.push(`item ${it.id}: 食べ物・飲み物には、記録に足す数（eaten）が要る`);
-    if (it.category !== 'food' && it.eaten) errors.push(`item ${it.id}: eaten は食べ物・飲み物（food）にだけつける`);
-    for (const [k, v] of Object.entries(it.eaten ?? {})) if (!['food', 'water'].includes(k) || !int(v, 1, 3)) errors.push(`item ${it.id}: eaten は food・water に1〜3`);
+    if (it.dish && it.category !== 'food') errors.push(`item ${it.id}: dish は食べ物・飲み物（food）にだけつける`);
     if (it.category === 'base' && !it.base) errors.push(`item ${it.id}: 拠点のしかけには base が要る`);
     if (it.armor?.shakeBonus !== undefined && !int(it.armor.shakeBonus, 1, 3)) errors.push(`item ${it.id}: 振りほどく補正（shakeBonus）は1〜3`);
     if (it.use?.light !== undefined && !(int(it.use.light, 60, 720) && it.use.light % 60 === 0)) errors.push(`item ${it.id}: 明かりの時間（light）は60〜720分、60分単位`);
@@ -317,6 +315,7 @@ export function validate(root) {
   const checkCondition = (cond, where) => {
     if (!cond) return;
     if (cond.type === 'hasItem') ref('item', cond.itemId, where);
+    if (cond.type === 'hasMaterial') ref('material', cond.materialId, where);
     if (cond.type === 'decoded') ref('enemy', cond.enemyId, where);
     if (cond.type === 'worldChange') ref('worldChange', cond.id, where);
     if (cond.type === 'questState') {
@@ -350,7 +349,7 @@ export function validate(root) {
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
   const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe', 'clue'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'clues', 'spot', 'searchLeft'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'hasMaterial', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'clues', 'spot', 'searchLeft'];
   const PAGE_FX = ['flash', 'noise', 'shake', 'dark', 'warp', 'blood', 'jump'];
   /** 本文の枠に、スクロールせずに入るか（スマホで幅320のスマホで1行19文字・4行まで） */
   const rowsOf = (text) => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
