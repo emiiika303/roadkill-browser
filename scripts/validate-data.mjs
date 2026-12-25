@@ -481,6 +481,7 @@ export function validate(root) {
       const w = `${where}/${nodeId}`;
       const outs = [];
       checkPages(node.pages, w);
+      if (node.illust !== undefined && (typeof node.illust !== 'string' || ev.illust !== undefined)) errors.push(`${w}: 選ぶあいだの挿絵（illust）は、ずっと出しておく挿絵のないイベントだけ`);
       const texts = typeof node.text === 'string' ? [node.text] : Object.values(node.text?.byHidden ? node.text.map : {});
       if (typeof node.text !== 'string') checkHidden(node.text?.byHidden, node.text?.map, w);
       if (node.pages || ev.kind === 'shade') for (const x of texts) checkRows(x, w);
