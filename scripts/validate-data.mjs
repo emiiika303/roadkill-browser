@@ -822,7 +822,7 @@ export function validate(root) {
       if (cp.skill?.type !== 'none') errors.push(`${w}: 戦闘で頼めること（request）がない（頼めないのは、専用の力のない「守る相手」だけ）`);
     } else {
       const ef = rq.effect ?? {};
-      if (ef.type === 'attack' && !(ef.damage >= 1 && ef.damage <= 6)) errors.push(`${w}: 頼む攻撃のダメージは1〜6`);
+      if (ef.type === 'attack' && !(ef.damage >= 1 && ef.damage <= 12)) errors.push(`${w}: 頼む攻撃のダメージは1〜12`);
       else if (ef.type === 'shout' && !(ef.stunRounds >= 1 && ef.stunRounds <= 2 && ef.noise >= 0)) errors.push(`${w}: 大声は1〜2ターン、騒音0以上`);
       else if (ef.type === 'heal' && !(ef.hp >= 1 && ef.hp <= 8)) errors.push(`${w}: 頼む手当ての回復は1〜8`);
       else if (ef.type === 'attack' && ef.noise !== undefined && !(ef.noise >= 0 && ef.noise <= 3)) errors.push(`${w}: 頼む攻撃の騒音は0〜3`);

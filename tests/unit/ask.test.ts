@@ -85,7 +85,7 @@ describe('仲間に頼む（P4）', () => {
       if (ok) {
         successes++;
         expect(after.trust).toBe(st.trust + ASK_TRUST);
-        expect(t.combat!.enemies[0]!.hp).toBe(hp - 6);
+        expect(t.combat!.enemies[0]!.hp).toBe(hp - 12);
       } else {
         failures++;
         expect(after.trust).toBe(st.trust);
