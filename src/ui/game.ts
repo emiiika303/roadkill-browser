@@ -265,7 +265,6 @@ export function mountGame(
         <div class="scene-head"><span class="scene-label"></span><button type="button" class="quest-mark" hidden></button><span class="scene-right"></span></div>
         <div class="scene-frame"><canvas class="scene" aria-hidden="true"></canvas><canvas class="blood" aria-hidden="true" hidden></canvas><img class="act-mate" alt="" hidden></div>
       </section>
-      <div class="room-tabs" role="group" aria-label="部屋を移る"></div>
       <section class="cb-enemies" aria-label="敵"></section>
       <section class="cb-status" aria-label="騒音と状態"></section>
       <section class="cb-mid" aria-label="行動予約と戦闘ログ">
@@ -285,6 +284,7 @@ export function mountGame(
         </div>
         <button type="button" class="text-next" hidden></button>
       </section>
+      <div class="room-tabs" role="group" aria-label="部屋を移る"></div>
       <section class="cmd-window">
         <div class="cmd-info"></div>
         <div class="cmds" role="menu"></div>
