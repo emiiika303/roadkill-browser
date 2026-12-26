@@ -1,14 +1,14 @@
 /** キャラクター選択（GDD 5.2・5.3）。キャラを選び、特性セットを1つ選ぶ。 */
 import { CONTENT } from '../core/content';
 import { isUnlocked, type MetaState, unlockProgress } from '../core/meta';
-import { STATS, type Stat } from '../core/types';
+import { STATS } from '../core/types';
 import { artReady, bustReady, bustUrl, faceUrl } from './art/images';
 import { setRain } from './audio/ambience';
 import { playMusic } from './audio/music';
 import { sfx } from './audio/sound';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
+import { STAT_NAME } from './tiles';
 
-const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
 
 export function mountSelect(
   root: HTMLElement,
