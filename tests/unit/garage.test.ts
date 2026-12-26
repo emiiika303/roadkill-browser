@@ -52,13 +52,20 @@ function ack(s0: RunState): RunState {
   while (s.phase === 'notice') s = step(s, { type: 'ackNotice' }, c);
   return s;
 }
+/** 途中の戦い（難しさの見直し）を、判定のない道で越える */
+function pass(s0: RunState): RunState {
+  let s = s0;
+  const at = s.event?.eventId;
+  for (let i = 0; i < 6 && s.event && s.event.eventId === at && s.event.nodeId !== 'start'; i++) s = choose(s, visibleChoices(s, c).find((x) => x.kind === 'auto')!.id);
+  return s;
+}
 const depart = (s: RunState, stageId: string): RunState => settle(step(ack(s), { type: 'questDepart', questId: Q, stageId }, c));
 const ids = (s: RunState): string[] => visibleChoices(s, c).map((x) => x.id);
 const stages = (s: RunState): string[] => availableQuestStages(s, c).filter((x) => x.questId === Q).map((x) => x.stage.id);
 
 /** 家を調べ終わって、外に出たところ */
 function searched(seed: number): RunState {
-  let s = choose(depart(hub(seed), 'a1'), 'backdoor');
+  let s = pass(choose(depart(hub(seed), 'a1'), 'backdoor'));
   s = choose(s, 'look');
   while (s.event?.nodeId === 'search') {
     s = choose(s, ids(s)[0]!);
@@ -100,7 +107,7 @@ describe('周回ごとの真相と、調べられる場所', () => {
     expect(seen.size).toBe(4);
   });
   it('調べられるのは3か所まで。そのあとは「ここまでにする」だけになる', () => {
-    let s = choose(choose(depart(hub(5), 'a1'), 'backdoor'), 'look');
+    let s = choose(pass(choose(depart(hub(5), 'a1'), 'backdoor')), 'look');
     expect(ids(s)).toHaveLength(5);
     const t0 = s.clock;
     for (let i = 0; i < 3; i++) {

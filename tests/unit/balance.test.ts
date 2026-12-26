@@ -5,6 +5,7 @@ import { applyEffect, bossHint, newRun, repairMod, step } from '../../src/core/e
 import { Rng } from '../../src/core/rng';
 import { checkMod, effectiveStat, encounterChance, shaken, type Ctx } from '../../src/core/rules';
 import type { CombatAction, RunState } from '../../src/core/types';
+import { signLine } from '../../src/core/narrate';
 import { planRound } from '../../src/devtools/sim';
 
 // 難しさの見直し（V1.0計画の段階1、組C2、試遊2回目の感想の3章）
@@ -226,5 +227,69 @@ describe('能力値を上げる品と、拓也の修理', () => {
       expect(repairMod(s, c)).toBe(10);
     }
     expect(repairMod(newRun(c, 'toko', 'toko_a', 1), c)).toBe(8);
+  });
+});
+
+describe('主ごとの語り', () => {
+  it('手がかりがあると、主ごとの文が出る。大きな一撃の前ぶれも、主ごと', () => {
+    for (const boss of BOSSES) {
+      const n = boss.narration;
+      const s = fight([boss.id], 3, { hint: true });
+      const e = s.combat!.enemies[0]!;
+      const own = (n.known ?? []).map((x) => x.split('\n')[1]!.replaceAll('{who}', n.who).replaceAll('{me}', '葵'));
+      if (boss.echo) expect(s.combat!.roundLog.some((x) => own.some((y) => x.includes(y))), boss.id).toBe(true);
+      Object.assign(e, { intent: 'bite', heavy: true });
+      const sign = signLine({ s, c }, s.combat!, e);
+      expect(n.heavySign!.map((x) => x.replaceAll('{who}', n.who).replaceAll('{me}', '葵')), boss.id).toContain(sign);
+    }
+  });
+
+  it('続けて来る主は、2回めの前に、その主の動きを語る。止まっていれば出ない', () => {
+    const def = byId(c.enemies, 'BOSS_FOREMAN');
+    const line = def.narration.move![0]!.split('\n')[1]!;
+    const s = fight(['BOSS_FOREMAN'], 2);
+    s.player.hp = 200;
+    const e = s.combat!.enemies[0]!;
+    e.intent = 'bite';
+    expect(act(s, [{ action: 'guard' }]).combat!.roundLog.join('\n')).toContain(line);
+    Object.assign(e, { intent: 'stunned', stun: 2 });
+    expect(act(s, [{ action: 'guard' }]).combat!.roundLog.join('\n')).not.toContain(line);
+  });
+});
+
+describe('活路の途中の戦い', () => {
+  const NODES: Record<string, string> = { q_bus: 'queue', q_delivery: 'cart', q_school: 'shoes', q_father: 'back', q_garage: 'neighbor', q_hospital: 'lift', q_river: 'angler' };
+  const fights = (o: unknown): string[][] =>
+    !o || typeof o !== 'object' ? [] : [...('type' in o && o.type === 'combat' && 'enemies' in o ? [o.enemies as string[]] : []), ...Object.values(o).flatMap(fights)];
+
+  it('どの活路にも、主までの道に、ふつうの敵との戦いがある', () => {
+    for (const q of c.quests) {
+      const evs = q.stages.map((st) => byId(c.events, st.eventId));
+      const all = evs.flatMap(fights).filter((en) => en.every((id) => !byId(c.enemies, id).isBoss));
+      expect(all.length, q.id).toBeGreaterThan(0);
+    }
+  });
+
+  it.each(Object.entries(NODES))('%s：戦わずに通る道が2つあり、どの道でも次へ進む。勝って離れても、同じ戦いはくり返さない', (qid, nodeId) => {
+    const quest = byId(c.quests, qid);
+    const ev = byId(c.events, quest.stages[0]!.eventId);
+    const choices = ev.nodes[nodeId]!.choices;
+    expect(choices.map((x) => x.kind)).toEqual(['check', 'auto', 'locked']);
+    // 判定に成功・残響で応える：戦いにならない。先へ進む道がある
+    const reaches = (o: { effects?: { type: string }[]; next?: unknown } | undefined, depth = 0): boolean => {
+      if (!o || depth > 4) return false;
+      if (o.effects?.some((e) => 'stageId' in e && e.stageId === quest.stages[1]!.id)) return true;
+      const next = typeof o.next === 'string' ? ev.nodes[o.next] : undefined;
+      return !!next && next.choices.every((x) => reaches(x.success, depth + 1));
+    };
+    for (const x of [choices[0]!, choices[2]!]) {
+      expect(fights(x.success), x.id).toEqual([]);
+      expect(reaches(x.success), x.id).toBe(true);
+    }
+    // 戦いのあと：残った場面のどの選択肢でも、段階が進む
+    for (const o of [choices[0]!.failure!, choices[1]!.success]) {
+      const f = o.effects!.find((e) => e.type === 'combat')!;
+      expect('onWin' in f && f.onWin && ev.nodes[f.onWin]!.choices.every((x) => reaches(x.success)), String(o.text)).toBe(true);
+    }
   });
 });

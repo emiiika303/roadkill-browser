@@ -54,6 +54,14 @@ function ack(s0: RunState): RunState {
 const choose = (s: RunState, id: string): RunState => settle(step(s, { type: 'choose', choiceId: id }, c));
 const ids = (s: RunState): string[] => visibleChoices(s, c).map((x) => x.id);
 
+/** 途中の戦い（難しさの見直し）を、判定のない道で越える */
+function pass(s0: RunState): RunState {
+  let s = s0;
+  const at = s.event?.eventId;
+  for (let i = 0; i < 6 && s.event && s.event.eventId === at && s.event.nodeId !== 'start'; i++) s = choose(s, visibleChoices(s, c).find((x) => x.kind === 'auto')!.id);
+  return s;
+}
+
 describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
   const quest = c.quests.find((q) => q.id === Q)!;
   const M: MysteryDef = quest.mystery!;
@@ -64,7 +72,7 @@ describe.each(QUESTS)('$id', ({ id: Q, main, boss, cost }) => {
   const depart = (s: RunState, stageId: string): RunState => settle(step(ack(s), { type: 'questDepart', questId: Q, stageId }, c));
   const stages = (s: RunState): string[] => availableQuestStages(s, c).filter((x) => x.questId === Q).map((x) => x.stage.id);
   const sides = quest.stages.find((x) => x.id === main[2])!.side!;
-  const search = (seed: number): RunState => choose(choose(depart(hub(Q, seed), main[0]), 'enter'), 'look');
+  const search = (seed: number): RunState => choose(pass(choose(depart(hub(Q, seed), main[0]), 'enter')), 'look');
   const searched = (seed: number): RunState => {
     let s = search(seed);
     while (s.event?.nodeId === 'search') {

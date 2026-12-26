@@ -251,6 +251,10 @@ export function validate(root) {
       checkNarration({ ...n, hints: n.hints?.filter((x) => x !== null) }, `enemy ${e.id} narration`, ['me', 'who', 'item'], errors);
       for (const p of e.contactPool) if (!n.sign?.[p.intent]?.length) errors.push(`enemy ${e.id} narration: 行動 ${p.intent} の予兆（sign）がない`);
       if (e.contactPool.some((p) => p.intent === 'knock') && !n.knock?.length) errors.push(`enemy ${e.id} narration: 叩く文（knock）がない`);
+      // 主だけの文：大きな一撃の前ぶれ、深く入らない時、主の動き、手がかり（人間の主は、前ぶれだけ）
+      const own = e.isBoss ? ['heavySign', ...(e.echo ? ['guarded', 'known'] : []), ...(['mending', 'double', 'growing', 'noisy'].includes(e.bossMove) ? ['move'] : [])] : [];
+      for (const k of own) if (!n[k]?.length) errors.push(`enemy ${e.id} narration: 主には ${k} の文がいる`);
+      for (const k of ['heavySign', 'guarded', 'known', 'move']) if (n[k] && !own.includes(k)) errors.push(`enemy ${e.id} narration: ${k} は、この敵では使われない`);
       const ans = e.echo?.answer;
       if (ans) {
         if (n.hints?.length !== ans.options.length) errors.push(`enemy ${e.id} narration: hints は応え方（options）と同じ数`);

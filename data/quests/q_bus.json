@@ -294,14 +294,7 @@
               "kind": "auto",
               "success": {
                 "text": "スペアタイヤは、金具で留めてある。\n外すレバーは、運転席の横らしい。\n中に、入るしかない。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "b2"
-                  }
-                ],
-                "next": "@quest"
+                "next": "queue"
               }
             },
             {
@@ -350,6 +343,131 @@
               "label": "このままバスへ行く",
               "kind": "auto",
               "success": {
+                "text": "停留所を離れて、バスへ戻った。\nぴんぽん。\n近づくほど、はっきり聞こえる。",
+                "next": "queue"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "先に詰所へ行く",
+              "kind": "auto",
+              "success": {
+                "text": "止まった車の列にそって歩いた。\n背中で、ぴんぽん、と鳴った。",
+                "effects": []
+              }
+            }
+          ]
+        },
+        "queue": {
+          "pages": [
+            {
+              "next": "前を見る",
+              "music": "stop",
+              "text": "車体にそって、入口を探した。\n角を曲がって、足が止まる。"
+            },
+            {
+              "sfx": "heartbeat",
+              "text": "男が一人、並んでいた。\n背広の胸に、鞄を抱えている。\n感染した目で、倒れたバスが\n発車するのを、待っていた。"
+            }
+          ],
+          "text": "「…マダァ……乗レマスカァ……」\n行儀よく、順番を待っているのだ。\n先に入れば、割りこみになる。",
+          "choices": [
+            {
+              "id": "line",
+              "label": "男のうしろに並ぶ",
+              "kind": "check",
+              "check": {
+                "stat": "WIL",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "うしろに立って、三十まで数えた。\n男は、満足そうに鞄を持ち直す。\n「……お先に、どうぞ」\n急ぐ人に、ゆずってくれたらしい。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "b2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "こらえきれずに、一歩出てしまった。\n男の首が、こちらを向く。\n「…ジュンバンン……マモレェェッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN02"
+                    ],
+                    "start": "ambush",
+                    "onWin": "queued",
+                    "open": {
+                      "ambush": "{me}の襟を、熱い手がつかんだ。\n{who}だ。列に、引きもどそうとしている。",
+                      "normal": "{me}は、のびてきた手をかわした。\n{who}が、鞄を抱えたまま向かってくる。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "男を押しのけて入る",
+              "kind": "auto",
+              "success": {
+                "text": "肩を押すと、鞄が落ちた。\n中から、弁当の箱がころがり出る。\n「…ワリコムナァ……ワリコムナァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN02"
+                    ],
+                    "start": "normal",
+                    "onWin": "queued",
+                    "open": {
+                      "normal": "{who}が、弁当の箱を踏みつぶした。\nその足のまま、{me}へ走ってくる。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "depart",
+              "label": "「まもなく発車します」と言う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN02"
+                },
+                "label": "［要：通勤者の解読］"
+              },
+              "success": {
+                "text": "「……よかった。間に合った」\n男は鞄を抱え、道の先へ走っていく。\nもう来ない、朝のバスへ向かって。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "b2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        },
+        "queued": {
+          "text": "男は、バスの前に倒れた。\n鞄の中に、子どもの描いた絵がある。\n『パパ　はやく　かえってきて』",
+          "choices": [
+            {
+              "id": "go",
+              "label": "バスの中へ向かう",
+              "kind": "auto",
+              "success": {
                 "text": "横倒しの車体に、手をかけた。\n鉄が、人の肌のように温かい。\n中から、大勢の息がもれてくる。",
                 "effects": [
                   {
@@ -363,11 +481,17 @@
             },
             {
               "id": "leave",
-              "label": "先に詰所へ行く",
+              "label": "いったん離れる",
               "kind": "auto",
               "success": {
-                "text": "止まった車の列にそって歩いた。\n背中で、ぴんぽん、と鳴った。",
-                "effects": []
+                "text": "絵を鞄にもどして、バスを離れた。\n背中で、ぴんぽん、と鳴った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "b2"
+                  }
+                ]
               }
             }
           ]
@@ -850,8 +974,11 @@
         "found": {
           "pages": [
             {
-              "text": "引き出しに、最終便の日報があった。\n運転手が無線で伝えてきた言葉を、\nこの男が、書き取ったものらしい。",
-              "next": "最後の行を読む"
+              "text": "引き出しに、最終便の日報があった。\n運転手が無線で伝えてきた言葉を、\nこの男が、書き取ったものらしい。"
+            },
+            {
+              "next": "最後の行を読む",
+              "text": "欄外に、この男の字がある。\n『無線ごしに、降車ブザーを鳴らす。\n　そのときだけ、声が昔に戻る。\n　足をふんばったら、急ブレーキだ』"
             },
             {
               "text": "『噛まれた。客も、みんなおかしい。\n　だが座れと言うと、座ってくれる。\n　うしろの学生さんだけは、無事だ』"

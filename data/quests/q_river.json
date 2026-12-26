@@ -623,15 +623,8 @@
               "label": "おばあさんの家へ行く",
               "kind": "auto",
               "success": {
-                "text": "「お入り。戸を閉めて、早く」\nこのおばあさんなら、\nあの人たちのことを、\n何か知っているかもしれない。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "v2"
-                  }
-                ],
-                "next": "@quest"
+                "text": "土手を下りて、川べりの道に出た。\n家まで、あと少しだった。",
+                "next": "angler"
               }
             },
             {
@@ -743,6 +736,158 @@
                   }
                 ],
                 "next": "@quest"
+              }
+            }
+          ]
+        },
+        "angler": {
+          "pages": [
+            {
+              "music": "stop",
+              "text": "道ばたに、長靴の老人が座っている。\n感染した目で、川だけを見て、\n餌のない針を、投げては巻いていた。"
+            },
+            {
+              "text": "ひゅっ、と音がした。\n袖が、急に引っぱられる。"
+            }
+          ],
+          "text": "針が、上着に刺さっていた。\n「…カカッタァ……オオキイィィ……」\n老人が、うれしそうに\n糸を巻きはじめる。",
+          "choices": [
+            {
+              "id": "unhook",
+              "label": "針だけを、そっと外す",
+              "kind": "check",
+              "check": {
+                "stat": "PER",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "糸がゆるむのを、指先で待った。\n針を抜いて、そばの枝に掛ける。\n老人は、枝を相手に引いていた。\n楽しそうな、横顔だった。",
+                "next": "porch"
+              },
+              "failure": {
+                "text": "抜いた針が、指に深く刺さった。\n糸が、ぴんと張る。\n「…ニガサンン……ニガサンンッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN16"
+                    ],
+                    "start": "ambush",
+                    "onWin": "angled",
+                    "open": {
+                      "ambush": "{me}は、糸で前へ引き倒された。\n{who}の長靴が、目の前にある。",
+                      "normal": "{me}は、糸を引き返して踏みとどまる。\n{who}が、竿を捨てて走ってきた。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "cut",
+              "label": "糸を引きちぎる",
+              "kind": "auto",
+              "success": {
+                "text": "糸が切れて、竿がはねた。\n「…ニゲタァ……ニゲタァァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN16"
+                    ],
+                    "start": "normal",
+                    "onWin": "angled",
+                    "open": {
+                      "normal": "{who}が、竿を捨てて立ち上がった。\n長靴の足が、{me}へ走りだす。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "ask",
+              "label": "「釣れましたか」と聞く",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN16"
+                },
+                "label": "［要：釣り人の解読］"
+              },
+              "success": {
+                "text": "「……いや、今日はだめだね」\n老人は笑って、糸を切ってくれた。\nまた、川のほうへ向き直る。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "porch"
+              }
+            }
+          ]
+        },
+        "angled": {
+          "text": "老人は、竿の横に倒れた。\n魚籠の中に、靴が三つ入っている。\nどれも、片方だけだった。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "おばあさんの家へ急ぐ",
+              "kind": "auto",
+              "success": {
+                "text": "魚籠のふたを、静かに閉めた。",
+                "next": "porch"
+              }
+            },
+            {
+              "id": "shoes",
+              "label": "靴を草の上に並べる",
+              "kind": "auto",
+              "success": {
+                "text": "つま先をそろえて、並べておいた。\n誰かが、探しに来るかもしれない。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "porch"
+              }
+            }
+          ]
+        },
+        "porch": {
+          "text": "「お入り。戸を閉めて、早く」\nこのおばあさんなら、\nあの人たちのことを、\n何か知っているかもしれない。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "家に上がる",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "「また、おいで」\nおばあさんは、すぐに戸を閉めた。\n鍵の音が、二回した。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "v2"
+                  }
+                ]
               }
             }
           ]
@@ -2014,19 +2159,19 @@
           "choices": [
             {
               "id": "back",
-              "label": "毛布の陰をはっていく",
+              "label": "人形のふりで、運ばれる",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "WIL",
                 "difficulty": 12
               },
               "success": {
-                "text": "消防士が背中を向けるたびに、\n毛布から毛布へ移った。\nどの毛布の下も、人形だった。",
+                "text": "人形のあいだに、横になった。\n熱い腕が、そっと抱き上げる。\n「…モウゥ……ダイジョウブゥ……」\n部屋の奥で、やさしく下ろされた。",
                 "effects": [],
                 "next": "study"
               },
               "failure": {
-                "text": "腰に、太い腕が回った。\n体が浮いて、背中にかつがれる。\n「…イキテルゥ……イキテルゾォォッ！」",
+                "text": "抱き上げられて、息がもれた。\n消防士の腕に、力がこもる。\nあばらが、みしりと鳴った。\n「…イキテルゥ……イキテルゾォォッ！」",
                 "effects": [
                   {
                     "type": "addCondition",

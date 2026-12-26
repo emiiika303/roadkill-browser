@@ -636,14 +636,7 @@
               "kind": "auto",
               "success": {
                 "text": "息子を探しているのに、父親は\n物置にだけ近づかない。\n本当のことが分かれば、\nあの人を止められるかもしれない。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "d2"
-                  }
-                ],
-                "next": "@quest"
+                "next": "back"
               }
             },
             {
@@ -763,6 +756,144 @@
                   }
                 ],
                 "next": "@quest"
+              }
+            }
+          ]
+        },
+        "back": {
+          "pages": [
+            {
+              "next": "顔を見る",
+              "music": "stop",
+              "text": "裏口へ回って、息をのんだ。\n引き戸に、男がもたれて座っている。\n近所の人らしい、背広の男だった。"
+            },
+            {
+              "sfx": "heartbeat",
+              "text": "両手で、目をおおっている。\n指のあいだから、赤い目が見えた。\nあの父親に、見つかったのだ。\n見つかって、鬼にされたのだろう。"
+            }
+          ],
+          "text": "「…ヒトォツ……フタァツゥ……」\n数え終われば、立ち上がるだろう。\n戸を開けるには、男が邪魔だ。",
+          "choices": [
+            {
+              "id": "lift",
+              "label": "男ごと、戸を持ち上げる",
+              "kind": "check",
+              "check": {
+                "stat": "STR",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "戸を、男の重みごと浮かせた。\n音を立てずに、溝から外す。\nすき間に、体をすべりこませた。\n「…ココノォツ……」間に合った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "戸が、溝から落ちて鳴った。\n数える声が、止まる。\n「…モウゥ……イイヨネェェッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "ambush",
+                    "onWin": "caught",
+                    "open": {
+                      "ambush": "{me}の肩に、ぽんと手がのった。\n{who}だ。目をおおっていた、熱い手だ。",
+                      "normal": "{me}は、外れた戸をはさんで下がった。\n{who}が、両手を広げて立ち上がる。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "pull",
+              "label": "男を戸から引きはがす",
+              "kind": "auto",
+              "success": {
+                "text": "腕を引くと、男は立ち上がった。\n「…マダァ……十マデェ……」\n「…カゾエテナイィィッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "normal",
+                    "onWin": "caught",
+                    "open": {
+                      "normal": "{who}の手が、顔から離れた。\n赤い目が、まっすぐ{me}を見つける。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "home",
+              "label": "「おかえり」と声をかける",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN01"
+                },
+                "label": "［要：帰宅者の解読］"
+              },
+              "success": {
+                "text": "「……なんだ、うちにいたのか」\n男は、目から手をはなして、\n自分の家のほうへ帰っていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        },
+        "caught": {
+          "text": "男は、戸の前に倒れた。\n革靴の底が、すり切れている。\n何日も、近所を探して回ったのだ。\n誰を探すのかも、知らないままで。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "店の奥の住まいへ入る",
+              "kind": "auto",
+              "success": {
+                "text": "男の体をよけて、戸を開けた。\n中から、古い畳の匂いがした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん離れる",
+              "kind": "auto",
+              "success": {
+                "text": "男の上着を、直してやった。\n遠くで、また数える声が始まった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ]
               }
             }
           ]
@@ -1881,7 +2012,7 @@
           ]
         },
         "i_flag": {
-          "text": "門の前の横断歩道に、黄色い旗を\n持った女の人が立っている。\n「…ワタリマショウゥ……」\n赤い目で、旗を上げて待っていた。",
+          "text": "横断歩道で、黄色い旗を持った\n女の人が待っていた。赤い目だった。\n「…ワタリマショウゥ……」\n足もとに、救急の箱が置いてある。",
           "choices": [
             {
               "id": "hand",
@@ -1900,18 +2031,24 @@
             },
             {
               "id": "dash",
-              "label": "旗の横をすり抜ける",
+              "label": "旗の間を数えて箱を取る",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "INT",
                 "difficulty": 11
               },
               "success": {
-                "text": "旗が、背中をかすめた。\n「…テヲォ……アゲテェ……」\n悲しそうな声だった。",
-                "next": "door"
+                "text": "旗が下りて、また上がるまで、七つ。\n二度たしかめて、三度めに出た。\n六つで箱をつかみ、七つで渡りきる。\n女の人は、右と左だけを見ていた。",
+                "next": "door",
+                "effects": [
+                  {
+                    "type": "loot",
+                    "pool": "hospital"
+                  }
+                ]
               },
               "failure": {
-                "text": "旗の棒が、目の前に下りてきた。\n「…マダァ……アカデスゥッ！」\n夢中でくぐって、校舎まで走った。",
+                "text": "五つめで、旗の棒が下りてきた。\n「…マダァ……アカデスゥッ！」\n箱は、つかめなかった。\n棒をくぐって、校舎まで走った。",
                 "effects": [
                   {
                     "type": "mind",
@@ -2503,19 +2640,19 @@
           "choices": [
             {
               "id": "back",
-              "label": "机の下をくぐる",
+              "label": "机ごと押して進む",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "STR",
                 "difficulty": 12
               },
               "success": {
-                "text": "警備員の靴の先を、よけて進む。\n「…オ年ハァ……」\n質問は、いなくなった場所へ\n続いていた。",
+                "text": "机に肩を当てて、押していった。\n警備員は、いすごと壁ぎわへ下がる。\n「…オ年ハァ……」\nそれでも、書く手は止まらない。",
                 "effects": [],
                 "next": "shelf"
               },
               "failure": {
-                "text": "頭が、机の裏に当たった。\n警備員が、ゆっくりと身をかがめ、\n机の下をのぞきこんだ。\n「…オ名前ハァ……？」",
+                "text": "机の足が、床の溝にかかった。\n座ったままの警備員に、\n片手で、机ごと押し返される。\n「…オ名前ハァ……？」",
                 "effects": [
                   {
                     "type": "combat",

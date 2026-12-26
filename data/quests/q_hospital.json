@@ -654,14 +654,7 @@
               "kind": "auto",
               "success": {
                 "text": "感染者は、正しい言葉で応えてやると\nおとなしくなることがある。\nあの声が誰に話しているのか、\n三階を調べれば、分かるはずだ。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "h2"
-                  }
-                ],
-                "next": "@quest"
+                "next": "lift"
               }
             },
             {
@@ -768,6 +761,138 @@
                   }
                 ],
                 "next": "@quest"
+              }
+            }
+          ]
+        },
+        "lift": {
+          "pages": [
+            {
+              "text": "階段の横に、エレベーターがある。\nその前に、背広の男が立っていた。\nしおれた花束を、抱えている。"
+            }
+          ],
+          "text": "かち。かち。かち。\n灯りの消えたボタンを、押し続ける。\n「…三階ィ……オネガイシマスゥ……」\n感染した、赤い目だった。",
+          "choices": [
+            {
+              "id": "sign",
+              "label": "『点検中』の札を掛ける",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "床に落ちていた札を、扉に掛けた。\n男は、それをゆっくりと読む。\n「……じゃあ、下で待ちます」\n花を抱いて、長椅子に座った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "掛けた札は、『面会終了』だった。\n花束が、ぐしゃりとつぶれる。\n「…ハヤクゥ……アワセロォォッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "ambush",
+                    "onWin": "lifted",
+                    "open": {
+                      "ambush": "{me}の顔に、花びらが散った。\n{who}の手が、もう喉まで来ている。",
+                      "normal": "{me}は、投げられた花束をよけた。\n{who}が、花びらを踏んで走ってくる。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "run",
+              "label": "男の横を駆け抜ける",
+              "kind": "auto",
+              "success": {
+                "text": "階段に足をかけたとき、\nボタンを押す音が、やんだ。\n「…ソコカラァ……ノボルノカァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "normal",
+                    "onWin": "lifted",
+                    "open": {
+                      "normal": "{who}が、花束を抱えたまま追ってくる。\n{me}の足首へ、手がのびた。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "home",
+              "label": "「おかえり」と声をかける",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN01"
+                },
+                "label": "［要：帰宅者の解読］"
+              },
+              "success": {
+                "text": "「……ただいま。花、買ってきたよ」\n花束を、こちらの手に持たせて、\n男は、玄関から帰っていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        },
+        "lifted": {
+          "text": "花束の中に、カードがあった。\n『手術、よくがんばったね』\n三階の、誰かにあてた字だ。\n今日まで、渡せなかったのだろう。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "三階へ上がる",
+              "kind": "auto",
+              "success": {
+                "text": "花束を、男の胸に置いた。\n暗い階段を、三階まで上がる。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん離れる",
+              "kind": "auto",
+              "success": {
+                "text": "花束を、長椅子に置いた。\nかち。\n誰も押していないのに、\nうしろで、ボタンの音がした。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "h2"
+                  }
+                ]
               }
             }
           ]
@@ -2045,19 +2170,19 @@
           "choices": [
             {
               "id": "back",
-              "label": "裏庭へ回りこむ",
+              "label": "看護婦のすぐ横を歩く",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "WIL",
                 "difficulty": 12
               },
               "success": {
-                "text": "呼び鈴が鳴るのに合わせて、\n縁側の戸を、少しずつ開けた。\nピンポーン。きしむ音は、消えた。",
+                "text": "看護婦は、戸だけを見つめている。\nそのすぐ横を、ゆっくり歩いた。\nつぶれた指が、袖に触れる。\n走りたいのをこらえて、庭へ抜けた。",
                 "effects": [],
                 "next": "study"
               },
               "failure": {
-                "text": "戸が、大きくきしんだ。\n呼び鈴が、鳴りやんだ。",
+                "text": "つぶれた指が、袖に触れた。\n思わず、小さく声がもれる。\n呼び鈴が、鳴りやんだ。",
                 "effects": [
                   {
                     "type": "combat",

@@ -321,14 +321,7 @@
               "kind": "auto",
               "success": {
                 "text": "搬入口に、鍵はかかっていなかった。\n中は、荷物で壁ができている。\n奥へ進むほど、音が大きくなった。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "d2"
-                  }
-                ],
-                "next": "@quest"
+                "next": "cart"
               }
             },
             {
@@ -378,6 +371,131 @@
               "kind": "auto",
               "success": {
                 "text": "箱を、そっと棚に戻した。\nからから。\n小さな音が、倉庫じゅうに響いた。",
+                "next": "cart"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "先に荷物を届けに行く",
+              "kind": "auto",
+              "success": {
+                "text": "箱を抱えて、住宅街へ向かった。\n歩くたびに、からから、と鳴る。",
+                "effects": []
+              }
+            }
+          ]
+        },
+        "cart": {
+          "pages": [
+            {
+              "next": "振り返る",
+              "music": "stop",
+              "text": "きい。きい。\nうしろで、車輪の音がした。"
+            },
+            {
+              "sfx": "heartbeat",
+              "text": "配達員が、台車を押してくる。\n感染した目で、前だけを見ていた。\n台車に、空の大きな箱がのっている。\nこれから、中身を取りに行くのだ。"
+            }
+          ],
+          "text": "「…集荷ニィ……マイリマシタァ……」\n通路は、台車の幅しかない。\n箱は、人が一人入る大きさだった。",
+          "choices": [
+            {
+              "id": "tag",
+              "label": "『配達済』の札を胸に貼る",
+              "kind": "check",
+              "check": {
+                "stat": "INT",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "棚の札をはがして、胸に貼った。\n配達員は、指でなぞって字を読む。\n「……お届け、済みですね」\n帽子を取って、横を通してくれた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "暗がりで貼ったのは、\n『至急』の札だった。\n「…オイソギィ……デスネェェッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN04"
+                    ],
+                    "start": "ambush",
+                    "onWin": "carted",
+                    "open": {
+                      "ambush": "{me}の体が、床から浮いた。\n{who}だ。箱に、入れようとしている。",
+                      "normal": "{me}は、台車の横へ飛びのいた。\n{who}が、箱のふたを開けて向かってくる。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "台車を押し返す",
+              "kind": "auto",
+              "success": {
+                "text": "両手で、台車を押し返した。\n配達員は、箱のふたを大きく開ける。\n「…オ荷物ハァ……コチラヘェェッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN04"
+                    ],
+                    "start": "normal",
+                    "onWin": "carted",
+                    "open": {
+                      "normal": "{who}が、台車を放した。\n{me}を抱えようと、両腕を広げてくる。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "yes",
+              "label": "「はーい、今出ます」と言う",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN04"
+                },
+                "label": "［要：配達員の解読］"
+              },
+              "success": {
+                "text": "「……では、玄関でお待ちします」\n配達員は台車を置いて、出ていった。\nどこの玄関なのかは、分からない。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        },
+        "carted": {
+          "text": "配達員の胸に、伝票が一枚あった。\n届け先は、どこかの家ではない。\n『倉庫の奥　十二人め』\n名簿の人は、十一人だったはずだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "倉庫の奥へ進む",
+              "kind": "auto",
+              "success": {
+                "text": "伝票を、小さく折って捨てた。\nびいい、と、奥でテープが鳴る。",
                 "effects": [
                   {
                     "type": "quest",
@@ -390,11 +508,17 @@
             },
             {
               "id": "leave",
-              "label": "先に荷物を届けに行く",
+              "label": "いったん離れる",
               "kind": "auto",
               "success": {
-                "text": "箱を抱えて、住宅街へ向かった。\n歩くたびに、からから、と鳴る。",
-                "effects": []
+                "text": "台車をよけて、搬入口へ戻った。\n空の箱が、口を開けて待っていた。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "d2"
+                  }
+                ]
               }
             }
           ]
@@ -767,6 +891,9 @@
             },
             {
               "text": "宛名は『西尾くん』だった。\n外の配達員の、名札と同じ名前だ。\n自分の家の呼び鈴を、\nあの人は、ずっと押していたのだ。"
+            },
+            {
+              "text": "郵便受けに、伝票が一枚入っていた。\n『所長が迎えに来ても、出るな。\n　お疲れさまです、と言えば止まる。\n　箱を持ち上げたら、逃げろ。西尾』"
             },
             {
               "text": "抱えてきた箱の、ひもがゆるんでいた。",

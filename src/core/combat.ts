@@ -421,6 +421,8 @@ export function startCombat(
     if (e.stun > 0) log.push(asFoe(`${who}は、まだ動かない。`));
   });
   for (const e of hinted) {
+    const known = byId(ctx.c.enemies, e.enemyId).narration.known;
+    if (known) log.push(tell(ctx, `${e.enemyId}.known`, known, { who: enemyName(ctx, e) }));
     const first = byId(ctx.c.enemies, e.enemyId).echo?.answer.options[e.answer[0] ?? -1];
     log.push(`（手がかり：1手目は${first ?? ''}）`);
   }
@@ -720,7 +722,8 @@ function playerAction(ctx: Ctx, cs: CombatState, a: CombatAction, log: string[])
         const before = target.hp;
         const { dealt, cut } = hurtEnemy(ctx, target, dmg, BALANCE.bossGuard[weapon.weight] + (strong ? BALANCE.bossGuardStrong : 0));
         log.push(attackLine(ctx, who, strong ? 'strong' : 'hit'));
-        if (cut) log.push(tell(ctx, 'guarded', t.guarded, { who }));
+        const own = byId(c.enemies, target.enemyId).narration.guarded;
+        if (cut) log.push(own ? tell(ctx, `${target.enemyId}.guarded`, own, { who }) : tell(ctx, 'guarded', t.guarded, { who }));
         else if (roll === 'crit') log.push(tell(ctx, 'crit', t.crit, { who }));
         log.push(`（${enemyName(ctx, target)}に${dealt}ダメージ${cut ? '：動いているあいだは、深く入らない' : ''}）`);
         sayHurt(ctx, target, before, log);
@@ -1139,7 +1142,11 @@ function enemyAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void
     }
     case 'bite': {
       const times = biteCount(c, cs, e);
-      for (let i = 0; i < times && s.player.hp > 0; i++) enemyBite(ctx, cs, e, log);
+      for (let i = 0; i < times && s.player.hp > 0; i++) {
+        // 1ターンに何度も来る主は、2回めの前に、その主の動きを語る
+        if (i === 1 && def.bossMove && n.move) log.push(asFoe(tell(ctx, `${e.enemyId}.move`, n.move, { who }), e));
+        enemyBite(ctx, cs, e, log);
+      }
       return;
     }
   }
@@ -1152,6 +1159,7 @@ function mendAct(ctx: Ctx, cs: CombatState, e: EnemyState, log: string[]): void 
   const back = Math.min(BALANCE.mend, def.hp - e.hp);
   if (back <= 0) return;
   e.hp += back;
+  if (def.narration.move) log.push(asFoe(tell(ctx, `${e.enemyId}.move`, def.narration.move, { who: enemyName(ctx, e) }), e));
   log.push(asFoe(`（${enemyName(ctx, e)}の体力が${back}戻った）`, e));
 }
 

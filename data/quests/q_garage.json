@@ -609,15 +609,8 @@
               "label": "裏口から家に入る",
               "kind": "auto",
               "success": {
-                "text": "勝手口の戸は、鍵が開いていた。\n流しの水が、細く流れている。\nついさっきまで、誰かがいたのだ。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "a2"
-                  }
-                ],
-                "next": "@quest"
+                "text": "生け垣にそって、裏へ回った。\n勝手口の前に、誰かが立っている。",
+                "next": "neighbor"
               }
             },
             {
@@ -732,6 +725,154 @@
                   }
                 ],
                 "next": "@quest"
+              }
+            }
+          ]
+        },
+        "neighbor": {
+          "pages": [
+            {
+              "text": "となりの家の人だろう。\n背広のまま、板を一枚抱えている。\n近所に回す、回覧板だった。\n感染した、赤い目をしている。"
+            }
+          ],
+          "text": "「…カイランバンン……デスゥ……」\n誰も出てこない戸に、頭を下げる。\nまた言って、また頭を下げる。\nずっと、そうしていたのだろう。",
+          "choices": [
+            {
+              "id": "take",
+              "label": "回覧板を受け取る",
+              "kind": "check",
+              "check": {
+                "stat": "CHA",
+                "difficulty": 11
+              },
+              "success": {
+                "text": "「ご苦労さまです」と、受け取った。\n「……次は、角のお宅へどうぞ」\n男は、軽く頭を下げて、\nとなりの勝手口へ帰っていった。",
+                "next": "kitchen"
+              },
+              "failure": {
+                "text": "受け取る手が、震えてしまった。\n男が、顔をのぞきこんでくる。\n「…ドチラサマァ……ドチラサマァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "ambush",
+                    "onWin": "circular",
+                    "open": {
+                      "ambush": "{me}の手首を、板ごとつかまれた。\n{who}の熱い息が、顔にかかる。",
+                      "normal": "{me}は、板を盾にして下がった。\n{who}が、板をはらいのけて来る。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "push",
+              "label": "男をどかして入る",
+              "kind": "auto",
+              "success": {
+                "text": "肩を押すと、板が足もとに落ちた。\n「…マワシテェ……クダサイヨォォッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN01"
+                    ],
+                    "start": "normal",
+                    "onWin": "circular",
+                    "open": {
+                      "normal": "{who}は、落ちた回覧板を踏みつけた。\n両手が、{me}へまっすぐのびてくる。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "home",
+              "label": "「おかえり」と声をかける",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN01"
+                },
+                "label": "［要：帰宅者の解読］"
+              },
+              "success": {
+                "text": "「……ああ、うちは、となりだった」\n男は、照れたように頭をかいて、\nとなりの家へ帰っていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  }
+                ],
+                "next": "kitchen"
+              }
+            }
+          ]
+        },
+        "circular": {
+          "text": "男は、戸の前に倒れた。\n回覧板に、判が並んでいる。\nこの家の欄だけが、空いていた。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "勝手口を開ける",
+              "kind": "auto",
+              "success": {
+                "text": "回覧板を、戸の横に立てかけた。",
+                "next": "kitchen"
+              }
+            },
+            {
+              "id": "stamp",
+              "label": "空いた欄に、丸を書く",
+              "kind": "auto",
+              "success": {
+                "text": "鉛筆で、小さく丸を書いた。\n次は、角の家の番だった。\nもう、回す人はいない。",
+                "effects": [
+                  {
+                    "type": "mind",
+                    "value": 1
+                  }
+                ],
+                "next": "kitchen"
+              }
+            }
+          ]
+        },
+        "kitchen": {
+          "text": "勝手口の戸は、鍵が開いていた。\n流しの水が、細く流れている。\nついさっきまで、誰かがいたのだ。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "家の中へ入る",
+              "kind": "auto",
+              "success": {
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "a2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "今は離れる",
+              "kind": "auto",
+              "success": {
+                "text": "戸を、静かに閉めた。\n水の音が、しばらく耳に残った。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "a2"
+                  }
+                ]
               }
             }
           ]
@@ -1738,14 +1879,14 @@
           "choices": [
             {
               "id": "climb",
-              "label": "車の中を通り抜ける",
+              "label": "担架を押しのけて通る",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "STR",
                 "difficulty": 11
               },
               "success": {
-                "text": "血を踏まないように、通り抜けた。\n使えそうな物を、一つもらう。\n運転席の無線が、小さく鳴った。\n「…ムカエニ……イキマスゥ……」",
+                "text": "重い担架を押しのけて、通り抜けた。\n使えそうな物を、一つもらう。\n運転席の無線が、小さく鳴った。\n「…ムカエニ……イキマスゥ……」",
                 "effects": [
                   {
                     "type": "loot",
@@ -1755,7 +1896,7 @@
                 "next": "desk"
               },
               "failure": {
-                "text": "担架に足が当たり、地面に落ちた。\n金属の音が、玄関じゅうに響く。\n建物の中で、誰かが笑った。",
+                "text": "担架が傾いて、地面に落ちた。\n金属の音が、玄関じゅうに響く。\n建物の中で、誰かが笑った。",
                 "effects": [
                   {
                     "type": "mind",

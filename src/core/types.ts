@@ -351,6 +351,14 @@ export interface Narration {
   /** 残響に正しく応えたとき・間違えたとき（人間の敵にはない） */
   answered?: string[];
   wrong?: string[];
+  /** 主だけ：大きな一撃の前ぶれ（ない敵は、combat.json の共通の文） */
+  heavySign?: string[];
+  /** 主だけ：動いているあいだ、攻撃が深く入らなかったとき */
+  guarded?: string[];
+  /** 主だけ：その主の動き（bossMove）。傷をふさぐ・1ターンに2回め以降の噛みつき */
+  move?: string[];
+  /** 主だけ：手がかりがあって、1手目が分かっているとき（戦いの始まりに出す） */
+  known?: string[];
 }
 
 export type WeaponStyle = 'fist' | 'light' | 'blunt' | 'heavy' | 'blade' | 'axe' | 'nail' | 'spear';

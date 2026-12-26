@@ -611,15 +611,8 @@
               "label": "昇降口まで走る",
               "kind": "auto",
               "success": {
-                "text": "放送が流れているうちに、\n昇降口へ駆けこんだ。\n階段を上がるほど、あの子の声が\n大きくなっていく。",
-                "effects": [
-                  {
-                    "type": "quest",
-                    "action": "setStage",
-                    "stageId": "c2"
-                  }
-                ],
-                "next": "@quest"
+                "text": "放送が流れているうちに、\n昇降口へ駆けこんだ。",
+                "next": "shoes"
               }
             },
             {
@@ -725,6 +718,141 @@
                   }
                 ],
                 "next": "@quest"
+              }
+            }
+          ]
+        },
+        "shoes": {
+          "pages": [
+            {
+              "sfx": "heartbeat",
+              "text": "靴箱の前に、生徒が二人いた。\n『週番』の腕章をつけている。\n感染した赤い目が、下を向いて、\nこちらの靴を見ていた。"
+            }
+          ],
+          "text": "「…ウワバキィ……ドウシタノォ……」\n土足で上がる者を、止めているのだ。\n階段は、二人のうしろにある。",
+          "choices": [
+            {
+              "id": "sorry",
+              "label": "頭を下げて謝る",
+              "kind": "check",
+              "check": {
+                "stat": "CHA",
+                "difficulty": 12
+              },
+              "success": {
+                "text": "「忘れました」と、頭を下げた。\n「……明日は、持ってきてね」\n手帳に、×を一つ書いている。\n名前は、聞かれなかった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              },
+              "failure": {
+                "text": "声が、裏返ってしまった。\n手帳を開く手が、止まる。\n「…ウソツキィ……ウソツキダァァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05",
+                      "EN05"
+                    ],
+                    "start": "ambush",
+                    "onWin": "shoed",
+                    "open": {
+                      "ambush": "{me}は、両側から靴をつかまれた。\n{who}が、足もとにしがみついている。",
+                      "normal": "{me}は、うしろへ飛びのいた。\n{who}が、手帳を捨てて走ってくる。"
+                    }
+                  }
+                ],
+                "fx": "shake"
+              }
+            },
+            {
+              "id": "run",
+              "label": "二人のあいだを走り抜ける",
+              "kind": "auto",
+              "success": {
+                "text": "走りだすと、袖をつかまれた。\n「…ロウカァ……ハシルナァァッ！」",
+                "effects": [
+                  {
+                    "type": "combat",
+                    "enemies": [
+                      "EN05",
+                      "EN05"
+                    ],
+                    "start": "normal",
+                    "onWin": "shoed",
+                    "open": {
+                      "normal": "{who}が、腕章をずらして追ってくる。\n{me}の背中で、足音が二つ重なった。"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "id": "bell",
+              "label": "チャイムのまねをする",
+              "kind": "locked",
+              "lock": {
+                "condition": {
+                  "type": "decoded",
+                  "enemyId": "EN05"
+                },
+                "label": "［要：生徒の解読］"
+              },
+              "success": {
+                "text": "「きんこん」と、声に出した。\n「……あ、始まっちゃう」\n二人は腕章を外して、\n教室のほうへ走っていった。",
+                "effects": [
+                  {
+                    "type": "despair",
+                    "value": -2
+                  },
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            }
+          ]
+        },
+        "shoed": {
+          "text": "週番の手帳が、落ちていた。\n『放送委員　きょうも残っている』\n同じ言葉が、何日も続いていた。",
+          "choices": [
+            {
+              "id": "go",
+              "label": "三階へ上がる",
+              "kind": "auto",
+              "success": {
+                "text": "階段を上がるほど、あの子の声が\n大きくなっていく。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ],
+                "next": "@quest"
+              }
+            },
+            {
+              "id": "leave",
+              "label": "いったん離れる",
+              "kind": "auto",
+              "success": {
+                "text": "手帳を閉じて、靴箱の上に置いた。\n二人の上ばきは、きれいだった。",
+                "effects": [
+                  {
+                    "type": "quest",
+                    "action": "setStage",
+                    "stageId": "c2"
+                  }
+                ]
               }
             }
           ]
@@ -2032,18 +2160,18 @@
             },
             {
               "id": "duck",
-              "label": "シーツの下をくぐる",
+              "label": "動かずに、抱かれてやる",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "WIL",
                 "difficulty": 11
               },
               "success": {
-                "text": "白い布の下から、はだしの足が見えた。\nかかとを上げて、つま先で立っている。\nその横を、息を止めて通り抜けた。",
+                "text": "布ごしに、両腕が背中へ回った。\n「…ヨクゥ……カワイタネェ……」\n動かずに、十まで数える。\n腕は離れて、となりの布を抱いた。",
                 "next": "door"
               },
               "failure": {
-                "text": "洗濯ばさみが外れ、布が落ちてきた。\nシーツの向こうから、誰かに\nぎゅっと、抱きしめられた。\n夢中で振りほどいて、走った。",
+                "text": "腕の力が、だんだん強くなる。\n布が口をふさいで、息ができない。\n夢中で振りほどいて、走った。\n洗濯ばさみが、ばらばらと落ちた。",
                 "effects": [
                   {
                     "type": "mind",
@@ -3464,19 +3592,19 @@
           "choices": [
             {
               "id": "back",
-              "label": "棚の陰を伝っていく",
+              "label": "盤を拭く回数を数える",
               "kind": "check",
               "check": {
-                "stat": "AGI",
+                "stat": "INT",
                 "difficulty": 12
               },
               "success": {
-                "text": "演歌の棚。民謡の棚。童謡の棚。\nしゃがんで進み、カウンターの\n裏側へ回りこんだ。",
+                "text": "三回拭くと、店員は必ず盤を返す。\nそのあいだだけ、顔が下を向く。\n三度めに返したとき、\nカウンターの裏へ回りこんだ。",
                 "effects": [],
                 "next": "shelf"
               },
               "failure": {
-                "text": "肘が当たって、レコードが一枚\n床を転がっていった。\nくるくる回って、倒れるまで、\n店員は、じっとそれを見ていた。",
+                "text": "三回拭けば、下を向くはずだった。\n四回。五回。手が止まらない。\n見上げると、赤い目がすぐ上から\nのぞきこんでいた。",
                 "effects": [
                   {
                     "type": "combat",
