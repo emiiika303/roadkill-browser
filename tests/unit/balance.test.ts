@@ -188,3 +188,17 @@ describe('精神力と遭遇', () => {
     expect(s.combat!.enemies).toHaveLength(2);
   });
 });
+
+describe('キャラの能力値（合計35、得意と不得意をはっきり）', () => {
+  it('合計は全員35。1人に1つ、ほかの誰にも負けない「9」があり、3以下の弱点もある', () => {
+    const best = c.characters.map((ch) => {
+      const v = Object.entries(ch.stats);
+      expect(v.reduce((n, [, x]) => n + x, 0), ch.name).toBe(35);
+      expect(Math.min(...v.map(([, x]) => x)), ch.name).toBeLessThanOrEqual(3);
+      const top = v.filter(([, x]) => x >= 9);
+      expect(top, ch.name).toHaveLength(1);
+      return top[0]![0];
+    });
+    expect(new Set(best).size).toBe(c.characters.length);
+  });
+});

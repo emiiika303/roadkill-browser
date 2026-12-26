@@ -101,9 +101,9 @@ describe('武器の重さでAPが変わる（P4）', () => {
     expect(weaponRange(s, c, false)).toEqual([5, 16]);
     expect(weaponRange(s, c, true)).toEqual([9, 28]);
     expect(weaponRange(s, c, true)[1]).toBeGreaterThanOrEqual(byId(c.enemies, 'EN01').hp);
-    // 筋力7で+1
-    expect(weaponRange(fight('w_kitchen_knife', 'aoi', 'aoi_a'), c, false)).toEqual([3, 9]);
-    expect(weaponRange(fight(null), c, false)).toEqual([2, 5]);
+    // 筋力9で+2
+    expect(weaponRange(fight('w_kitchen_knife', 'aoi', 'aoi_a'), c, false)).toEqual([4, 10]);
+    expect(weaponRange(fight(null), c, false)).toEqual([3, 6]);
   });
 
   it('軽い武器は静かで、重い武器はうるさい', () => {
