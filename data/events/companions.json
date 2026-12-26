@@ -17,7 +17,7 @@
         "choices": [
           {
             "id": "invite",
-            "label": "「噛まれていない。一緒に来ないか」と誘う",
+            "label": "「一緒に来ないか」と誘う",
             "kind": "check",
             "check": {
               "stat": "CHA",
@@ -322,7 +322,7 @@
           },
           {
             "id": "eat",
-            "label": "裏口から、食べ物を分けてほしいと頼む",
+            "label": "裏口で、食べ物を頼む",
             "kind": "auto",
             "visibleIf": [
               {

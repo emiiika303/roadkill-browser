@@ -341,7 +341,13 @@
     "repeatPolicy": {
       "maxPerRun": 1
     },
-    "conditions": [],
+    "conditions": [
+      {
+        "type": "worldChange",
+        "id": "WC01",
+        "value": false
+      }
+    ],
     "sceneId": "shopping",
     "entryNode": "start",
     "nodes": {
