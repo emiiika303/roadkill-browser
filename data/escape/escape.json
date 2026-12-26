@@ -38,10 +38,10 @@
     }
   ],
   "raid": {
-    "despair": { "back": [0, 5, 10, 15], "night": [0, 10, 20, 30] },
+    "despair": { "back": [0, 5, 10, 15], "day": [5, 10, 15, 20], "night": [10, 20, 30, 40] },
     "perCollapse": 5,
     "perBarricade": 10,
-    "max": { "back": 30, "night": 50 },
+    "max": { "back": 30, "day": 40, "night": 50 },
     "restMinutes": 1440,
     "weights": { "echo": 50, "human": 30, "owner": 20 },
     "weightMods": [{ "worldChange": "WC08", "weights": { "echo": 30, "human": 50, "owner": 20 } }],

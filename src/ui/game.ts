@@ -21,6 +21,7 @@ import {
   escapeRoutes,
   knownFragments,
   QUEST_SCENE_MINUTES,
+  REST_MINUTES,
   step,
   STORAGE_SLOTS,
   traitOffer,
@@ -782,8 +783,8 @@ export function mountGame(
   };
   /** 絵に使う時間帯。導入は、その場面の時間帯 */
   const shownPeriod = (): ReturnType<typeof periodOf> => {
-    // 夜の襲撃は、眠っている途中の出来事（時計は、もう6時間進んでいる）
-    if (state.event && byId(c.events, state.event.eventId).raid?.when === 'night') return '夜';
+    // 休んだ時の襲撃は、眠っている途中の出来事（時計は、もう6時間進んでいる）
+    if (state.event && byId(c.events, state.event.eventId).raid?.when === 'rest') return periodOf((state.base.lastRaid ?? state.clock) - REST_MINUTES / 2);
     return (state.phase === 'prologue' ? pro.scenes?.[pro.at]?.period : undefined) ?? periodOf(state.clock);
   };
   /** 雨が降っているか。導入では、雨の前の話だけ降らせない */

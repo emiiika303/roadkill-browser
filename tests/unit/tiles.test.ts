@@ -55,7 +55,7 @@ describe('拠点のタイル', () => {
 
   it('時間と絶望値、必要な物が書いてある', () => {
     const s = base();
-    expect(tile(roomTiles(s, c, 'living'), '休む').sub).toEqual([`6時間・絶望+${restDespair(s)}`]);
+    expect(tile(roomTiles(s, c, 'living'), '休む').sub).toEqual([`6時間・絶望+${restDespair(s)}`, '危なさ：低い']);
     expect(tile(roomTiles(s, c, 'living'), 'ニュース').sub).toEqual(['30分・絶望+1']);
     s.materials = { wood: 2, nails: 1 };
     const b = tile(roomTiles(s, c, 'back'), '補強');

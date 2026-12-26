@@ -438,7 +438,7 @@ export function validate(root) {
     const isRaid = ev.kind === 'raid';
     if (isRaid !== !!ev.raid) errors.push(`${where}: 拠点の襲撃（kind: raid）には、相手と形（raid）が要る。ほかの種類には書かない`);
     if (ev.raid) {
-      if (!['echo', 'human', 'owner', 'caller'].includes(ev.raid.who) || !['back', 'night'].includes(ev.raid.when)) errors.push(`${where}: 襲撃の相手（who）は echo・human・owner・caller、形（when）は back・night`);
+      if (!['echo', 'human', 'owner', 'caller'].includes(ev.raid.who) || !['back', 'rest'].includes(ev.raid.when)) errors.push(`${where}: 襲撃の相手（who）は echo・human・owner・caller、形（when）は back・rest`);
       if (ev.raid.enemyId !== undefined) ref('enemy', ev.raid.enemyId, where);
       if (ev.raid.quiet !== undefined && !(ev.hiddenStateRoll?.table ?? []).some((t) => t.value === ev.raid.quiet)) errors.push(`${where}: 戦いにならない形（quiet）が、隠し状態にない`);
     }
@@ -781,7 +781,7 @@ export function validate(root) {
     for (const id of escape.raid.followers) ref('enemy', id, 'raid');
     for (const m of escape.raid.more) ref('enemy', m.enemyId, 'raid');
     for (const m of [...escape.raid.more, ...escape.raid.weightMods]) ref('worldChange', m.worldChange, 'raid');
-    for (const k of ['back', 'night']) if (escape.raid.despair[k]?.length !== 4 || !(escape.raid.max[k] <= 100)) errors.push(`raid: ${k} の確率は、絶望値の4段階ぶん`);
+    for (const k of ['back', 'day', 'night']) if (escape.raid.despair[k]?.length !== 4 || !(escape.raid.max[k] <= 100)) errors.push(`raid: ${k} の確率は、絶望値の4段階ぶん`);
   }
   for (const r of recipes) {
     const it = items.find((i) => i.id === r.resultItemId);

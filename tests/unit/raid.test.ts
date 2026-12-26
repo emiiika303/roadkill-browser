@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { CONTENT as c } from '../../src/core/content';
 import { applyEffect, REST_MINUTES, startEvent, step, visibleChoices } from '../../src/core/engine';
-import { checkTarget, forcedRaid, hpHalf, nightDanger, raidChance, raidEvents, raidFight, raidWeights, sleepsAtNight } from '../../src/core/raid';
+import { checkTarget, forcedRaid, hpHalf, raidChance, raidEvents, raidFight, raidWeights, restDanger, sleepsAtNight } from '../../src/core/raid';
 import { Rng } from '../../src/core/rng';
 import { type Ctx, maxHp } from '../../src/core/rules';
 import { parseSave, wrapRun } from '../../src/core/save';
@@ -28,16 +28,16 @@ const lost = (id: string, bittenAt: number): CompanionState => ({ id, status: 'l
 const goHome = (s: RunState): RunState => step({ ...structuredClone(s), phase: 'area', locationId: 'residential' }, { type: 'travel', to: 'base' }, c);
 
 describe('襲撃の確率', () => {
-  it('絶望値の段階＋崩壊1つ5%−バリケード1段階10%。上限は、戻った時30%・夜50%', () => {
+  it('絶望値の段階＋崩壊1つ5%−バリケード1段階10%。上限は、戻った時30%・昼に休む40%・夜に休む50%', () => {
     const at = (despair: number, changes = 0, barricade = 0): number[] => {
       const s = hub({ despair, changes, barricade });
-      return [raidChance(s, c, 'back'), raidChance(s, c, 'night')];
+      return [raidChance(s, c, 'back'), raidChance(s, c, 'day'), raidChance(s, c, 'night')];
     };
-    expect([0, 25, 50, 75].map((d) => at(d))).toEqual([[0, 0], [5, 10], [10, 20], [15, 30]]);
-    expect(at(0, 2)).toEqual([10, 10]);
-    expect(at(60, 2, 1)).toEqual([10, 20]);
-    expect(at(24, 1, 3)).toEqual([0, 0]);
-    expect(at(99, 5)).toEqual([30, 50]);
+    expect([0, 25, 50, 75].map((d) => at(d))).toEqual([[0, 5, 10], [5, 10, 20], [10, 15, 30], [15, 20, 40]]);
+    expect(at(0, 2)).toEqual([10, 15, 20]);
+    expect(at(60, 2, 1)).toEqual([10, 15, 30]);
+    expect(at(24, 1, 3)).toEqual([0, 0, 0]);
+    expect(at(99, 5)).toEqual([30, 40, 50]);
   });
 
   it('一度起きたら、次の1日は起きない。必ず起きる襲撃も、同じ', () => {
@@ -45,28 +45,36 @@ describe('襲撃の確率', () => {
     s.base.lastRaid = s.clock - 1439;
     s.base.followed = 'told';
     expect(raidChance(s, c, 'night')).toBe(0);
-    expect(forcedRaid(s, c, 'night')).toBeNull();
+    expect(forcedRaid(s, c, 'rest')).toBeNull();
     s.base.lastRaid--;
     expect(raidChance(s, c, 'night')).toBe(50);
-    expect(forcedRaid(s, c, 'night')?.cause).toBe('followed');
+    expect(forcedRaid(s, c, 'rest')?.cause).toBe('followed');
   });
 
-  it('夜に休んだ時だけ起きる。昼に休んでも起きない', () => {
+  it('昼に休んでも起きる。まん中の時刻が夜なら、夜の確率になる', () => {
     expect([8, 12, 15, 17, 21, 1, 3].map((hour) => sleepsAtNight(hub({ hour }), REST_MINUTES))).toEqual([false, false, false, true, true, true, false]);
-    for (let seed = 1; seed <= 40; seed++) {
-      const s = step(hub({ seed, despair: 80, changes: 2, hour: 9 }), { type: 'rest' }, c);
-      expect(s.phase).not.toBe('event');
-    }
+    const count = (hour: number): number => {
+      let n = 0;
+      for (let seed = 1; seed <= 200; seed++) if (step(hub({ seed, despair: 80, hour }), { type: 'rest' }, c).phase === 'event') n++;
+      return n;
+    };
+    const [day, night] = [count(9), count(21)];
+    // 昼20%・夜40%
+    expect(day).toBeGreaterThan(25);
+    expect(day).toBeLessThan(57);
+    expect(night).toBeGreaterThan(60);
+    expect(night).toBeLessThan(100);
   });
 
-  it('休む前に「今夜の危なさ」と理由を出す', () => {
-    expect(nightDanger(hub({ hour: 9 }), c, REST_MINUTES)).toBeNull();
-    expect(nightDanger(hub(), c, REST_MINUTES)).toEqual({ level: '低い', reasons: [] });
-    expect(nightDanger(hub({ despair: 40, changes: 1 }), c, REST_MINUTES)).toEqual({ level: '高い', reasons: ['絶望値40', '崩壊1つ'] });
-    expect(nightDanger(hub({ despair: 80, changes: 2, barricade: 1 }), c, REST_MINUTES)).toEqual({ level: 'とても高い', reasons: ['絶望値80', '崩壊2つ', '補強1段階'] });
+  it('休む前に「休む時の危なさ」と理由を出す', () => {
+    expect(restDanger(hub({ hour: 9 }), c, REST_MINUTES)).toEqual({ level: '低い', reasons: [] });
+    expect(restDanger(hub({ hour: 9, despair: 50 }), c, REST_MINUTES)).toEqual({ level: '高い', reasons: ['絶望値50'] });
+    expect(restDanger(hub(), c, REST_MINUTES)).toEqual({ level: '低い', reasons: ['夜'] });
+    expect(restDanger(hub({ despair: 40, changes: 1 }), c, REST_MINUTES)).toEqual({ level: '高い', reasons: ['夜', '絶望値40', '崩壊1つ'] });
+    expect(restDanger(hub({ despair: 80, changes: 2, barricade: 1 }), c, REST_MINUTES)).toEqual({ level: 'とても高い', reasons: ['夜', '絶望値80', '崩壊2つ', '補強1段階'] });
     const s = hub();
     s.base.followed = 'told';
-    expect(nightDanger(s, c, REST_MINUTES)?.level).toBe('とても高い');
+    expect(restDanger(s, c, REST_MINUTES).level).toBe('とても高い');
   });
 
   it('「警察機能の崩壊」のあとは、略奪者が増える', () => {
@@ -78,7 +86,7 @@ describe('襲撃の確率', () => {
 });
 
 describe('襲撃の起こり方', () => {
-  it('戻った時と、夜に休んだ時に、場面から始まる。休みの回復は、そのまま', () => {
+  it('戻った時と、休んだ時に、場面から始まる。休みの回復は、そのまま', () => {
     let back = 0;
     let night = 0;
     for (let seed = 1; seed <= 60; seed++) {
@@ -93,7 +101,7 @@ describe('襲撃の起こり方', () => {
       expect(r.player.hp).toBeGreaterThanOrEqual(15);
       if (r.phase !== 'event') continue;
       night++;
-      expect(ev(r.event!.eventId).raid?.when).toBe('night');
+      expect(ev(r.event!.eventId).raid?.when).toBe('rest');
       expect(r.lastResult?.text).toBe(c.text.safehouse.rest.raided);
       expect(r.base.lastRaid).toBe(r.clock);
     }
@@ -193,7 +201,7 @@ describe('襲撃の起こり方', () => {
   });
 
   it('持ち主は1人だけ。夜を戦わずに終えた時だけ、あとで「居間の客」が起きうる', () => {
-    const owners = (s: RunState): string[] => [...raidEvents(s, c, 'back'), ...raidEvents(s, c, 'night')].filter((e) => e.raid?.who === 'owner').map((e) => e.id).sort();
+    const owners = (s: RunState): string[] => [...raidEvents(s, c, 'back'), ...raidEvents(s, c, 'rest')].filter((e) => e.raid?.who === 'owner').map((e) => e.id).sort();
     const s = hub();
     expect(owners(s)).toEqual(['ev_raid_bed', 'ev_raid_guest', 'ev_raid_key']);
     startEvent(ctx(s), ev('ev_raid_key'));
@@ -286,7 +294,7 @@ describe('襲撃の場面', () => {
     const old = JSON.parse(JSON.stringify(wrapRun(hub({ despair: 60 }))));
     old.run.base = { used: [], barricade: 1, storage: [], raided: true };
     const o = parseSave(old, c);
-    expect(o.ok && raidChance(o.save.run, c, 'night')).toBe(10);
+    expect(o.ok && raidChance(o.save.run, c, 'night')).toBe(20);
   });
 
   it('ほかの場面の文には、手を入れない', () => {

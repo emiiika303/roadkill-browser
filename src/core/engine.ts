@@ -30,7 +30,7 @@ import { clueFlag, hasClue, isKeyClue, keyClueFlag } from './mystery';
 import { Rng } from './rng';
 import { activeLead, assignLeads, callOf, questFound } from './leads';
 import { rollFinds } from './finds';
-import { checkTarget, forcedRaid, hpHalf, raidChance, raidEvents, raidFight, raidWeights, sleepsAtNight } from './raid';
+import { checkTarget, forcedRaid, hpHalf, raidChance, raidEvents, raidFight, raidWeights, raidWhen, sleepsAtNight } from './raid';
 import { INDOOR_SCENES } from './scenes';
 import {
   addAreaNoise,
@@ -86,7 +86,7 @@ import type {
   QuestEndingId,
   QuestStageDef,
   QuestState,
-  RaidWhen,
+  RaidSlot,
   RollView,
   RunState,
   Stat,
@@ -1405,7 +1405,7 @@ function rest(ctx: Ctx): void {
   const check = canRest(s, c);
   if (!check.ok) throw new Error(check.reason);
   s.lastResult = null;
-  const night = sleepsAtNight(s, REST_MINUTES);
+  const slot = sleepsAtNight(s, REST_MINUTES) ? 'night' : 'day';
   addTime(ctx, REST_MINUTES);
   changeDespair(ctx, restDespair(s));
   const half = s.player.conditions.some((x) => byId(c.conditions, x.id).restMindHalf);
@@ -1431,15 +1431,16 @@ function rest(ctx: Ctx): void {
   }
   if (checkDefeat(ctx)) return;
   const t = c.text.safehouse.rest;
-  const raided = night && maybeRaid(ctx, 'night');
+  const raided = maybeRaid(ctx, slot);
   setResult(ctx, raided ? t.raided : s.base.barricade >= 1 ? t.barricaded : t.done);
 }
 
 /** 拠点の襲撃（GDD C96）が起きるかを引いて、起きるなら場面を始める。始めたら true */
-function maybeRaid(ctx: Ctx, when: RaidWhen): boolean {
+function maybeRaid(ctx: Ctx, slot: RaidSlot): boolean {
   const { s, c, rng } = ctx;
+  const when = raidWhen(slot);
   const forced = forcedRaid(s, c, when);
-  const chance = forced ? 0 : raidChance(s, c, when);
+  const chance = forced ? 0 : raidChance(s, c, slot);
   if (!forced && (chance <= 0 || rng.next() * 100 >= chance)) return false;
   let events = forced?.events ?? raidEvents(s, c, when);
   if (forced?.cause !== 'caller') {

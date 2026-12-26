@@ -874,8 +874,10 @@ export interface EscapeRouteDef {
 
 /** 襲撃の相手：感染者・略奪者・この家の持ち主・去った仲間（呼ぶ者） */
 export type RaidWho = 'echo' | 'human' | 'owner' | 'caller';
-/** 拠点に戻った時か、夜に休んだ時か */
-export type RaidWhen = 'back' | 'night';
+/** 拠点に戻った時か、休んだ時か */
+export type RaidWhen = 'back' | 'rest';
+/** 襲撃の確率の表：戻った時・昼に休んだ時・夜に休んだ時 */
+export type RaidSlot = 'back' | 'day' | 'night';
 
 export interface RaidEventDef {
   who: RaidWho;
@@ -889,10 +891,10 @@ export interface RaidEventDef {
 /** 拠点の襲撃の数字（GDD C96）。確率はすべて% */
 export interface RaidDef {
   /** 絶望値0〜24／25〜／50〜／75〜 の確率 */
-  despair: Record<RaidWhen, number[]>;
+  despair: Record<RaidSlot, number[]>;
   perCollapse: number;
   perBarricade: number;
-  max: Record<RaidWhen, number>;
+  max: Record<RaidSlot, number>;
   /** 一度起きたら、この時間（分）は起きない */
   restMinutes: number;
   weights: Record<'echo' | 'human' | 'owner', number>;

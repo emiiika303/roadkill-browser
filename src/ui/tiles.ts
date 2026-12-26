@@ -28,7 +28,7 @@ import {
   vehicleDef,
   visibleChoices,
 } from '../core/engine';
-import { checkTarget, nightDanger } from '../core/raid';
+import { checkTarget, restDanger } from '../core/raid';
 import { chancePercent, LEVEL_RECOVER, maxHp, STAT_CAP } from '../core/rules';
 import { canEnterShop } from '../core/shop';
 import { type BaseActionId, type Command, type Content, type RunState, type Stat, STATS } from '../core/types';
@@ -83,7 +83,7 @@ export function roomTiles(s: RunState, c: Content, room: Room): Tile[] {
     const mates = presentCompanions(s);
     const only = mates.length === 1 ? mates[0] : undefined;
     const sleep = canRest(s, c);
-    const danger = nightDanger(s, c, REST_MINUTES);
+    const danger = restDanger(s, c, REST_MINUTES);
     const bleeding = canBaseAction(s, c, 'tend').ok;
     const allParts = s.parts.length >= c.parts.length;
     return [
@@ -109,7 +109,7 @@ export function roomTiles(s: RunState, c: Content, room: Room): Tile[] {
       {
         icon: 'bed',
         label: '休む',
-        sub: sleep.ok ? [cost(REST_MINUTES, restDespair(s)), ...(danger ? [`危なさ：${danger.level}`] : [])] : [bleeding ? '失血で眠れない' : '感染で眠れない'],
+        sub: sleep.ok ? [cost(REST_MINUTES, restDespair(s)), `危なさ：${danger.level}`] : [bleeding ? '失血で眠れない' : '感染で眠れない'],
         disabled: !sleep.ok,
         run: { cmd: { type: 'rest' } },
       },

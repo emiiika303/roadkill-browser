@@ -4,7 +4,7 @@
  */
 import { companionDef } from '../core/companions';
 import { canRest, REST_MINUTES } from '../core/engine';
-import { nightDanger } from '../core/raid';
+import { restDanger } from '../core/raid';
 import type { Command, Content, ResultView, RunState } from '../core/types';
 
 export type Room = 'living' | 'back' | 'garage';
@@ -16,9 +16,9 @@ export const ROOM_ART: Record<Room, string> = { living: 'safehouse_01', back: 's
 export function roomText(s: RunState, c: Content, room: Room): string {
   const g = c.text.safehouse.rooms.garage;
   if (room === 'living') {
-    // 休む前に、今夜の危なさと理由を見せる（GDD C96）
-    const d = canRest(s, c).ok ? nightDanger(s, c, REST_MINUTES) : null;
-    return c.text.safehouse.rooms.living.text + (d ? `\n今夜の危なさ：${d.level}${d.reasons.length ? `（${d.reasons.join('・')}）` : ''}` : '');
+    // 休む前に、休む時の危なさと理由を見せる（GDD C96）
+    const d = canRest(s, c).ok ? restDanger(s, c, REST_MINUTES) : null;
+    return c.text.safehouse.rooms.living.text + (d ? `\n休む時の危なさ：${d.level}${d.reasons.length ? `（${d.reasons.join('・')}）` : ''}` : '');
   }
   if (room !== 'garage') return c.text.safehouse.rooms[room].text;
   if (s.vehicle.repaired) return g.repaired;

@@ -4,7 +4,7 @@
  */
 import { byId } from './content';
 import { evalCondition, isNight, maxHp } from './rules';
-import type { ChoiceDef, CombatStart, Content, EventDef, RaidWhen, RaidWho, RunState } from './types';
+import type { ChoiceDef, CombatStart, Content, EventDef, RaidSlot, RaidWhen, RaidWho, RunState } from './types';
 
 /** 休む6時間のまん中が夜なら、「夜に休んだ」と数える */
 export function sleepsAtNight(s: RunState, restMinutes: number): boolean {
@@ -31,13 +31,16 @@ export function raidEvents(s: RunState, c: Content, when: RaidWhen): EventDef[] 
   );
 }
 
+/** 確率の表に合う、場面の種類 */
+export const raidWhen = (slot: RaidSlot): RaidWhen => (slot === 'back' ? 'back' : 'rest');
+
 /** ふつうに起きる確率（%）：絶望値の段階＋崩壊−バリケード */
-export function raidChance(s: RunState, c: Content, when: RaidWhen): number {
+export function raidChance(s: RunState, c: Content, slot: RaidSlot): number {
   const r = c.raid;
-  if (raidResting(s, c) || !raidEvents(s, c, when).some((e) => e.raid?.who !== 'caller')) return 0;
-  const step = Math.min(r.despair[when].length - 1, Math.floor(s.despair / 25));
-  const n = (r.despair[when][step] ?? 0) + r.perCollapse * s.worldChanges.length - r.perBarricade * s.base.barricade;
-  return Math.max(0, Math.min(r.max[when], n));
+  if (raidResting(s, c) || !raidEvents(s, c, raidWhen(slot)).some((e) => e.raid?.who !== 'caller')) return 0;
+  const step = Math.min(r.despair[slot].length - 1, Math.floor(s.despair / 25));
+  const n = (r.despair[slot][step] ?? 0) + r.perCollapse * s.worldChanges.length - r.perBarricade * s.base.barricade;
+  return Math.max(0, Math.min(r.max[slot], n));
 }
 
 /** 必ず起きるきっかけ（1周に1回まで）。起きないなら null */
@@ -60,18 +63,19 @@ export function raidWeights(s: RunState, c: Content): Record<RaidWho, number> {
   return { ...c.raid.weights, ...mod?.weights, caller: 0 };
 }
 
-export interface NightDanger {
+export interface RestDanger {
   level: '低い' | '高い' | 'とても高い';
   reasons: string[];
 }
 
-/** 休む前に出す「今夜の危なさ」と、その理由。夜にかからない時は null */
-export function nightDanger(s: RunState, c: Content, restMinutes: number): NightDanger | null {
-  if (!sleepsAtNight(s, restMinutes)) return null;
+/** 休む前に出す「休む時の危なさ」と、その理由 */
+export function restDanger(s: RunState, c: Content, restMinutes: number): RestDanger {
   if (raidResting(s, c)) return { level: '低い', reasons: ['襲われたばかり'] };
-  if (forcedRaid(s, c, 'night')) return { level: 'とても高い', reasons: ['誰かにつけられている'] };
-  const n = raidChance(s, c, 'night');
+  if (forcedRaid(s, c, 'rest')) return { level: 'とても高い', reasons: ['誰かにつけられている'] };
+  const night = sleepsAtNight(s, restMinutes);
+  const n = raidChance(s, c, night ? 'night' : 'day');
   const reasons = [
+    ...(night ? ['夜'] : []),
     ...(s.despair >= 25 ? [`絶望値${s.despair}`] : []),
     ...(s.worldChanges.length ? [`崩壊${s.worldChanges.length}つ`] : []),
     ...(s.base.barricade ? [`補強${s.base.barricade}段階`] : []),
