@@ -16,7 +16,7 @@
     "minutes": 30,
     "basic": true,
     "resultItemId": "w_nail_bat",
-    "description": "静かな近接武器。ダメージ5。"
+    "description": "静かな近接武器。ダメージ4〜11。"
   },
   {
     "id": "r_pipe_spear",
@@ -191,7 +191,7 @@
     "minutes": 30,
     "basic": false,
     "resultItemId": "t_molotov",
-    "description": "戦闘で投げると敵全員に4ダメージ。騒音+5。屋内では使えない。"
+    "description": "戦闘で投げると敵全員に6ダメージ。騒音+5。屋内では使えない。"
   },
   {
     "id": "r_glove",

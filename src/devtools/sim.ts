@@ -2,7 +2,7 @@
  * 自動周回シミュレーション（GDD 20.2）。本体と同じエンジンを使う。
  * 「今できる操作」を列挙し、方針に従って選び続ける。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, talkReady, weaponDamage } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, bossGuarded, canReserve, talkReady, weaponRange } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
 import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, canRest, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
@@ -16,8 +16,11 @@ import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunStat
 
 export type Policy = 'random' | 'quest' | 'questSub';
 
+/** 戦い方：mix＝読めそうなら残響を使う（ふつう）、hit＝殴るだけ（観察も残響も使わない）、echo＝いつも観察から始めて残響で止める */
+export type Style = 'mix' | 'hit' | 'echo';
+
 /** 戦闘で1ラウンド分の行動を組み立てる（単純な方針） */
-export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
+export function planRound(s: RunState, c: Content, rng: Rng, style: Style = 'mix'): CombatAction[] {
   const cs = s.combat;
   if (!cs) return [];
   const queue: CombatAction[] = [];
@@ -75,21 +78,24 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
     const a: CombatAction = eff.type === 'heal' || !target ? { action: 'ask', companionId: st.id } : { action: 'ask', target: target.uid, companionId: st.id };
     if (canReserve(s, c, queue, a).ok) queue.push(a);
   }
+  const mid = (strong: boolean): number => weaponRange(s, c, strong).reduce((a, b) => a + b, 0) / 2;
   // 重い武器：ふつうの攻撃では倒しきれず、強攻撃なら倒せる相手には、狙ってから強攻撃（P4）
-  if (w?.weight === 'heavy' && target && !cs.restrained && target.hp > weaponDamage(s, c, false) && target.hp <= weaponDamage(s, c, true)) {
+  if (w?.weight === 'heavy' && target && !cs.restrained && target.hp > mid(false) && target.hp <= mid(true)) {
     tryAdd('aim');
     if (tryAdd('strong')) return queue;
   }
+  // 動いている主には攻撃が深く入らないので、押せるなら突き飛ばしてから殴る（「殴るだけ」以外）
+  if (style !== 'hit' && target && bossGuarded(c, target) && !known(target.uid) && pushGood && !cs.restrained && actionAp(s, c, 'push') + actionAp(s, c, 'attack') <= ap) tryAdd('push');
   for (let guard = 0; guard < 6 && queue.reduce((n, a) => n + actionAp(s, c, a.action), 0) < ap; guard++) {
     if (cs.restrained && tryAdd('shake')) continue;
-    if (target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
+    if (style !== 'hit' && target && known(target.uid) && target.intent !== 'stunned' && tryAdd('answer')) continue;
     if (target && (target.intent === 'bite' || target.intent === 'grab') && target.hp > 4 && pushGood && rng.next() < 0.5 && tryAdd('push')) continue;
     if (s.player.hp <= 8 && (tryAdd('heal') || eatInFight(s, c, queue))) continue;
     // 火炎瓶は、敵が2体以上いるときに投げる（屋内では投げられない）
     if (cs.enemies.filter((e) => !e.dead).length >= 2 && tryAdd('throw')) continue;
     if (target && talkGood(target.uid) && tryAdd('talk')) continue;
     // 感覚が高ければ、まず観察して応え方を探る（読めそうなら優先する）
-    if (target && !known(target.uid) && (decodeGood(target.uid) || rng.next() < 0.3) && tryAdd('observe')) continue;
+    if (style !== 'hit' && target && !known(target.uid) && (style === 'echo' || decodeGood(target.uid) || rng.next() < 0.3) && tryAdd('observe')) continue;
     if (tryAdd('attack')) continue;
     if (tryAdd('aim')) continue;
     if (tryAdd('guard')) continue;
@@ -98,7 +104,7 @@ export function planRound(s: RunState, c: Content, rng: Rng): CombatAction[] {
   return queue;
 }
 
-export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy): Command[] {
+export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy, style: Style = 'mix'): Command[] {
   switch (s.phase) {
     case 'prologue':
       return [{ type: 'begin' }];
@@ -112,7 +118,7 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy)
     }
     case 'combat': {
       if (s.combat?.over) return [{ type: 'continue' }];
-      return [{ type: 'combatExecute', actions: planRound(s, c, rng) }];
+      return [{ type: 'combatExecute', actions: planRound(s, c, rng, style) }];
     }
     case 'hub': {
       if (s.player.pendingLevelUps > 0) return [levelChoice(s, c)];
@@ -412,7 +418,7 @@ export interface SimResult {
   final?: RunState;
 }
 
-export function simulate(c: Content, seed: number, policy: Policy, characterId = 'aoi', traitSetId = 'aoi_a', maxSteps = 3000, carry?: Carry): SimResult {
+export function simulate(c: Content, seed: number, policy: Policy, characterId = 'aoi', traitSetId = 'aoi_a', maxSteps = 3000, carry?: Carry, style: Style = 'mix'): SimResult {
   let s = newRun(c, characterId, traitSetId, seed, carry);
   const rng = new Rng(seed ^ 0x9e3779b9);
   for (let i = 0; i < maxSteps; i++) {
@@ -428,7 +434,7 @@ export function simulate(c: Content, seed: number, policy: Policy, characterId =
       base.final = s;
       return base;
     }
-    const cmds = legalCommands(s, c, rng, policy);
+    const cmds = legalCommands(s, c, rng, policy, style);
     const cmd = pickCommand(s, c, cmds, rng, policy);
     if (!cmd) return { seed, outcome: 'stuck', steps: i, despair: s.despair };
     try {

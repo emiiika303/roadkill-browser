@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionAp, apMax, canReserve, startCombat, weaponDamage, weaponWeightText } from '../../src/core/combat';
+import { actionAp, apMax, canReserve, startCombat, weaponRange, weaponWeightText } from '../../src/core/combat';
 import { byId, CONTENT } from '../../src/core/content';
 import { newRun, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
@@ -40,7 +40,7 @@ describe('武器の重さでAPが変わる（P4）', () => {
     for (const it of c.items.filter((x) => x.category === 'weapon')) expect(['light', 'normal', 'heavy']).toContain(it.weapon?.weight);
   });
 
-  it('攻撃のAP：軽い3・ふつう4・重い5、素手はふつう。強攻撃は+2', () => {
+  it('攻撃のAP：軽い3・ふつう4・重い5、素手は軽い。強攻撃は+2', () => {
     const ap = (w: string | null): [number, number] => {
       const s = fight(w);
       return [actionAp(s, c, 'attack'), actionAp(s, c, 'strong')];
@@ -52,7 +52,7 @@ describe('武器の重さでAPが変わる（P4）', () => {
     expect(ap('w_pipe_spear')).toEqual([4, 6]);
     expect(ap('w_shovel')).toEqual([5, 7]);
     expect(ap('w_iron_pipe')).toEqual([5, 7]);
-    expect(ap(null)).toEqual([4, 6]);
+    expect(ap(null)).toEqual([3, 5]);
   });
 
   it('ほかの行動のAPは武器で変わらない', () => {
@@ -96,10 +96,14 @@ describe('武器の重さでAPが変わる（P4）', () => {
     expect(fits(s, [{ action: 'strong', target: t }, { action: 'strong', target: t }])).toBe(true);
   });
 
-  it('重い武器の強攻撃は、筋力が低くても、ふつうの敵をほぼ一撃で倒せる', () => {
+  it('ダメージの幅：武器のサイコロ＋筋力。重い武器の強攻撃は、筋力が低くても、帰宅者を一撃で倒せることがある', () => {
     const s = fight('w_iron_pipe', 'miho', 'miho_b');
-    const strongest = Math.max(...c.enemies.filter((e) => !e.isBoss && !e.swarm).map((e) => e.hp));
-    expect(weaponDamage(s, c, true)).toBeGreaterThanOrEqual(strongest);
+    expect(weaponRange(s, c, false)).toEqual([5, 16]);
+    expect(weaponRange(s, c, true)).toEqual([9, 28]);
+    expect(weaponRange(s, c, true)[1]).toBeGreaterThanOrEqual(byId(c.enemies, 'EN01').hp);
+    // 筋力7で+1
+    expect(weaponRange(fight('w_kitchen_knife', 'aoi', 'aoi_a'), c, false)).toEqual([3, 9]);
+    expect(weaponRange(fight(null), c, false)).toEqual([2, 5]);
   });
 
   it('軽い武器は静かで、重い武器はうるさい', () => {
@@ -113,7 +117,7 @@ describe('武器の重さでAPが変わる（P4）', () => {
   });
 
   it('表示：重さとAPの説明', () => {
-    expect(weaponWeightText(byId(c.items, 'w_iron_pipe').weapon!)).toBe('重い・攻撃5AP／強攻撃7AP');
-    expect(weaponWeightText(byId(c.items, 'w_wrench').weapon!)).toBe('軽い・攻撃3AP／強攻撃5AP');
+    expect(weaponWeightText(byId(c.items, 'w_iron_pipe').weapon!)).toBe('重い・ダメージ5〜16・攻撃5AP／強攻撃7AP');
+    expect(weaponWeightText(byId(c.items, 'w_wrench').weapon!)).toBe('軽い・ダメージ2〜7・攻撃3AP／強攻撃5AP');
   });
 });

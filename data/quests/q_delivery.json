@@ -537,6 +537,10 @@
                 "text": "棚が、ぎしりと鳴った。\n大きな手が、足首をつかむ。\n「…オチタラァ……ワレルゥゥッ！」",
                 "effects": [
                   {
+                    "type": "hp",
+                    "value": -2
+                  },
+                  {
                     "type": "combat",
                     "enemies": [
                       "BOSS_MANAGER"

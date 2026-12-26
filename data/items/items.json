@@ -9,7 +9,7 @@
     "durability": 21,
     "weapon": {
       "weight": "normal",
-      "damage": 4,
+      "damage": { "n": 1, "s": 6, "plus": 2 },
       "accuracy": 0,
       "pushBonus": 1,
       "noise": 1
@@ -28,7 +28,7 @@
     "durability": 15,
     "weapon": {
       "weight": "heavy",
-      "damage": 6,
+      "damage": { "n": 2, "s": 6, "plus": 2 },
       "accuracy": 0,
       "pushBonus": 2,
       "noise": 2
@@ -44,7 +44,7 @@
     "durability": 15,
     "weapon": {
       "weight": "heavy",
-      "damage": 7,
+      "damage": { "n": 1, "s": 12, "plus": 4 },
       "accuracy": -1,
       "pushBonus": 0,
       "noise": 2
@@ -60,7 +60,7 @@
     "durability": 12,
     "weapon": {
       "weight": "normal",
-      "damage": 5,
+      "damage": { "n": 1, "s": 8, "plus": 3 },
       "accuracy": 0,
       "pushBonus": 0,
       "noise": 0
@@ -76,7 +76,7 @@
     "durability": 12,
     "weapon": {
       "weight": "normal",
-      "damage": 4,
+      "damage": { "n": 1, "s": 8, "plus": 1 },
       "accuracy": 0,
       "pushBonus": 3,
       "noise": 1
@@ -198,8 +198,8 @@
     "durability": 21,
     "weapon": {
       "weight": "light",
-      "damage": 3,
-      "accuracy": 1,
+      "damage": { "n": 1, "s": 6, "plus": 1 },
+      "accuracy": 2,
       "pushBonus": 0,
       "noise": 0
     }
@@ -390,6 +390,22 @@
     }
   },
   {
+    "id": "w_home_knife",
+    "name": "台所の包丁",
+    "category": "weapon",
+    "description": "家の台所にあった、使い慣れた三徳包丁。軽くて静か。すばやく何度も切りつけられる。",
+    "stackLimit": 1,
+    "value": 30,
+    "durability": 18,
+    "weapon": {
+      "weight": "light",
+      "damage": { "n": 2, "s": 4, "plus": 0 },
+      "accuracy": 2,
+      "pushBonus": 0,
+      "noise": 0
+    }
+  },
+  {
     "id": "w_kitchen_knife",
     "name": "千鶴の包丁",
     "category": "weapon",
@@ -399,8 +415,8 @@
     "durability": 18,
     "weapon": {
       "weight": "light",
-      "damage": 3,
-      "accuracy": 1,
+      "damage": { "n": 2, "s": 4, "plus": 0 },
+      "accuracy": 2,
       "pushBonus": 0,
       "noise": 0
     }
@@ -443,7 +459,7 @@
     "durability": 30,
     "weapon": {
       "weight": "heavy",
-      "damage": 6,
+      "damage": { "n": 2, "s": 6, "plus": 2 },
       "accuracy": 0,
       "pushBonus": 1,
       "noise": 2,
@@ -502,7 +518,7 @@
     "durability": 18,
     "weapon": {
       "weight": "normal",
-      "damage": 4,
+      "damage": { "n": 1, "s": 6, "plus": 3 },
       "accuracy": 0,
       "pushBonus": 2,
       "noise": 1
@@ -518,8 +534,8 @@
     "durability": 9,
     "weapon": {
       "weight": "light",
-      "damage": 4,
-      "accuracy": 0,
+      "damage": { "n": 2, "s": 4, "plus": 1 },
+      "accuracy": 1,
       "pushBonus": 0,
       "noise": 0
     }
@@ -534,7 +550,7 @@
     "durability": 15,
     "weapon": {
       "weight": "heavy",
-      "damage": 8,
+      "damage": { "n": 2, "s": 8, "plus": 3 },
       "accuracy": -1,
       "pushBonus": 0,
       "noise": 2
@@ -550,8 +566,8 @@
     "durability": 12,
     "weapon": {
       "weight": "normal",
-      "damage": 4,
-      "accuracy": 1,
+      "damage": { "n": 1, "s": 10, "plus": 1 },
+      "accuracy": 0,
       "pushBonus": 0,
       "noise": 1
     }
@@ -600,11 +616,11 @@
     "id": "t_molotov",
     "name": "火炎瓶",
     "category": "throw",
-    "description": "戦闘で「投げる」と、敵全員に4ダメージ。騒音+5。屋内では使えない。",
+    "description": "戦闘で「投げる」と、敵全員に6ダメージ。騒音+5。屋内では使えない。",
     "stackLimit": 3,
     "value": 30,
     "throw": {
-      "damage": 4,
+      "damage": 6,
       "noise": 5
     }
   },

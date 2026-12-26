@@ -106,6 +106,13 @@ export interface TraitSetDef {
   startingMaterials: { materialId: string; qty: number }[];
 }
 
+/** サイコロで決まる数：n個の、s面のサイコロ＋plus（「2d6＋2」なら { n: 2, s: 6, plus: 2 }）。画面には「4〜14」のように幅で出す */
+export interface Dice {
+  n: number;
+  s: number;
+  plus: number;
+}
+
 export interface CharacterDef {
   id: string;
   name: string;
@@ -120,6 +127,8 @@ export interface CharacterDef {
   profile: string;
   stats: Record<Stat, number>;
   traitSets: [TraitSetDef, TraitSetDef];
+  /** 最初から同行している仲間（美穂の千鶴。V1.0計画の決定2） */
+  companion?: string;
   /** 選択画面に出すか */
   available: boolean;
   /** 解放キャラ：周回の記録で条件を満たすと選べる（GDD 14.1）。なければ最初から選べる */
@@ -146,7 +155,7 @@ export interface ItemDef {
   /** 武器・防具の耐久 */
   durability?: number;
   /** strongApCut：強攻撃のAPがこの分だけ少ない（特注の大型レンチなど） */
-  weapon?: { weight: WeaponWeight; damage: number; accuracy: number; pushBonus: number; noise: number; strongApCut?: number };
+  weapon?: { weight: WeaponWeight; damage: Dice; accuracy: number; pushBonus: number; noise: number; strongApCut?: number };
   /** 装備しているあいだの能力値の上乗せ（上限10を超えてよい） */
   statBonus?: Partial<Record<Stat, number>>;
   /** shakeBonus：「拘束を解く」の判定に足す（防咬手袋） */
@@ -354,6 +363,12 @@ export interface CombatText {
   strong: Record<WeaponStyle, string[]>;
   miss: Record<'fist' | 'swing' | 'spear', string[]>;
   flee: Record<'rain' | 'outdoor' | 'indoor', string[]>;
+  /** 出目10の会心の一撃（当たった文のあとに続ける） */
+  crit: string[];
+  /** 力をためた大きな一撃の前ぶれ（エコーズと、人間） */
+  heavySign: { echo: string[]; human: string[] };
+  /** 動いている主に、攻撃が深く入らなかったとき */
+  guarded: string[];
   strongMiss: string[];
   throat: string[];
   push: string[];
@@ -410,6 +425,15 @@ export interface EnemyDef {
   groupChance?: number;
   /** 動けるあいだ、毎ラウンドこの分だけ騒音が増える（叫び手など）。狙って当てると止まる */
   screamNoise?: number;
+  /** 声・噛みつきで減る精神力（なければふつうの2。群れの噛みつきは1） */
+  mindPower?: number;
+  /** 動けるあいだ、毎ターン近くにいるだけで減る精神力（叫び手） */
+  mindAura?: number;
+  /**
+   * 主だけの動き（V1.0計画の10）。charge：力をためて大ダメージ、double：1ターンに2回噛む、
+   * growing：放っておくと噛みつきが増える、noisy：騒音が高いほど噛みつきが増える、mending：3ターンごとに体力が戻る
+   */
+  bossMove?: 'charge' | 'double' | 'growing' | 'noisy' | 'mending';
   /** 敵の行動の重み */
   contactPool: { intent: IntentKind; weight: number }[];
   /** エコーズの残響（人間の敵にはない） */
@@ -1098,6 +1122,8 @@ export interface EnemyState {
   answered: number;
   /** 応えられて戦闘から離れていった（倒したことにはならない） */
   gone?: boolean;
+  /** 次の噛みつき・殴りが、力をためた大きな一撃になる（前のターンに前ぶれを出す。古いセーブにはない） */
+  heavy?: boolean;
   /** 応え方を間違えて激昂した分の攻撃力上昇 */
   rage: number;
   /** 最後の応え方が正しかった（台詞を選ぶためだけに使う） */

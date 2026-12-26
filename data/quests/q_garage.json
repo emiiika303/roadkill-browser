@@ -705,6 +705,10 @@
                 "text": "肩が当たって、棚が大きく揺れた。\n工具が、音を立てて床に散らばる。\n車の下の息づかいが、止まった。",
                 "effects": [
                   {
+                    "type": "hp",
+                    "value": -2
+                  },
+                  {
                     "type": "quest",
                     "action": "setStage",
                     "stageId": "a3"
@@ -1754,6 +1758,10 @@
                 "text": "担架に足が当たり、地面に落ちた。\n金属の音が、玄関じゅうに響く。\n建物の中で、誰かが笑った。",
                 "effects": [
                   {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
                     "type": "noise",
                     "value": 2
                   }
@@ -2295,7 +2303,7 @@
                 "effects": [
                   {
                     "type": "hp",
-                    "value": -1
+                    "value": -2
                   },
                   {
                     "type": "noise",
@@ -2347,6 +2355,10 @@
               "failure": {
                 "text": "間違えて、別の線を抜いた。\n「マタノォォ……オコシヲォォ……」\nしゃべっていたのは、録音ではなかった。",
                 "effects": [
+                  {
+                    "type": "mind",
+                    "value": -2
+                  },
                   {
                     "type": "noise",
                     "value": 2

@@ -650,6 +650,10 @@
                 "text": "足もとの石が、川へ落ちた。\n二十三の顔が、同時にこちらを向く。\n草の中にふせて、列が前を向くまで、\nじっと待った。",
                 "effects": [
                   {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
                     "type": "noise",
                     "value": 2
                   }
@@ -711,6 +715,10 @@
               "failure": {
                 "text": "膝まで、いっぺんに引きこまれた。\n缶が流れ、泥水を飲む。\n必死でつかんだ草は、堤防の上\n——あの列の、すぐ足もとだった。",
                 "effects": [
+                  {
+                    "type": "hp",
+                    "value": -3
+                  },
                   {
                     "type": "quest",
                     "action": "setStage",
@@ -1887,6 +1895,10 @@
                 "text": "右と左を、間違えた。\n三十人の動きが、ぴたりと止まる。\n「…ハジメカラァ……ヤリナオシィッ！」\n詰所まで、全力で走った。",
                 "effects": [
                   {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
                     "type": "noise",
                     "value": 2
                   }
@@ -2016,6 +2028,10 @@
               "failure": {
                 "text": "腰に、太い腕が回った。\n体が浮いて、背中にかつがれる。\n「…イキテルゥ……イキテルゾォォッ！」",
                 "effects": [
+                  {
+                    "type": "addCondition",
+                    "conditionId": "rib_crack"
+                  },
                   {
                     "type": "combat",
                     "enemies": [

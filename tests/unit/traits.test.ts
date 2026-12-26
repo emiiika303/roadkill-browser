@@ -143,6 +143,7 @@ describe('レベルアップの特性（P3手直し）', () => {
 
   it('［打ち解け上手］［肝っ玉］で、仲間と話したときの信頼・恐怖の変化が大きくなる', () => {
     let s = inHub(1, 'miho', 'miho_a');
+    s.companions = [];
     applyEffect(ctxOf(s), { type: 'recruit', companionId: 'gen' });
     s.player.levelTraits = ['lt_easygoing', 'lt_miho_guts'];
     const st = s.companions[0]!;

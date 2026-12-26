@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, EDGE_LABEL, enemyLine, intentLabel, OPENING_LABEL, talkReady, weaponWeightText } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, EDGE_LABEL, enemyLine, intentLabel, OPENING_LABEL, talkReady, UNARMED, weaponRange, weaponWeightText, biteCount, bossGuarded } from '../core/combat';
 import { buyCheck, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { letterOf, meOf, type Side, splitLog, titleOf, whoOf } from '../core/narrate';
@@ -50,6 +50,8 @@ import {
   nextLevelXp,
   periodOf,
   neededForQuest,
+  shaken,
+  SHAKEN_AT,
 } from '../core/rules';
 import {
   type CombatAction,
@@ -670,6 +672,12 @@ export function mountGame(
     `DAY ${String(dayOf(clock)).padStart(2, '0')} / ${String(hourOf(clock)).padStart(2, '0')}:${String(clock % 60).padStart(2, '0')} ${periodOf(clock)}`;
 
   /** 体力・精神・絶望（現在値／最大値）。通常のHUDと戦闘の上の欄で使う */
+  /** 気配（騒音の残り）の出し方：目盛り。［数字で分かる］特性があれば数字 */
+  const noiseText = (noise: number): string => {
+    if (hasTrait(state, c, 'showNoiseNumber')) return `${noise}/10`;
+    const n = Math.min(5, Math.ceil(noise / 2));
+    return '■'.repeat(n) + '□'.repeat(5 - n);
+  };
   const vitalBars = (): string => {
     const s = state;
     const p = s.player;
@@ -692,7 +700,7 @@ export function mountGame(
       chips.push(`<button type="button" class="chip alert cond" data-cond="infection">感染${p.infection}%・${stage}${stopped ? '（抑制中）' : ''}</button>`);
     }
     if (p.fatigue > 0) chips.push(`<button type="button" class="chip alert cond">疲労${p.fatigue}</button>`);
-    if (p.mind <= 5) chips.push('<button type="button" class="chip alert cond">動揺</button>');
+    if (shaken(s)) chips.push('<button type="button" class="chip alert cond">動揺</button>');
     for (const x of p.conditions) chips.push(`<button type="button" class="chip alert cond" data-cond="${x.id}">${esc(byId(c.conditions, x.id).name)}</button>`);
     return chips.join('');
   };
@@ -719,19 +727,17 @@ export function mountGame(
     barsEl.innerHTML = vitalBars();
     statsEl.innerHTML = STATS.map((st) => `<div><dt>${STAT_NAME[st]}</dt><dd>${effectiveStat(s, c, st)}</dd></div>`).join('');
     const noise = s.areaNoise[s.locationId] ?? 0;
-    const showNum = !!hasTrait(s, c, 'showNoiseNumber');
-    const meter = '■'.repeat(Math.min(5, Math.ceil(noise / 2))) + '□'.repeat(5 - Math.min(5, Math.ceil(noise / 2)));
     const meta: string[] = [
       `<span>Lv${p.level}${p.pendingLevelUps ? '↑' : ''}</span>`,
       `<span>XP ${p.xp}/${nextLevelXp(p.level)}</span>`,
-      `<span class="meta-noise">気配 ${showNum ? `${noise}/10` : meter}</span>`,
+      `<span class="meta-noise">気配 ${noiseText(noise)}</span>`,
       `<span>${planCount(s, c)}</span>`,
       `<span>${esc(byId(c.calamities, s.calamityId).name)}</span>`,
     ];
     const comps = presentCompanions(s);
     if (comps.length) meta.push(`<span>同行 ${comps.map((x) => esc(companionDef(c, x.id).name) + (x.status === 'bitten' ? '（傷）' : '')).join('・')}</span>`);
     metaEl.innerHTML = meta.join('');
-    hudNoiseEl.textContent = `気配 ${showNum ? `${noise}/10` : meter}`;
+    hudNoiseEl.textContent = `気配 ${noiseText(noise)}`;
     // 上の欄は2行に縮めておく。押すと、能力値まで開く
     const small = canShrink();
     screenEl.classList.toggle('compact', small && !hudOpen);
@@ -1664,7 +1670,8 @@ export function mountGame(
         <div class="cbp-name">${esc(def.epithet ?? def.name + letterOf(c, cs, sel))}</div>${def.epithet ? `<div class="cbp-who">${esc(whoOf(c, cs, sel))}</div>` : ''}
         <div class="cbp-hp">HP <b>${Math.max(0, sel.hp)}</b>/${def.hp}</div>
         <span class="bar cbp-bar"><i style="width:${Math.max(0, (sel.hp / def.hp) * 100)}%"></i></span>
-        <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}</span></div>
+        <div class="cbp-intent"><b>予兆：${esc(intent.sign)}</b><span class="${danger ? 'danger' : ''}">→ ${esc(intent.action)}${sel.intent === 'bite' && biteCount(c, cs, sel) > 1 ? `×${biteCount(c, cs, sel)}` : ''}</span></div>
+        ${bossGuarded(c, sel) ? '<div class="cbp-row"><span>動いているあいだは、深く入らない</span></div>' : ''}
         ${sel.rage || def.screamNoise ? `<div class="cbp-row">${sel.rage ? `<span class="bad hot">激昂 攻撃+${sel.rage}</span>` : ''}${def.screamNoise ? (sel.silenced ? '<span>叫べない</span>' : `<span class="bad">叫ぶ 騒音+${def.screamNoise}（狙って当てると止まる）</span>`) : ''}</div>` : ''}
         <div class="cbp-line${def.human ? '' : ' voice'}"></div>
         ${
@@ -1961,7 +1968,7 @@ export function mountGame(
       if (id === 'flee' && cs.bossFight) continue;
       const cmd: Cmd = {
         label: def.label,
-        sub: check.ok ? ACTION_KIND[id] : (check.reason ?? ''),
+        sub: check.ok ? (id === 'attack' || id === 'strong' ? weaponRange(state, c, id === 'strong').join('〜') : ACTION_KIND[id]) : (check.reason ?? ''),
         ap: actionAp(state, c, id),
         disabled: !check.ok,
         run: () => {
@@ -2251,6 +2258,7 @@ export function mountGame(
       const status =
         sel.kind === 'locked' ? '封鎖中（P4以降で行けるようになる）' : sel.id === s.locationId ? 'ここにいる' : cost ? '' : '道がふさがれている';
       const rows: [string, string][] = [['危険度', risk]];
+      if (sel.kind === 'area') rows.push(['気配', noiseText(s.areaNoise[sel.id] ?? 0)]);
       if (sel.kind === 'area') rows.push(['見つかる物', `${esc(easyFinds(s, c, sel.id).join('・'))}など`]);
       if (cost) {
         const via = cost.path.slice(1, -1).map((id) => byId(c.locations, id).name.replace(/（.*）/, ''));
@@ -2483,7 +2491,7 @@ export function mountGame(
       return `<div class="pv-cond"><div class="pv-cond-name">${esc(d.name)}</div><div>影響：${esc(d.description)}</div><div class="dim">治し方：${esc(cureText(c, x.id))}</div></div>`;
     });
     if (p.fatigue > 0) others.push(`<div class="pv-cond"><div class="pv-cond-name">疲労${p.fatigue}</div><div>影響：すべての判定−${p.fatigue}</div><div class="dim">治し方：休む</div></div>`);
-    if (p.mind <= 5) others.push('<div class="pv-cond"><div class="pv-cond-name">動揺</div><div>影響：判定−1（精神力5以下）</div><div class="dim">治し方：精神力を6以上に戻す</div></div>');
+    if (shaken(s)) others.push(`<div class="pv-cond"><div class="pv-cond-name">動揺</div><div>影響：判定−${shaken(s)}（精神力${SHAKEN_AT[0]}以下で−1、${SHAKEN_AT[1]}以下で−2）</div><div class="dim">治し方：精神力を${SHAKEN_AT[0] + 1}以上に戻す</div></div>`);
     html += others.length ? others.join('') : '<div class="pv-none">そのほかの状態異常：なし</div>';
     condSec.insertAdjacentHTML('beforeend', html);
     infoEl.appendChild(condSec);
@@ -2495,7 +2503,7 @@ export function mountGame(
     const now: string[] = [];
     if (p.fatigue > 0) now.push(`疲労 −${p.fatigue}`);
     if (night > 0) now.push(`夜 −${night}`);
-    if (p.mind <= 5) now.push('動揺 −1');
+    if (shaken(s)) now.push(`動揺 −${shaken(s)}`);
     if (infectionCheckMod(s)) now.push(`感染 ${signed(infectionCheckMod(s))}`);
     folds.innerHTML =
       foldHtml('profile', '人物プロフィール', quoteHtml(ch) + profileHtml(ch)) +
@@ -2621,7 +2629,7 @@ export function mountGame(
     const s = state;
     const parts: string[] = [];
     const w = s.equipment.weapon ? byId(c.items, s.equipment.weapon.itemId).weapon : undefined;
-    parts.push(w ? weaponWeightText(w) : '素手・攻撃4AP／強攻撃6AP');
+    parts.push(w ? weaponWeightText(w) : `素手・${weaponWeightText(UNARMED)}`);
     const bonus: Partial<Record<Stat, number>> = {};
     for (const slot of SLOTS) {
       const e = s.equipment[slot];
@@ -3004,7 +3012,7 @@ export function mountGame(
     labelEl.textContent = state.phase === 'prologue' ? (pro.scenes?.[pro.at]?.title ?? '灰見市') : view === 'after' ? '戦闘終了' : state.phase === 'combat' ? 'ENCOUNTER' : sceneName();
     rightEl.textContent = view === 'after' ? `TURN ${String(state.combat?.round ?? 0).padStart(2, '0')}` : state.phase === 'combat' || state.phase === 'result' ? '' : shownPeriod();
     renderQuestMark();
-    cmdWin.classList.toggle('shaken', state.player.mind <= 5 && settings.fx !== 'off' && settings.shake);
+    cmdWin.classList.toggle('shaken', shaken(state) > 0 && settings.fx !== 'off' && settings.shake);
     footEl.innerHTML = '';
     if (view !== 'combat') {
       cbHeadEl.innerHTML = '';

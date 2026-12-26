@@ -43,7 +43,7 @@
               "effects": [
                 {
                   "type": "hp",
-                  "value": -1
+                  "value": -2
                 },
                 {
                   "type": "mind",

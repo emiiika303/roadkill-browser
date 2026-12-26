@@ -37,6 +37,8 @@ import {
   addMaterial,
   addTime,
   areaRisk,
+  encounterChance,
+  ENCOUNTER,
   hasCondition,
   canAddItem,
   changeDespair,
@@ -50,7 +52,6 @@ import {
   gainXp,
   STAT_CAP,
   LEVEL_RECOVER,
-  despairStage,
   evalCondition,
   hasTrait,
   traitsOf,
@@ -205,6 +206,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     } else addItem(ctx, it.itemId, it.qty);
   }
   for (const m of set.startingMaterials) addMaterial(ctx, m.materialId, m.qty);
+  if (ch.companion) recruit(ctx, ch.companion);
   // 図鑑で正体の分かっているエコーズは、最初から解読済み（GDD 8.2-5）
   for (const id of s.carry.decoded) decode(ctx, id);
   for (const t of set.effects) {
@@ -452,7 +454,8 @@ function startEncounter(ctx: Ctx, exploring: boolean, line: string): void {
   // 去った仲間が「呼ぶ者」として現れることがある（GDD 12.4）
   const caller = rollCaller(ctx);
   // 影のある場所では、まず正体の分からない影を見せる（GDD C70）。戦闘になるかは、正体と選び方で決まる
-  const shade = caller ? null : pickShade(ctx);
+  // ときどき、前置きなしで襲われる
+  const shade = caller || rng.next() < ENCOUNTER.noShade ? null : pickShade(ctx);
   if (shade) {
     setResult(ctx, '');
     startEvent(ctx, shade);
@@ -532,8 +535,7 @@ function moveTo(ctx: Ctx, to: string): boolean {
   s.locationId = to;
   if (checkDefeat(ctx)) return false;
   if (dest.kind === 'area') {
-    const chance = (areaRisk(s, c, to) * 4 + (s.areaNoise[to] ?? 0) * 4 + despairStage(s.despair) * 5) / 100;
-    if (rng.next() < chance) {
+    if (rng.next() < encounterChance(s, c, to, 'move')) {
       startEncounter(ctx, false, `${dest.name}に入ったところで、何かが動いた。`);
       return true;
     }
@@ -664,16 +666,14 @@ function explore(ctx: Ctx): void {
       e.conditions.every((cond) => evalCondition(s, c, cond)),
   );
   const sense = !!hasTrait(s, c, 'fragmentSense');
-  const noise = s.areaNoise[s.locationId] ?? 0;
-  // 前の「探索」と「慎重な探索（遭遇は半分）」の中間（GDD C81）
-  const encounterWeight = Math.floor((4 + areaRisk(s, c, s.locationId) * 2 + noise * 2 + despairStage(s.despair) * 2) * 0.75);
+  // 先に、敵に会うかを決める。会わなければ、出来事を引く
+  const met = rng.next() < encounterChance(s, c, s.locationId, 'explore');
   type Pick = { kind: 'event'; ev: EventDef } | { kind: 'encounter' } | { kind: 'scavenge' };
   const table: { value: Pick; weight: number }[] = [
     ...candidates.map((ev) => ({ value: { kind: 'event' as const, ev }, weight: eventWeight(s, c, ev, sense) })),
-    { value: { kind: 'encounter' }, weight: encounterWeight },
     { value: { kind: 'scavenge' }, weight: candidates.length > 0 ? 6 : 14 },
   ];
-  const pick = rng.weighted(table) ?? { kind: 'scavenge' };
+  const pick: Pick = met ? { kind: 'encounter' } : (rng.weighted(table) ?? { kind: 'scavenge' });
   if (pick.kind !== 'scavenge') {
     if (omen) s.pendingOmen = omen;
     keepFinds();
@@ -986,6 +986,7 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
         ...(ev && INDOOR_SCENES.has(ev.sceneId) ? { indoor: true } : {}),
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
         onWin: eff.onWin ?? null,
+        ...(bossHint(s) ? { hint: true } : {}),
         ...(eff.edge ? { edge: eff.edge } : {}),
         ...(eff.open ? { open: eff.open } : {}),
         ...(eff.voice ? { voice: eff.voice } : {}),
@@ -1070,6 +1071,12 @@ export function questState(s: RunState, questId: string): QuestState {
 /** いま場面を進めているクエスト（なければ null） */
 export function currentQuest(s: RunState): QuestState | null {
   return s.currentQuestId ? (s.quests.find((x) => x.questId === s.currentQuestId) ?? null) : null;
+}
+
+/** 主の応え方の手がかりを持っているか：寄り道を果たした、または謎の決め手をつかんだ */
+export function bossHint(s: RunState): boolean {
+  const qs = currentQuest(s);
+  return !!qs && (qs.sub === 'done' || (s.flags[keyClueFlag(qs.questId)] ?? false));
 }
 
 /** 集めた部品の数の出し方（どの画面でも同じ） */

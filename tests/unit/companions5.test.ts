@@ -15,6 +15,7 @@ function ctxOf(s: RunState): Ctx {
 /** 仲間を1人連れて拠点にいる状態 */
 function withCompanion(id: string, seed = 3, trust?: number): RunState {
   let s = newRun(c, 'miho', 'miho_a', seed);
+  s.companions = []; // 美穂は最初から千鶴がいるので、外してから
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
   applyEffect(ctxOf(s), { type: 'recruit', companionId: id });

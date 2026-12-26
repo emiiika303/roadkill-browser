@@ -48,9 +48,10 @@ describe('仲間に頼む（P4）', () => {
     expect(canReserve(s, c, [], a).ok).toBe(true);
     expect(canReserve(s, c, [a], a).ok).toBe(false);
     expect(canReserve(s, c, [], { ...a, companionId: 'sayuri' }).ok).toBe(false);
-    // 攻撃4AP＋頼む4AP＝8AP。もう1回攻撃（4AP）は入らない
+    // 攻撃3AP＋頼む4AP＋攻撃3AP＝10AP（素手）。もう1回攻撃は入らない
     const t = a.target!;
-    expect(canReserve(s, c, [{ action: 'attack', target: t }, a], { action: 'attack', target: t }).ok).toBe(false);
+    const hit: CombatAction = { action: 'attack', target: t };
+    expect(canReserve(s, c, [hit, a, hit], hit).ok).toBe(false);
     const next = step(s, { type: 'combatExecute', actions: [a] }, c);
     if (!next.combat!.over) expect(canReserve(next, c, [], ask(next, 'gen')).ok).toBe(false);
   });
@@ -74,6 +75,8 @@ describe('仲間に頼む（P4）', () => {
     let failures = 0;
     for (let seed = 1; seed <= 40; seed++) {
       const s = fight('chizuru', seed, ['BOSS_OLDMAN']);
+      const hp = s.combat!.enemies[0]!.hp;
+      s.combat!.enemies[0]!.intent = 'stunned';
       const st = s.companions[0]!;
       const t = step(s, { type: 'combatExecute', actions: [ask(s, 'chizuru')] }, c);
       const after = t.companions[0]!;
@@ -82,11 +85,11 @@ describe('仲間に頼む（P4）', () => {
       if (ok) {
         successes++;
         expect(after.trust).toBe(st.trust + ASK_TRUST);
-        expect(t.combat!.enemies[0]!.hp).toBe(14 - 4);
+        expect(t.combat!.enemies[0]!.hp).toBe(hp - 6);
       } else {
         failures++;
         expect(after.trust).toBe(st.trust);
-        expect(t.combat!.enemies[0]!.hp).toBe(14);
+        expect(t.combat!.enemies[0]!.hp).toBe(hp);
       }
     }
     expect(successes).toBeGreaterThan(0);

@@ -19,6 +19,8 @@ function inHub(seed = 1, char = 'miho', set = 'miho_a'): RunState {
   let s = foundRun(c, char, set, seed);
   s = step(s, { type: 'begin' }, c);
   s = step(s, { type: 'ackNotice' }, c);
+  s.companions = []; // 美穂は最初から千鶴がいるので、外す
+  s.knownRecipes = s.knownRecipes.filter((r) => r !== 'r_hot_meal' || char !== 'miho');
   return s;
 }
 
@@ -211,6 +213,7 @@ describe('アイテム50個（P4後半⑤）', () => {
     const teach: Record<string, string> = { chizuru: 'r_hot_meal', makoto: 'r_repair_kit', sayuri: 'r_suppressant' };
     for (const [id, recipe] of Object.entries(teach)) {
       const t = inHub();
+      expect(t.companions).toHaveLength(0);
       expect(t.knownRecipes).not.toContain(recipe);
       applyEffect(ctxOf(t), { type: 'recruit', companionId: id });
       expect(t.knownRecipes).toContain(recipe);

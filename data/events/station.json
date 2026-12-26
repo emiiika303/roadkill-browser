@@ -62,6 +62,10 @@
               "text": "トランクのロックが外れた瞬間、盗難よけのブザーが鳴り響いた。",
               "effects": [
                 {
+                  "type": "despair",
+                  "value": 1
+                },
+                {
                   "type": "noise",
                   "value": 3
                 }
@@ -358,12 +362,12 @@
               "text": "暗闇の奥で、何かが動いた。\n振り返らずに走って、入口まで戻った。",
               "effects": [
                 {
-                  "type": "mind",
-                  "value": -2
+                  "type": "addCondition",
+                  "conditionId": "nightmare"
                 },
                 {
-                  "type": "noise",
-                  "value": 2
+                  "type": "mind",
+                  "value": -2
                 }
               ],
               "fx": "shake"

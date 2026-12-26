@@ -662,6 +662,10 @@
                 "text": "シャッターが、大きな音を立てた。\n「…モォ……イイカァイ……」\n声が、すぐとなりの庭から聞こえた。\n植え込みで、じっと息を止めた。",
                 "effects": [
                   {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
                     "type": "noise",
                     "value": 2
                   }
@@ -727,6 +731,10 @@
               "failure": {
                 "text": "「…ミィツケタァァ……」\n穴の上に、笑った顔があった。\nタイヤの山ごと倒して、\n表の通りまで走った。",
                 "effects": [
+                  {
+                    "type": "mind",
+                    "value": -2
+                  },
                   {
                     "type": "quest",
                     "action": "setStage",
@@ -1906,6 +1914,10 @@
                 "text": "旗の棒が、目の前に下りてきた。\n「…マダァ……アカデスゥッ！」\n夢中でくぐって、校舎まで走った。",
                 "effects": [
                   {
+                    "type": "mind",
+                    "value": -1
+                  },
+                  {
                     "type": "noise",
                     "value": 2
                   }
@@ -2452,6 +2464,10 @@
               "failure": {
                 "text": "『うしろに　います』\n読んだとたん、背中に何かが触れた。\n悲鳴を上げて、交番まで走った。",
                 "effects": [
+                  {
+                    "type": "addCondition",
+                    "conditionId": "nightmare"
+                  },
                   {
                     "type": "noise",
                     "value": 2

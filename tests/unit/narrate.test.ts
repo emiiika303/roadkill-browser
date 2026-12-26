@@ -49,7 +49,9 @@ describe('戦闘の語り', () => {
         const e = s.combat!.enemies.find((x) => x.enemyId === 'EN01')!;
         if (e.intent !== 'stunned' && s.combat!.enemies.length === 1) {
           const last = rows(s).at(-1)!.text;
-          expect(N.sign[e.intent as 'bite']!.map(fill), intentLabel(c, e).action).toContain(last);
+          // 大きな一撃の前ぶれは、ふつうの噛みつきと違う文
+          const signs = e.heavy ? c.combatText.heavySign.echo.map((x) => x.split('\n')[1]!) : N.sign[e.intent as 'bite']!;
+          expect(signs.map(fill), intentLabel(c, e).action).toContain(last);
         }
         s = run(s, []);
       }

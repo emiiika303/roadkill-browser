@@ -680,6 +680,10 @@
                 "text": "坂の途中で、点滴の台を倒した。\n金属の音が、地下の奥まで響く。\n発電機のそばで、誰かが\nゆっくりと立ち上がった。",
                 "effects": [
                   {
+                    "type": "despair",
+                    "value": 1
+                  },
+                  {
                     "type": "noise",
                     "value": 2
                   }
@@ -736,6 +740,10 @@
               "failure": {
                 "text": "重い。抱えたとたん、足がもつれた。\nバッテリーが床に落ちて、\n地下じゅうに、大きな音が響いた。",
                 "effects": [
+                  {
+                    "type": "hp",
+                    "value": -2
+                  },
                   {
                     "type": "quest",
                     "action": "setStage",
@@ -2472,6 +2480,10 @@
               "failure": {
                 "text": "一歩、まちがえた。\nはさみの音が止まる。\n客のほうが先に、こちらを向いた。\n夢中で、店の前を走り抜けた。",
                 "effects": [
+                  {
+                    "type": "mind",
+                    "value": -1
+                  },
                   {
                     "type": "noise",
                     "value": 2

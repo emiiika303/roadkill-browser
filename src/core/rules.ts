@@ -186,8 +186,8 @@ export function addTime(ctx: Ctx, minutes: number): void {
     if (perHour !== 0) changeHp(ctx, perHour * hours, '失血');
   }
 
-  // 気配（騒音の残り）は30分ごとに1減る
-  const ticks = Math.floor(after / 30) - Math.floor(before / 30);
+  // 気配（騒音の残り）は3時間ごとに1減る（GDD C2）
+  const ticks = Math.floor(after / NOISE_FADE_MINUTES) - Math.floor(before / NOISE_FADE_MINUTES);
   if (ticks > 0) {
     for (const key of Object.keys(s.areaNoise)) {
       s.areaNoise[key] = Math.max(0, (s.areaNoise[key] ?? 0) - ticks);
@@ -451,6 +451,23 @@ export function rollLoot(ctx: Ctx, poolId: string): void {
 }
 
 /** エリアの危険度（崩壊で上がった分を足す） */
+/** 気配が1減るまでの時間 */
+export const NOISE_FADE_MINUTES = 180;
+
+/** ふつうの敵に会う確率（％）：危険度1・気配1・絶望値の段階1ごと。上限つき */
+export const ENCOUNTER = {
+  explore: { risk: 10, noise: 6, despair: 3, max: 70 },
+  move: { risk: 6, noise: 5, despair: 5, max: 70 },
+  /** 影の前置きなしに襲われる割合 */
+  noShade: 0.3,
+};
+
+/** 探索・移動で、ふつうの敵に会う確率（0〜1） */
+export function encounterChance(s: RunState, c: Content, locId: string, how: 'explore' | 'move'): number {
+  const x = ENCOUNTER[how];
+  return Math.min(x.max, areaRisk(s, c, locId) * x.risk + (s.areaNoise[locId] ?? 0) * x.noise + despairStage(s.despair) * x.despair) / 100;
+}
+
 export function areaRisk(s: RunState, c: Content, locId: string): number {
   let risk = byId(c.locations, locId).risk;
   for (const id of s.worldChanges) {
@@ -475,13 +492,17 @@ export function effectiveStat(s: RunState, c: Content, stat: Stat): number {
   return v;
 }
 
+/** 動揺：精神力が10以下で判定−1、5以下で−2 */
+export const SHAKEN_AT = [10, 5] as const;
+export const shaken = (s: RunState): number => SHAKEN_AT.filter((x) => s.player.mind <= x).length;
+
 /** 判定に足す値：能力値＋状態・疲労・夜・動揺の補正 */
 export function checkMod(s: RunState, c: Content, stat: Stat): number {
   let mod = effectiveStat(s, c, stat);
   mod += conditionCheckMod(s, c, stat);
   mod -= s.player.fatigue;
   mod -= nightPenalty(s, c);
-  if (s.player.mind <= 5) mod -= 1; // 動揺
+  mod -= shaken(s);
   mod += infectionCheckMod(s);
   for (const b of traitsOf(s, c, 'checkBonus')) if (b.stat === stat) mod += b.value;
   mod += companionCheckBonus(s, c, stat);

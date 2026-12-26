@@ -11,7 +11,8 @@
     "w_machete": "blade",
     "w_fire_axe": "axe",
     "w_nail_bat": "nail",
-    "w_pipe_spear": "spear"
+    "w_pipe_spear": "spear",
+    "w_home_knife": "blade"
   },
   "hit": {
     "fist": [
@@ -232,5 +233,22 @@
     "after": [
       "{item}の腕に、歯の跡がある。\n噛まれていた。"
     ]
-  }
+  },
+  "crit": [
+    "手ごたえが、深い。\n{who}の動きが、一瞬止まった。",
+    "{me}の一撃が、急所に入った。\n{who}が、大きくよろめく。"
+  ],
+  "heavySign": {
+    "echo": [
+      "{who}が、大きく息を吸った。\n肩が、ゆっくりと持ち上がる。",
+      "{who}の足が止まった。\n体を低くして、力をためている。"
+    ],
+    "human": [
+      "{who}が、両手で握り直した。\n大きく、うしろへ振りかぶる。"
+    ]
+  },
+  "guarded": [
+    "{who}は、腕で受けた。\n動きが、少しも止まらない。",
+    "当たったのに、{who}は\nこちらへ向かってくる。"
+  ]
 }

@@ -109,5 +109,9 @@ export function attackLine(t: Teller, who: string, kind: 'hit' | 'strong' | 'mis
 export function signLine(t: Teller, cs: CombatState, e: EnemyState): string {
   const n = defOf(t.c, e).narration;
   if (e.dead || e.intent === 'left' || e.intent === 'stunned') return '';
+  if (e.heavy) {
+    const kind = defOf(t.c, e).human ? 'human' : 'echo';
+    return tell(t, `heavySign.${kind}`, t.c.combatText.heavySign[kind], { who: whoOf(t.c, cs, e) });
+  }
   return tell(t, `${e.enemyId}.sign.${e.intent}`, n.sign[e.intent], { who: whoOf(t.c, cs, e) });
 }

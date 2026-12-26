@@ -175,6 +175,7 @@ describe('仲間（GDD 12章）', () => {
 
   it('美穂［母の強さ］は、仲間がいるときだけ精神力の減少が減る', () => {
     const s = inHub(1, 'miho', 'miho_b');
+    s.companions = [];
     s.player.mind = 10;
     applyEffect(ctxOf(s), { type: 'mind', value: -2 });
     expect(s.player.mind).toBe(8);

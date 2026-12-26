@@ -442,8 +442,8 @@
               "text": "匂いにむせた。目と喉が焼けるように痛い。",
               "effects": [
                 {
-                  "type": "hp",
-                  "value": -2
+                  "type": "addCondition",
+                  "conditionId": "burn"
                 },
                 {
                   "type": "material",

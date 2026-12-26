@@ -4,7 +4,7 @@
     "name": "帰宅者",
     "epithet": "帰らざる者",
     "lineage": "daily",
-    "hp": 9,
+    "hp": 13,
     "power": 2,
     "speed": 2,
     "damageType": "hp",
@@ -200,7 +200,7 @@
     "name": "通勤者",
     "epithet": "永劫の勤め人",
     "lineage": "daily",
-    "hp": 9,
+    "hp": 13,
     "power": 2,
     "speed": 4,
     "damageType": "hp",
@@ -394,7 +394,7 @@
     "name": "店員",
     "epithet": "歪んだ奉仕者",
     "lineage": "daily",
-    "hp": 8,
+    "hp": 11,
     "power": 2,
     "speed": 3,
     "damageType": "hp",
@@ -589,7 +589,7 @@
     "name": "配達員",
     "epithet": "凶報を運ぶ者",
     "lineage": "daily",
-    "hp": 10,
+    "hp": 14,
     "power": 3,
     "speed": 3,
     "damageType": "hp",
@@ -787,7 +787,7 @@
     "name": "看護婦",
     "epithet": "眠らぬ白衣",
     "lineage": "job",
-    "hp": 10,
+    "hp": 14,
     "power": 2,
     "speed": 3,
     "damageType": "hp",
@@ -981,7 +981,7 @@
     "name": "運転手",
     "epithet": "終着なき運転手",
     "lineage": "job",
-    "hp": 11,
+    "hp": 17,
     "power": 2,
     "speed": 2,
     "damageType": "hp",
@@ -1192,7 +1192,7 @@
     "name": "群れ",
     "epithet": "群れなす影",
     "lineage": "swarm",
-    "hp": 18,
+    "hp": 27,
     "power": 1,
     "speed": 3,
     "damageType": "both",
@@ -1378,7 +1378,7 @@
     "name": "最終便の運転手",
     "epithet": "終焉への運び手",
     "lineage": "special",
-    "hp": 14,
+    "hp": 21,
     "power": 3,
     "speed": 2,
     "damageType": "hp",
@@ -1433,7 +1433,7 @@
           "…マダァ……終点ジャァ……ナイィィ！！"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "乗客を全員降ろすまで、運転席を離れない。終点の合図があれば、自分も降りていく。",
       "lifeRecord": "最終便の運転士。横転のあと、最後まで乗客の名前を呼んでいた。",
       "weakness": {
@@ -1577,7 +1577,7 @@
     "name": "院長（医師）",
     "epithet": "慈悲なき名医",
     "lineage": "special",
-    "hp": 14,
+    "hp": 21,
     "power": 3,
     "speed": 3,
     "damageType": "both",
@@ -1628,7 +1628,7 @@
           "…起キテイルゥ……患者ハァ……"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "毎晩23時の回診を、まだ続けている。眠っている患者のことは、決して起こさない。",
       "lifeRecord": "灰見総合病院の院長。最初の症例を報告しなかったことを、日誌の最後に悔いていた。",
       "weakness": {
@@ -1758,14 +1758,15 @@
     ],
     "spriteId": "director",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "bossMove": "mending"
   },
   {
     "id": "BOSS_MANAGER",
     "name": "所長（巨体）",
     "epithet": "肥大せし管理者",
     "lineage": "special",
-    "hp": 16,
+    "hp": 24,
     "power": 3,
     "speed": 1,
     "damageType": "hp",
@@ -1816,7 +1817,7 @@
           "…アテサキィ……フメイィィ！！"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "届かなかった荷物を、まだ配り終えようとしている。配達済みの印を見せれば、仕事を終える。",
       "lifeRecord": "運送会社の営業所長。体を壊すほど働き、最後の日も夜食のパンを食べる暇がなかった。",
       "weakness": {
@@ -1949,14 +1950,15 @@
     ],
     "spriteId": "manager",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "bossMove": "charge"
   },
   {
     "id": "BOSS_OLDMAN",
     "name": "老人（帰宅者）",
     "epithet": "忘却の翁",
     "lineage": "special",
-    "hp": 14,
+    "hp": 21,
     "power": 3,
     "speed": 2,
     "damageType": "both",
@@ -2007,7 +2009,7 @@
           "ヴ……ア゛……フ縺コ……何処……"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "妻の名前を呼んでいる。「おかえり」の声が聞こえれば、足を止める。",
       "lifeRecord": "四十年、赤い車ばかり乗り継いだ人。助手席は、いつも空けてあった。",
       "weakness": {
@@ -2136,7 +2138,7 @@
     "name": "給油待ちの群れ",
     "epithet": "渇望の群衆",
     "lineage": "special",
-    "hp": 20,
+    "hp": 30,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -2188,7 +2190,7 @@
           "…ナラベェェ！！ ナラベェェ！！"
         ]
       },
-      "decodeDifficulty": 15,
+      "decodeDifficulty": 13,
       "revealText": "給油の順番を待ち続けている群れ。大きな機械の音がすれば、そちらへ流れていく。",
       "lifeRecord": "停電の夜、最後の給油を求めてスタンドに並んだ人たち。列は、朝まで動かなかった。",
       "weakness": {
@@ -2318,14 +2320,15 @@
     ],
     "spriteId": "swarm_gas",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "bossMove": "growing"
   },
   {
     "id": "BOSS_SWARM_HALF",
     "name": "スタンドを囲む群れ",
     "epithet": "狂宴の群衆",
     "lineage": "special",
-    "hp": 14,
+    "hp": 21,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -2377,7 +2380,7 @@
           "…消スナァ！！ 灯リヲォ……消スナァ！！"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "最後の給油を待ち続ける群れ。明かりのついた給油機に、順番どおりに並ぼうとする。",
       "lifeRecord": "停電の夜、最後の給油を求めてスタンドに並んだ人たち。列は、朝まで動かなかった。",
       "weakness": {
@@ -2507,13 +2510,14 @@
     ],
     "spriteId": "swarm_gas",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "bossMove": "growing"
   },
   {
     "id": "EN15_SAYURI",
     "name": "呼ぶ者（小百合）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -2674,13 +2678,14 @@
     "drop": [],
     "spriteId": "nurse",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_GEN",
     "name": "呼ぶ者（源さん）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -2841,13 +2846,14 @@
     "drop": [],
     "spriteId": "homecomer",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_CHIZURU",
     "name": "呼ぶ者（千鶴）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -3008,13 +3014,14 @@
     "drop": [],
     "spriteId": "clerk",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_OTSUKA",
     "name": "呼ぶ者（大塚）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -3175,13 +3182,14 @@
     "drop": [],
     "spriteId": "homecomer",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_MAKOTO",
     "name": "呼ぶ者（誠）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -3342,13 +3350,14 @@
     "drop": [],
     "spriteId": "courier",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_MIO",
     "name": "呼ぶ者（ミオ）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -3509,13 +3518,14 @@
     "drop": [],
     "spriteId": "student",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_KATO",
     "name": "呼ぶ者（加藤）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -3676,13 +3686,14 @@
     "drop": [],
     "spriteId": "guard",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN15_RITSU",
     "name": "呼ぶ者（律）",
     "lineage": "special",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -3843,14 +3854,15 @@
     "drop": [],
     "spriteId": "commuter",
     "areas": [],
-    "xp": 5
+    "xp": 5,
+    "mindPower": 3
   },
   {
     "id": "EN05",
     "name": "生徒",
     "epithet": "放課後なき生徒",
     "lineage": "daily",
-    "hp": 7,
+    "hp": 9,
     "power": 2,
     "speed": 4,
     "damageType": "hp",
@@ -4051,7 +4063,7 @@
     "name": "警備員",
     "epithet": "理性なき守衛",
     "lineage": "job",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 1,
     "damageType": "hp",
@@ -4247,7 +4259,7 @@
     "name": "叫び手",
     "epithet": "頭蓋を裂く声",
     "lineage": "mutant",
-    "hp": 8,
+    "hp": 10,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -4427,14 +4439,15 @@
       "station",
       "school"
     ],
-    "xp": 6
+    "xp": 6,
+    "mindAura": 1
   },
   {
     "id": "BOSS_PLATFORM",
     "name": "終電を待つ人々",
     "epithet": "帰路を失いし群衆",
     "lineage": "swarm",
-    "hp": 18,
+    "hp": 27,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -4482,7 +4495,7 @@
           "…ソノ電車ジャァ……ナイィィ……"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "最終電車を待ち続ける群れ。発車のベルと案内が鳴れば、群れはホームの端へ流れていく。",
       "lifeRecord": "あの夜、止まった終電を待っていた人たち。誰も、改札の外へは出なかった。",
       "weakness": {
@@ -4614,14 +4627,15 @@
     ],
     "spriteId": "swarm_platform",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "bossMove": "noisy"
   },
   {
     "id": "BOSS_BROADCAST",
     "name": "放送委員（生徒）",
     "epithet": "壊れた伝声者",
     "lineage": "special",
-    "hp": 14,
+    "hp": 21,
     "power": 3,
     "speed": 3,
     "damageType": "both",
@@ -4672,7 +4686,7 @@
           "…マダァ……残ッテイマスネェ……"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "下校の放送を、まだ続けている。全員が下校するまで、放送室を離れない。",
       "lifeRecord": "灰見第二中学校の放送委員。最後の日も、下校の放送を読み上げてから帰るつもりだった。",
       "weakness": {
@@ -4802,14 +4816,15 @@
     ],
     "spriteId": "broadcaster",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "mindPower": 3
   },
   {
     "id": "EN08",
     "name": "消防士",
     "epithet": "焦土を歩む者",
     "lineage": "job",
-    "hp": 11,
+    "hp": 18,
     "power": 3,
     "speed": 3,
     "damageType": "hp",
@@ -5021,7 +5036,7 @@
     "name": "巨体",
     "epithet": "底なしの飢え",
     "lineage": "mutant",
-    "hp": 12,
+    "hp": 24,
     "power": 3,
     "speed": 1,
     "damageType": "hp",
@@ -5220,7 +5235,7 @@
     "name": "釣り人",
     "epithet": "水辺を彷徨う者",
     "lineage": "daily",
-    "hp": 9,
+    "hp": 13,
     "power": 2,
     "speed": 2,
     "damageType": "hp",
@@ -5421,7 +5436,7 @@
     "name": "母親",
     "epithet": "縫い止められた母",
     "lineage": "daily",
-    "hp": 10,
+    "hp": 14,
     "power": 2,
     "speed": 2,
     "damageType": "hp",
@@ -5609,7 +5624,7 @@
     "name": "工場長（巨体）",
     "epithet": "狂える監督者",
     "lineage": "special",
-    "hp": 16,
+    "hp": 24,
     "power": 3,
     "speed": 2,
     "damageType": "both",
@@ -5664,7 +5679,7 @@
           "…ノウキハァ……キノウダァァ！！"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "納期に間に合わせようと、まだ工場を回している。仕上がった品を届ければ、ようやく手を止める。",
       "lifeRecord": "野口自動車整備の工場長。どんな車も納期どおりに仕上げるのが自慢だった。最後の夜も、一台の修理を急いでいた。",
       "weakness": {
@@ -5801,14 +5816,15 @@
     ],
     "spriteId": "foreman",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "bossMove": "double"
   },
   {
     "id": "BOSS_LEVEE",
     "name": "堤防の列",
     "epithet": "水際の連なり",
     "lineage": "swarm",
-    "hp": 20,
+    "hp": 30,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -5856,7 +5872,7 @@
           "…ウソダァ……マタァ……ウソダァ……"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "手をつないだまま、朝を待っている群れ。半鐘の音がすると、橋が開いたと思って歩きだす。",
       "lifeRecord": "最初の夜、北橋を渡ろうとした人たち。橋の手前で止められ、はぐれないように手をつないで、堤防に残った。",
       "weakness": {
@@ -5990,7 +6006,7 @@
     "name": "半分になった列",
     "epithet": "途切れた連なり",
     "lineage": "swarm",
-    "hp": 12,
+    "hp": 18,
     "power": 2,
     "speed": 3,
     "damageType": "both",
@@ -6038,7 +6054,7 @@
           "…橋ナンテェ……ナイィ……ナイィ……"
         ]
       },
-      "decodeDifficulty": 13,
+      "decodeDifficulty": 11,
       "revealText": "列の半分は、もう手を離した。残った半分も、半鐘の音を聞けば、橋が開いたと思って歩きだす。",
       "lifeRecord": "最初の夜、北橋を渡ろうとした人たち。橋の手前で止められ、はぐれないように手をつないで、堤防に残った。",
       "weakness": {
@@ -6172,7 +6188,7 @@
     "name": "少年の父親（呼ぶ者）",
     "epithet": "父だったもの",
     "lineage": "special",
-    "hp": 14,
+    "hp": 21,
     "power": 3,
     "speed": 3,
     "damageType": "both",
@@ -6223,7 +6239,7 @@
           "…ズルハァ……ダメダヨォォ！！"
         ]
       },
-      "decodeDifficulty": 14,
+      "decodeDifficulty": 12,
       "revealText": "息子とのかくれんぼを、まだ続けている。名前で呼ばれ、「もういいよ」と言われるまで、近所じゅうの戸を開けて回る。",
       "lifeRecord": "住宅街のタイヤ店の店主、健一。かくれんぼでは、いつもわざと最後に息子を見つけていた。",
       "weakness": {
@@ -6353,13 +6369,14 @@
     ],
     "spriteId": "father",
     "areas": [],
-    "xp": 15
+    "xp": 15,
+    "mindPower": 3
   },
   {
     "id": "HU01",
     "name": "略奪者",
     "lineage": "human",
-    "hp": 9,
+    "hp": 13,
     "power": 3,
     "speed": 3,
     "damageType": "hp",
@@ -6489,7 +6506,7 @@
     "id": "HU02",
     "name": "自警団",
     "lineage": "human",
-    "hp": 11,
+    "hp": 16,
     "power": 2,
     "speed": 2,
     "damageType": "hp",
@@ -6619,7 +6636,7 @@
     "id": "HU03",
     "name": "怯えた生存者",
     "lineage": "human",
-    "hp": 7,
+    "hp": 9,
     "power": 2,
     "speed": 4,
     "damageType": "hp",
@@ -6748,7 +6765,7 @@
     "id": "BOSS_HU_LEADER",
     "name": "給油所のリーダー",
     "lineage": "human",
-    "hp": 16,
+    "hp": 24,
     "power": 3,
     "speed": 3,
     "damageType": "hp",

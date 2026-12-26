@@ -36,6 +36,10 @@
               "text": "画面が暗くなった。電源が落ちたらしい。\n……廊下の奥で、足音がした。",
               "effects": [
                 {
+                  "type": "mind",
+                  "value": -1
+                },
+                {
                   "type": "noise",
                   "value": 1
                 }
@@ -130,7 +134,7 @@
               "effects": [
                 {
                   "type": "mind",
-                  "value": -1
+                  "value": -2
                 }
               ]
             }
@@ -204,6 +208,10 @@
             "failure": {
               "text": "伝票の束が崩れ、床に散らばった。\n……奥で、何かが身じろぎした。",
               "effects": [
+                {
+                  "type": "mind",
+                  "value": -1
+                },
                 {
                   "type": "noise",
                   "value": 2
