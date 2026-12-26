@@ -5,7 +5,9 @@ import { availableQuestStages, BARRICADE_MAX, exploreDespair, newRun, restDespai
 import type { RunState } from '../../src/core/types';
 import { CMD_ICONS, iconRows, iconSvg } from '../../src/ui/art/cmdIcons';
 import { ROOMS } from '../../src/ui/rooms';
-import { areaTiles, homeButton, roomMark, roomTiles, type Tile } from '../../src/ui/tiles';
+import { legalCommands, pickCommand } from '../../src/devtools/sim';
+import { Rng } from '../../src/core/rng';
+import { areaTiles, choiceTiles, homeButton, levelTiles, roomMark, roomTiles, shopTiles, type Tile } from '../../src/ui/tiles';
 import { foundRun } from './fixtures';
 
 function base(patch: (s: RunState) => void = () => {}): RunState {
@@ -140,5 +142,64 @@ describe('画面での呼び名', () => {
   it('タイルに「依頼」「クエスト」「サブ」は出ない', () => {
     const ts = [...ROOMS.flatMap((r) => roomTiles(base(), c, r)), ...c.locations.filter((l) => l.kind === 'area').flatMap((l) => areaTiles(area(l.id), c))];
     for (const t of ts) expect([t.label, ...t.sub].join()).not.toMatch(/依頼|クエスト|サブ|本編/);
+  });
+});
+
+describe('出来事・活路の選択肢のタイル', () => {
+  it('遊んで出会う場面のどれでも、押せる・押せないが実際と合い、判定には成功率、いる物には名前が出る', () => {
+    const icons = new Set<string>();
+    let seen = 0;
+    for (let seed = 1; seed <= 4; seed++) {
+      const r = new Rng(seed + 99);
+      let s = newRun(c, 'aoi', 'aoi_a', seed);
+      for (let i = 0; i < 500 && !s.outcome; i++) {
+        const cmd = pickCommand(s, c, legalCommands(s, c, r, 'questSub'), r, 'questSub');
+        if (!cmd) break;
+        s = step(s, cmd, c);
+        if (s.phase !== 'event' || s.event?.result) continue;
+        const ts = choiceTiles(s, c);
+        expect(new Set(ts.map((t) => t.key)).size).toBe(ts.length);
+        for (const t of ts) {
+          seen++;
+          icons.add(t.icon!);
+          if (t.icon === 'dice') expect(t.sub[0]).toMatch(/^(筋力|敏捷|知力|感覚|意志|魅力)・成功率\d+%$/);
+          if (t.icon === 'key') expect(t.sub[0]).toMatch(t.disabled ? /^要：[^［］]+$/ : /^✓ [^［］]+$/);
+          if ('cmd' in t.run && t.disabled) {
+            const { cmd: choose } = t.run;
+            expect(() => step(s, choose, c), t.label).toThrow();
+          }
+        }
+      }
+    }
+    expect(seen).toBeGreaterThan(50);
+    expect([...icons]).toEqual(expect.arrayContaining(['dice', 'step']));
+  });
+});
+
+describe('レベルアップのタイル', () => {
+  it('特性・能力値6つ・回復2つが出て、選ぶと1回ぶん減る。上限の能力値は押せない', () => {
+    const s = area('residential', (x) => {
+      x.player.level = 2;
+      x.player.pendingLevelUps = 1;
+      x.player.hp = 5;
+      x.player.stats.STR = 10;
+    });
+    const ts = levelTiles(s, c);
+    expect(ts.filter((t) => t.key?.startsWith('stat:'))).toHaveLength(6);
+    expect(ts.filter((t) => t.half).map((t) => t.icon)).toEqual(['heart', 'mind']);
+    expect(ts.some((t) => t.icon === 'star')).toBe(true);
+    expect(tile(ts, '筋力')).toMatchObject({ disabled: true, sub: ['いま 10/10（上限）'] });
+    for (const t of ts.filter((x) => !x.disabled)) if ('cmd' in t.run) expect(step(s, t.run.cmd, c).player.pendingLevelUps, t.label).toBe(0);
+  });
+});
+
+describe('八木質店のタイル', () => {
+  it('入ったところは「取引する」と「店を出る」だけ。貸しの数が出て、店を出られる', () => {
+    const s = step(area('shopping', (x) => (x.shop.credit = 24)), { type: 'shop', action: 'enter' }, c);
+    const ts = shopTiles(s);
+    expect(ts.map((t) => t.label)).toEqual(['取引する', '店を出る']);
+    expect(ts[0]).toMatchObject({ sub: ['帳面の貸し 24'], run: { panel: 'trade' } });
+    const leave = ts[1]!.run;
+    expect('cmd' in leave && step(s, leave.cmd, c).shop.inside).toBe(false);
   });
 });

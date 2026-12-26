@@ -13,8 +13,6 @@ import {
   blockedEdges,
   broadcastText,
   canCraft,
-  choiceAvailable,
-  choiceCheckMod,
   craftCost,
   craftMinutes,
   currentMainStage,
@@ -36,7 +34,6 @@ import { openLeads } from '../core/leads';
 import {
   areaRisk,
   checkMod,
-  chancePercent,
   clockText,
   cureText,
   dayOf,
@@ -49,11 +46,9 @@ import {
   hasTrait,
   hourOf,
   individualKnown,
-  LEVEL_RECOVER,
   maxHp,
   nextLevelXp,
   periodOf,
-  STAT_CAP,
   neededForQuest,
 } from '../core/rules';
 import {
@@ -90,7 +85,8 @@ import { type Cue, soundCues } from './audio/cues';
 import { easyFinds, whereToFind } from '../core/finds';
 import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, ROOMS, roomText } from './rooms';
-import { areaTiles, homeButton, isModRecipe, ROOM_TABS, roomMark, roomTiles, type Tile } from './tiles';
+import { areaTiles, choiceTiles, homeButton, isModRecipe, levelTiles, ROOM_TABS, roomMark, roomTiles, shopTiles, STAT_NAME, type Tile } from './tiles';
+import { hudHintDone, markHudHint } from './hints';
 import { type CmdIcon, iconSvg } from './art/cmdIcons';
 import { openDice } from './dice';
 import { fxClasses, jumpLevel, jumpSeen, markJump } from './pages';
@@ -102,7 +98,6 @@ import { clearRun, exportRun, saveRun } from './store';
 import { playCues, playSound, sfx, stopCues } from './audio/sound';
 
 const c = CONTENT;
-const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
 
 /** 変化の一覧の色分け：悪い変化は差し色 */
 function changeTone(text: string): string {
@@ -133,7 +128,7 @@ const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
 /** 持ち物の枠の数 */
 const INV_SLOTS = 8;
 
-type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'kitchen' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues';
+type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'kitchen' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues' | 'trade';
 
 interface Cmd {
   label: string;
@@ -217,8 +212,10 @@ export function mountGame(
   let planOpen = false;
   /** 人物画面：本人と仲間のどちらを見ているか、開いている折りたたみ */
   let personTab: 'self' | 'mates' = 'self';
+  /** 質店の取引：もらう・渡すのどちらを見ているか */
+  let tradeTab: 'buy' | 'sell' = 'sell';
   const personOpen = new Set<string>();
-  /** 拠点とエリアの上の欄を、顔・能力値まで開いているか（ふだんは2行に縮める） */
+  /** 上の欄を、顔・能力値まで開いているか（ふだんは2行に縮める） */
   let hudOpen = false;
   /** 拠点で見ている部屋（画面だけの状態。拠点を出ると居間に戻る） */
   let room: Room = 'living';
@@ -237,14 +234,15 @@ export function mountGame(
   // 画面の種類ごとに要らない欄をCSSで隠す。
   root.innerHTML = `
     <main class="screen game-screen" data-view="explore">
-      <section class="card hud">
+      <section class="card hud" aria-label="主人公の状態">
         <div class="hud-top"><span class="brand">ROADKILL</span><span class="hud-clock"></span><span class="hud-noise"></span><button type="button" class="menu-btn" aria-label="タイトルに戻る" title="タイトルに戻る">${EXIT_ICON}</button></div>
         <div class="hud-body">
-          <button type="button" class="hud-face"><img class="portrait" alt="" width="96" height="96"></button>
+          <img class="portrait" alt="" width="96" height="96">
           <div class="hud-bars"></div>
           <dl class="hud-stats" aria-label="能力値"></dl>
         </div>
         <div class="hud-foot"><span class="hud-alerts"></span><span class="hud-meta"></span></div>
+        <button type="button" class="hud-more" hidden></button>
       </section>
       <section class="card cb-head" aria-label="戦闘の状況"></section>
       <section class="card map-head" aria-label="都市マップ"></section>
@@ -310,7 +308,8 @@ export function mountGame(
   const logFullEl = q<HTMLElement>('.cb-logfull');
   const logFullBody = q<HTMLElement>('.clf-body');
   const portrait = q<HTMLImageElement>('img.portrait');
-  const faceBtn = q<HTMLButtonElement>('.hud-face');
+  const hudEl = q<HTMLElement>('.hud');
+  const moreBtn = q<HTMLButtonElement>('.hud-more');
   const hudNoiseEl = q<HTMLElement>('.hud-noise');
   const roomTabsEl = q<HTMLElement>('.room-tabs');
   const textBody = q<HTMLElement>('.text-body');
@@ -340,10 +339,18 @@ export function mountGame(
     if (state.phase === 'result' || window.confirm('タイトルに戻りますか？（進行は自動で保存されています）')) onExit();
   });
 
-  faceBtn.addEventListener('click', () => {
+  /** 上の欄のくわしい中身（顔・能力値・レベル・部品・同行）を、開く・たたむ */
+  const toggleHud = (): void => {
     hudOpen = !hudOpen;
+    markHudHint();
     sfx.move();
     render();
+  };
+  // 欄のどこを押しても開く（中のほかのボタンは、そのボタンの働きのまま）
+  hudEl.addEventListener('click', (e) => {
+    const b = e.target instanceof Element ? e.target.closest('button') : null;
+    if (moreBtn.hidden || (b && b !== moreBtn)) return;
+    toggleHud();
   });
 
   // 用意された場面の絵（512×288）は2倍、コードで描いた場面（256×144）は網点にして4倍で、ぼかさずに写す
@@ -399,15 +406,19 @@ export function mountGame(
     const at = Math.min(pages, Math.round(textBody.scrollTop / step) + 1);
     textNext.textContent = at < pages ? `続き ▼ ${at}/${pages}` : `はじめへ ▲ ${at}/${pages}`;
   };
-  /** 本文の次のページへ。最後のページなら、はじめのページへもどる */
-  const pageText = (): void => {
-    if (textNext.hidden) return;
+  /** 本文の次のページへ。最後まで来たら、loop の時だけ、はじめのページへもどる */
+  const pageText = (loop = true): boolean => {
+    if (textNext.hidden) return false;
     const step = pageStep();
     const last = textBody.scrollTop + textBody.clientHeight >= textBody.scrollHeight - 4;
+    if (last && !loop) return false;
     textBody.scrollTop = last ? 0 : (Math.round(textBody.scrollTop / step) + 1) * step;
     sfx.move();
     markOverflow();
+    return true;
   };
+  /** 「次へ」を押した時：出しかけの文や、まだ見せていない続きがあれば、先にそれを見せる（読まないまま進まない） */
+  const readOn = (): boolean => skipTyping() || pageText(false);
   textWin.addEventListener('scroll', markOverflow);
   window.addEventListener('resize', markOverflow, { signal });
   void document.fonts?.ready.then(markOverflow);
@@ -634,7 +645,7 @@ export function mountGame(
       seenResult = resultKey(state.lastResult);
     }
     panelNote = null;
-    if (panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage') {
+    if (panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'trade') {
       panelNote = state.lastResult;
       seenResult = resultKey(state.lastResult);
     }
@@ -697,8 +708,8 @@ export function mountGame(
     );
   };
 
-  /** 上の欄を縮められる画面か（拠点・エリアの、行動を選ぶあいだ。レベルアップでは能力値を見せる） */
-  const canShrink = (): boolean => screenEl.dataset.view === 'explore' && canManage() && state.player.pendingLevelUps === 0 && !saveFailed;
+  /** 上の欄を縮められる画面か（話を読む・選ぶ画面は全部。導入と結末は、もともと数字を隠している） */
+  const canShrink = (): boolean => screenEl.dataset.view === 'explore' && state.phase !== 'prologue' && state.phase !== 'result' && !saveFailed;
   const renderHud = (): void => {
     const s = state;
     const p = s.player;
@@ -721,12 +732,15 @@ export function mountGame(
     if (comps.length) meta.push(`<span>同行 ${comps.map((x) => esc(companionDef(c, x.id).name) + (x.status === 'bitten' ? '（傷）' : '')).join('・')}</span>`);
     metaEl.innerHTML = meta.join('');
     hudNoiseEl.textContent = `気配 ${showNum ? `${noise}/10` : meter}`;
-    // 拠点とエリアでは、上の欄を2行に縮める。顔を押すと、能力値まで開く
+    // 上の欄は2行に縮めておく。押すと、能力値まで開く
     const small = canShrink();
     screenEl.classList.toggle('compact', small && !hudOpen);
-    faceBtn.disabled = !small;
-    faceBtn.setAttribute('aria-expanded', small && hudOpen ? 'true' : 'false');
-    faceBtn.setAttribute('aria-label', `${byId(c.characters, p.characterId).name}：能力値を${hudOpen ? 'たたむ' : '開く'}`);
+    moreBtn.hidden = !small;
+    moreBtn.textContent = hudOpen ? '▲ とじる' : '▼ 詳細';
+    moreBtn.setAttribute('aria-expanded', hudOpen ? 'true' : 'false');
+    moreBtn.setAttribute('aria-label', `${byId(c.characters, p.characterId).name}のくわしい状態を${hudOpen ? 'とじる' : '開く'}`);
+    // 一度も開いたことがない間は、少し目立たせる
+    moreBtn.classList.toggle('fresh', !hudHintDone());
     alertsEl.innerHTML = alertChips();
     bindAlerts(alertsEl);
   };
@@ -890,7 +904,7 @@ export function mountGame(
   requestAnimationFrame(loop);
 
   // ---------------------------------------------------------------- コマンド
-  const cmdButton = (cmd: Cmd, num = ''): HTMLButtonElement => {
+  const cmdButton = (cmd: Cmd): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `cmd${cmd.primary ? ' primary' : ''}${cmd.wide ? ' wide' : ''}${cmd.toggle !== undefined ? ' toggle' : ''}`;
@@ -898,7 +912,7 @@ export function mountGame(
     if (cmd.toggle !== undefined) b.setAttribute('aria-expanded', cmd.toggle ? 'true' : 'false');
     b.disabled = !!cmd.disabled;
     const hasSub = !!cmd.sub || cmd.ap !== undefined;
-    b.innerHTML = `${num}<span class="cmd-body"><span class="cmd-label"></span>${hasSub ? `<span class="cmd-sub">${cmd.ap !== undefined ? `<b class="cmd-ap">${cmd.ap}AP</b>` : ''}</span>` : ''}</span>`;
+    b.innerHTML = `<span class="cmd-body"><span class="cmd-label"></span>${hasSub ? `<span class="cmd-sub">${cmd.ap !== undefined ? `<b class="cmd-ap">${cmd.ap}AP</b>` : ''}</span>` : ''}</span>`;
     (b.querySelector('.cmd-label') as HTMLElement).textContent = cmd.label;
     if (cmd.sub) (b.querySelector('.cmd-sub') as HTMLElement).append(cmd.sub);
     b.addEventListener('click', () => {
@@ -912,36 +926,36 @@ export function mountGame(
     return b;
   };
 
-  const renderCmds = (cmds: Cmd[], layout: 'grid' | 'grid3' | 'list' | 'numbered' = 'grid'): void => {
+  const renderCmds = (cmds: Cmd[], layout: 'grid' | 'grid3' | 'list' = 'grid'): void => {
     cmdsEl.innerHTML = '';
     cmdsEl.className = `cmds ${layout}`;
-    let n = 0;
-    for (const cmd of cmds) {
-      n++;
-      const num = layout === 'numbered' ? `<span class="cmd-num">${String(n).padStart(2, '0')}</span>` : '';
-      cmdsEl.appendChild(cmdButton(cmd, num));
-    }
+    for (const cmd of cmds) cmdsEl.appendChild(cmdButton(cmd));
   };
 
-  /** 拠点とエリアの行動：アイコン付きのタイル */
-  const renderTiles = (tiles: Tile[]): void => {
+  /** 選ぶものを、アイコン付きのタイルで並べる。cols を決めなければ、数に合わせて2列か3列 */
+  const renderTiles = (tiles: Tile[], cols?: 2 | 3): void => {
     cmdsEl.innerHTML = '';
-    const n = tiles.filter((t) => !t.wide).length;
-    cmdsEl.className = `cmds tiles tiles-${n === 4 ? 2 : Math.min(3, n)}`;
-    for (const t of tiles) {
+    const small = tiles.filter((t) => !t.wide);
+    const n = cols ?? (small.length === 4 ? 2 : Math.min(3, small.length));
+    // 2列で1つ余ったら、最後の1つを横いっぱいにする
+    const odd = n === 2 && small.length % 2 ? small.at(-1) : undefined;
+    cmdsEl.className = `cmds tiles tiles-${n}`;
+    tiles.forEach((t, i) => {
       const b = cmdButton({
         label: t.label,
         ...(t.disabled ? { disabled: true } : {}),
         ...(t.primary ? { primary: true } : {}),
-        ...(t.wide ? { wide: true } : {}),
-        run: () => ('cmd' in t.run ? act(t.run.cmd) : openPanel(t.run.panel)),
+        ...(t.wide || t === odd ? { wide: true } : {}),
+        run: () => ('cmd' in t.run ? act(t.run.cmd) : 'panel' in t.run ? openPanel(t.run.panel) : t.run.do()),
       });
       b.classList.add('tile');
-      b.dataset.key = t.icon;
-      b.insertAdjacentHTML('afterbegin', iconSvg(t.icon));
-      b.querySelector('.cmd-body')?.insertAdjacentHTML('beforeend', `<span class="cmd-sub">${t.sub.map((x) => `<span>${esc(x)}</span>`).join('')}</span>`);
+      if (t.half) b.classList.add('half');
+      b.dataset.key = t.key ?? t.icon ?? t.label;
+      if (i < 9) b.dataset.num = String(i + 1);
+      b.insertAdjacentHTML('afterbegin', t.img ? `<img class="tile-img" src="${t.img}" alt="">` : t.icon ? iconSvg(t.icon) : '');
+      if (t.sub.length) b.querySelector('.cmd-body')?.insertAdjacentHTML('beforeend', `<span class="cmd-sub">${t.sub.map((x) => `<span>${esc(x)}</span>`).join('')}</span>`);
       cmdsEl.appendChild(b);
-    }
+    });
   };
 
   /** コマンド欄の下の操作領域（戦闘の「ターン実行」など）。キー操作ではコマンドの続きとして選べる */
@@ -975,16 +989,18 @@ export function mountGame(
     else focusFirst();
   };
   /** 拠点の部屋から開くパネル（閉じたら、開いたボタンを選んでおく） */
-  const ROOM_PANELS: Panel[] = ['craft', 'kitchen', 'modify', 'storage', 'mates', 'quest', 'escape'];
+  const ROOM_PANELS: Panel[] = ['craft', 'kitchen', 'modify', 'storage', 'mates', 'quest', 'escape', 'trade'];
   const openPanel = (p: Panel): void => {
     const was = panel;
     if (p && ROOM_PANELS.includes(p)) actFrom = buttonKey(document.activeElement instanceof HTMLButtonElement ? document.activeElement : undefined);
     panel = panel === p ? null : p;
     if (panel) sfx.menuOpen();
+    // 貸しがあれば品物から、なければ渡す物から見せる
+    if (panel === 'trade') tradeTab = state.shop.credit > 0 ? 'buy' : 'sell';
     picked = null;
     panelNote = null;
     render();
-    focusKey(!panel && was && ROOM_PANELS.includes(was) ? actFrom : null);
+    focusKey(panel === 'trade' ? `trade:${tradeTab}` : !panel && was && ROOM_PANELS.includes(was) ? actFrom : null);
   };
   /** 専用の画面を閉じて、部屋（知らせ・戦闘があればそちら）へ */
   const closeAct = (): void => {
@@ -1043,7 +1059,7 @@ export function mountGame(
           label: `${p.next ?? '次へ'} ▶`,
           primary: true,
           run: () => {
-            if (skipTyping()) return;
+            if (readOn()) return;
             if (last) return next();
             pageAt++;
             render();
@@ -1057,15 +1073,21 @@ export function mountGame(
     }
     if (!scene?.ask) return next();
     typeText('', scene.ask.text, []);
-    renderCmds(
-      scene.ask.choices.map((x, i) => ({
+    renderTiles(
+      scene.ask.choices.map((x, i): Tile => ({
+        icon: x.label.startsWith('「') ? 'talk' : 'step',
+        key: `ask:${i}`,
         label: x.label,
-        run: () => {
-          pro.pick = i;
-          render();
-          focusFirst();
+        sub: [],
+        run: {
+          do: () => {
+            pro.pick = i;
+            render();
+            focusFirst();
+          },
         },
       })),
+      2,
     );
   };
 
@@ -1168,7 +1190,7 @@ export function mountGame(
         label: `${p.next ?? '次へ'} ▶`,
         primary: true,
         run: () => {
-          if (jumpWait !== undefined || skipTyping()) return;
+          if (jumpWait !== undefined || readOn()) return;
           // 着いた時の場面を読み終わったら、もう出さないように記録して、行動を選ぶ画面へ
           if (state.phase === 'area' && pageAt >= cur.pages.length - 1) {
             act({ type: 'arrive' });
@@ -1194,7 +1216,7 @@ export function mountGame(
       box.innerHTML = planRows(state, c).filter((r) => r.area !== null).map((r) => planRowHtml(r)).join('');
       infoEl.appendChild(box);
     }
-    renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'ackNotice' })) }]);
+    renderCmds([{ label: '次へ ▶', primary: true, run: () => (readOn() ? undefined : act({ type: 'ackNotice' })) }]);
   };
 
   /** 仲間と話すコマンド（部屋のボタンと、2人いるときの相手選びで共通） */
@@ -1206,7 +1228,6 @@ export function mountGame(
 
   const renderHub = (): void => {
     const s = state;
-    screenEl.classList.add('fit', 'tiled');
     const text = roomText(s, c, room) + (room === 'living' ? `\nラジオ：${broadcastText(s, c)}` : '');
     // 部屋の名前は絵の上の帯に出ている
     showResultOr('', text, resultKey(s.lastResult) === seenResult ? null : s.lastResult);
@@ -1326,66 +1347,98 @@ export function mountGame(
 
   // 物々交換の店（P4）：渡した物の価値が帳面の「貸し」になり、その分だけ品物をもらえる
   const renderShop = (): void => {
+    showResultOr('', c.shop.texts.again, resultKey(state.lastResult) === seenResult ? null : state.lastResult);
+    renderTiles(shopTiles(state), 2);
+  };
+  const setTradeTab = (t: 'buy' | 'sell'): void => {
+    if (tradeTab === t) return;
+    sfx.move();
+    tradeTab = t;
+    panelNote = null;
+    render();
+    focusKey(`trade:${t}`);
+  };
+  /** 取引の専用の画面：もらう・渡すを切り替えて、品物を並べる */
+  const renderTrade = (): void => {
     const s = state;
     const shop = c.shop;
-    showResultOr('', shop.texts.again, s.lastResult);
+    typeText('', panelNote?.text || shop.texts.trade, panelNote?.changes ?? []);
+    skipTyping();
     const wanted = shopWanted(s, c);
-    const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
-    const box = document.createElement('div');
-    box.className = 'panel card';
-    box.innerHTML = `<h3>${esc(shop.shopName)}（${esc(shop.keeper.fullName)}）</h3>
-      <ul><li>帳面の貸し：<b>${s.shop.credit}</b></li>
-      <li>引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</li>
-      ${mods.map((m) => `<li>${esc(m)}</li>`).join('')}</ul>
-      <div class="dim small">装備している物を渡すときは、先に「装備」で外す。品物は部品を1つ手に入れるたびに入れ替わる。</div>`;
-    infoEl.appendChild(box);
-    const cmds: Cmd[] = [];
-    const stock = shopStock(s, c);
-    if (stock.length === 0) cmds.push({ label: '（品物はもうない）', disabled: true, run: () => undefined });
-    for (const g of stock) {
-      const ck = buyCheck(s, c, g.slot);
-      const price = shopPrice(s, c, g.ref);
-      const desc = g.ref.kind === 'item' ? itemDesc(byId(c.items, g.ref.id)) : '素材';
-      cmds.push({
-        label: `もらう：${goodsName(c, g.ref)}（${price}）`,
-        sub: ck.ok ? desc : `${ck.reason ?? ''}・${desc}`,
-        disabled: !ck.ok,
-        run: () => act({ type: 'shopBuy', slot: g.slot }),
-      });
+    const row = document.createElement('div');
+    row.className = 'pv-tabs';
+    row.setAttribute('role', 'tablist');
+    for (const [id, label] of [
+      ['buy', 'もらう'],
+      ['sell', '渡す'],
+    ] as const) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pv-btn pv-tab${tradeTab === id ? ' on' : ''}`;
+      b.dataset.key = `trade:${id}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', tradeTab === id ? 'true' : 'false');
+      b.textContent = label;
+      b.addEventListener('click', () => setTradeTab(id));
+      row.appendChild(b);
     }
+    infoEl.appendChild(row);
+    const notes =
+      tradeTab === 'buy'
+        ? ['貸しを使って、品物をもらう。品物は、部品を1つ手に入れるたびに入れ替わる。']
+        : [`渡した物の価値の${Math.round(shop.buyRate * 100)}%が、貸しになる。${wanted ? `いまは「${wanted.label}」なら満額。` : ''}`, '装備している物は、先に「装備」で外す。'];
+    for (const pm of shop.priceMods) if (pm.note && s.worldChanges.includes(pm.worldChange)) notes.push(pm.note);
+    infoEl.insertAdjacentHTML('beforeend', `<div class="trade-note">${notes.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`);
+    const buy = shopStock(s, c).map((g): Tile => {
+      const ck = buyCheck(s, c, g.slot);
+      const item = g.ref.kind === 'item' ? byId(c.items, g.ref.id) : null;
+      return {
+        img: item ? itemIconUrl(item.id, item.category) : materialIconUrl(g.ref.id),
+        key: `buy:${g.slot}`,
+        label: goodsName(c, g.ref),
+        sub: [`貸し −${shopPrice(s, c, g.ref)}${ck.ok ? '' : `（${(ck.reason ?? '').replace('貸しが', '')}）`}`, item ? itemDesc(item) : '素材'],
+        disabled: !ck.ok,
+        wide: true, // 選ぶ前に、説明を全部読めるように
+        run: { cmd: { type: 'shopBuy', slot: g.slot } },
+      };
+    });
+    const sell: Tile[] = [];
     s.inventory.forEach((e, i) => {
       const ref = { kind: 'item' as const, id: e.itemId };
       if (!tradeable(c, ref)) return;
-      const v = takeInValue(s, c, ref, e);
       const def = byId(c.items, e.itemId);
-      cmds.push({
-        label: `渡す：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`,
-        sub: `帳面 +${v}${isWanted(c, wanted, ref) ? '（欲しがっている）' : ''}`,
-        run: () => act({ type: 'shopSell', kind: 'item', index: i }),
+      sell.push({
+        img: itemIconUrl(def.id, def.category),
+        key: `sell:${i}`,
+        label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`,
+        sub: [`貸し +${takeInValue(s, c, ref, e)}${isWanted(c, wanted, ref) ? '（満額）' : ''}${e.durability !== undefined ? `・耐久${e.durability}` : ''}`],
+        run: { cmd: { type: 'shopSell', kind: 'item', index: i } },
       });
     });
     for (const m of c.materials) {
       const n = s.materials[m.id] ?? 0;
       if (n <= 0) continue;
       const ref = { kind: 'material' as const, id: m.id };
-      cmds.push({
-        label: `渡す：［素材］${m.name} ×${n}`,
-        sub: `帳面 +${takeInValue(s, c, ref)}${isWanted(c, wanted, ref) ? '（欲しがっている）' : ''}`,
-        run: () => act({ type: 'shopSell', kind: 'material', id: m.id }),
+      sell.push({
+        img: materialIconUrl(m.id),
+        key: `sell:${m.id}`,
+        label: `${m.name} ×${n}`,
+        sub: [`貸し +${takeInValue(s, c, ref)}${isWanted(c, wanted, ref) ? '（満額）' : ''}`],
+        run: { cmd: { type: 'shopSell', kind: 'material', id: m.id } },
       });
     }
-    cmds.push({ label: '店を出る', primary: true, run: () => act({ type: 'shop', action: 'leave' }) });
-    renderCmds(cmds, 'list');
+    const tiles = tradeTab === 'buy' ? buy : sell;
+    renderTiles(tiles, 2);
+    if (!tiles.length) infoEl.insertAdjacentHTML('beforeend', `<p class="trade-none">${tradeTab === 'buy' ? '品物は、もうない。' : '渡せる物は、持っていない。'}</p>`);
+    renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
   const renderArea = (): void => {
-    if (!state.shop.inside) screenEl.classList.add('fit');
     if (renderPage()) return;
     if (state.shop.inside) {
       renderShop();
       return;
     }
-    screenEl.classList.add('tiled');
     const loc = byId(c.locations, state.locationId);
     showResultOr('', areaText(state, c, loc), state.lastResult);
     renderTiles(areaTiles(state, c));
@@ -1401,7 +1454,7 @@ export function mountGame(
     const card = levelShown();
     if (card) {
       typeText(`LEVEL UP　${card.from} → ${card.to}`, card.text, []);
-      renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : ((levelRead = card.to), render(), focusFirst())) }]);
+      renderCmds([{ label: '次へ ▶', primary: true, run: () => (readOn() ? undefined : ((levelRead = card.to), render(), focusFirst())) }]);
       if (levelFlashed === card.to) return;
       levelFlashed = card.to;
       // 一度だけ白く光る。演出を弱める・止める設定では光らせない
@@ -1418,22 +1471,7 @@ export function mountGame(
       offer.length ? '特性を1つ身につけるか、能力値を1つ上げるか、体力か精神力を少し回復する。' : '能力値を1つ上げるか、体力か精神力を少し回復する。',
       p.pendingLevelUps > 1 ? [`あと${p.pendingLevelUps}回選べる`] : [],
     );
-    renderCmds([
-      ...offer.map((t) => ({
-        label: `特性：${t.name}${t.characterId ? '（専用）' : ''}`,
-        sub: t.description,
-        primary: true,
-        run: () => act({ type: 'levelUp', choice: 'trait', traitId: t.id }),
-      })),
-      ...STATS.map((st) => ({
-        label: `${STAT_NAME[st]} +1`,
-        sub: `いま ${p.stats[st]} / ${STAT_CAP}${p.stats[st] >= STAT_CAP ? '（上限）' : ''}`,
-        disabled: p.stats[st] >= STAT_CAP,
-        run: () => act({ type: 'levelUp', choice: st }),
-      })),
-      { label: `体力を${LEVEL_RECOVER}回復`, sub: `いま ${p.hp}/${maxHp(state, c)}`, run: () => act({ type: 'levelUp', choice: 'hp' }) },
-      { label: `精神力を${LEVEL_RECOVER}回復`, sub: `いま ${p.mind}/${p.mindMax}`, run: () => act({ type: 'levelUp', choice: 'mind' }) },
-    ]);
+    renderTiles(levelTiles(state, c), 3);
   };
 
   const renderEvent = (): void => {
@@ -1442,28 +1480,18 @@ export function mountGame(
     const ev = byId(c.events, ae.eventId);
     if (ae.result) {
       typeText('', ae.result.text, ae.result.changes);
-      renderCmds([{ label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) }]);
+      renderCmds([{ label: '次へ ▶', primary: true, run: () => (readOn() ? undefined : act({ type: 'continue' })) }]);
       return;
     }
     if (renderPage()) return;
     const node = ev.nodes[ae.nodeId];
     const text = node?.text ?? '';
     typeText('', typeof text === 'string' ? text : (text.map[ae.hidden[text.byHidden] ?? ''] ?? ''), []);
-    const cmds: Cmd[] = visibleChoices(state, c).map((ch) => {
-      const ok = choiceAvailable(state, c, ch);
-      let sub = '';
-      if (ch.kind === 'check' && ch.check) {
-        const mod = choiceCheckMod(state, c, ch);
-        sub = `［${STAT_NAME[ch.check.stat]}の判定・成功率 ${chancePercent(mod, ch.check.difficulty)}%］`;
-      } else if (ch.kind === 'locked') sub = ok ? `${ch.lock?.label.replace('要：', '✓ ') ?? ''}` : (ch.lock?.label ?? '');
-      return { label: ch.label, sub, disabled: !ok, run: () => act({ type: 'choose', choiceId: ch.id }) };
-    });
-    renderCmds(cmds, 'numbered');
     const notes = eventClues();
-    if (notes.length) {
-      renderFoot([{ label: `手がかりを見る（${notes.length}）`, run: () => openPanel('clues') }]);
-      footEl.firstElementChild?.classList.add('clue-foot');
-    }
+    renderTiles(
+      [...choiceTiles(state, c), ...(notes.length ? [{ icon: 'book', label: `手がかりを見る（${notes.length}）`, sub: [], wide: true, run: { panel: 'clues' } } satisfies Tile] : [])],
+      2,
+    );
   };
 
   /** 謎を解く依頼の場面で読み返せる手がかり（選択肢の出ているときだけ） */
@@ -1478,7 +1506,8 @@ export function mountGame(
     box.className = 'panel card';
     box.innerHTML = cluesHtml(eventClues());
     infoEl.appendChild(box);
-    renderCmds([{ label: '閉じる', primary: true, run: () => openPanel(null) }], 'list');
+    renderCmds([], 'list');
+    renderFoot([{ label: '閉じる', primary: true, run: () => openPanel(null) }]);
   };
 
   // ---------------------------------------------------------------- 戦闘（ENCOUNTER）
@@ -1777,7 +1806,7 @@ export function mountGame(
   const renderAfter = (): void => {
     const cs = state.combat;
     if (!cs) return;
-    const next: Cmd = { label: '次へ ▶', primary: true, run: () => (skipTyping() ? undefined : act({ type: 'continue' })) };
+    const next: Cmd = { label: '次へ ▶', primary: true, run: () => (readOn() ? undefined : act({ type: 'continue' })) };
     const r = cs.result;
     if (!r) {
       // 結果の記録がない（前の版で戦闘が終わったところのセーブ）
@@ -2109,17 +2138,27 @@ export function mountGame(
         .join('\n\n')}`,
       [],
     );
-    const cmds: Cmd[] = list.map((r) => ({
-      label: `${r.route.name}で出る ▶`,
-      sub: r.open ? (r.danger ? '危険・30分' : '30分') : '崩壊でふさがれている',
-      primary: r.open && !r.danger,
-      disabled: !r.open || s.phase !== 'hub',
-      run: () => {
-        if (window.confirm(`${r.route.name}で脱出しますか？（もう拠点には戻れません）`)) act({ type: 'escape', routeId: r.route.id });
-      },
-    }));
-    cmds.push({ label: '閉じる', run: () => openPanel(null) });
-    renderCmds(cmds, 'list');
+    renderTiles(
+      [
+        ...list.map(
+          (r): Tile => ({
+            icon: 'road',
+            key: `route:${r.route.id}`,
+            label: `${r.route.name}で出る`,
+            sub: [r.open ? (r.danger ? '30分・危険' : '30分') : '崩壊で通れない'],
+            primary: r.open && !r.danger,
+            disabled: !r.open || s.phase !== 'hub',
+            run: {
+              do: () => {
+                if (window.confirm(`${r.route.name}で脱出しますか？（もう拠点には戻れません）`)) act({ type: 'escape', routeId: r.route.id });
+              },
+            },
+          }),
+        ),
+        { label: '閉じる', sub: [], wide: true, run: { do: () => openPanel(null) } },
+      ],
+      2,
+    );
   };
 
   // ---------------------------------------------------------------- 都市マップ（CITY MAP）
@@ -2286,9 +2325,15 @@ export function mountGame(
       .map((r) => planRowHtml(r, r.quest && r.found ? planDetail(r.quest) : ''))
       .join('')}`;
     infoEl.appendChild(box);
-    const cmds: Cmd[] = stages.map((st) => questCmd(st));
-    cmds.push({ label: '閉じる', run: () => openPanel(null) });
-    renderCmds(cmds, 'list');
+    // 行き先を先に、部品の一覧はその下に
+    renderTiles(
+      stages.map((st): Tile => {
+        const q = questCmd(st);
+        return { icon: 'flag', key: `path:${st.questId}:${st.stage.id}`, label: q.label, sub: (q.sub ?? '').split('・活路を').map((x, i) => (i ? `活路を${x}` : x)), primary: !!q.primary, disabled: !!q.disabled, wide: true, run: { do: q.run } };
+      }),
+      2,
+    );
+    renderFoot([{ label: '閉じる', run: () => openPanel(null) }]);
   };
 
   // ---------------------------------------------------------------- 人物（本人・仲間）
@@ -2873,7 +2918,7 @@ export function mountGame(
   type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act' | 'after' | 'result';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
-    if (actView || panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
+    if (actView || panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'trade') return 'act';
     if (panel === 'record') return 'record';
     if (panel === 'map') return 'map';
     if (panel === 'equip') return 'equip';
@@ -2886,7 +2931,7 @@ export function mountGame(
 
   /** 描き直しても、ページの位置と選んでいたボタンの位置を保つ（GDD v0.7 4.1） */
   let keptKey = '';
-  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}|${levelShown()?.to ?? ''}`;
+  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : panel === 'trade' ? tradeTab : ''}|${room}|${actView?.title ?? ''}|${levelShown()?.to ?? ''}`;
   let keptHeight = 0;
   const render = (): void => {
     const y = window.scrollY;
@@ -2923,14 +2968,16 @@ export function mountGame(
   const renderInner = (): void => {
     if ((panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'escape') && state.phase !== 'hub') panel = null;
     if (panel === 'quest' && !canManage()) panel = null;
+    if (panel === 'trade' && !(state.phase === 'area' && state.shop.inside)) panel = null;
     if (panel === 'clues' && !eventClues().length) panel = null;
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
     screenEl.dataset.view = view;
-    // 手帳を見せる時は、場面の絵をしまって、5本を1画面に収める
-    const notebook = !panel && state.phase === 'notice' && state.notices[0]?.view === 'notebook';
-    frameEl.hidden = notebook;
-    screenEl.classList.toggle('in-notebook', notebook);
+    // 手帳・脱出計画・手がかり・レベルアップの選択：場面の絵をしまって、一覧を1画面に収める
+    const picking = panel === null && canManage() && state.player.pendingLevelUps > 0 && levelShown() === null;
+    const listed = view === 'explore' && !saveFailed && (panel === 'quest' || panel === 'clues' || picking || (!panel && state.phase === 'notice' && state.notices[0]?.view === 'notebook'));
+    frameEl.hidden = listed;
+    screenEl.classList.toggle('in-notebook', listed);
     // 導入のあいだは、能力値と時計を隠して、話だけを読ませる
     screenEl.classList.toggle('in-prologue', state.phase === 'prologue');
     // 結末でも隠す：読んでいる途中で、数字を見せない
@@ -2955,13 +3002,18 @@ export function mountGame(
     if (state.phase !== 'combat') logKey = '';
     mapHeadEl.innerHTML = '';
     roomTabsEl.innerHTML = '';
-    // 1画面に収める並び（fit）と、タイルの画面（tiled）は、それぞれの画面が付ける
-    screenEl.classList.remove('fit', 'tiled');
+    // 話を読む・選ぶ画面は、どれも同じ並びで1画面に収める（一覧を見せる画面だけは、縦に長くてよい）
+    const framed = view === 'explore' && !saveFailed && !listed;
+    screenEl.classList.toggle('fit', framed);
+    screenEl.classList.toggle('tiled', framed);
+    screenEl.classList.toggle('in-story', framed && (!canManage() || currentPages()?.pages[pageAt] !== undefined));
+    // 質店の取引：絵をしまって、品物だけを広く並べる
+    screenEl.classList.toggle('in-trade', view === 'act' && panel === 'trade');
     eqHeadEl.innerHTML = '';
     if (view === 'act') {
       const p = state.player;
-      const title = actView?.title ?? (panel === 'craft' ? '作業台' : panel === 'kitchen' ? '料理' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
-      eqHeadEl.innerHTML = `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
+      const title = actView?.title ?? (panel === 'trade' ? c.shop.shopName : panel === 'craft' ? '作業台' : panel === 'kitchen' ? '料理' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
+      eqHeadEl.innerHTML = panel === 'trade' && !actView ? `<span class="eh-title">${esc(title)}</span><span class="eh-credit">帳面の貸し <b>${state.shop.credit}</b></span>` : `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
     }
     renderMate();
     if (view !== 'equip') equipNote = null;
@@ -2977,6 +3029,7 @@ export function mountGame(
     else if (panel === 'modify') renderCraft('modify');
     else if (panel === 'mates') renderMateSelect();
     else if (panel === 'storage') renderStorage();
+    else if (panel === 'trade') renderTrade();
     else if (panel === 'quest') renderQuest();
     else if (panel === 'escape') renderEscape();
     else if (panel === 'clues') renderClues();
@@ -3092,10 +3145,22 @@ export function mountGame(
         return;
       }
     }
+    // H：上の欄のくわしい中身を開く・たたむ
+    if (e.key.toLowerCase() === 'h' && !moreBtn.hidden && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      toggleHud();
+      return;
+    }
+    // 質店の取引：Q・Eで、もらう・渡すを切り替える
+    if (panel === 'trade' && /^[qe]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      setTradeTab(tradeTab === 'buy' ? 'sell' : 'buy');
+      return;
+    }
     // 拠点：Q・Eで部屋を切り替える。タイルの画面では、Cで本文の続きを読む
     if (tiled() && !e.ctrlKey && !e.metaKey && !e.altKey) {
       const k = e.key.toLowerCase();
-      if ((k === 'q' || k === 'e') && state.phase === 'hub') {
+      if ((k === 'q' || k === 'e') && roomTabsEl.childElementCount) {
         e.preventDefault();
         sfx.move();
         enterRoom(ROOMS[(ROOMS.indexOf(room) + (k === 'e' ? 1 : ROOMS.length - 1)) % ROOMS.length] ?? 'living');
@@ -3110,7 +3175,7 @@ export function mountGame(
     // タイル・装備・人物の画面：矢印で、見た目の上下左右にあるマスやボタンへ動く
     const dir: Record<string, [number, number]> = { ArrowUp: [0, -1], w: [0, -1], W: [0, -1], ArrowDown: [0, 1], s: [0, 1], S: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
     const d2 = dir[e.key];
-    if (d2 && (tiled() || screenEl.dataset.view === 'equip' || screenEl.dataset.view === 'person' || screenEl.dataset.view === 'record')) {
+    if (d2 && (tiled() || cmdsEl.classList.contains('tiles') || screenEl.dataset.view === 'equip' || screenEl.dataset.view === 'person' || screenEl.dataset.view === 'record')) {
       e.preventDefault();
       const cur = document.activeElement;
       if (!(cur instanceof HTMLButtonElement) || !buttons.includes(cur)) {
@@ -3144,7 +3209,7 @@ export function mountGame(
       return;
     }
     // 数字キーで番号付きの選択肢を選ぶ
-    if (/^[1-9]$/.test(e.key) && (tiled() || cmdsEl.classList.contains('numbered'))) {
+    if (/^[1-9]$/.test(e.key) && cmdsEl.classList.contains('tiles')) {
       const all = Array.from(cmdsEl.querySelectorAll<HTMLButtonElement>('button.cmd'));
       const b = all[Number(e.key) - 1];
       if (b && !b.disabled) b.click();

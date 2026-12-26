@@ -12,6 +12,8 @@ import {
   canBaseAction,
   canRepair,
   canRest,
+  choiceAvailable,
+  choiceCheckMod,
   EXPLORE_MINUTES,
   exploreDespair,
   partsCount,
@@ -21,20 +23,28 @@ import {
   REST_MINUTES,
   restDespair,
   STORAGE_SLOTS,
+  traitOffer,
   travelCost,
   vehicleDef,
+  visibleChoices,
 } from '../core/engine';
-import { chancePercent, maxHp } from '../core/rules';
+import { chancePercent, LEVEL_RECOVER, maxHp, STAT_CAP } from '../core/rules';
 import { canEnterShop } from '../core/shop';
-import type { BaseActionId, Command, Content, RunState } from '../core/types';
+import { type BaseActionId, type Command, type Content, type RunState, type Stat, STATS } from '../core/types';
 import type { CmdIcon } from './art/cmdIcons';
 import { PLAN_NAME } from './plan';
 import type { Room } from './rooms';
 
+export const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
+
 /** タイルから開く画面 */
-export type TilePanel = 'quest' | 'mates' | 'craft' | 'kitchen' | 'storage' | 'modify' | 'escape';
+export type TilePanel = 'clues' | 'quest' | 'mates' | 'craft' | 'kitchen' | 'storage' | 'modify' | 'escape' | 'trade';
 export interface Tile {
-  icon: CmdIcon;
+  icon?: CmdIcon;
+  /** アイコンの代わりに出す絵（店の品物） */
+  img?: string;
+  /** 描き直しのあとも同じタイルを選んでおくための名前。なければアイコンの名前 */
+  key?: string;
   label: string;
   /** 下の行（1行か2行） */
   sub: string[];
@@ -43,7 +53,9 @@ export interface Tile {
   primary?: boolean;
   /** 1行ぜんぶを使う */
   wide?: boolean;
-  run: { cmd: Command } | { panel: TilePanel };
+  /** 3列の中で、半分の幅を使う */
+  half?: boolean;
+  run: { cmd: Command } | { panel: TilePanel } | { do: () => void };
 }
 
 /** 部屋を切り替えるボタンの名前 */
@@ -166,6 +178,53 @@ export function areaTiles(s: RunState, c: Content): Tile[] {
   ];
 }
 
+/** 出来事と活路の選択肢のタイル。下の行には、成功率か、いる物だけを書く */
+export function choiceTiles(s: RunState, c: Content): Tile[] {
+  return visibleChoices(s, c).map((ch): Tile => {
+    const ok = choiceAvailable(s, c, ch);
+    const check = ch.kind === 'check' ? ch.check : undefined;
+    // 「［要：〇〇］」のかっこは外す。もう持っていれば「✓」
+    const need = ch.kind === 'locked' ? (ch.lock?.label ?? '').replace(/^［|］$/g, '') : '';
+    return {
+      icon: check ? 'dice' : ch.kind === 'locked' ? 'key' : /^「|話しかけ|声をかけ|誘う/.test(ch.label) ? 'talk' : 'step',
+      key: `choice:${ch.id}`,
+      label: ch.label,
+      sub: check ? [`${STAT_NAME[check.stat]}・成功率${chancePercent(choiceCheckMod(s, c, ch), check.difficulty)}%`] : need ? [ok ? need.replace('要：', '✓ ') : need] : [],
+      disabled: !ok,
+      run: { cmd: { type: 'choose', choiceId: ch.id } },
+    };
+  });
+}
+
+/** レベルアップで選べるもののタイル：特性は1行ずつ、能力値は3列、回復は最後 */
+export function levelTiles(s: RunState, c: Content): Tile[] {
+  const p = s.player;
+  return [
+    ...traitOffer(s, c).map(
+      (t): Tile => ({
+        icon: 'star',
+        key: `trait:${t.id}`,
+        label: `特性：${t.name}${t.characterId ? '（専用）' : ''}`,
+        sub: [t.description],
+        primary: true,
+        wide: true,
+        run: { cmd: { type: 'levelUp', choice: 'trait', traitId: t.id } },
+      }),
+    ),
+    ...STATS.map(
+      (st): Tile => ({
+        key: `stat:${st}`,
+        label: `${STAT_NAME[st]} +1`,
+        sub: [`いま ${p.stats[st]}/${STAT_CAP}${p.stats[st] >= STAT_CAP ? '（上限）' : ''}`],
+        disabled: p.stats[st] >= STAT_CAP,
+        run: { cmd: { type: 'levelUp', choice: st } },
+      }),
+    ),
+    { icon: 'heart', label: `体力を${LEVEL_RECOVER}回復`, sub: [`いま ${p.hp}/${maxHp(s, c)}`], half: true, run: { cmd: { type: 'levelUp', choice: 'hp' } } },
+    { icon: 'mind', label: `精神力を${LEVEL_RECOVER}回復`, sub: [`いま ${p.mind}/${p.mindMax}`], half: true, run: { cmd: { type: 'levelUp', choice: 'mind' } } },
+  ];
+}
+
 /** 地図の「拠点へ帰る」。拠点にいる時は null */
 export function homeButton(s: RunState, c: Content): { sub: string; ok: boolean } | null {
   if (s.locationId === 'base') return null;
@@ -185,3 +244,11 @@ export const isModRecipe = (c: Content, rid: string): boolean => byId(c.items, b
 
 const barricadeCost = (c: Content): string => BARRICADE_COST.map((m) => `${byId(c.materials, m.materialId).name}${m.qty}`).join('、');
 const repairChance = (s: RunState, c: Content): number => chancePercent(repairMod(s, c), vehicleDef(s, c).repairTarget);
+
+/** 八木質店に入ったところ。品物のやりとりは、「取引する」で開く専用の画面でする（GDD C86） */
+export function shopTiles(s: RunState): Tile[] {
+  return [
+    { icon: 'trade', label: '取引する', sub: [`帳面の貸し ${s.shop.credit}`], primary: true, run: { panel: 'trade' } },
+    { icon: 'step', label: '店を出る', sub: [], run: { cmd: { type: 'shop', action: 'leave' } } },
+  ];
+}
