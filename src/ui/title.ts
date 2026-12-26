@@ -40,6 +40,7 @@ export function mountTitle(
         </div>
       </div>
       <div class="window menu-window">
+        <h2 class="menu-head" hidden>オプション</h2>
         <ul class="menu" role="menu" aria-label="タイトルメニュー"></ul>
       </div>
       <div class="window message-window" hidden>
@@ -55,9 +56,10 @@ export function mountTitle(
 
   const canvas = root.querySelector<HTMLCanvasElement>('canvas.scene');
   const menuEl = root.querySelector<HTMLUListElement>('ul.menu');
+  const headEl = root.querySelector<HTMLHeadingElement>('.menu-head');
   const messageWin = root.querySelector<HTMLDivElement>('.message-window');
   const messageEl = root.querySelector<HTMLParagraphElement>('.message');
-  if (!canvas || !menuEl || !messageWin || !messageEl) throw new Error('タイトル画面の要素が見つかりません');
+  if (!canvas || !menuEl || !headEl || !messageWin || !messageEl) throw new Error('タイトル画面の要素が見つかりません');
 
   // 背景のアニメーション
   const scene = new TitleScene(canvas);
@@ -174,6 +176,15 @@ export function mountTitle(
       },
     },
     {
+      id: 'options',
+      label: 'オプション',
+      enabled: () => true,
+      run: () => showItems(optionItems, 0),
+    },
+  ];
+  /** 「オプション」の中。音量・演出・文字送り */
+  const optionItems: MenuItem[] = [
+    {
       id: 'bgm',
       label: '',
       enabled: () => true,
@@ -187,27 +198,13 @@ export function mountTitle(
       run: () => setVolume('sfx', settings.sfx >= LEVEL_MAX ? -LEVEL_MAX : 1),
       adjust: (d) => setVolume('sfx', d),
     },
-    {
-      id: 'fxMenu',
-      label: '演出の設定 ▶',
-      enabled: () => true,
-      run: () => showItems(fxItems, 0),
-    },
-    {
-      id: 'text',
-      label: '',
-      enabled: () => true,
-      run: change(() => (settings.fastText = !settings.fastText)),
-    },
-  ];
-  /** 「演出の設定」の中 */
-  const fxItems: MenuItem[] = [
     { id: 'fx', label: '', enabled: () => true, run: change(() => (settings.fx = NEXT_LEVEL[settings.fx])) },
     { id: 'jump', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.jump = NEXT_LEVEL[settings.jump])) },
     { id: 'shake', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.shake = !settings.shake)) },
     { id: 'blink', label: '', enabled: () => settings.fx !== 'off', run: change(() => (settings.blink = !settings.blink)) },
     { id: 'dice', label: '', enabled: () => true, run: change(() => (settings.dice = !settings.dice)) },
-    { id: 'back', label: 'もどる', enabled: () => true, run: () => closeFxMenu() },
+    { id: 'text', label: '', enabled: () => true, run: change(() => (settings.fastText = !settings.fastText)) },
+    { id: 'back', label: 'もどる', enabled: () => true, run: () => closeOptions() },
   ];
   let items = mainItems;
   const showItems = (list: MenuItem[], at: number): void => {
@@ -216,7 +213,7 @@ export function mountTitle(
     render();
     focusItem(cursor);
   };
-  const closeFxMenu = (): void => showItems(mainItems, mainItems.findIndex((x) => x.id === 'fxMenu'));
+  const closeOptions = (): void => showItems(mainItems, mainItems.findIndex((x) => x.id === 'options'));
 
   /** 音量を変える（端で止まる）。効果音は、変えた大きさで1回鳴らして聞かせる */
   function setVolume(kind: 'bgm' | 'sfx', delta: number): void {
@@ -246,6 +243,8 @@ export function mountTitle(
 
   const render = (): void => {
     menuEl.innerHTML = '';
+    menuEl.setAttribute('aria-label', items === optionItems ? 'オプション' : 'タイトルメニュー');
+    headEl.hidden = items !== optionItems;
     buttons.length = 0;
     items.forEach((item, index) => {
       const li = document.createElement('li');
@@ -347,6 +346,14 @@ export function mountTitle(
         }
         break;
       }
+      case 'Escape':
+      case 'x':
+      case 'X':
+        if (items !== optionItems) break;
+        e.preventDefault();
+        sfx.cancel();
+        closeOptions();
+        break;
       case 'z':
       case 'Z':
         e.preventDefault();

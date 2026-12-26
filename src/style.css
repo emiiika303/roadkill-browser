@@ -130,6 +130,16 @@ body {
   min-width: 12em;
 }
 
+/* 「オプション」の見出し */
+.menu-head {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 2px solid var(--border);
+  font-size: clamp(16px, 4.4vw, 22px);
+  font-weight: normal;
+  text-align: center;
+}
+
 .menu-item {
   all: unset;
   display: block;
