@@ -1166,7 +1166,7 @@ export function mountGame(
       renderCmds([
         { label: '作業台', sub: '工作（クラフト）', run: () => openPanel('craft') },
         { label: '料理', sub: `30分・食材${s.materials['food'] ?? 0}・水${s.materials['water'] ?? 0}`, run: () => openPanel('kitchen') },
-        baseCmd('bath', '入浴', '精神が回復'),
+        baseCmd('bath', '入浴', '精神が回復・水を1つ'),
         { label: '物置', sub: `預ける・出す（${s.base.storage.length}/${STORAGE_SLOTS}）`, run: () => openPanel('storage') },
         { ...baseCmd('barricade', 'バリケード補強', `木材2・釘1（いま${s.base.barricade}段階）`), wide: true },
       ]);
@@ -2647,6 +2647,15 @@ export function mountGame(
       box.innerHTML = `${noteHtml}<div class="eq-detail-body">${info.icon ? `<img class="detail-icon" src="${info.icon}" alt="">` : '<span class="detail-icon empty-icon"></span>'}<div class="detail-text"><div class="detail-name">${esc(info.title)}</div><div class="detail-desc">${esc(info.desc)}</div></div></div>`;
     } else {
       box.innerHTML = `${noteHtml}<div class="detail-hint">アイテムをタップすると、説明と操作が出る。空いた装備の欄をタップすると、装備できる物が分かる。</div>`;
+    }
+    if (info) {
+      const x = document.createElement('button');
+      x.type = 'button';
+      x.className = 'eq-close';
+      x.setAttribute('aria-label', '説明を閉じる');
+      x.textContent = '×';
+      x.addEventListener('click', () => ((picked = null), (equipNote = null), render()));
+      box.appendChild(x);
     }
     footEl.appendChild(box);
     if (info?.cmds.length) {

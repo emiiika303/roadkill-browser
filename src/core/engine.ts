@@ -825,6 +825,8 @@ function choose(ctx: Ctx, choiceId: string): void {
   ae.result = { text, changes: ctx.changes.slice(), ...(outcome.fx ? { fx: outcome.fx } : {}), ...(outcome.illust ? { illust: outcome.illust } : {}) };
   ae.next = next;
   if (outcome.text) s.log.push(outcome.text.split('\n')[0] ?? '');
+  // 読むものが何もない結果は、空白の欄を出さずに先へ進む（「家を出る」「このまま向かう」など）
+  if (!text && !ae.result.changes.length && !s.combat) continueEvent(ctx);
 }
 
 function continueEvent(ctx: Ctx): void {
@@ -1619,7 +1621,7 @@ function levelUp(ctx: Ctx, choice: Stat | 'hp' | 'mind' | 'trait', traitId?: str
 // ---------------------------------------------------------------- セーフハウスの設備
 
 export const BASE_ACTIONS: Record<BaseActionId, { label: string; minutes: number; despair: number; oncePerQuest: boolean }> = {
-  bath: { label: '入浴', minutes: 30, despair: 1, oncePerQuest: true },
+  bath: { label: '入浴', minutes: 30, despair: 3, oncePerQuest: true },
   news: { label: 'ニュースを見る', minutes: 30, despair: 1, oncePerQuest: true },
   tend: { label: '傷口を縛る', minutes: 30, despair: 0, oncePerQuest: false },
   barricade: { label: 'バリケード補強', minutes: 60, despair: 2, oncePerQuest: false },
@@ -1671,6 +1673,7 @@ function baseAction(ctx: Ctx, id: BaseActionId): void {
       break;
     case 'bath':
       changeMind(ctx, 4);
+      addMaterial(ctx, 'water', 1);
       text = t.bath.done;
       break;
     case 'news': {

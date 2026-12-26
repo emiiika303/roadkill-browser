@@ -2236,6 +2236,37 @@ details.plan > summary:focus-visible {
 }
 .eq-detail.card {
   padding: 8px 10px;
+  position: relative;
+}
+.eq-detail.card:has(.eq-close) :is(.detail-text, .eq-note) {
+  padding-right: 36px;
+}
+/* 説明の欄の右上の「×」。見た目は小さく、押せる広さは44px */
+.eq-close {
+  all: unset;
+  box-sizing: border-box;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink);
+}
+.eq-close::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 2px solid var(--ink);
+}
+.eq-close:focus-visible {
+  outline: 2px dashed var(--ink);
+  outline-offset: -4px;
 }
 .eq-detail-body {
   display: flex;

@@ -728,7 +728,11 @@ describe('セーフハウス', () => {
     s = step(s, { type: 'baseAction', action: 'news' }, c);
     expect(s.despair).toBe(d0 + 1);
     expect(canBaseAction(s, c, 'news').ok).toBe(false);
+    // 入浴は絶望値+3。上がる前に水を1つくむ（素材袋の上限まで）
+    const water = s.materials['water'] ?? 0;
     s = step(s, { type: 'baseAction', action: 'bath' }, c);
+    expect(s.despair).toBe(d0 + 4);
+    expect(s.materials['water']).toBe(water + 1);
     expect(canBaseAction(s, c, 'bath').ok).toBe(false);
     // クエストを終えると、また使える
     garage(s);

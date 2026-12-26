@@ -68,6 +68,17 @@ describe('ページのデータ', () => {
     expect(step(fight, { type: 'continue' }, c).phase).toBe('combat');
   });
 
+  it('読むものがない結果では、空白の欄を出さない（家・店・詰所・橋を出るとき）', () => {
+    for (const [questId, eventId] of [['q_school', 'ev_q_sch_b1'], ['q_school', 'ev_q_sch_b2'], ['q_river', 'ev_q_riv_b1'], ['q_river', 'ev_q_riv_b2']] as const) {
+      let s = newRun(c, 'aoi', 'aoi_a', 1);
+      for (let seed = 2; !s.quests.some((q) => q.questId === questId); seed++) s = newRun(c, 'aoi', 'aoi_a', seed);
+      s = { ...s, phase: 'event', notices: [], locationId: 'school', currentQuestId: questId, event: { eventId, nodeId: 'recap', hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] } };
+      s = step(s, { type: 'choose', choiceId: 'go' }, c);
+      expect(s.event, eventId).toBeNull();
+      expect(s.phase, eventId).toBe('area');
+    }
+  });
+
   it('選択肢といっしょの文の挿絵は、選ぶあいだだけ出る', () => {
     const base = newRun(c, 'aoi', 'aoi_a', 1);
     const s: RunState = { ...base, phase: 'event', event: { eventId: 'ev_q_sta_s1', nodeId: 'start', hidden: {}, revealed: [], result: null, next: null, resolvedChoices: [] } };
