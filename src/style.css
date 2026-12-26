@@ -4696,8 +4696,70 @@ span.detail-icon.empty-icon {
   display: inline-block;
 }
 
-/* 料理・作業台などの一覧：短い名前だけのボタンも、左にそろえる */
-.game-screen[data-view='act'] .cmds.list .cmd .cmd-body {
+/* 選ぶものが並ぶ所は、字を左にそろえる（1つだけの「次へ」や、下の「もどる」は真ん中のまま） */
+.cmds.list .cmd .cmd-body,
+.cmds.grid:has(.cmd ~ .cmd) .cmd .cmd-body,
+.cmds.grid3 .cmd:not(.wide) .cmd-body {
   flex: 1;
+  min-width: 0;
+  align-items: flex-start;
   text-align: left;
+}
+
+/* 戦闘の3列はせまいので、▶は出さない（選んでいるボタンは、太い枠で分かる） */
+.cmds.grid3 .cmd:not(.wide)::before {
+  content: none !important;
+}
+
+/* 一覧の行（作業台・料理・物置）：左に絵、右に名前・効果・素材 */
+.list-head {
+  margin: 6px 0 0;
+  font-size: clamp(13px, 3.6vw, 16px);
+  font-weight: 700;
+  border-bottom: 2px solid var(--ink);
+}
+.cmds.list .cmd.row {
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px 8px 8px;
+}
+.row-img {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  image-rendering: pixelated;
+}
+.cmd.row:disabled .row-img {
+  opacity: 0.55;
+}
+.cmds.list .cmd.row .cmd-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 8px;
+  row-gap: 3px;
+  align-items: baseline;
+}
+.cmd.row .cmd-label {
+  font-weight: 700;
+}
+.row-tag {
+  font-size: 0.78em;
+  white-space: nowrap;
+}
+.cmd.row .cmd-sub,
+.row-line {
+  grid-column: 1 / -1;
+  margin: 0;
+  font-size: 0.78em;
+  line-height: 1.4;
+}
+.row-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+}
+.need.lack {
+  background: var(--ink);
+  color: var(--card);
+  padding: 0 4px;
 }

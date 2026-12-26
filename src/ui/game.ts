@@ -62,6 +62,7 @@ import {
   type CombatState,
   type Command,
   type EnemyState,
+  type InvEntry,
   type ItemDef,
   type LocationDef,
   type QuestState,
@@ -146,6 +147,14 @@ interface Cmd {
   wide?: boolean;
   /** 開く・閉じるボタン（開いているか） */
   toggle?: boolean;
+  /** 一覧の行（作業台・料理・物置）：左の絵、右はしの短い文字、下の行（素材・足りない物。HTML） */
+  img?: string;
+  tag?: string;
+  lines?: string[];
+  /** この行の前に出す見出し */
+  head?: string;
+  /** 描き直したあとも同じボタンを選ぶための目印。なければボタンの文字を使う */
+  key?: string;
   run: () => void;
 }
 
@@ -931,6 +940,13 @@ export function mountGame(
     b.innerHTML = `<span class="cmd-body"><span class="cmd-label"></span>${hasSub ? `<span class="cmd-sub">${cmd.ap !== undefined ? `<b class="cmd-ap">${cmd.ap}AP</b>` : ''}</span>` : ''}</span>`;
     (b.querySelector('.cmd-label') as HTMLElement).textContent = cmd.label;
     if (cmd.sub) (b.querySelector('.cmd-sub') as HTMLElement).append(cmd.sub);
+    if (cmd.key) b.dataset.key = cmd.key;
+    if (cmd.img) {
+      b.classList.add('row');
+      b.insertAdjacentHTML('afterbegin', `<img class="row-img" src="${cmd.img}" alt="">`);
+      if (cmd.tag) b.querySelector('.cmd-label')?.insertAdjacentHTML('afterend', `<span class="row-tag">${esc(cmd.tag)}</span>`);
+      b.querySelector('.cmd-body')?.insertAdjacentHTML('beforeend', (cmd.lines ?? []).map((x) => `<span class="row-line">${x}</span>`).join(''));
+    }
     b.addEventListener('click', () => {
       if (b.disabled) return;
       sfx.decide();
@@ -945,7 +961,10 @@ export function mountGame(
   const renderCmds = (cmds: Cmd[], layout: 'grid' | 'grid3' | 'list' = 'grid'): void => {
     cmdsEl.innerHTML = '';
     cmdsEl.className = `cmds ${layout}`;
-    for (const cmd of cmds) cmdsEl.appendChild(cmdButton(cmd));
+    for (const cmd of cmds) {
+      if (cmd.head) cmdsEl.insertAdjacentHTML('beforeend', `<h3 class="list-head">${esc(cmd.head)}</h3>`);
+      cmdsEl.appendChild(cmdButton(cmd));
+    }
   };
 
   /** 選ぶものを、アイコン付きのタイルで並べる。cols を決めなければ、数に合わせて2列か3列 */
@@ -2785,19 +2804,22 @@ export function mountGame(
       renderPicked();
       return;
     }
-    const head = document.createElement('div');
-    head.className = 'hint';
-    head.textContent = `物置 ${s.base.storage.length}/${STORAGE_SLOTS}　持ち物 ${s.inventory.length}/8 — タップして選ぶ`;
-    infoEl.appendChild(head);
     const cmds: Cmd[] = [];
-    s.base.storage.forEach((e, i) => {
-      const def = byId(c.items, e.itemId);
-      cmds.push({ label: `［物置］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('store', i) });
-    });
-    s.inventory.forEach((e, i) => {
-      const def = byId(c.items, e.itemId);
-      cmds.push({ label: `［持ち物］${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: itemDesc(def), run: () => pick('inv', i) });
-    });
+    const rows = (list: InvEntry[], from: 'store' | 'inv', head: string): void =>
+      list.forEach((e, i) => {
+        const def = byId(c.items, e.itemId);
+        cmds.push({
+          label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`,
+          key: `${from}:${i}`,
+          img: itemIconUrl(def.id, def.category),
+          tag: from === 'store' ? '出す' : '預ける',
+          sub: itemDesc(def),
+          ...(i ? {} : { head }),
+          run: () => pick(from, i),
+        });
+      });
+    rows(s.base.storage, 'store', `物置 ${s.base.storage.length}/${STORAGE_SLOTS}`);
+    rows(s.inventory, 'inv', `持ち物 ${s.inventory.length}/${INV_SLOTS}`);
     renderCmds(cmds, 'list');
     renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
@@ -2821,27 +2843,48 @@ export function mountGame(
       .map((rid) => {
         const r = byId(c.recipes, rid);
         const ok = canCraft(s, c, rid);
-        const need = [
-          ...craftCost(s, c, r.id).map((m) => `${byId(c.materials, m.materialId).name}${m.qty}（${s.materials[m.materialId] ?? 0}）`),
-        ].join('・');
-        // 足りない素材には、見つかりやすい場所を添える
-        const lack = craftCost(s, c, r.id)
-          .filter((m) => (s.materials[m.materialId] ?? 0) < m.qty)
-          .map((m) => `${byId(c.materials, m.materialId).name}は${whereToFind(s, c, m.materialId).join('・')}`);
+        const cost = craftCost(s, c, r.id);
+        const short = cost.filter((m) => (s.materials[m.materialId] ?? 0) < m.qty);
+        // 要る数（持っている数）。足りない素材は、白黒を反転させる
+        const need = cost.map((m) => `<span class="need${short.includes(m) ? ' lack' : ''}">${esc(byId(c.materials, m.materialId).name)}${m.qty}（${s.materials[m.materialId] ?? 0}）</span>`).join('');
+        const item = byId(c.items, r.resultItemId);
+        const minutes = craftMinutes(s, c, rid);
+        const time = minutes ? `${minutes}分` : '0分';
         return {
-          label: cook ? r.name : `${r.name}［${r.category}］ ${craftMinutes(s, c, rid) ? `${craftMinutes(s, c, rid)}分` : '時間がかからない'}`,
-          sub: `${need} — ${ok.ok ? r.description : (ok.reason ?? '')}${lack.length ? `（見つかりやすい場所：${lack.join('、')}）` : ''}`,
+          label: r.name,
+          key: `make:${rid}`,
+          img: itemIconUrl(item.id, item.category),
+          tag: cook || mod ? time : `${r.category}・${time}`,
+          sub: r.description,
+          lines: [
+            need,
+            // 作れないわけ。足りない素材には、見つかりやすい場所を添える
+            ...(ok.ok ? [] : short.length ? short.map((m) => esc(`${byId(c.materials, m.materialId).name}が見つかりやすい場所：${whereToFind(s, c, m.materialId).join('・')}`)) : [esc(ok.reason ?? '')]),
+          ],
           disabled: !ok.ok || s.phase !== 'hub',
           run: () => act({ type: 'craft', recipeId: rid }),
         };
       });
+    const first = cmds[0];
+    if (first) first.head = mod ? '取り付ける' : '作る';
     // いま効いている料理があれば、入れかわることを知らせる
     const now = activeMeal(s, c);
     // 持っている料理は、台所でそのまま食べられる
+    let eatHead = '食べる';
     if (cook)
       s.inventory.forEach((e, i) => {
         const def = byId(c.items, e.itemId);
-        if (def.dish) cmds.push({ label: `食べる：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: `${def.description}${swapText(now, def.use?.meal)}`, run: () => act({ type: 'useItem', index: i }) });
+        if (!def.dish) return;
+        cmds.push({
+          label: `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`,
+          key: `eat:${i}`,
+          img: itemIconUrl(def.id, def.category),
+          tag: '食べる',
+          sub: `${def.description}${swapText(now, def.use?.meal)}`,
+          ...(eatHead ? { head: eatHead } : {}),
+          run: () => act({ type: 'useItem', index: i }),
+        });
+        eatHead = '';
       });
     renderCmds(cmds, 'list');
     renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
