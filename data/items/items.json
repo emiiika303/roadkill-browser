@@ -671,11 +671,11 @@
     "id": "t_molotov",
     "name": "火炎瓶",
     "category": "throw",
-    "description": "戦闘で「投げる」と、敵全員に6ダメージ。騒音+5。屋内では使えない。",
+    "description": "戦闘で「投げる」と、敵全員に10ダメージ。騒音+5。屋内では使えない。",
     "stackLimit": 3,
     "value": 30,
     "throw": {
-      "damage": 6,
+      "damage": 10,
       "noise": 5
     }
   },

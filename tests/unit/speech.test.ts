@@ -35,7 +35,7 @@ describe('エコーズの台詞', () => {
     expect(kind(s, e)).toBe('murmur');
     e.intent = 'bite';
     expect(kind(s, e)).toBe('rage');
-    e.hp = 9;
+    e.hp = 20;
     expect(kind(s, e)).toBe('murmur');
     e.rage = 2;
     expect(kind(s, e)).toBe('rage');

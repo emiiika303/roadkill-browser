@@ -191,7 +191,7 @@
     "minutes": 30,
     "basic": false,
     "resultItemId": "t_molotov",
-    "description": "戦闘で投げると敵全員に6ダメージ。騒音+5。屋内では使えない。"
+    "description": "戦闘で投げると敵全員に10ダメージ。騒音+5。屋内では使えない。"
   },
   {
     "id": "r_glove",

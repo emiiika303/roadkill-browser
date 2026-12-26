@@ -255,7 +255,7 @@
       "short": "包丁",
       "effect": {
         "type": "attack",
-        "damage": 6
+        "damage": 12
       },
       "biteChance": 0.1,
       "successText": "千鶴が横からふみこみ、包丁を一閃させた。\n千鶴「……魚よりは、やわらかいね」",
@@ -485,7 +485,7 @@
       "short": "工具",
       "effect": {
         "type": "attack",
-        "damage": 5,
+        "damage": 10,
         "noise": 1
       },
       "biteChance": 0.1,

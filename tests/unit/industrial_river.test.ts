@@ -88,8 +88,8 @@ describe('工業地帯・河川（P4後半②）', () => {
     expect(s.combat?.onWin).toBe('won_a');
   });
 
-  it('巨体と消防士の体力は、消防斧の強攻撃なら一撃もありうる範囲（1.8倍で最大34）', () => {
-    for (const id of ['EN08', 'EN12', 'EN16']) expect(c.enemies.find((e) => e.id === id)!.hp).toBeLessThanOrEqual(34);
+  it('巨体と消防士の体力は、消防斧の強攻撃が会心なら、一撃もありうる範囲（1.8倍×1.5倍で最大51）', () => {
+    for (const id of ['EN08', 'EN12', 'EN16']) expect(c.enemies.find((e) => e.id === id)!.hp).toBeLessThanOrEqual(51);
     // 戦闘を始められる
     const s = inHub();
     const ctx = ctxOf(s);

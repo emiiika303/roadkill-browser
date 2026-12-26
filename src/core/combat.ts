@@ -219,7 +219,7 @@ export const AP_CAP = 12;
 export const BRACED_AP = 2;
 export const SPRAINED_FLEE = -2;
 export const LOUD_NOISE = 2;
-export const STRUCK_DAMAGE = 4;
+export const STRUCK_DAMAGE = 8;
 /** 画面に出す名前と、戦闘の始まりに出す知らせ */
 export const EDGE_LABEL: Record<CombatEdge, { name: string; note: string }> = {
   heard: { name: '声を聞いた', note: '応え方の1手目が分かっている' },
