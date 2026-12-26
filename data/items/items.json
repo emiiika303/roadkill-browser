@@ -313,6 +313,61 @@
     }
   },
   {
+    "id": "x_grip",
+    "name": "滑り止めの軍手",
+    "category": "accessory",
+    "description": "手のひらにゴムの粒が並んだ軍手。重い物が、手からすべらない。筋力+1（装備中）。",
+    "stackLimit": 1,
+    "value": 50,
+    "statBonus": {
+      "STR": 1
+    }
+  },
+  {
+    "id": "x_shoes",
+    "name": "底の薄い運動靴",
+    "category": "accessory",
+    "description": "軽くて、足音の小さい運動靴。かかとに、知らない名字が書いてある。敏捷+1（装備中）。",
+    "stackLimit": 1,
+    "value": 50,
+    "statBonus": {
+      "AGI": 1
+    }
+  },
+  {
+    "id": "x_dictionary",
+    "name": "小さな百科事典",
+    "category": "accessory",
+    "description": "手あかで角の丸くなった事典。機械も薬も、少しずつ載っている。知力+1（装備中）。",
+    "stackLimit": 1,
+    "value": 50,
+    "statBonus": {
+      "INT": 1
+    }
+  },
+  {
+    "id": "x_prayer",
+    "name": "木の数珠",
+    "category": "accessory",
+    "description": "一度切れた糸が、結び直してある。握ると、息がととのう。意志+1（装備中）。",
+    "stackLimit": 1,
+    "value": 50,
+    "statBonus": {
+      "WIL": 1
+    }
+  },
+  {
+    "id": "x_armband",
+    "name": "町内会の腕章",
+    "category": "accessory",
+    "description": "これをつけていると、相手が少しだけ話を聞いてくれる。魅力+1（装備中）。",
+    "stackLimit": 1,
+    "value": 50,
+    "statBonus": {
+      "CHA": 1
+    }
+  },
+  {
     "id": "x_penlight",
     "name": "小百合のペンライト",
     "category": "accessory",

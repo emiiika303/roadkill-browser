@@ -228,6 +228,31 @@
       "kind": "material",
       "id": "rubber",
       "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "x_grip",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "x_shoes",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "x_dictionary",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "x_prayer",
+      "weight": 1
+    },
+    {
+      "kind": "item",
+      "id": "x_armband",
+      "weight": 1
     }
   ],
   "priceMods": [

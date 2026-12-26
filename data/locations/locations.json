@@ -7596,13 +7596,13 @@
           "kind": "material",
           "id": "cloth",
           "qty": 1,
-          "weight": 22
+          "weight": 18
         },
         {
           "kind": "material",
           "id": "wood",
           "qty": 1,
-          "weight": 14
+          "weight": 11
         },
         {
           "kind": "material",
@@ -7645,6 +7645,18 @@
           "id": "w_machete",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "x_armband",
+          "weight": 4,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "x_prayer",
+          "weight": 3,
+          "qty": 1
         }
       ]
     },
@@ -7656,13 +7668,13 @@
           "kind": "material",
           "id": "food",
           "qty": 1,
-          "weight": 22
+          "weight": 18
         },
         {
           "kind": "material",
           "id": "water",
           "qty": 1,
-          "weight": 16
+          "weight": 15
         },
         {
           "kind": "material",
@@ -7674,7 +7686,7 @@
           "kind": "material",
           "id": "tape",
           "qty": 1,
-          "weight": 16
+          "weight": 14
         },
         {
           "kind": "material",
@@ -7711,6 +7723,18 @@
           "id": "w_golf_club",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "x_armband",
+          "weight": 4,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "x_dictionary",
+          "weight": 3,
+          "qty": 1
         }
       ]
     },
@@ -7740,7 +7764,7 @@
           "kind": "material",
           "id": "medicine",
           "qty": 1,
-          "weight": 32
+          "weight": 26
         },
         {
           "kind": "item",
@@ -7765,6 +7789,12 @@
           "id": "c_drink",
           "qty": 1,
           "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "x_prayer",
+          "weight": 6,
+          "qty": 1
         }
       ]
     },
@@ -7794,7 +7824,7 @@
           "kind": "material",
           "id": "metal",
           "qty": 1,
-          "weight": 20
+          "weight": 17
         },
         {
           "kind": "material",
@@ -7818,13 +7848,19 @@
           "kind": "material",
           "id": "fuel",
           "qty": 1,
-          "weight": 22
+          "weight": 20
         },
         {
           "kind": "item",
           "id": "t_toolbox",
           "qty": 1,
           "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "x_grip",
+          "weight": 5,
+          "qty": 1
         }
       ]
     },
@@ -7860,13 +7896,13 @@
           "kind": "material",
           "id": "battery",
           "qty": 1,
-          "weight": 26
+          "weight": 21
         },
         {
           "kind": "material",
           "id": "bottle",
           "qty": 1,
-          "weight": 10
+          "weight": 8
         },
         {
           "kind": "item",
@@ -7891,6 +7927,18 @@
           "id": "w_fire_axe",
           "qty": 1,
           "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "x_shoes",
+          "weight": 4,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "x_armband",
+          "weight": 3,
+          "qty": 1
         }
       ]
     },
@@ -7914,7 +7962,7 @@
           "kind": "material",
           "id": "cloth",
           "qty": 1,
-          "weight": 22
+          "weight": 18
         },
         {
           "kind": "material",
@@ -7926,7 +7974,7 @@
           "kind": "material",
           "id": "wood",
           "qty": 1,
-          "weight": 20
+          "weight": 16
         },
         {
           "kind": "material",
@@ -7951,6 +7999,18 @@
           "id": "a_kendo",
           "qty": 1,
           "weight": 4
+        },
+        {
+          "kind": "item",
+          "id": "x_dictionary",
+          "weight": 4,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "x_shoes",
+          "weight": 4,
+          "qty": 1
         }
       ]
     },
@@ -7968,13 +8028,13 @@
           "kind": "material",
           "id": "nails",
           "qty": 1,
-          "weight": 18
+          "weight": 16
         },
         {
           "kind": "material",
           "id": "metal",
           "qty": 1,
-          "weight": 26
+          "weight": 22
         },
         {
           "kind": "material",
@@ -8023,6 +8083,12 @@
           "id": "a_leather",
           "qty": 1,
           "weight": 2
+        },
+        {
+          "kind": "item",
+          "id": "x_grip",
+          "weight": 6,
+          "qty": 1
         }
       ]
     },
@@ -8052,7 +8118,7 @@
           "kind": "material",
           "id": "wood",
           "qty": 1,
-          "weight": 26
+          "weight": 20
         },
         {
           "kind": "material",
@@ -8083,6 +8149,18 @@
           "id": "w_machete",
           "qty": 1,
           "weight": 3
+        },
+        {
+          "kind": "item",
+          "id": "x_grip",
+          "weight": 3,
+          "qty": 1
+        },
+        {
+          "kind": "item",
+          "id": "x_shoes",
+          "weight": 3,
+          "qty": 1
         }
       ]
     }

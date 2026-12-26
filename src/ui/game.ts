@@ -2625,7 +2625,7 @@ export function mountGame(
 
   // ---------------------------------------------------------------- 装備（専用の画面：装備中3つ・持ち物8マス・素材袋・下に詳しい欄）
   /** 装備の効果のまとめ（武器のAP、装備による能力値の上乗せ） */
-  const equipSummary = (): string => {
+  const equipSummary = (): string[] => {
     const s = state;
     const parts: string[] = [];
     const w = s.equipment.weapon ? byId(c.items, s.equipment.weapon.itemId).weapon : undefined;
@@ -2637,7 +2637,7 @@ export function mountGame(
       for (const st of STATS) if (sb?.[st]) bonus[st] = (bonus[st] ?? 0) + (sb[st] ?? 0);
     }
     for (const st of STATS) if (bonus[st]) parts.push(`${STAT_NAME[st]}${(bonus[st] ?? 0) > 0 ? '+' : ''}${bonus[st]}`);
-    return parts.join('　');
+    return parts;
   };
 
   const slotButton = (key: string, cls: string, inner: string, label: string, onClick: () => void): HTMLButtonElement => {
@@ -2683,7 +2683,7 @@ export function mountGame(
       );
     }
     eqSec.appendChild(row);
-    eqSec.insertAdjacentHTML('beforeend', `<div class="eq-summary">${esc(equipSummary())}</div>`);
+    eqSec.insertAdjacentHTML('beforeend', `<div class="eq-summary">${equipSummary().map((x) => `<span>${esc(x)}</span>`).join('　')}</div>`);
     infoEl.appendChild(eqSec);
 
     // 所持品（4列×2段の8マス）。空いた装備の欄を選んでいるときは、装備できる物に印

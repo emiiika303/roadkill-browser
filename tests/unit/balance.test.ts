@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { BALANCE, biteCount, bossGuarded, intentLabel, spawnEnemy, startCombat, weaponRange } from '../../src/core/combat';
 import { byId, CONTENT } from '../../src/core/content';
-import { applyEffect, bossHint, newRun, step } from '../../src/core/engine';
+import { applyEffect, bossHint, newRun, repairMod, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
-import { checkMod, encounterChance, shaken, type Ctx } from '../../src/core/rules';
+import { checkMod, effectiveStat, encounterChance, shaken, type Ctx } from '../../src/core/rules';
 import type { CombatAction, RunState } from '../../src/core/types';
 import { planRound } from '../../src/devtools/sim';
 
@@ -200,5 +200,31 @@ describe('キャラの能力値（合計35、得意と不得意をはっきり�
       return top[0]![0];
     });
     expect(new Set(best).size).toBe(c.characters.length);
+  });
+});
+
+describe('能力値を上げる品と、拓也の修理', () => {
+  it('どの能力値にも+1の装身具があり、街で見つかるか、八木質店に並ぶ', () => {
+    const finds = c.locations.filter((l) => l.kind === 'area').flatMap((l) => byId(c.lootPools, l.lootPool).entries.map((e) => e.id));
+    for (const stat of ['STR', 'AGI', 'INT', 'PER', 'WIL', 'CHA'] as const) {
+      const it = c.items.find((i) => i.category === 'accessory' && !i.noTrade && i.statBonus?.[stat] === 1);
+      expect(it, stat).toBeDefined();
+      expect(finds, stat).toContain(it!.id);
+      expect(c.shop.stock.map((g) => g.id), stat).toContain(it!.id);
+      const s = newRun(c, 'aoi', 'aoi_a', 1);
+      s.equipment.accessory = null;
+      const base = effectiveStat(s, c, stat);
+      s.equipment.accessory = { itemId: it!.id, qty: 1 };
+      expect(effectiveStat(s, c, stat), stat).toBe(base + 1);
+    }
+  });
+
+  it('拓也は、どちらの特性でも車の修理の判定+2', () => {
+    for (const set of ['takuya_a', 'takuya_b']) {
+      const s = newRun(c, 'takuya', set, 1);
+      // 知力6＋工具箱2＋拓也2
+      expect(repairMod(s, c)).toBe(10);
+    }
+    expect(repairMod(newRun(c, 'toko', 'toko_a', 1), c)).toBe(8);
   });
 });

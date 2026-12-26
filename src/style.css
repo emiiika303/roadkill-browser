@@ -4674,3 +4674,8 @@ span.detail-icon.empty-icon {
     grid-column: auto;
   }
 }
+
+/* 装備のまとめ：「筋力+1」が途中で折れないようにする */
+.eq-summary span {
+  display: inline-block;
+}

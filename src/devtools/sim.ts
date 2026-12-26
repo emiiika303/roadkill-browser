@@ -142,6 +142,9 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy,
       if (s.vehicle.repaired) for (const r of routes) out.push({ type: 'escape', routeId: r.route.id });
       if (policy !== 'random') {
         // 備える：武器がなければ装備・制作、傷んでいれば休む
+        // 装身具は、空いていれば着ける
+        const acc = s.equipment.accessory ? -1 : s.inventory.findIndex((e) => byId(c.items, e.itemId).category === 'accessory');
+        if (acc >= 0) return [{ type: 'equip', index: acc }];
         const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).category === 'weapon' || (byId(c.items, e.itemId).category === 'armor' && !s.equipment.armor));
         if (idx >= 0 && (!s.equipment.weapon || byId(c.items, s.inventory[idx]!.itemId).category === 'armor')) return [{ type: 'equip', index: idx }];
         const tool = toolCommand(s, c);
