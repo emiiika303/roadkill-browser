@@ -208,7 +208,7 @@ export interface ShopDef {
   stockSize: number;
   /** 引き取るときの割合（欲しがっている種類は満額） */
   buyRate: number;
-  texts: { enter: string; again: string; leave: string; sell: string; sellWanted: string; buy: string };
+  texts: { enter: string; again: string; trade: string; leave: string; sell: string; sellWanted: string; buy: string };
   wanted: ShopWantedDef[];
   stock: (ShopGoodsRef & { weight: number })[];
   priceMods: ShopPriceMod[];

@@ -770,7 +770,7 @@ export function validate(root) {
     ref('location', shop.location, w);
     if (!(shop.buyRate > 0 && shop.buyRate < 1)) errors.push(`${w}: 引き取りの割合（buyRate）は0より大きく1より小さく`);
     if (!(shop.stockSize >= 1 && shop.stockSize <= shop.stock.length)) errors.push(`${w}: 品ぞろえの数（stockSize）が候補より多い`);
-    for (const k of ['enter', 'again', 'leave', 'sell', 'sellWanted', 'buy']) if (!shop.texts?.[k]) errors.push(`${w}: texts.${k} がない`);
+    for (const k of ['enter', 'again', 'trade', 'leave', 'sell', 'sellWanted', 'buy']) if (!shop.texts?.[k]) errors.push(`${w}: texts.${k} がない`);
     const goods = (g, where) => {
       ref(g.kind === 'item' ? 'item' : 'material', g.id, where);
       const it = g.kind === 'item' ? items.find((x) => x.id === g.id) : null;
