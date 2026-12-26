@@ -224,7 +224,7 @@
             },
             {
               "id": "horn",
-              "label": "クラクションで群れを橋の外へ誘う",
+              "label": "クラクションで群れを誘い出す",
               "kind": "check",
               "check": {
                 "stat": "WIL",

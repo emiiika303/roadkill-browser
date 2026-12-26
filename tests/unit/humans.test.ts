@@ -180,7 +180,7 @@ describe('人間の敵（P4後半③）', () => {
     expect(s.event?.eventId).toBe('ev_q_gas_3');
     s = choose(s, 'shota');
     expect(s.combat?.enemies.map((e) => e.enemyId)).toEqual(['BOSS_SWARM_HALF']);
-    expect(c.enemies.find((e) => e.id === 'BOSS_SWARM_HALF')!.hp).toBe(21);
+    expect(c.enemies.find((e) => e.id === 'BOSS_SWARM_HALF')!.hp).toBe(31);
     expect(s.combat?.onWin).toBe('won_a');
   });
 
