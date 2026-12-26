@@ -38,6 +38,7 @@
 | 物語の挿絵12枚 `assets/scenes/scene_ev_river_*.png`、持ち物「半鐘の木槌」「水門のハンドル」「『とめ』の手ぬぐい」 `assets/items/item_k_mallet.png`・`item_k_gate_handle.png`・`item_k_tenugui.png` | 依頼「川沿いの農機具小屋」 | ディレクター提供（2026-12-23） | 本作 | AI生成（ディレクターが作成）。挿絵は512×288、白黒と赤。持ち物は64×64、透明つきの白黒 |
 | 持ち物「風呂敷包み」 `assets/items/item_k_bundle.png` | 装備画面 | ディレクター提供（2026-12-23） | 本作 | AI生成（ディレクターが作成）。64×64、透明つきの白黒 |
 | 料理の絵4枚 `assets/items/item_c_onigiri.png`・`item_c_tea.png`・`item_c_zosui.png`・`item_c_bento.png` | 装備画面・料理 | ディレクター提供（2026-12-25） | 本作 | AI生成（ディレクターが作成）。64×64、透明つき |
+| アイテムの絵6枚 `assets/items/item_w_home_knife.png`・`item_x_grip.png`・`item_x_shoes.png`・`item_x_dictionary.png`・`item_x_prayer.png`・`item_x_armband.png` | 装備画面・八木質店 | ディレクター提供（2026-12-26） | 本作 | AI生成（ディレクターが作成）。64×64、透明つきの白黒 |
 | 調べる場面の挿絵25枚 `assets/scenes/scene_ev_search_○○.png`、書き直した場面の挿絵3枚 `scene_ev_bus_{straps,collar}.png`・`scene_ev_school_far.png` | 物語 | ディレクター提供（2026-12-26） | 本作 | AI生成（ディレクターが作成）。`search_school_script` の赤えんぴつだけ黒に直した |
 | 寄り道「帰らない見張り」の挿絵5枚 `assets/scenes/scene_ev_gas_{shota,spill,bottles,smile,sleeve}.png`、場面 `scene_convenience.png`、差し替え `assets/enemies/enemy_swarm_gas.png`・`enemy_down_foreman.png` | 物語・戦闘 | ディレクター提供（2026-12-25） | 本作 | AI生成（ディレクターが作成） |
 | アイテムの絵51枚・素材の絵10枚 `assets/items/` | 装備画面 | ディレクター提供（2026-12-22） | 本作 | AI生成（ディレクターが作成）。64×64、透明つきの白黒＋赤 |
