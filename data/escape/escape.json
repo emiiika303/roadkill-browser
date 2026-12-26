@@ -38,27 +38,30 @@
     }
   ],
   "raid": {
-    "minDespair": 75,
-    "chance": 0.5,
-    "enemies": 2,
-    "pool": [
-      {
-        "enemyId": "EN01",
-        "weight": 5
-      },
-      {
-        "enemyId": "EN04",
-        "weight": 3
-      },
-      {
-        "enemyId": "EN02",
-        "weight": 2
-      }
-    ],
+    "despair": { "back": [0, 5, 10, 15], "night": [0, 10, 20, 30] },
+    "perCollapse": 5,
+    "perBarricade": 10,
+    "max": { "back": 30, "night": 50 },
+    "restMinutes": 1440,
+    "weights": { "echo": 50, "human": 30, "owner": 20 },
+    "weightMods": [{ "worldChange": "WC08", "weights": { "echo": 30, "human": 50, "owner": 20 } }],
+    "more": [{ "who": "echo", "worldChange": "WC10", "enemyId": "EN02" }],
+    "forceCollapses": 3,
+    "callerMinutes": 540,
+    "decodedBonus": 3,
+    "fear": 10,
+    "followers": ["HU01", "HU02"],
     "text": {
-      "start": "眠りの底で、ガラスの割れる音がした。\n一階の窓から、いくつもの足音がなだれこんでくる。——拠点が襲われた！",
-      "barricaded": "玄関の板を叩く音で目が覚めた。\nバリケードが持ちこたえているうちに、先に身構えることができた。——拠点が襲われた！",
-      "win": "{me}は最後の一体を外へ押し出し、割れた窓に板を打ちつけた。（拠点を守り抜いた）"
+      "win": {
+        "echo": "{me}は入られた所を見つけて、板を打ちつけた。（拠点を守り抜いた）",
+        "human": "{me}は、こわされた鍵を付けかえた。（拠点を守り抜いた）",
+        "owner": "{me}は、男を庭へ運んで戸を閉めた。\nこの家の鍵が、手の中に残っている。（拠点を守り抜いた）",
+        "caller": "{me}は戸を閉めて、しばらくその場に座っていた。（拠点を守り抜いた）"
+      },
+      "followed": "誰かが、ずっと後ろを歩いている。\n立ち止まると、その足音も止まった。",
+      "lost": "{mate}は、拠点の場所を知っている。\n二人で決めた、戸の叩き方も。",
+      "robbed": "家の中が静かになってから、戻った。",
+      "bitten": "逃げる途中で、悲鳴が聞こえた。"
     }
   },
   "events": [

@@ -164,7 +164,7 @@ function leave(ctx: Ctx, st: CompanionState, kind: 'left' | 'lost'): void {
     // 去った仲間は「呼ぶ者」として現れることがある。名前は分かっているので、応え方も分かる
     decode({ ...ctx, changes: [] }, def.callerEnemyId);
   }
-  s.notices.push({ title: kind === 'lost' ? `${def.name}との別れ` : `${def.name}が去った`, text: kind === 'lost' ? def.bittenFarewell : def.farewell, changes: [] });
+  s.notices.push({ title: kind === 'lost' ? `${def.name}との別れ` : `${def.name}が去った`, text: kind === 'lost' ? `${def.bittenFarewell}\n\n${c.raid.text.lost.replaceAll('{mate}', def.name)}` : def.farewell, changes: [] });
   s.log.push(`${def.name}が去った`);
 }
 

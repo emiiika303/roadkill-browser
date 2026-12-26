@@ -5,13 +5,14 @@
 import { ACTION_DEFS, actionAp, apMax, bossGuarded, canReserve, talkReady, weaponRange } from '../core/combat';
 import { byId } from '../core/content';
 import { presentCompanions } from '../core/companions';
-import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, canRest, choiceAvailable, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
+import { availableQuestStages, type Carry, canBaseAction, canCraft, canRepair, canRest, choiceAvailable, choiceCheckMod, escapeRoutes, newRun, step, traitOffer, travelCost, visibleChoices } from '../core/engine';
 import { activeLead, openLeads } from '../core/leads';
 import { carryOf, emptyMeta, type MetaState, mergeRun } from '../core/meta';
 import { truthOf } from '../core/mystery';
 import { Rng } from '../core/rng';
 import { buyCheck, canEnterShop, shopPrice, shopStock, tradeable } from '../core/shop';
-import { checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
+import { checkTarget } from '../core/raid';
+import { chancePercent, checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
 import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
@@ -363,6 +364,14 @@ export function pickCommand(s: RunState, c: Content, cmds: Command[], rng: Rng, 
     const q = qs ? c.quests.find((x) => x.id === qs.questId) : undefined;
     // 活路が見つかったら、体力があればそのまま向かう
     if (ev?.kind === 'call' && choices.length) return choices.find((x) => x.choiceId === (s.player.hp >= 14 ? 'go' : 'remember'));
+    // 拠点の襲撃：成功率がいちばん高い、戦わない道を選ぶ。半分もなければ戦う
+    if (ev?.raid && choices.length) {
+      const chance = (id: string): number => {
+        const ch = byId(id);
+        return ch?.check ? chancePercent(choiceCheckMod(s, c, ch), checkTarget(s, c, ch)) : 45;
+      };
+      return choices.reduce((a, b) => (chance(b.choiceId) > chance(a.choiceId) ? b : a));
+    }
     const inMain = !!q && !!ev && q.stages.some((st) => st.eventId === ev.id);
     // 謎を解く依頼：questSub は、調べて、届けるものを持って、真相を答える。quest は、調べずに主と戦う
     if (q?.mystery && inMain) {

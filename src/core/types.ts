@@ -493,6 +493,14 @@ export type Effect =
   | { type: 'companionBitten' }
   /** 感染判定（噛まれたとき。選択肢に「噛まれるおそれ」を必ず書く） */
   | { type: 'infect'; chance: number }
+  /** 拠点：物置に預けた物が1つなくなる（空なら、なくならない） */
+  | { type: 'loseStored' }
+  /** 拠点：バリケードが1段階こわれる */
+  | { type: 'breakBarricade' }
+  /** もめた相手に、あとをつけられる（次に拠点へ戻ったか、夜に休んだ時に襲ってくる。1周に1回まで） */
+  | { type: 'followed' }
+  /** 去った仲間（呼ぶ者）が、遺品を残して、もう来なくなる */
+  | { type: 'farewell' }
   /** 同行している仲間全員の信頼・恐怖を変える */
   | { type: 'trust'; value: number }
   | { type: 'fear'; value: number };
@@ -522,6 +530,12 @@ export type Condition =
   | { type: 'seatFree'; value: boolean }
   /** 感染しているか */
   | { type: 'infected'; value: boolean }
+  /** 拠点のバリケードの段階（min〜max。なければ0〜3） */
+  | { type: 'barricade'; min?: number; max?: number }
+  /** いまの場面の隠し状態（hiddenStateRoll）が、この値か */
+  | { type: 'hidden'; key: string; is: string }
+  /** このランで、その出来事がもう起きたか */
+  | { type: 'eventSeen'; id: string; value: boolean }
   /** このランのクエストのようす：open＝まだ終わっていない、ほかは、たどり着いた結末 */
   | { type: 'questState'; questId: string; state: 'open' | QuestEndingId }
   /** 主人公がだれか */
@@ -632,9 +646,11 @@ export interface EventDef {
   /**
    * 'random' = 探索で抽選、'quest' = クエストの場面、'escape' = 脱出ルートの最後の危機、
    * 'shade' = 遭遇の前置き「影」（探索中と移動中の遭遇の代わりに出る）、
-   * 'call' = 活路が見つかる「発生の場面」（ふだんの探索の代わりに出る）。area '*' はどこでも
+   * 'call' = 活路が見つかる「発生の場面」（ふだんの探索の代わりに出る）、'raid' = 拠点の襲撃。area '*' はどこでも
    */
-  kind: 'random' | 'quest' | 'escape' | 'shade' | 'call';
+  kind: 'random' | 'quest' | 'escape' | 'shade' | 'call' | 'raid';
+  /** 拠点の襲撃（kind: 'raid'）の、相手と形 */
+  raid?: RaidEventDef;
   weight: number;
   repeatPolicy: { maxPerRun: number };
   conditions: Condition[];
@@ -856,13 +872,43 @@ export interface EscapeRouteDef {
   dangerEnemy: string;
 }
 
+/** 襲撃の相手：感染者・略奪者・この家の持ち主・去った仲間（呼ぶ者） */
+export type RaidWho = 'echo' | 'human' | 'owner' | 'caller';
+/** 拠点に戻った時か、夜に休んだ時か */
+export type RaidWhen = 'back' | 'night';
+
+export interface RaidEventDef {
+  who: RaidWho;
+  when: RaidWhen;
+  /** 解読していると判定が有利になる相手 */
+  enemyId?: string;
+  /** 体力が半分以下で戻った時に決めておく、戦いにならない隠し状態の値。なければ、その時は出ない */
+  quiet?: string;
+}
+
+/** 拠点の襲撃の数字（GDD C96）。確率はすべて% */
 export interface RaidDef {
-  /** 絶望値がこの値以上で、休むと襲われうる */
-  minDespair: number;
-  chance: number;
-  enemies: number;
-  pool: { enemyId: string; weight: number }[];
-  text: { start: string; barricaded: string; win: string };
+  /** 絶望値0〜24／25〜／50〜／75〜 の確率 */
+  despair: Record<RaidWhen, number[]>;
+  perCollapse: number;
+  perBarricade: number;
+  max: Record<RaidWhen, number>;
+  /** 一度起きたら、この時間（分）は起きない */
+  restMinutes: number;
+  weights: Record<'echo' | 'human' | 'owner', number>;
+  weightMods: { worldChange: string; weights: Partial<Record<'echo' | 'human' | 'owner', number>> }[];
+  /** 崩壊のあと、敵が1体増える */
+  more: { who: RaidWho; worldChange: string; enemyId: string }[];
+  /** この数の崩壊のあと、まだ襲われていなければ、戻った時に必ず起きる */
+  forceCollapses: number;
+  /** 噛まれた仲間が、拠点へ来るまでの時間（噛まれてからの分） */
+  callerMinutes: number;
+  decodedBonus: number;
+  /** 襲われた時の、仲間の恐怖 */
+  fear: number;
+  /** もめて逃げると、あとをつけてくる相手 */
+  followers: string[];
+  text: { win: Record<RaidWho, string>; followed: string; lost: string; robbed: string; bitten: string };
 }
 
 export interface CalamityDef {
@@ -1030,7 +1076,7 @@ export interface SafehouseText {
   news: { tv: string; radio: string; silent: string; hints: Record<string, string>; noHint: string };
   barricade: { done: string; max: string; levels: string[] };
   /** bleeding・infected：休めない時に、ボタンに出すわけ */
-  rest: { done: string; barricaded: string; bleeding: string; infected: string };
+  rest: { done: string; raided: string; barricaded: string; bleeding: string; infected: string };
   /** 傷口を縛る（布がある時・ない時） */
   tend: { cloth: string; bare: string };
 }
@@ -1407,8 +1453,8 @@ export interface RunState {
   /** 種類ごとに、分かっている「決まった手」の数（1体ごとに違う手は含まない） */
   echoKnown: Record<string, number>;
   /** セーフハウス：今のクエストで使った設備、バリケードの段階、物置 */
-  /** raided：このクエストのあいだに、もう襲撃を受けたか */
-  base: { used: string[]; barricade: number; storage: InvEntry[]; raided: boolean; installed?: string[] };
+  /** 襲撃（どれも前の版のセーブにはない）：lastRaid 最後に襲われた時刻、forcedRaid 必ず起きる襲撃がもう起きたか、followed あとをつけられているか（new はまだ知らせていない） */
+  base: { used: string[]; barricade: number; storage: InvEntry[]; installed?: string[]; lastRaid?: number; forcedRaid?: true; followed?: 'new' | 'told' };
   parts: string[];
   /** このランで選ばれたクエスト（部品1種につき1本、計5本） */
   quests: QuestState[];

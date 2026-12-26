@@ -3,7 +3,7 @@
  * どれも状態を読むだけで、状態も乱数も変えない。
  */
 import { companionDef, presentCompanions } from './companions';
-import { evalCondition } from './rules';
+import { echoText, evalCondition } from './rules';
 import { Rng } from './rng';
 import type { AreaLine, ArrivalDef, Content, EndingDef, LocationDef, PageDef, PrologueScene, QuestEndingDef, RunState } from './types';
 
@@ -52,8 +52,34 @@ export function prologueScenes(s: RunState, c: Content, short = false): Prologue
 /** 結末の知らせの見出し */
 export const endingTitle = (e: QuestEndingDef): string => `結末（${e.route}ルート）：${e.title}`;
 
+/**
+ * 拠点の襲撃「合図」の文に、去った仲間のことを入れる：{mate} 名前、{call} 呼ぶ声、{calm} 正しく応えた時の声、{keep} 遺品。
+ * ほかの場面の文は、そのまま返す
+ */
+export function fillMate(s: RunState, c: Content, text: string): string {
+  const id = s.event?.hidden['mate'];
+  if (id === undefined || !text.includes('{')) return text;
+  const def = companionDef(c, id);
+  const echo = c.enemies.find((e) => e.id === def.callerEnemyId)?.echo?.speech;
+  const words: Record<string, string> = {
+    mate: def.name,
+    call: echoText(s, c, echo?.meet[0] ?? ''),
+    calm: echoText(s, c, echo?.right[0] ?? ''),
+    keep: c.items.find((x) => x.id === def.keepsakeItemId)?.name ?? '',
+  };
+  return text.replace(/\{(\w+)\}/g, (all, k: string) => words[k] ?? all);
+}
+
 /** いまの状態で出すページ（条件に合わないページは飛ばす） */
-export const shownPages = (s: RunState, c: Content, pages: readonly PageDef[]): PageDef[] => pages.filter((p) => (p.if ?? []).every((x) => evalCondition(s, c, x)));
+export const shownPages = (s: RunState, c: Content, pages: readonly PageDef[]): PageDef[] =>
+  pages.filter((p) => (p.if ?? []).every((x) => evalCondition(s, c, x))).map((p) => (p.text.includes('{') ? { ...p, text: fillMate(s, c, p.text) } : p));
+
+/** 選択肢といっしょに出す文（隠し状態の値ごとに変わる） */
+export function nodeText(s: RunState, c: Content): string {
+  const ae = s.event;
+  const text = ae ? (c.events.find((e) => e.id === ae.eventId)?.nodes[ae.nodeId]?.text ?? '') : '';
+  return fillMate(s, c, typeof text === 'string' ? text : (text.map[ae?.hidden[text.byHidden] ?? ''] ?? ''));
+}
 
 /** 次に出る知らせがクエストの結末で、後日談があれば返す（セーブに新しい項目を足さず、見出しから探す） */
 export function epilogueOf(s: RunState, c: Content): { questId: string; title: string; pages: PageDef[] } | null {

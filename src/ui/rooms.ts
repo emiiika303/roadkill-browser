@@ -3,6 +3,8 @@
  * どの部屋を見ているかは画面だけの状態。ゲームの状態・時間・乱数は変えない。
  */
 import { companionDef } from '../core/companions';
+import { canRest, REST_MINUTES } from '../core/engine';
+import { nightDanger } from '../core/raid';
 import type { Command, Content, ResultView, RunState } from '../core/types';
 
 export type Room = 'living' | 'back' | 'garage';
@@ -13,6 +15,11 @@ export const ROOM_ART: Record<Room, string> = { living: 'safehouse_01', back: 's
 /** 部屋の説明。ガレージは、部品がそろったとき・車が直ったときに変わる */
 export function roomText(s: RunState, c: Content, room: Room): string {
   const g = c.text.safehouse.rooms.garage;
+  if (room === 'living') {
+    // 休む前に、今夜の危なさと理由を見せる（GDD C96）
+    const d = canRest(s, c).ok ? nightDanger(s, c, REST_MINUTES) : null;
+    return c.text.safehouse.rooms.living.text + (d ? `\n今夜の危なさ：${d.level}${d.reasons.length ? `（${d.reasons.join('・')}）` : ''}` : '');
+  }
   if (room !== 'garage') return c.text.safehouse.rooms[room].text;
   if (s.vehicle.repaired) return g.repaired;
   return s.parts.length >= c.parts.length ? g.ready : g.text;
@@ -26,8 +33,8 @@ export interface ActScreen {
   /** 話している仲間 */
   companionId: string | null;
   result: ResultView;
-  /** 閉じたあとに出るもの：部屋・知らせ・戦闘（拠点の襲撃） */
-  next: 'room' | 'notice' | 'combat';
+  /** 閉じたあとに出るもの：部屋・知らせ・拠点の襲撃 */
+  next: 'room' | 'notice' | 'raid';
 }
 
 /** 専用の画面の絵のid。絵の一覧（docs/art-list.md）と同じ */
@@ -37,7 +44,7 @@ export const ACT_ART = ['act_rest', 'act_cook', 'act_bath', 'act_news_tv', 'act_
 export function actScreen(cmd: Command, after: RunState, c: Content): ActScreen | null {
   const result = after.lastResult;
   if (!result || after.outcome) return null;
-  const next = after.phase === 'combat' ? 'combat' : after.phase === 'notice' ? 'notice' : 'room';
+  const next = after.phase === 'event' ? 'raid' : after.phase === 'notice' ? 'notice' : 'room';
   const make = (title: string, art: string, room: Room): ActScreen => ({ title, art, room, companionId: null, result, next });
   switch (cmd.type) {
     case 'rest':

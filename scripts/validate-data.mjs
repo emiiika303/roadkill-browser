@@ -332,6 +332,8 @@ export function validate(root) {
       for (const id of cond.ids ?? []) if (!arrivalIds.has(id)) errors.push(`${where}: 着いた時の場面 "${id}" がありません`);
     }
     if (cond.type === 'character') ref('character', cond.id, where);
+    if (cond.type === 'eventSeen') ref('event', cond.id, where);
+    if (cond.type === 'barricade' && !((cond.min ?? 0) >= 0 && (cond.max ?? 3) <= 3 && (cond.min ?? 0) <= (cond.max ?? 3))) errors.push(`${where}: バリケードの段階は0〜3`);
     if (['truth', 'clue', 'clues', 'spot', 'searchLeft'].includes(cond.type)) {
       const m = quests.find((q) => q.id === cond.questId)?.mystery;
       if (!m) errors.push(`${where}: "${cond.questId}" は謎を解く依頼ではありません`);
@@ -350,8 +352,8 @@ export function validate(root) {
   // クエストの段階は、そのクエストの中で一意（setStage はイベントの属するクエストの段階を指す）
   const stageOwner = new Map();
   for (const q of quests) for (const ev of questEventsOf.get(q.id) ?? []) stageOwner.set(ev.id, q);
-  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe', 'clue'];
-  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'hasMaterial', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'questState', 'character', 'truth', 'clue', 'clues', 'spot', 'searchLeft'];
+  const KNOWN_EFFECTS = ['despair', 'hp', 'mind', 'time', 'noise', 'item', 'material', 'loot', 'addCondition', 'removeCondition', 'decode', 'flag', 'revealHidden', 'combat', 'quest', 'loseMaterials', 'escape', 'fragment', 'recruit', 'companionBitten', 'infect', 'trust', 'fear', 'learnRecipe', 'clue', 'loseStored', 'breakBarricade', 'followed', 'farewell'];
+  const KNOWN_CONDS = ['despairRange', 'flag', 'hasItem', 'hasMaterial', 'decoded', 'trait', 'night', 'period', 'areaNoise', 'arrived', 'worldChange', 'calamity', 'hasVehicleUpgrade', 'companionWith', 'seatFree', 'infected', 'barricade', 'hidden', 'eventSeen', 'questState', 'character', 'truth', 'clue', 'clues', 'spot', 'searchLeft'];
   const PAGE_FX = ['flash', 'noise', 'shake', 'dark', 'warp', 'blood', 'jump'];
   /** 本文の枠に、スクロールせずに入るか（スマホで幅320のスマホで1行19文字・4行まで） */
   const rowsOf = (text) => text.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(l.length / 19)), 0);
@@ -432,7 +434,18 @@ export function validate(root) {
       if (!(ev.boost.factor > 1 && ev.boost.factor <= 3)) errors.push(`${where}: 出やすさの倍率（boost.factor）は1より大きく3以下`);
       if (ev.kind !== 'random') errors.push(`${where}: boost はランダムイベントだけ`);
     }
-    if (!['random', 'quest', 'escape', 'shade', 'call'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape・shade・call`);
+    if (!['random', 'quest', 'escape', 'shade', 'call', 'raid'].includes(ev.kind)) errors.push(`${where}: 種類（kind）は random・quest・escape・shade・call・raid`);
+    const isRaid = ev.kind === 'raid';
+    if (isRaid !== !!ev.raid) errors.push(`${where}: 拠点の襲撃（kind: raid）には、相手と形（raid）が要る。ほかの種類には書かない`);
+    if (ev.raid) {
+      if (!['echo', 'human', 'owner', 'caller'].includes(ev.raid.who) || !['back', 'night'].includes(ev.raid.when)) errors.push(`${where}: 襲撃の相手（who）は echo・human・owner・caller、形（when）は back・night`);
+      if (ev.raid.enemyId !== undefined) ref('enemy', ev.raid.enemyId, where);
+      if (ev.raid.quiet !== undefined && !(ev.hiddenStateRoll?.table ?? []).some((t) => t.value === ev.raid.quiet)) errors.push(`${where}: 戦いにならない形（quiet）が、隠し状態にない`);
+    }
+    // 隠し状態の条件（hidden）は、その場面で抽選されるものだけ
+    for (const n of Object.values(ev.nodes ?? {}))
+      for (const x of [...(n.pages ?? []).flatMap((p) => p.if ?? []), ...n.choices.flatMap((ch) => ch.visibleIf ?? [])])
+        if (x.type === 'hidden' && !(ev.hiddenStateRoll?.key === x.key && ev.hiddenStateRoll.table.some((t) => t.value === x.is))) errors.push(`${where}: 隠し状態 "${x.key}＝${x.is}" が抽選されません`);
     // 遭遇の前置き「影」：正体は出た時に決まり、1ランに1度。絵で正体が分からないように、ずっと同じ影の絵を出す
     if (ev.kind === 'shade') {
       if (!(ev.hiddenStateRoll?.table?.length >= 2)) errors.push(`${where}: 影には、正体（hiddenStateRoll）が2つ以上要る`);
@@ -501,7 +514,7 @@ export function validate(root) {
       if (node.illust !== undefined && (typeof node.illust !== 'string' || ev.illust !== undefined)) errors.push(`${w}: 選ぶあいだの挿絵（illust）は、ずっと出しておく挿絵のないイベントだけ`);
       const texts = typeof node.text === 'string' ? [node.text] : Object.values(node.text?.byHidden ? node.text.map : {});
       if (typeof node.text !== 'string') checkHidden(node.text?.byHidden, node.text?.map, w);
-      if (node.pages || ev.kind === 'shade') for (const x of texts) checkRows(x, w);
+      if (node.pages || ev.kind === 'shade' || isRaid) for (const x of texts) checkRows(x, w);
       // 選択肢は2〜3個。謎を解く依頼だけは5個まで（真相で出し分ける選択肢は、真相ごとに数える）。分かったことの整理（recap）は、出るだけなので1個でよい
       if (mystery) {
         for (const t of mystery.truths) {
@@ -510,6 +523,18 @@ export function validate(root) {
           const n = shown.length - spots + Math.min(spots, mystery.offerSpots);
           if (n < (nodeId === 'recap' ? 1 : 2) || n > 5) errors.push(`${w}: 選択肢は2〜5個（真相 ${t.id} のとき${n}個）`);
         }
+      } else if (isRaid) {
+        // 襲撃：バリケードと隠し状態で出る選択肢が変わる。どの組み合わせでも1〜5個（1個でよいのは、読み終わりのボタンだけ）
+        const values = ev.hiddenStateRoll ? ev.hiddenStateRoll.table.map((t) => t.value) : [null];
+        for (const v of values)
+          for (let b = 0; b <= 3; b++) {
+            const shown = node.choices.filter((ch) => (ch.visibleIf ?? []).every((x) => (x.type === 'hidden' ? x.is === v : x.type === 'barricade' ? b >= (x.min ?? 0) && b <= (x.max ?? 3) : x.type !== 'decoded')));
+            const solo = shown.length === 1 && shown[0].kind === 'auto' && !(shown[0].success?.effects ?? []).some((e) => e.type === 'combat');
+            if (!solo && shown.length < 2) errors.push(`${w}: 選択肢が足りない（隠し状態 ${v}・バリケード${b}）`);
+            // 戦わずにすむ選択肢には、必ず能力判定を付ける（GDD C96）
+            if (!solo) for (const ch of shown) if (ch.kind === 'auto' && !(ch.success?.effects ?? []).some((e) => e.type === 'combat')) errors.push(`${w}/${ch.id}: 戦わない選択肢には、能力判定が要る`);
+          }
+        if (node.choices.length > 6) errors.push(`${w}: 選択肢は6個まで`);
       } else if (node.choices.length < 2 || node.choices.length > 3) errors.push(`${w}: 選択肢は2〜3個（今は${node.choices.length}個）`);
       if (!node.choices.some((c) => c.kind === 'auto')) errors.push(`${w}: 判定なしの選択肢が最低1つ必要`);
       for (const ch of node.choices) {
@@ -529,10 +554,10 @@ export function validate(root) {
         for (const [label, out] of [...spread('成功', ch.success), ...spread('失敗', ch.failure)]) {
           const effects = out.effects ?? [];
           // メモに残すだけの「手がかり（clue）」は数えない
-          if (effects.filter((e) => e.type !== 'clue').length > 2) errors.push(`${cw}(${label}): 効果は2つまで`);
+          if (effects.filter((e) => e.type !== 'clue').length > (isRaid ? 3 : 2)) errors.push(`${cw}(${label}): 効果は${isRaid ? 3 : 2}つまで`);
           if (out.illust !== undefined && (typeof out.illust !== 'string' || !out.text || ev.illust !== undefined)) errors.push(`${cw}(${label}): 結果の挿絵（illust）は、文のある結果と、ずっと出しておく挿絵のないイベントだけ`);
           if (ev.kind === 'shade' && !out.text) errors.push(`${cw}(${label}): 影の結果には文が要る`);
-          if ((mystery || ev.kind === 'shade') && out.text) checkRows(out.text, `${cw}(${label})`);
+          if ((mystery || ev.kind === 'shade' || isRaid) && out.text) checkRows(out.text, `${cw}(${label})`);
           for (const e of effects) {
             const ew = `${cw}(${label})`;
             if (!KNOWN_EFFECTS.includes(e.type)) errors.push(`${ew}: 知らない効果 "${e.type}"`);
@@ -561,10 +586,13 @@ export function validate(root) {
               if (enemies.find((x) => x.id === e.enemyId)?.lineage === 'human') errors.push(`${ew}: 人間の敵は解読できない`);
             }
             if (e.type === 'combat') {
-              for (const id of e.enemies) ref('enemy', id, ew);
+              // 'caller' は、去った仲間（呼ぶ者）。だれかは、場面を始めた時に決まる
+              for (const id of e.enemies) if (!(id === 'caller' && ev.raid?.who === 'caller')) ref('enemy', id, ew);
               if (!['first', 'normal', 'ambush', 'random'].includes(e.start)) errors.push(`${ew}: 戦闘の始まり方（start）は first・normal・ambush・random`);
               if (e.edge !== undefined && !['heard', 'braced', 'sprained', 'loud', 'struck'].includes(e.edge)) errors.push(`${ew}: 知らない始まりの効果（edge） "${e.edge}"`);
               if (e.edge === 'heard' && !enemies.find((x) => x.id === e.enemies[0])?.echo) errors.push(`${ew}: 「声を聞いた」（heard）は、残響のある相手だけ`);
+              // 襲撃は、バリケードと鳴子で始まり方が変わるので、3通りとも要る
+              if (isRaid) for (const k of ['first', 'normal', 'ambush']) if (!e.open?.[k]) errors.push(`${ew}: 襲撃の戦闘には、登場文（open.${k}）が要る`);
               if (ev.kind === 'shade') {
                 // いつもの登場文は、はじめて姿を見る文なので、影のあとでは話が食い違う。不意打ちは、防いだとき（normal）の文も要る
                 for (const k of e.start === 'ambush' ? ['ambush', 'normal'] : [e.start]) if (!e.open?.[k]) errors.push(`${ew}: 影のあとの戦闘には、登場文（open.${k}）が要る`);
@@ -585,8 +613,9 @@ export function validate(root) {
               if (!q || !q.stages.some((st) => st.id === e.stageId)) errors.push(`${ew}: クエストの段階 "${e.stageId}" がありません`);
             }
             // 進む時間は30分か60分だけ。小さな動作では、時間を進めない（GDD C81）
+            if (['loseStored', 'breakBarricade', 'farewell'].includes(e.type) && !isRaid) errors.push(`${ew}: ${e.type} は、拠点の襲撃でだけ使える`);
             if (e.type === 'time' && ![30, 60].includes(e.minutes)) errors.push(`${ew}: 進む時間は30分か60分だけ（今は${e.minutes}分）`);
-            if (ev.kind === 'random' || ev.kind === 'shade') {
+            if (ev.kind === 'random' || ev.kind === 'shade' || isRaid) {
               if (e.type === 'despair' && Math.abs(e.value) > 4) errors.push(`${ew}: ランダムイベントの絶望値は±4まで`);
               if ((e.type === 'hp' || e.type === 'mind') && Math.abs(e.value) > 3) errors.push(`${ew}: 体力・精神力は±3まで`);
             }
@@ -748,7 +777,12 @@ export function validate(root) {
   }
   // 絶望値100未満なら、最低1つの通行可能なルートを保証する（GDD 9.7）：どの崩壊が起きても通れるルートが1本以上
   if (!(escape.routes ?? []).some((r) => r.blockedBy.length === 0)) errors.push('escape: どの崩壊でも通れる脱出ルートが1本もない');
-  if (escape.raid) for (const p of escape.raid.pool) ref('enemy', p.enemyId, 'raid');
+  if (escape.raid) {
+    for (const id of escape.raid.followers) ref('enemy', id, 'raid');
+    for (const m of escape.raid.more) ref('enemy', m.enemyId, 'raid');
+    for (const m of [...escape.raid.more, ...escape.raid.weightMods]) ref('worldChange', m.worldChange, 'raid');
+    for (const k of ['back', 'night']) if (escape.raid.despair[k]?.length !== 4 || !(escape.raid.max[k] <= 100)) errors.push(`raid: ${k} の確率は、絶望値の4段階ぶん`);
+  }
   for (const r of recipes) {
     const it = items.find((i) => i.id === r.resultItemId);
     if (it?.category === 'vehicle' && r.basic) errors.push(`recipe ${r.id}: 車両強化は基本レシピにしない`);

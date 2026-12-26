@@ -21,7 +21,9 @@ locations/ materials/ quests/ recipes/ text/ traits/ world_changes/
 - 進む時間（イベントの `time`、レシピと修理の `minutes`）は **30か60だけ**。小さな動作では時間を進めない（GDD C81）。`validate:data` が確かめる。
 - `locations.json` の `lootPools`：`find_（場所）` は、探索1回で見つかる物の表（GDD C83）。重みの合計を100にする（`tests/unit/finds.test.ts` が確かめる）。ほかの表は、出来事の中で使う。
 - `text/story.json` の `explore`：探索で物を見つけた時の文。`safehouse.rest` の `bleeding`・`infected`：休めないわけ（ボタンに出る）。
-- `escape/`：脱出車両（修理の時間と判定）、脱出ルート（ふさぐ崩壊・危険にする崩壊・危険時に加わる敵）、拠点襲撃、最後の危機のイベント。
+- `escape/`：脱出車両（修理の時間と判定）、脱出ルート（ふさぐ崩壊・危険にする崩壊・危険時に加わる敵）、拠点の襲撃の数字と前後の文（`raid`）、最後の危機のイベント。
+- `events/raids.json`：拠点の襲撃の場面（`kind: "raid"`、GDD C96）。`raid` に `who`（`echo` 感染者・`human` 略奪者・`owner` 持ち主・`caller` 去った仲間）、`when`（`back` 戻った時・`night` 夜に休んだ時）、`quiet`（戦いにならない回の `hidden` の値。体力が半分以下の時に使う）。戦わない選択肢には判定が要る。戦闘の `open` は始まり方3つ全部を書く。結果の効果は3つまで。去った仲間の場面では `{mate}`（名前）`{call}` `{calm}`（声）`{keep}`（遺品）が使える。
+- 襲撃の場面の条件：`barricade`（`min`・`max` 段階）、`hidden`（その場面のくじの値）、`eventSeen`（その場面をこの周で見たか）。効果：`loseStored`（物置の物を1つ失う）、`breakBarricade`（1段階こわれる）、`farewell`（去った仲間と別れ、遺品をもらう）、`followed`（略奪者につけられる）。
 - `events/` の `area` と `sceneId` に `"*"` を書くと、どこでも起きるイベント（絵は今いる場所）。
 
 - イベントの選択肢は2〜3個、判定なし（auto）を最低1つ、結果の効果は2つまで（GDD 11.5）。

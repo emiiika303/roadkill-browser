@@ -17,6 +17,7 @@ import {
   infectionTick,
   onQuestComplete,
   onWorldChange,
+  onCallerDefeated,
   presentCompanions,
   RECRUIT_CHA_BONUS,
   recruit,
@@ -29,6 +30,7 @@ import { clueFlag, hasClue, isKeyClue, keyClueFlag } from './mystery';
 import { Rng } from './rng';
 import { activeLead, assignLeads, callOf, questFound } from './leads';
 import { rollFinds } from './finds';
+import { checkTarget, forcedRaid, hpHalf, raidChance, raidEvents, raidFight, raidWeights, sleepsAtNight } from './raid';
 import { INDOOR_SCENES } from './scenes';
 import {
   addAreaNoise,
@@ -66,7 +68,7 @@ import {
   tally,
 } from './rules';
 import { buy, emptyShop, enterShop, leaveShop, sell } from './shop';
-import { arrivalOf, endingTitle, pickArrival } from './story';
+import { arrivalOf, endingTitle, fillMate, pickArrival } from './story';
 import { CONTENT_VERSION } from './version';
 import type {
   BaseActionId,
@@ -84,6 +86,7 @@ import type {
   QuestEndingId,
   QuestStageDef,
   QuestState,
+  RaidWhen,
   RollView,
   RunState,
   Stat,
@@ -147,7 +150,7 @@ export function newRun(c: Content, characterId: string, traitSetId: string, seed
     knownRecipes: c.recipes.filter((r) => r.basic).map((r) => r.id),
     decoded: [],
     echoKnown: {},
-    base: { used: [], barricade: 0, storage: [], raided: false },
+    base: { used: [], barricade: 0, storage: [] },
     parts: [],
     quests: questIds.map((id, i) => {
       const q = byId(c.quests, id);
@@ -285,6 +288,7 @@ function afterStep(ctx: Ctx, before: number): void {
   if (s.player.pendingLevelUps === 0) {
     showPendingFinds(ctx);
     showPendingOmen(ctx);
+    showFollowed(ctx);
   }
   if (s.notices.length > 0 && (s.phase === 'hub' || s.phase === 'area')) s.phase = 'notice';
 }
@@ -555,7 +559,9 @@ function travel(ctx: Ctx, to: string): void {
     // 「〇〇に着いた。」の代わりに、場所の描写を出す（変わったことの一覧は残す）
     if (!met && s.lastResult) s.lastResult.text = '';
   }
-  if (!met) returnToLocation(s, c);
+  if (met) return;
+  returnToLocation(s, c);
+  if (loc.kind === 'base') maybeRaid(ctx, 'back');
 }
 
 /** 着いた時の場面を読み終わった：もう出さないようにして、結びの文を出す（時間は進まない） */
@@ -783,8 +789,9 @@ function choose(ctx: Ctx, choiceId: string): void {
   let prefix = '';
   if (ch.kind === 'check' && ch.check) {
     const mod = choiceCheckMod(s, c, ch);
-    let r = rollCheck(ctx, mod, ch.check.difficulty);
-    const view: RollView = { stat: ch.check.stat, mod, target: ch.check.difficulty, dice: [{ roll: r.roll, result: r.result }] };
+    const target = checkTarget(s, c, ch);
+    let r = rollCheck(ctx, mod, target);
+    const view: RollView = { stat: ch.check.stat, mod, target, dice: [{ roll: r.roll, result: r.result }] };
     const statName: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
     // 律の「調べもの」：1依頼に1回、失敗したらもう一度だけ振り直す
     let helper = '';
@@ -792,7 +799,7 @@ function choose(ctx: Ctx, choiceId: string): void {
     if (sage && !sage.st.usedThisQuest) {
       sage.st.usedThisQuest = true;
       helper = `［${sage.def.name}の助言で、もう一度］\n`;
-      r = rollCheck(ctx, mod, ch.check.difficulty);
+      r = rollCheck(ctx, mod, target);
       view.dice.push({ roll: r.roll, result: r.result });
       view.helper = sage.def.name;
     }
@@ -816,7 +823,7 @@ function choose(ctx: Ctx, choiceId: string): void {
   // 影が、戦闘にならずに片づいた（殴ってしまったときは入れない）
   if (byId(c.events, ae.eventId).kind === 'shade' && !s.combat && !next && !outcome.struck) tally(s, 'shadesPassed');
 
-  const text = prefix + (outcome.text ?? '');
+  const text = prefix + fillMate(s, c, outcome.text ?? '');
   if (!outcome.text && !prefix && ctx.changes.length === 0 && next && next !== '@quest' && !s.combat) {
     // 文章のない分岐は、そのまま次の場面へ
     ae.nodeId = next;
@@ -897,10 +904,15 @@ function finishCombat(ctx: Ctx): void {
   if (cs.raid && cs.over === 'fled') {
     const outer = ctx.changes;
     ctx.changes = [];
-    biteCompanion(ctx);
-    if (ctx.changes.length) setResult(ctx, `逃げる途中で、悲鳴が聞こえた。\n${ctx.changes.join('、')}。`);
+    // 略奪者は噛まない。かわりに、物置の物を持っていく
+    const human = cs.enemies.every((e) => byId(ctx.c.enemies, e.enemyId).human);
+    if (human) loseStored(ctx);
+    else biteCompanion(ctx);
+    if (ctx.changes.length) setResult(ctx, `${human ? ctx.c.raid.text.robbed : ctx.c.raid.text.bitten}\n${ctx.changes.join('、')}。`);
     ctx.changes = outer;
   }
+  // もめて逃げた相手（略奪者・自警団）は、あとをつけてくる
+  if (!cs.raid && cs.over === 'fled' && cs.enemies.some((e) => !e.dead && !e.gone && ctx.c.raid.followers.includes(e.enemyId))) setFollowed(ctx);
   if (resumeQuest(ctx)) return;
   if (s.event) {
     if (cs.over === 'win' && cs.onWin) {
@@ -964,9 +976,12 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
       if (s.event && !s.event.revealed.includes(eff.key)) s.event.revealed.push(eff.key);
       return;
     case 'combat': {
-      if (eff.predecoded) for (const id of eff.enemies) decode(ctx, id);
+      // 呼ぶ者の場面の相手は、去った仲間（だれかは、場面を始めた時に決まっている）
+      const mate = s.event?.hidden['mate'];
+      let enemies = mate === undefined ? eff.enemies : eff.enemies.map((id) => (id === 'caller' ? companionDef(c, mate).callerEnemyId : id));
+      if (eff.predecoded) for (const id of enemies) decode(ctx, id);
       // ボス戦を始めた時点で、未達成のサブクエストは消える（GDD 9.4）
-      const isBoss = eff.enemies.some((id) => byId(c.enemies, id).isBoss);
+      const isBoss = enemies.some((id) => byId(c.enemies, id).isBoss);
       const qs = currentQuest(s);
       const sub = qs ? byId(c.quests, qs.questId).sub : undefined;
       if (isBoss && qs && sub && qs.sub !== 'done' && qs.sub !== 'expired') {
@@ -975,13 +990,19 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
         qs.subStageId = null;
       }
       // 最後の危機：崩壊で危険になった脱出ルートでは、敵が1体増える
-      let enemies = eff.enemies;
       const ev = s.event ? byId(c.events, s.event.eventId) : null;
       const danger = ev?.kind === 'escape' ? escapeRoutes(s, c).find((r) => r.route.eventId === ev.id && r.danger) : undefined;
       if (danger) enemies = [...enemies, danger.route.dangerEnemy];
+      let start = eff.start;
+      if (ev?.raid) {
+        ({ enemies, start } = raidFight(s, c, enemies, start));
+        if (ev.raid.who === 'owner') s.flags['raidOwnerFought'] = true;
+        for (const st of presentCompanions(s)) changeFear(ctx, st, c.raid.fear, false);
+      }
       startCombat(ctx, {
         enemies,
-        start: eff.start,
+        start,
+        ...(ev?.raid ? { raid: true } : {}),
         // 屋内の場面では火炎瓶を投げられない
         ...(ev && INDOOR_SCENES.has(ev.sceneId) ? { indoor: true } : {}),
         ...(eff.stunRounds !== undefined ? { stunRounds: eff.stunRounds } : {}),
@@ -1042,6 +1063,23 @@ export function applyEffect(ctx: Ctx, eff: Effect): void {
     case 'fear':
       fearAll(ctx, eff.value);
       return;
+    case 'loseStored':
+      loseStored(ctx);
+      return;
+    case 'breakBarricade':
+      if (s.base.barricade <= 0) return;
+      s.base.barricade--;
+      ctx.changes.push('バリケードが1段階こわれた');
+      return;
+    case 'followed':
+      setFollowed(ctx);
+      return;
+    case 'farewell': {
+      const mate = s.event?.hidden['mate'];
+      if (mate === undefined) return;
+      onCallerDefeated(ctx, companionDef(c, mate).callerEnemyId, (id) => addItem(ctx, id, 1));
+      return;
+    }
   }
 }
 
@@ -1226,9 +1264,8 @@ function completeQuest(ctx: Ctx, qs: QuestState, endingId: QuestEndingId): void 
   ctx.changes = [`部品「${partName}」を手に入れた（${partsCount(s, c)}）`];
   changeDespair(ctx, QUEST_DESPAIR[endingId], true);
   gainXp(ctx, ending?.xp ?? 0);
-  // セーフハウスの「1クエストに1回」の設備が、また使えるようになる。拠点襲撃も、また起こりうる
+  // セーフハウスの「1クエストに1回」の設備が、また使えるようになる
   s.base.used = [];
-  s.base.raided = false;
   for (const e of ending?.effects ?? []) applyEffect(ctx, e);
   // 仲間：結末で信頼・恐怖が動く。「仲間と話す」がまた使える
   onQuestComplete(ctx, ending?.route);
@@ -1368,6 +1405,7 @@ function rest(ctx: Ctx): void {
   const check = canRest(s, c);
   if (!check.ok) throw new Error(check.reason);
   s.lastResult = null;
+  const night = sleepsAtNight(s, REST_MINUTES);
   addTime(ctx, REST_MINUTES);
   changeDespair(ctx, restDespair(s));
   const half = s.player.conditions.some((x) => byId(c.conditions, x.id).restMindHalf);
@@ -1393,32 +1431,60 @@ function rest(ctx: Ctx): void {
   }
   if (checkDefeat(ctx)) return;
   const t = c.text.safehouse.rest;
-  setResult(ctx, s.base.barricade >= 1 ? t.barricaded : t.done);
-  maybeRaid(ctx);
+  const raided = night && maybeRaid(ctx, 'night');
+  setResult(ctx, raided ? t.raided : s.base.barricade >= 1 ? t.barricaded : t.done);
 }
 
-/**
- * 拠点襲撃（GDD 3.4、P2の簡易版）：絶望値が高いと、休んでいるところを襲われうる。
- * 1クエストのあいだに1回まで。バリケード1段階につき敵が1体減り、2段階以上なら先制できる。
- */
-function maybeRaid(ctx: Ctx): void {
+/** 拠点の襲撃（GDD C96）が起きるかを引いて、起きるなら場面を始める。始めたら true */
+function maybeRaid(ctx: Ctx, when: RaidWhen): boolean {
   const { s, c, rng } = ctx;
-  const r = c.raid;
-  if (s.base.raided || s.despair < r.minDespair || rng.next() >= r.chance) return;
-  s.base.raided = true;
-  for (const st of presentCompanions(s)) changeFear(ctx, st, 10, false);
-  const strong = s.base.barricade >= 2;
-  // 空き缶の鳴子などを仕掛けてあれば、いつも先制できる
-  const alarm = (s.base.installed ?? []).some((id) => byId(c.items, id).base?.firstStrike);
-  // バリケード1段階につき敵が1体減る（最低1体）。2段階なら先制もできる
-  const n = Math.max(1, r.enemies - s.base.barricade);
-  const enemies: string[] = [];
-  for (let i = 0; i < n; i++) enemies.push(rng.weighted(r.pool.map((p) => ({ value: p.enemyId, weight: p.weight }))) ?? 'EN01');
-  const prev = s.lastResult?.text ?? '';
-  setResult(ctx, `${prev}\n\n${strong ? r.text.barricaded : r.text.start}`);
-  startCombat(ctx, { enemies, start: strong || alarm ? 'first' : 'random', raid: true, indoor: true });
-  s.phase = 'combat';
-  s.log.push('拠点が襲われた');
+  const forced = forcedRaid(s, c, when);
+  const chance = forced ? 0 : raidChance(s, c, when);
+  if (!forced && (chance <= 0 || rng.next() * 100 >= chance)) return false;
+  let events = forced?.events ?? raidEvents(s, c, when);
+  if (forced?.cause !== 'caller') {
+    // 相手を決めてから、その相手の場面を1つ選ぶ
+    const w = raidWeights(s, c);
+    const whos = [...new Set(events.flatMap((e) => (e.raid ? [e.raid.who] : [])))];
+    const who = rng.weighted(whos.map((x) => ({ value: x, weight: w[x] })));
+    events = events.filter((e) => e.raid?.who === who);
+  }
+  const ev = rng.weighted(events.map((e) => ({ value: e, weight: e.weight })));
+  if (!ev?.raid) return false;
+  // つけられていることは、略奪者が来た時に片づく
+  s.flags['raidFollowed'] = s.base.followed !== undefined && ev.raid.who === 'human';
+  if (ev.raid.who === 'human') delete s.base.followed;
+  if (forced) s.base.forcedRaid = true;
+  s.base.lastRaid = s.clock;
+  startEvent(ctx, ev);
+  if (s.event && forced?.mate) s.event.hidden['mate'] = forced.mate;
+  // 体力が半分以下で戻った時は、戦いにならない形にする
+  if (s.event && when === 'back' && ev.raid.quiet !== undefined && ev.hiddenStateRoll && hpHalf(s, c)) s.event.hidden[ev.hiddenStateRoll.key] = ev.raid.quiet;
+  s.log.push('拠点に、誰かが来た');
+  return true;
+}
+
+/** もめた相手に、あとをつけられる。もう必ず起きる襲撃が起きた周では、つけられない */
+function setFollowed(ctx: Ctx): void {
+  const b = ctx.s.base;
+  if (!b.forcedRaid && !b.followed) b.followed = 'new';
+}
+
+/** つけられている知らせ：出来事や戦闘が片づいて、探索の画面に戻ったら、最後に足す */
+function showFollowed(ctx: Ctx): void {
+  const { s, c } = ctx;
+  if (s.base.followed !== 'new' || (s.phase !== 'area' && s.phase !== 'hub')) return;
+  s.base.followed = 'told';
+  s.lastResult = { text: [s.lastResult?.text, c.raid.text.followed].filter((x) => x).join('\n'), changes: s.lastResult?.changes ?? [] };
+}
+
+/** 物置に預けた物が1つなくなる。依頼に要る大事な物は、なくならない */
+function loseStored(ctx: Ctx): void {
+  const { s, c, rng } = ctx;
+  const at = s.base.storage.flatMap((e, i) => (neededForQuest(s, c, e.itemId) ? [] : [i]));
+  if (!at.length) return;
+  const [gone] = s.base.storage.splice(at[rng.int(0, at.length - 1)] ?? 0, 1);
+  if (gone) ctx.changes.push(`物置の${byId(c.items, gone.itemId).name}がなくなった`);
 }
 
 export function craftMinutes(s: RunState, c: Content, recipeId: string): number {

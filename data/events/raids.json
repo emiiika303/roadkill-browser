@@ -1,0 +1,2220 @@
+[
+  {
+    "id": "ev_raid_key",
+    "title": "かぎの合う人",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "owner",
+      "when": "night",
+      "enemyId": "EN01"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      },
+      {
+        "type": "eventSeen",
+        "id": "ev_raid_guest",
+        "value": false
+      },
+      {
+        "type": "eventSeen",
+        "id": "ev_raid_bed",
+        "value": false
+      }
+    ],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "眠りの底で、雨の音を聞いていた。\nその中に、別の音がまじっている。\n玄関の外で、誰かが\n傘の水を切っていた。",
+            "next": "耳をすます"
+          },
+          {
+            "text": "ばさ、ばさ、と二度振って、\n傘を壁に立てかける。\n急ぐ様子は、まるでない。\n家に帰ってきた人の、音だった。",
+            "next": "玄関へ行く"
+          },
+          {
+            "text": "鍵穴を、かりかりと引っかいている。\n鍵を差しこもうとしているのだ。\n一本目は、入らない。\n二本目は、途中で止まった。",
+            "next": "息を殺す"
+          },
+          {
+            "text": "三本目で、かちりと鳴った。\n目の前で、鍵が回っていく。",
+            "sfx": "unlock",
+            "illust": "raid_key_lock"
+          },
+          {
+            "text": "「…タダイマァ……帰ッタヨォォ……」\n熱でつぶれた、感染者の声だった。\nこの家に来た日、流しには\n二人分の茶わんが残っていた。"
+          },
+          {
+            "text": "戸が開いて、雨の匂いが入ってくる。\n男は、自分の家に帰ってきたのだ。\n中によその人がいるとは、\n思ってもいない。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 0
+              }
+            ],
+            "illust": "raid_key_door"
+          },
+          {
+            "text": "戸は、寄せた家具に当たって止まる。\n濡れた指が、すき間から入ってきて、\n家具の角を、なでるように探った。\nこんな所に、置いた覚えがないのだ。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 1
+              }
+            ],
+            "illust": "raid_key_fingers"
+          }
+        ],
+        "text": "戸口で、男の息が聞こえる。\nまだ、こちらには気づいていない。",
+        "choices": [
+          {
+            "id": "quiet",
+            "label": "暗がりで黙っている",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "男の顔が、暗い廊下を向いた。\n「…返事ガァ……ナイナァ……寝タカ…」\n声が、急に小さくなる。\n戸は、音を立てずに閉まった。",
+              "next": "quiet"
+            },
+            "failure": {
+              "text": "足もとで、床板が鳴った。\n「…起キテタノカァ……」\n男の声が、ぱっと明るくなる。\nそのまま、まっすぐ走ってきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、先に身構えていた。\n{who}は、明かりに目を細めている。",
+                    "normal": "{who}が、廊下に上がってくる。\n{who}の手には、まだ鍵がある。",
+                    "ambush": "{who}の両腕が、{me}にからみついた。\n{who}は、うれしそうに笑っている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "push",
+            "label": "戸を押し返す",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "肩で押すと、戸はすぐに閉まった。\n「…アレェ……家ヲォ……間違エタァ……」\n男は傘を取り、雨の中へ戻っていく。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "push"
+            },
+            "failure": {
+              "text": "押し負けて、廊下に倒れた。\n男は、こちらを見下ろしている。\nそれから、うれしそうに\n両手を広げて、おおいかぶさってきた。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -2
+                },
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に身構えていた。\n{who}は、明かりに目を細めている。",
+                    "normal": "{who}が、廊下に上がってくる。\n{who}の手には、まだ鍵がある。",
+                    "ambush": "{who}の両腕が、{me}にからみついた。\n{who}は、うれしそうに笑っている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "welcome",
+            "label": "「おかえり」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "decoded",
+                "enemyId": "EN01"
+              }
+            ],
+            "success": {
+              "text": "「……ただいま」\n男は、外の段に腰を下ろした。\n戸にもたれて、長い息をつく。\nそれきり、何も言わなかった。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "despair",
+                  "value": -2
+                }
+              ],
+              "next": "welcome"
+            },
+            "failure": {
+              "text": "声が、うまく出なかった。\n「…チガウゥ……ソノ声ジャナイィ……」\n男は戸を引き開けて、\n声の主を探しはじめた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に身構えていた。\n{who}は、明かりに目を細めている。",
+                    "normal": "{who}が、廊下に上がってくる。\n{who}の手には、まだ鍵がある。",
+                    "ambush": "{who}の両腕が、{me}にからみついた。\n{who}は、うれしそうに笑っている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "block",
+            "label": "戸をふさいで待つ",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 8
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "min": 3
+              }
+            ],
+            "success": {
+              "text": "家具の前に座って、背中で押さえた。\n男は開かない戸に、何度も鍵を回す。\nかちり。かちり。\n雨音にまじって、いつまでも続いた。",
+              "effects": [
+                {
+                  "type": "breakBarricade"
+                }
+              ]
+            },
+            "failure": {
+              "text": "とうとう、家具の足が折れた。\n男は、倒れた家具を踏みこえてくる。\n鍵を、まだ握ったままだった。",
+              "effects": [
+                {
+                  "type": "breakBarricade"
+                },
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に身構えていた。\n{who}は、明かりに目を細めている。",
+                    "normal": "{who}が、廊下に上がってくる。\n{who}の手には、まだ鍵がある。",
+                    "ambush": "{who}の両腕が、{me}にからみついた。\n{who}は、うれしそうに笑っている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "明かりをつけて身構える",
+            "kind": "auto",
+            "success": {
+              "text": "明かりの中で、男と目が合った。\n真っ赤な目が、大きく開く。\n「…ダレダァ……ヒトノ家デェェ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に身構えていた。\n{who}は、明かりに目を細めている。",
+                    "normal": "{who}が、廊下に上がってくる。\n{who}の手には、まだ鍵がある。",
+                    "ambush": "{who}の両腕が、{me}にからみついた。\n{who}は、うれしそうに笑っている。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "quiet": {
+        "text": "起こさないように、気をつけたのだ。\n病気になる前も、遅く帰った夜は\nそうしていたのだろう。\n軒下には、傘だけが残っていた。",
+        "illust": "raid_key_umbrella",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸に鍵をかける",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      },
+      "push": {
+        "text": "間違えてなど、いなかったのに。\n遠くの家の戸を叩く音が、\nいつまでも、聞こえていた。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸に鍵をかける",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      },
+      "welcome": {
+        "text": "次にのぞくと、もういなかった。\n段の上に、鍵が一つ置いてある。\nこの家の、玄関の鍵だった。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "鍵を拾う",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_guest",
+    "title": "居間の客",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "owner",
+      "when": "back",
+      "enemyId": "EN01",
+      "quiet": "gone"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      },
+      {
+        "type": "eventSeen",
+        "id": "ev_raid_bed",
+        "value": false
+      },
+      {
+        "type": "flag",
+        "key": "raidOwnerFought",
+        "value": false
+      }
+    ],
+    "hiddenStateRoll": {
+      "key": "here",
+      "table": [
+        {
+          "value": "in",
+          "weight": 2
+        },
+        {
+          "value": "gone",
+          "weight": 1
+        }
+      ]
+    },
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "出かける時に、鍵はかけた。\nその戸が、指一本ぶん開いている。\n中からは、物音ひとつしない。",
+            "next": "戸を開ける"
+          },
+          {
+            "text": "壁に、濡れた背広がかけてあった。\n袖から落ちた水が、床にたまっている。\nかけてから、しばらくたっているのだ。\nそのとき、奥の居間で誰かが笑った。",
+            "next": "居間をのぞく",
+            "illust": "raid_guest_suit"
+          },
+          {
+            "text": "居間には、誰もいなかった。\nソファのまん中が、へこんでいる。\n手を置くと、まだ温かい。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "gone"
+              }
+            ]
+          },
+          {
+            "text": "ソファの背の向こうに、\n男の頭が、少しだけ見えている。\n何も映っていないテレビを見て、\nまた、声を立てて笑った。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "illust": "raid_guest_sofa"
+          },
+          {
+            "text": "「…打ッタァ……サヨナラダァ……」\n頭の中だけで、野球を見ているのだ。\n首の後ろが、熱で真っ赤になっている。\n感染者だった。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "illust": "raid_guest_sofa"
+          },
+          {
+            "text": "この声には、聞き覚えがある。\nあの晩、この家の鍵を持って\n帰ってきた男だった。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              },
+              {
+                "type": "eventSeen",
+                "id": "ev_raid_key",
+                "value": true
+              }
+            ],
+            "illust": "raid_guest_sofa"
+          },
+          {
+            "text": "（濡れた上着を、先に脱いでる。\n　山小屋に着いた人と、同じだ。\n　ここなら休めると、思ってるんだ）",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              },
+              {
+                "type": "character",
+                "id": "aoi"
+              }
+            ],
+            "next": "動かずに待つ",
+            "thought": true
+          },
+          {
+            "text": "（仕事から帰った人の、背中だ。\n　すぐには動きたくないんだろう。\n　あの気持ちなら、よく分かる）",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              },
+              {
+                "type": "character",
+                "id": "miho"
+              }
+            ],
+            "next": "動かずに待つ",
+            "thought": true
+          },
+          {
+            "text": "（ひじかけの布が、片方だけ薄い。\n　いつも、あそこに腕を置いてたんだ。\n　このソファは、あの人のだ）",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              },
+              {
+                "type": "character",
+                "id": "takuya"
+              }
+            ],
+            "next": "動かずに待つ",
+            "thought": true
+          },
+          {
+            "text": "（あの色、四十度は超えてる。\n　起きていられるはずがないのに、\n　どうして、あんなに楽しそうなの）",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              },
+              {
+                "type": "character",
+                "id": "nanami"
+              }
+            ],
+            "next": "動かずに待つ",
+            "thought": true
+          },
+          {
+            "text": "（この時間に、野球の放送はない。\n　最後に見た試合が、頭の中で\n　ずっと続いてるのかもしれない）",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              },
+              {
+                "type": "character",
+                "id": "toko"
+              }
+            ],
+            "next": "動かずに待つ",
+            "thought": true
+          }
+        ],
+        "text": {
+          "byHidden": "here",
+          "map": {
+            "in": "笑い声が、ぴたりとやんだ。\n男は、テレビのほうを向いたままだ。\n「…オオイ……風呂ハァ……マダカァ…」\n誰か帰ってきたと、気づいている。",
+            "gone": "出ていく足音は、聞いていない。\n裏口の戸が、風で揺れていた。"
+          }
+        },
+        "choices": [
+          {
+            "id": "bath",
+            "label": "「お風呂、わいてるよ」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "「……ああ。先に、もらうよ」\n男は、こちらを見もせずに横を通り、\nシャワー室の戸を閉めた。\n下手な鼻歌が、聞こえてくる。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "bath"
+            },
+            "failure": {
+              "text": "言い終わる前に、声が震えた。\n男の首が、ゆっくりとこちらを向く。\n「…チガウゥ……ソノ声ジャナイィ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}の足音は、手拍子に消えている。\n{who}は、まだテレビを見ている。",
+                    "normal": "{who}が、ソファから立ち上がる。\n{who}は、{me}の顔を知らない。",
+                    "ambush": "{who}の手が、{me}の首をつかんだ。\nひどく熱い、{who}の手だ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "wait",
+            "label": "出ていくまで外で待つ",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "軒下で、家の中の音を聞いていた。\n笑い声が、一時間ほど続く。\nそれがやんで、裏口の戸が鳴った。\n足音は、遠ざかっていった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 60
+                },
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "出ていく音に、気づけなかった。\n中へ入ると、もう誰もいない。\n物置の戸が開いていて、\n棚の物が、床に散らばっていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 60
+                },
+                {
+                  "type": "despair",
+                  "value": 3
+                },
+                {
+                  "type": "loseStored"
+                }
+              ]
+            }
+          },
+          {
+            "id": "sneak",
+            "label": "後ろから近づく",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "男の手が、ひじかけを叩いている。\n野球の応援の、手拍子だった。\nその音に合わせて、一歩ずつ進む。\n男は、まだテレビを見ている。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "first",
+                  "open": {
+                    "first": "{me}の足音は、手拍子に消えている。\n{who}は、まだテレビを見ている。",
+                    "normal": "{who}が、ソファから立ち上がる。\n{who}は、{me}の顔を知らない。",
+                    "ambush": "{who}の手が、{me}の首をつかんだ。\nひどく熱い、{who}の手だ。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "三歩目で、床板が鳴った。\n手拍子が止まる。\n「…ダレダァ……オマエハァ……」\n男が、ソファを乗りこえてきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}の足音は、手拍子に消えている。\n{who}は、まだテレビを見ている。",
+                    "normal": "{who}が、ソファから立ち上がる。\n{who}は、{me}の顔を知らない。",
+                    "ambush": "{who}の手が、{me}の首をつかんだ。\nひどく熱い、{who}の手だ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "男の前に立つ",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "テレビと男のあいだに、立った。\n赤い目が、ゆっくりと上がってくる。\n「…見エナイィ……ドケェ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}の足音は、手拍子に消えている。\n{who}は、まだテレビを見ている。",
+                    "normal": "{who}が、ソファから立ち上がる。\n{who}は、{me}の顔を知らない。",
+                    "ambush": "{who}の手が、{me}の首をつかんだ。\nひどく熱い、{who}の手だ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "close",
+            "label": "裏口を閉める",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "gone"
+              }
+            ],
+            "success": {
+              "text": "背広は、壁にかかったままだ。\n取りに、戻ってくるのかもしれない。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "bath": {
+        "text": "裏口を開けて、物置に隠れた。\nやがて、濡れた足音が廊下を通り、\n雨の中へ出ていく。\n鼻歌は、しばらく聞こえていた。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "居間へ戻る",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_bed",
+    "title": "となりの人",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "owner",
+      "when": "night",
+      "enemyId": "EN01"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "eventSeen",
+        "id": "ev_raid_key",
+        "value": false
+      },
+      {
+        "type": "eventSeen",
+        "id": "ev_raid_guest",
+        "value": false
+      }
+    ],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "眠っているうちに、毛布がずれた。\n寒い、と思ったところで、\n誰かが、肩までかけ直してくれた。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "next": "眠り続ける"
+          },
+          {
+            "text": "背中を、二度、軽く叩かれる。\nやさしい手つきだった。\n毛布の上からでも分かるほど、\nその手が、熱い。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ]
+          },
+          {
+            "text": "ベッドが、ゆっくりと沈んだ。\n誰かが、となりに横になったのだ。\nこの家に、そんなことをする人は\nいないはずだった。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "next": "息を止める",
+            "illust": "raid_bed_beside"
+          },
+          {
+            "text": "「…起コシタァ……？ ゴメンナァ……」\n感染者の声が、耳のうしろでした。\n指が、こちらの髪にさわって、止まる。\n知っている髪とは、違ったのだ。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "illust": "raid_bed_beside"
+          },
+          {
+            "text": "寄せた家具の、動く音で目が覚めた。\n押しているのではない。\n誰かが、もとあった場所へ\n戻しているのだ。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "next": "耳をすます"
+          },
+          {
+            "text": "「…コンナ所ニィ……置クナヨォォ……」\n感染者の声が、廊下を近づいてくる。\n真っ暗なのに、一度もつまずかない。\nこの家を、よく知っているのだ。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "next": "毛布をかぶる"
+          },
+          {
+            "text": "寝室の戸が開いて、足音が止まる。\nベッドのふくらみに、気づいたのだ。\n熱い手が、毛布の上から\n髪のある所を、ゆっくりなでた。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "illust": "raid_bed_beside"
+          }
+        ],
+        "text": "「…ダレダァ……オマエハァ……」\n声が、急に低くなった。\n怒っている。当たり前だ。\nここは、この人の寝床なのだ。",
+        "illust": "raid_bed_beside",
+        "choices": [
+          {
+            "id": "roll",
+            "label": "ベッドから転がり出る",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "success": {
+              "text": "毛布ごと、床に落ちた。\nいま寝ていた所へ、男の拳が\n何度も、何度も、めりこんでいる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、ベッドの陰から立ち上がった。\n{who}は、空の毛布をなでている。",
+                    "normal": "{who}が、枕を床に投げつけた。\n{who}の赤い目が、{me}をにらむ。",
+                    "ambush": "{who}の重い体が、{me}の上に乗った。\n{who}の口から、熱い息がかかる。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "毛布が、足にからみついた。\n熱い手が、両肩を押さえつける。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、ベッドの陰から立ち上がった。\n{who}は、空の毛布をなでている。",
+                    "normal": "{who}が、枕を床に投げつけた。\n{who}の赤い目が、{me}をにらむ。",
+                    "ambush": "{who}の重い体が、{me}の上に乗った。\n{who}の口から、熱い息がかかる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "feel",
+            "label": "息のする方を確かめる",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "success": {
+              "text": "息は、右の耳のそばで鳴っている。\n顔の場所が、分かった。\n思いきり突き飛ばして、立ち上がる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、ベッドの陰から立ち上がった。\n{who}は、空の毛布をなでている。",
+                    "normal": "{who}が、枕を床に投げつけた。\n{who}の赤い目が、{me}をにらむ。",
+                    "ambush": "{who}の重い体が、{me}の上に乗った。\n{who}の口から、熱い息がかかる。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "暗くて、何も見えない。\n伸ばした指が、触れたのは、\n大きく開いた、男の口だった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、ベッドの陰から立ち上がった。\n{who}は、空の毛布をなでている。",
+                    "normal": "{who}が、枕を床に投げつけた。\n{who}の赤い目が、{me}をにらむ。",
+                    "ambush": "{who}の重い体が、{me}の上に乗った。\n{who}の口から、熱い息がかかる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "sleep",
+            "label": "寝息をまねる",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "目を閉じて、ゆっくり息をした。\n男は、じっと聞いている。\n「…寝タカァ……ヨシヨシィ……」\nまた、背中を軽く叩かれた。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ],
+              "next": "sleep"
+            },
+            "failure": {
+              "text": "息が、どうしても震えてしまう。\n「…狸寝入リィ……カァァ……」\n毛布が、一気にはぎ取られた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、ベッドの陰から立ち上がった。\n{who}は、空の毛布をなでている。",
+                    "normal": "{who}が、枕を床に投げつけた。\n{who}の赤い目が、{me}をにらむ。",
+                    "ambush": "{who}の重い体が、{me}の上に乗った。\n{who}の口から、熱い息がかかる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "ベッドの陰に隠れる",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "success": {
+              "text": "音を立てずに、床へ下りた。\n男は、空の毛布をなでている。\nそこに、まだ誰かいるように。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、ベッドの陰から立ち上がった。\n{who}は、空の毛布をなでている。",
+                    "normal": "{who}が、枕を床に投げつけた。\n{who}の赤い目が、{me}をにらむ。",
+                    "ambush": "{who}の重い体が、{me}の上に乗った。\n{who}の口から、熱い息がかかる。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "sleep": {
+        "text": "いつのまにか、手は止まっていた。\n目を開けると、もう誰もいない。\nとなりの毛布だけが、\n人の形に、へこんでいた。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸締まりを見直す",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_parcel",
+    "title": "不在票",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "echo",
+      "when": "night",
+      "enemyId": "EN04"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "廊下の明かりを、つけたまま眠った。\n目が覚めると、真っ暗だった。\n冷蔵庫のうなる音も、止まっている。\n家じゅうの電気が、切れたのだ。",
+            "if": [
+              {
+                "type": "worldChange",
+                "id": "WC01",
+                "value": false
+              }
+            ]
+          },
+          {
+            "text": "停電してから、夜は本当に暗い。\n目を開けても、閉じても同じだった。\nだから、先に気づいたのは\n耳のほうだった。",
+            "if": [
+              {
+                "type": "worldChange",
+                "id": "WC01",
+                "value": true
+              }
+            ]
+          },
+          {
+            "text": "ぎし、と廊下の床板が鳴る。\n足音が、二歩。そして、止まる。\nこつ、こつ、と戸を叩く音がした。\nとなりの、空き部屋の戸だった。",
+            "next": "耳をすます",
+            "sfx": "knock"
+          },
+          {
+            "text": "「…ゴ不在ィ……デスカァ……」\n感染者の声だった。\n返事を待ってから、鉛筆の音がする。\n紙を、戸の下へすべりこませた。"
+          },
+          {
+            "text": "入口は、ふさいであるはずだった。\n風呂場の小さな窓を、\n忘れていたのかもしれない。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 1
+              }
+            ]
+          },
+          {
+            "text": "また二歩。こつ、こつ、と叩く。\n一部屋ずつ、誰かいないかを\n確かめて回っているのだ。\nこの部屋の番が、来る。",
+            "next": "息を止める"
+          },
+          {
+            "text": "足音が、戸の前で止まった。\n叩く音は、しない。\n戸の下から入ってきた紙の角が、\n裸足のつま先に、触れた。",
+            "illust": "raid_parcel_slip"
+          }
+        ],
+        "text": "中に人がいると、もう知っている。\n重い荷物を、床に置く音がした。",
+        "illust": "raid_parcel_slip",
+        "choices": [
+          {
+            "id": "hide",
+            "label": "返事をしない",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "口を押さえて、百まで数えた。\n戸の外で、鉛筆の音がする。\nもう一枚、紙が入ってきて、\n足音は、二歩ずつ遠ざかった。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "slip"
+            },
+            "failure": {
+              "text": "こらえた息が、のどで鳴った。\n「…イマスヨネェ……足音ォ……シマシタァ」\n取っ手が、折れそうな音で回る。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN04"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、暗がりで先に身構えた。\n{who}は、まだ戸を叩く格好をしている。",
+                    "normal": "{who}が、寝室へ踏みこんでくる。\n{who}は、{me}に伝票を突き出した。",
+                    "ambush": "{who}の手が、{me}の手首をつかんだ。\n{who}は、判を押させるつもりなのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "lure",
+            "label": "外で音を立てる",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "窓を細く開けて、空き瓶を投げた。\n庭の向こうで、瓶が割れる。\n「…ハァイ……イマァ……行キマスゥ…」\n足音が、玄関のほうへ駆けていった。",
+              "next": "box"
+            },
+            "failure": {
+              "text": "瓶は、窓のふちに当たった。\n足もとで、粉々に割れる。\n「…ハァイ……ソコデスネェ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN04"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、暗がりで先に身構えた。\n{who}は、まだ戸を叩く格好をしている。",
+                    "normal": "{who}が、寝室へ踏みこんでくる。\n{who}は、{me}に伝票を突き出した。",
+                    "ambush": "{who}の手が、{me}の手首をつかんだ。\n{who}は、判を押させるつもりなのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "sign",
+            "label": "「はーい、今出ます」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "decoded",
+                "enemyId": "EN04"
+              }
+            ],
+            "success": {
+              "text": "「……お届けものです」\n戸ごしの声が、ふつうの声になる。\n紙に名前を書いて、戸の下から返した。\n「ありがとうございました」と聞こえた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "despair",
+                  "value": -2
+                }
+              ],
+              "next": "box"
+            },
+            "failure": {
+              "text": "声が、裏返った。\n「…返事ガァ……チガウゥ……」\n戸の板が、内側へふくらむ。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN04"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、暗がりで先に身構えた。\n{who}は、まだ戸を叩く格好をしている。",
+                    "normal": "{who}が、寝室へ踏みこんでくる。\n{who}は、{me}に伝票を突き出した。",
+                    "ambush": "{who}の手が、{me}の手首をつかんだ。\n{who}は、判を押させるつもりなのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "block",
+            "label": "戸をふさいで待つ",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 8
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "min": 3
+              }
+            ],
+            "success": {
+              "text": "ベッドを押して、戸に当てた。\n二歩。こつ、こつ。また、二歩。\n家の中を回る音は、長いあいだ、\nやまなかった。",
+              "effects": [
+                {
+                  "type": "breakBarricade"
+                }
+              ]
+            },
+            "failure": {
+              "text": "押さえていた戸の、板が割れた。\n穴から、太い腕が入ってくる。\n手には、伝票を握っていた。",
+              "effects": [
+                {
+                  "type": "breakBarricade"
+                },
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN04"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、暗がりで先に身構えた。\n{who}は、まだ戸を叩く格好をしている。",
+                    "normal": "{who}が、寝室へ踏みこんでくる。\n{who}は、{me}に伝票を突き出した。",
+                    "ambush": "{who}の手が、{me}の手首をつかんだ。\n{who}は、判を押させるつもりなのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "戸を開けて迎え撃つ",
+            "kind": "auto",
+            "success": {
+              "text": "自分から、戸を引き開けた。\n真っ暗な廊下に、熱い息がある。\n「…ハンコォ……クダサイィ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN04"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、暗がりで先に身構えた。\n{who}は、まだ戸を叩く格好をしている。",
+                    "normal": "{who}が、寝室へ踏みこんでくる。\n{who}は、{me}に伝票を突き出した。",
+                    "ambush": "{who}の手が、{me}の手首をつかんだ。\n{who}は、判を押させるつもりなのだ。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "slip": {
+        "text": "古い、不在票だった。\n届け先に、この家の番地がある。\nその下に、ふるえる字で\n『また、うかがいます』とあった。",
+        "illust": "raid_parcel_note",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸に鍵をかける",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      },
+      "box": {
+        "text": "戸の前に、箱が残っていた。\n宛名は、濡れてにじんでいる。\n開けると、中は空だった。\nそれでも、届けに来たのだ。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸に鍵をかける",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_train",
+    "title": "駆けこみ乗車",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "echo",
+      "when": "back",
+      "enemyId": "EN02"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "拠点に戻って、いつものように\n雨戸を閉めて回った。\n最後の一枚が、途中で止まる。\n何かが、はさまっていた。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "next": "手もとを見る"
+          },
+          {
+            "text": "黒い、革の鞄だった。\n外から、戸のすき間に入れてある。\n抜こうとすると、\n向こうから、押し返された。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "next": "外をのぞく",
+            "illust": "raid_train_bag"
+          },
+          {
+            "text": "拠点に戻って、戸締まりを見て回る。\n板を打った雨戸の一枚が、\nどん、どん、と鳴っていた。\n風なら、こんなに規則正しくはない。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "next": "外をのぞく"
+          },
+          {
+            "text": "すぐ目の前に、赤い目があった。\n「…スミマセンン……通シテェ……」\n熱い息で、すき間が白くくもる。\n感染者だった。",
+            "illust": "raid_train_eyes"
+          },
+          {
+            "text": "この家を、朝の電車だと思っている。\n閉まりかけた雨戸は、\n電車の扉に見えるのだ。\n閉まる前に、乗るつもりでいる。",
+            "illust": "raid_train_eyes"
+          }
+        ],
+        "text": "「…待ッテェ……乗リマスゥゥ……」\n雨戸が、内側へ大きくしなった。\n次の一押しで、破られる。",
+        "illust": "raid_train_eyes",
+        "choices": [
+          {
+            "id": "leap",
+            "label": "雨戸から飛びのく",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "success": {
+              "text": "うしろへ跳んだ、その直後だった。\n雨戸が外れて、床にたたきつけられる。\n下敷きには、ならずにすんだ。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02",
+                    "EN02"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、窓の横で先に身構えていた。\n{who}は、まだ窓のさんをまたいでいる。",
+                    "normal": "{who}が、割れた窓から転がりこむ。\n{who}は、鞄を抱えて立ち上がった。",
+                    "ambush": "{who}の体が、{me}にぶつかってくる。\n{who}は、満員電車のように押してきた。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "雨戸ごと、下敷きになった。\n背中の上を、革靴が踏んでいく。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02",
+                    "EN02"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、窓の横で先に身構えていた。\n{who}は、まだ窓のさんをまたいでいる。",
+                    "normal": "{who}が、割れた窓から転がりこむ。\n{who}は、鞄を抱えて立ち上がった。",
+                    "ambush": "{who}の体が、{me}にぶつかってくる。\n{who}は、満員電車のように押してきた。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "count",
+            "label": "押す間合いを数える",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "success": {
+              "text": "押す音には、決まった間がある。\n次が来る前に、横へよけた。\n破れた雨戸が、床で跳ねる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02",
+                    "EN02"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、窓の横で先に身構えていた。\n{who}は、まだ窓のさんをまたいでいる。",
+                    "normal": "{who}が、割れた窓から転がりこむ。\n{who}は、鞄を抱えて立ち上がった。",
+                    "ambush": "{who}の体が、{me}にぶつかってくる。\n{who}は、満員電車のように押してきた。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "一つ、数えまちがえた。\n思ったより早く、雨戸が破れる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02",
+                    "EN02"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、窓の横で先に身構えていた。\n{who}は、まだ窓のさんをまたいでいる。",
+                    "normal": "{who}が、割れた窓から転がりこむ。\n{who}は、鞄を抱えて立ち上がった。",
+                    "ambush": "{who}の体が、{me}にぶつかってくる。\n{who}は、満員電車のように押してきた。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "hold",
+            "label": "雨戸を押さえこむ",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "肩を当てて、力いっぱい閉めた。\n鞄が抜けて、戸がぴたりと合う。\n「…アァ……」\n気の抜けた声が、外で聞こえた。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "platform"
+            },
+            "failure": {
+              "text": "足がすべって、雨戸が外れた。\n鞄を抱えた体が、飛びこんでくる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02",
+                    "EN02"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、窓の横で先に身構えていた。\n{who}は、まだ窓のさんをまたいでいる。",
+                    "normal": "{who}が、割れた窓から転がりこむ。\n{who}は、鞄を抱えて立ち上がった。",
+                    "ambush": "{who}の体が、{me}にぶつかってくる。\n{who}は、満員電車のように押してきた。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "窓の横で待ちかまえる",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "success": {
+              "text": "窓の横に立って、息をひそめた。\n板が割れて、まず鞄が落ちてくる。\n持ち主は、まだ外にいた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN02",
+                    "EN02"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、窓の横で先に身構えていた。\n{who}は、まだ窓のさんをまたいでいる。",
+                    "normal": "{who}が、割れた窓から転がりこむ。\n{who}は、鞄を抱えて立ち上がった。",
+                    "ambush": "{who}の体が、{me}にぶつかってくる。\n{who}は、満員電車のように押してきた。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "platform": {
+        "text": "すき間から、もう一度のぞいた。\n腕時計を見ながら、待っている。\n次の電車は、もう来ないのに。\nやがて、通りのほうへ歩いていった。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "雨戸に板を当てる",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_pantry",
+    "title": "分け前",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "human",
+      "when": "back",
+      "quiet": "gone"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "hiddenStateRoll": {
+      "key": "here",
+      "table": [
+        {
+          "value": "in",
+          "weight": 1
+        },
+        {
+          "value": "gone",
+          "weight": 0
+        }
+      ]
+    },
+    "human": true,
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "帰り道、誰かが後ろを歩いていた。\n振り返ると、いつも誰もいない。\n途中から、足音は消えていた。\n先回りを、されたのだ。",
+            "if": [
+              {
+                "type": "flag",
+                "key": "raidFollowed",
+                "value": true
+              }
+            ]
+          },
+          {
+            "text": "戸の鍵が、こわされていた。\n奥の部屋から、話し声がする。\n感染者ではない。ふつうの声だ。\nそれが、かえって怖かった。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "next": "耳をすます",
+            "illust": "raid_pantry_lock"
+          },
+          {
+            "text": "「缶詰は、一人二つずつだ」\n「おい、この地図を見ろ。印だらけだ」\n「今日の日付まで、書いてある」\n「……じゃあ、もうすぐ帰ってくるな」",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ]
+          },
+          {
+            "text": "話し声が、ぴたりとやんだ。\n窓のカーテンが、内側から\n一枚ずつ、閉まっていく。\n出ていく足音は、しない。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "next": "家を見つめる",
+            "illust": "raid_pantry_curtain"
+          },
+          {
+            "text": "戸の鍵が、こわされていた。\n引き出しが、全部開けてある。\nそれなのに、盗まれた物はない。\n缶詰も、薬も、残っていた。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "gone"
+              }
+            ],
+            "next": "部屋を見て回る",
+            "illust": "raid_pantry_lock"
+          },
+          {
+            "text": "壁の地図だけが、傾いていた。\n誰かが、外して見たのだ。\nまっすぐに直そうとして、\n手が止まった。",
+            "if": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "gone"
+              }
+            ],
+            "next": "地図を見る"
+          }
+        ],
+        "text": {
+          "byHidden": "here",
+          "map": {
+            "in": "中で、待っているのだ。\nここに住んでいる人間が、\n帰ってくるのを。",
+            "gone": "印が、一つ増えている。\n自分でつけた印では、ない。\nこの家の場所に、丸がしてあった。"
+          }
+        },
+        "choices": [
+          {
+            "id": "bluff",
+            "label": "大勢で帰ったふりをする",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "「全員いるか。半分は、裏へ回れ」\n誰もいない庭へ、大声で言った。\n家の中で、何かが倒れる音がする。",
+              "next": "bluff"
+            },
+            "failure": {
+              "text": "「足音は、一つだったぜ」\n戸のすぐ内側から、声がした。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、背中のすぐ後ろまで来ている。\n{who}は、玄関のほうを見張っている。",
+                    "normal": "{who}が、暗がりから出てきた。\n{who}は、鉄パイプを肩にのせている。",
+                    "ambush": "戸の陰から、鉄パイプが振り下ろされた。\n{who}は、{me}をずっと待っていたのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "wait",
+            "label": "あきらめるまで隠れる",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "植えこみの陰で、玄関を見張った。\n一時間ほどして、人影が出てくる。\n話し声が消えるのを待って、\n中へ入り、戸をふさいだ。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 60
+                },
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            },
+            "failure": {
+              "text": "息を殺して、長いあいだ待った。\n気づいた時には、もう誰もいない。\n出ていく姿を、見落としたのだ。\n物置の棚が、荒らされていた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 60
+                },
+                {
+                  "type": "despair",
+                  "value": 3
+                },
+                {
+                  "type": "loseStored"
+                }
+              ]
+            }
+          },
+          {
+            "id": "sneak",
+            "label": "裏口から回りこむ",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "裏口の戸を、そっと開けた。\n明かりのない部屋に、背中が見える。\n玄関だけを、見張っていた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "first",
+                  "open": {
+                    "first": "{me}は、背中のすぐ後ろまで来ている。\n{who}は、玄関のほうを見張っている。",
+                    "normal": "{who}が、暗がりから出てきた。\n{who}は、鉄パイプを肩にのせている。",
+                    "ambush": "戸の陰から、鉄パイプが振り下ろされた。\n{who}は、{me}をずっと待っていたのだ。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "裏口の前で、空き缶を蹴った。\n足もとは、見えていなかった。\n「裏だ」と、中で声がする。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、背中のすぐ後ろまで来ている。\n{who}は、玄関のほうを見張っている。",
+                    "normal": "{who}が、暗がりから出てきた。\n{who}は、鉄パイプを肩にのせている。",
+                    "ambush": "戸の陰から、鉄パイプが振り下ろされた。\n{who}は、{me}をずっと待っていたのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "玄関から入る",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "in"
+              }
+            ],
+            "success": {
+              "text": "「ここは、うちだ」と言って入った。\n暗がりで、鉄パイプが床をこする。\n「遅かったな。待ってたんだ」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、背中のすぐ後ろまで来ている。\n{who}は、玄関のほうを見張っている。",
+                    "normal": "{who}が、暗がりから出てきた。\n{who}は、鉄パイプを肩にのせている。",
+                    "ambush": "戸の陰から、鉄パイプが振り下ろされた。\n{who}は、{me}をずっと待っていたのだ。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "map",
+            "label": "地図を外す",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "hidden",
+                "key": "here",
+                "is": "gone"
+              }
+            ],
+            "success": {
+              "text": "裏返すと、字が書いてあった。\n『いい家だ。また来る』",
+              "illust": "raid_pantry_map",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 2
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "bluff": {
+        "text": "男たちは、窓から逃げていった。\n袋には、缶詰が一つだけ入っている。\n荒らしに来たにしては、\nずいぶん、遠慮した数だった。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸を直す",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_eaves",
+    "title": "軒下の音",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "human",
+      "when": "night"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [
+      {
+        "type": "calamity",
+        "id": "CA01"
+      }
+    ],
+    "human": true,
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "ずっと、誰かに見られている気がした。\n鍵を、二度たしかめてから眠った。\nそれで、安心してしまったのだ。",
+            "if": [
+              {
+                "type": "flag",
+                "key": "raidFollowed",
+                "value": true
+              }
+            ]
+          },
+          {
+            "text": "雨の音で、目が覚めた。\nうるさかったからではない。\n軒先に落ちる音が、一か所だけ\n違っていたからだ。",
+            "next": "耳をすます"
+          },
+          {
+            "text": "土でも、石でもない。\nぽつ、ぽつ、と布を叩く音だ。\n雨具を着た誰かが、\n窓のすぐ外に立っている。",
+            "next": "息をひそめる",
+            "illust": "raid_eaves_window"
+          },
+          {
+            "text": "音は、窓の外だけではなかった。\n勝手口。それから、玄関。\n家のまわりを、囲まれている。"
+          },
+          {
+            "text": "鍵が、静かにこわされた。\n濡れた靴が、廊下に上がってくる。\n足音は、寝室の前で止まった。",
+            "if": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ]
+          },
+          {
+            "text": "玄関で、打ちつけた板がきしむ。\n一枚ずつ、ていねいに外している。\n音を立てないやり方を、\nよく知っている手つきだった。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ]
+          }
+        ],
+        "text": "「……よく寝てるな」\n低い声が、壁の向こうで笑った。\nこちらが起きていることに、\nまだ、気づいていない。",
+        "illust": "raid_eaves_window",
+        "choices": [
+          {
+            "id": "throw",
+            "label": "毛布を投げつける",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "success": {
+              "text": "戸が開いた所へ、毛布を投げた。\n鉄パイプが、枕を打つ音がする。\nそのあいだに、立ち上がった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、戸の横で先に身構えていた。\n{who}は、空のベッドを見ている。",
+                    "normal": "{who}が、鉄パイプを構え直した。\n{who}の濡れた靴が、床で鳴る。",
+                    "ambush": "鉄パイプが、{me}の肩を打った。\n{who}は、寝こみを襲うのに慣れている。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "毛布は、手前の床に落ちた。\n「なんだ。起きてたのか」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、戸の横で先に身構えていた。\n{who}は、空のベッドを見ている。",
+                    "normal": "{who}が、鉄パイプを構え直した。\n{who}の濡れた靴が、床で鳴る。",
+                    "ambush": "鉄パイプが、{me}の肩を打った。\n{who}は、寝こみを襲うのに慣れている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "listen",
+            "label": "足音で場所を知る",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "max": 1
+              }
+            ],
+            "success": {
+              "text": "濡れた靴が、右で止まった。\n左へ転がって、壁を背にする。\n鉄パイプが、ベッドをへこませた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、戸の横で先に身構えていた。\n{who}は、空のベッドを見ている。",
+                    "normal": "{who}が、鉄パイプを構え直した。\n{who}の濡れた靴が、床で鳴る。",
+                    "ambush": "鉄パイプが、{me}の肩を打った。\n{who}は、寝こみを襲うのに慣れている。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "右から来ると、思った。\n声は、左の耳のそばでした。\n「こっちだよ」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、戸の横で先に身構えていた。\n{who}は、空のベッドを見ている。",
+                    "normal": "{who}が、鉄パイプを構え直した。\n{who}の濡れた靴が、床で鳴る。",
+                    "ambush": "鉄パイプが、{me}の肩を打った。\n{who}は、寝こみを襲うのに慣れている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "deal",
+            "label": "「荷物は、そこにある」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "「持っていけ。顔は、見ていない」\n暗がりに、そう言った。\n長い間があって、\n袋を引きずる音がした。",
+              "effects": [
+                {
+                  "type": "loseMaterials",
+                  "fraction": 0.5
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "deal"
+            },
+            "failure": {
+              "text": "「前のやつも、そう言ってたよ」\n返事といっしょに、\n足音が、ベッドへ近づいてきた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、戸の横で先に身構えていた。\n{who}は、空のベッドを見ている。",
+                    "normal": "{who}が、鉄パイプを構え直した。\n{who}の濡れた靴が、床で鳴る。",
+                    "ambush": "鉄パイプが、{me}の肩を打った。\n{who}は、寝こみを襲うのに慣れている。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "戸の横で待つ",
+            "kind": "auto",
+            "visibleIf": [
+              {
+                "type": "barricade",
+                "min": 2
+              }
+            ],
+            "success": {
+              "text": "寝室の戸の横に、立って待った。\n板を外した男が、入ってくる。\n鉄パイプが、空のベッドを打った。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "HU01",
+                    "HU01"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、戸の横で先に身構えていた。\n{who}は、空のベッドを見ている。",
+                    "normal": "{who}が、鉄パイプを構え直した。\n{who}の濡れた靴が、床で鳴る。",
+                    "ambush": "鉄パイプが、{me}の肩を打った。\n{who}は、寝こみを襲うのに慣れている。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "deal": {
+        "text": "音が、遠ざかっていく。\n枕もとに、缶詰が一つ置いてあった。\n全部は、持っていけなかったのだろう。\n悪いと、思ったのだろうか。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "戸を直す",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_caller",
+    "title": "合図",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "caller",
+      "when": "back"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "戸に鍵をかけた、すぐあとだった。\n外から、戸を叩く音がする。\n二回。間をおいて、もう一回。",
+            "next": "手を止める",
+            "sfx": "knock"
+          },
+          {
+            "text": "二人で決めた、合図だった。\n自分のほかに、この叩き方を\n知っているのは、{mate}だけだ。"
+          },
+          {
+            "text": "{mate}は、噛まれて去った。\n戻ってくるはずは、なかった。",
+            "next": "戸に近づく"
+          },
+          {
+            "text": "「{call}」\n声は、別れた時のままだった。\nのぞき穴の向こうで、目だけが赤い。",
+            "illust": "raid_caller_door"
+          }
+        ],
+        "text": "また、合図が鳴った。\n二回。間をおいて、もう一回。",
+        "illust": "raid_caller_door",
+        "choices": [
+          {
+            "id": "name",
+            "label": "名前を呼ぶ",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "{mate}、と戸ごしに呼んだ。\n「{calm}」\n叩く音が、やんだ。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "farewell"
+                }
+              ],
+              "next": "name"
+            },
+            "failure": {
+              "text": "声が、途中でつまった。\n戸の向こうで、息を吸う音がする。\n次の一回で、戸の板が割れた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "caller"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に戸から離れていた。\n{who}は、まだ戸口に立っている。",
+                    "normal": "{who}が、戸口を越えてくる。\n{who}の手が、{me}のほうへ伸びた。",
+                    "ambush": "{who}の手が、{me}の腕をつかんだ。\n{who}は、放そうとしない。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "silent",
+            "label": "合図に答えない",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "両手で耳をふさいで、待った。\n合図は、何十回も続いた。\n最後の一回は、とても弱かった。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 3
+                }
+              ]
+            },
+            "failure": {
+              "text": "気がつくと、叩き返していた。\n二回。間をおいて、もう一回。\n戸が、外から引き開けられる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "caller"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、先に戸から離れていた。\n{who}は、まだ戸口に立っている。",
+                    "normal": "{who}が、戸口を越えてくる。\n{who}の手が、{me}のほうへ伸びた。",
+                    "ambush": "{who}の手が、{me}の腕をつかんだ。\n{who}は、放そうとしない。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "戸を開ける",
+            "kind": "auto",
+            "success": {
+              "text": "鍵を外して、戸を開けた。\n{mate}が、両手を広げている。\n無事を喜んでくれた時と、\n同じしぐさだった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "caller"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に戸から離れていた。\n{who}は、まだ戸口に立っている。",
+                    "normal": "{who}が、戸口を越えてくる。\n{who}の手が、{me}のほうへ伸びた。",
+                    "ambush": "{who}の手が、{me}の腕をつかんだ。\n{who}は、放そうとしない。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "name": {
+        "text": "戸を開けると、誰もいなかった。\n足もとに、{keep}がある。\nこれを、渡しに来たのだ。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "拾って、戸を閉める",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  }
+]

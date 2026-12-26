@@ -70,7 +70,7 @@ import {
   type PrologueScene,
 } from '../core/types';
 import { type ClueNote, clueNotes } from '../core/mystery';
-import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, levelCard, nodeIllust, pageView, prologueScenes, shownPages } from '../core/story';
+import { areaText, arrivalIllust, arrivalOf, epilogueOf, type EndingPage, type PageView, endingPages, levelCard, nodeIllust, nodeText, pageView, prologueScenes, shownPages } from '../core/story';
 import { kanaHtml, profileHtml, quoteHtml } from './profile';
 import { endingTitleOf, lastPlace, type RecordRow, recordMain, recordMore, routeOf } from './result';
 import { isNote, logParts, resultExtra, resultMain, type ResultRow, resultText, voiceParts, voiceShakes } from './combatLog';
@@ -781,7 +781,11 @@ export function mountGame(
     return byId(c.locations, s.locationId).name;
   };
   /** 絵に使う時間帯。導入は、その場面の時間帯 */
-  const shownPeriod = (): ReturnType<typeof periodOf> => (state.phase === 'prologue' ? pro.scenes?.[pro.at]?.period : undefined) ?? periodOf(state.clock);
+  const shownPeriod = (): ReturnType<typeof periodOf> => {
+    // 夜の襲撃は、眠っている途中の出来事（時計は、もう6時間進んでいる）
+    if (state.event && byId(c.events, state.event.eventId).raid?.when === 'night') return '夜';
+    return (state.phase === 'prologue' ? pro.scenes?.[pro.at]?.period : undefined) ?? periodOf(state.clock);
+  };
   /** 雨が降っているか。導入では、雨の前の話だけ降らせない */
   const rainNow = (): boolean => isRainy(state) && !(state.phase === 'prologue' && pro.scenes?.[pro.at]?.dry);
   /** 絵に出す部屋（専用の画面では、そのコマンドの部屋） */
@@ -1285,7 +1289,7 @@ export function mountGame(
     typeText('', v.result.text, v.result.changes);
     cmdsEl.innerHTML = '';
     cmdsEl.className = 'cmds list';
-    renderFoot([{ label: v.next === 'combat' ? '戦う ▶' : v.next === 'notice' ? '次へ ▶' : 'もどる', primary: true, run: closeAct }]);
+    renderFoot([{ label: v.next === 'raid' ? '耳をすます ▶' : v.next === 'notice' ? '次へ ▶' : 'もどる', primary: true, run: closeAct }]);
   };
 
   /** 仲間が2人いるとき：話す相手を選ぶ */
@@ -1488,16 +1492,13 @@ export function mountGame(
   const renderEvent = (): void => {
     const ae = state.event;
     if (!ae) return;
-    const ev = byId(c.events, ae.eventId);
     if (ae.result) {
       typeText('', ae.result.text, ae.result.changes);
       renderCmds([{ label: '次へ ▶', primary: true, run: () => (readOn() ? undefined : act({ type: 'continue' })) }]);
       return;
     }
     if (renderPage()) return;
-    const node = ev.nodes[ae.nodeId];
-    const text = node?.text ?? '';
-    typeText('', typeof text === 'string' ? text : (text.map[ae.hidden[text.byHidden] ?? ''] ?? ''), []);
+    typeText('', nodeText(state, c), []);
     const notes = eventClues();
     renderTiles(
       [...choiceTiles(state, c), ...(notes.length ? [{ icon: 'book', label: `手がかりを見る（${notes.length}）`, sub: [], wide: true, run: { panel: 'clues' } } satisfies Tile] : [])],

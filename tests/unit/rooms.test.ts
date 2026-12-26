@@ -68,15 +68,18 @@ describe('コマンドごとの専用の画面', () => {
     expect(screen?.result.text).not.toContain('［千鶴］');
   });
 
-  it('休んでいて襲われたら、専用の画面のあとで戦闘になる', () => {
+  it('夜に休んでいて襲われたら、専用の画面のあとで、襲撃の場面になる', () => {
     let found = null;
     for (let i = 0; i < 60 && !found; i++) {
-      const s = hub((x) => (x.despair = 80));
+      const s = hub((x) => {
+        x.despair = 80;
+        x.clock = 22 * 60;
+      });
       s.rng = step(newRun(c, 'aoi', 'aoi_a', 100 + i), { type: 'begin' }, c).rng;
       const r = run(s, { type: 'rest' });
-      if (r.after.phase === 'combat') found = r.screen;
+      if (r.after.phase === 'event') found = r.screen;
     }
-    expect(found?.next).toBe('combat');
+    expect(found?.next).toBe('raid');
     expect(found?.art).toBe('act_rest');
   });
 

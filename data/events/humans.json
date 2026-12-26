@@ -310,7 +310,11 @@
             },
             "success": {
               "text": "改札を飛び越え、構内の暗がりにまぎれた。",
-              "effects": []
+              "effects": [
+                {
+                  "type": "followed"
+                }
+              ]
             },
             "failure": {
               "text": "回りこまれた。男が、鉄パイプを構えた。",

@@ -4,6 +4,7 @@ import { CONTENT } from '../../src/core/content';
 import { applyEffect, canCraft, startEvent, step } from '../../src/core/engine';
 import { Rng } from '../../src/core/rng';
 import { addItem, countItem, type Ctx, isNight, nightPenalty, rollLoot } from '../../src/core/rules';
+import { raidFight } from '../../src/core/raid';
 import { INDOOR_SCENES } from '../../src/core/scenes';
 import { shopPrice } from '../../src/core/shop';
 import type { RunState } from '../../src/core/types';
@@ -100,17 +101,9 @@ describe('アイテム50個（P4後半⑤）', () => {
     expect(s.base.installed).toEqual(['b_chimes']);
     expect(s.inventory.length).toBe(items);
     expect(canCraft(s, c, 'r_chimes')).toEqual({ ok: false, reason: 'もう仕掛けた' });
-    let raided: RunState | null = null;
-    for (let seed = 1; seed <= 60 && !raided; seed++) {
-      let r = inHub(seed);
-      r.base.installed = ['b_chimes'];
-      r.despair = 80;
-      r = step(r, { type: 'rest' }, c);
-      if (r.phase === 'combat') raided = r;
-    }
-    expect(raided?.combat?.raid).toBe(true);
-    expect(raided?.combat?.opening).toBe('first');
-    expect(raided?.combat?.indoor).toBe(true);
+    // 襲われた時は、不意打ちになるはずの失敗でも、必ず先に動ける
+    startEvent({ s, c, rng: new Rng(1), changes: [] }, c.events.find((e) => e.id === 'ev_raid_key')!);
+    expect(raidFight(s, c, ['EN01'], 'ambush')).toEqual({ enemies: ['EN01'], start: 'first' });
   });
 
   it('料理：食材・水・燃料から作り、体力と精神力が戻る。何度でも作れる', () => {

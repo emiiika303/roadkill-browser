@@ -572,6 +572,12 @@ export function evalCondition(s: RunState, c: Content, cond: Condition): boolean
     }
     case 'infected':
       return (s.player.infection !== null) === cond.value;
+    case 'barricade':
+      return s.base.barricade >= (cond.min ?? 0) && s.base.barricade <= (cond.max ?? 3);
+    case 'hidden':
+      return s.event?.hidden[cond.key] === cond.is;
+    case 'eventSeen':
+      return (s.eventCounts[cond.id] ?? 0) > 0 === cond.value;
     case 'questState': {
       const q = s.quests.find((x) => x.questId === cond.questId);
       return !!q && (cond.state === 'open' ? !q.done : q.endingId === cond.state);

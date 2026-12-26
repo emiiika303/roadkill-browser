@@ -36,6 +36,8 @@ function songId(s: RunState, c: Content, sceneId: string): string | null {
     if (s.combat.bossFight) return 'boss';
     return s.combat.raid ? 'dangerous' : 'battle';
   }
+  // 拠点の襲撃：物音だけが聞こえるように、曲を止める
+  if (s.event && c.events.some((e) => e.id === s.event?.eventId && e.raid)) return null;
   const atBase = c.locations.find((l) => l.id === s.locationId)?.kind === 'base';
   if (atBase) return 'safehouse';
   if (isNight(s.clock)) return 'night';

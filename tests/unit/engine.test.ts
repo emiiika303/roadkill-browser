@@ -538,48 +538,6 @@ describe('車の修理と脱出（T08・GDD 9.5〜9.7）', () => {
   });
 });
 
-describe('拠点襲撃（GDD 3.4の簡易版）', () => {
-  const restUntilRaid = (barricade: number): RunState | null => {
-    for (let seed = 1; seed <= 40; seed++) {
-      let s = inHub(seed);
-      s.despair = 80;
-      s.base.barricade = barricade;
-      s = step(s, { type: 'rest' }, c);
-      if (s.phase === 'combat') return s;
-    }
-    return null;
-  };
-
-  it('絶望値75以上で休むと襲われることがある。バリケードで敵が減り、2段階なら先制できる', () => {
-    const a = restUntilRaid(0);
-    expect(a?.combat?.raid).toBe(true);
-    expect(a?.combat?.enemies).toHaveLength(2);
-    const b = restUntilRaid(2);
-    expect(b?.combat?.enemies).toHaveLength(1);
-    expect(b?.combat?.opening).toBe('first');
-  });
-
-  it('襲撃は1クエストに1回まで。絶望値75未満では起きない', () => {
-    let s = inHub(3);
-    for (let i = 0; i < 10; i++) {
-      s.despair = 60;
-      s = step(s, { type: 'rest' }, c);
-    }
-    expect(s.stats.battles).toBe(0);
-    let r = restUntilRaid(0)!;
-    expect(r.base.raided).toBe(true);
-    r.combat!.over = 'win';
-    r = step(r, { type: 'continue' }, c);
-    const battles = r.stats.battles;
-    for (let i = 0; i < 10 && r.phase === 'hub'; i++) {
-      r.despair = 80;
-      r = step(r, { type: 'rest' }, c);
-    }
-    expect(r.stats.battles).toBe(battles);
-    expect(r.phase).toBe('hub');
-  });
-});
-
 describe('失血・感染と休息（GDD C82）', () => {
   it('失血中は休めない。「傷口を縛る」で必ず止まり、休めるようになる', () => {
     for (const cloth of [0, 2]) {

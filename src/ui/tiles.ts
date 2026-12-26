@@ -28,6 +28,7 @@ import {
   vehicleDef,
   visibleChoices,
 } from '../core/engine';
+import { checkTarget, nightDanger } from '../core/raid';
 import { chancePercent, LEVEL_RECOVER, maxHp, STAT_CAP } from '../core/rules';
 import { canEnterShop } from '../core/shop';
 import { type BaseActionId, type Command, type Content, type RunState, type Stat, STATS } from '../core/types';
@@ -82,6 +83,7 @@ export function roomTiles(s: RunState, c: Content, room: Room): Tile[] {
     const mates = presentCompanions(s);
     const only = mates.length === 1 ? mates[0] : undefined;
     const sleep = canRest(s, c);
+    const danger = nightDanger(s, c, REST_MINUTES);
     const bleeding = canBaseAction(s, c, 'tend').ok;
     const allParts = s.parts.length >= c.parts.length;
     return [
@@ -107,7 +109,7 @@ export function roomTiles(s: RunState, c: Content, room: Room): Tile[] {
       {
         icon: 'bed',
         label: '休む',
-        sub: [sleep.ok ? cost(REST_MINUTES, restDespair(s)) : bleeding ? '失血で眠れない' : '感染で眠れない'],
+        sub: sleep.ok ? [cost(REST_MINUTES, restDespair(s)), ...(danger ? [`危なさ：${danger.level}`] : [])] : [bleeding ? '失血で眠れない' : '感染で眠れない'],
         disabled: !sleep.ok,
         run: { cmd: { type: 'rest' } },
       },
@@ -189,7 +191,7 @@ export function choiceTiles(s: RunState, c: Content): Tile[] {
       icon: check ? 'dice' : ch.kind === 'locked' ? 'key' : /^「|話しかけ|声をかけ|誘う/.test(ch.label) ? 'talk' : 'step',
       key: `choice:${ch.id}`,
       label: ch.label,
-      sub: check ? [`${STAT_NAME[check.stat]}・成功率${chancePercent(choiceCheckMod(s, c, ch), check.difficulty)}%`] : need ? [ok ? need.replace('要：', '✓ ') : need] : [],
+      sub: check ? [`${STAT_NAME[check.stat]}・成功率${chancePercent(choiceCheckMod(s, c, ch), checkTarget(s, c, ch))}%`] : need ? [ok ? need.replace('要：', '✓ ') : need] : [],
       disabled: !ok,
       run: { cmd: { type: 'choose', choiceId: ch.id } },
     };

@@ -413,7 +413,7 @@ export function startCombat(
       log.push(asFoe(tell(ctx, 'another', ctx.c.combatText.another, { enemy: who })));
     } else {
       // 影の場面のあとは、その続きの文にする（いつもの登場文は、はじめて姿を見る文なので話が食い違う）
-      const own = opts.open?.[cs.opening];
+      const own = i === 0 ? opts.open?.[cs.opening] : undefined;
       log.push(asFoe(own ? tell(ctx, 'open', [own], { who }) : tell(ctx, `${id}.open`, def.narration.open[cs.opening], { who })));
       // 声は、影の場面でもう聞いている（敵の欄にだけ出す）
       if (!opts.voice) log.push(asFoe(`${who}「${def.human ? (def.human.lines[0] ?? '……') : speechLine(ctx.s, ctx.c, e, 'meet')}」`));
@@ -1215,8 +1215,10 @@ function endCombat(ctx: Ctx, cs: CombatState, result: 'win' | 'fled' | 'lose'): 
     const talked = cs.enemies.filter((e) => e.gone && !!byId(c.enemies, e.enemyId).human);
     gainXp(ctx, [...beaten, ...talked].reduce((n, e) => n + byId(c.enemies, e.enemyId).xp, 0));
     if (cs.raid) {
-      summary.push(c.raid.text.win.replaceAll('{me}', meOf(s, c)));
-      notes.push(c.raid.text.win.replaceAll('{me}', meOf(s, c)));
+      const who = (s.event ? byId(c.events, s.event.eventId).raid?.who : undefined) ?? 'echo';
+      const won = c.raid.text.win[who].replaceAll('{me}', meOf(s, c));
+      summary.push(won);
+      notes.push(won);
       changeDespair(ctx, -2);
     }
     const picked = summary.length;
