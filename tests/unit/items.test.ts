@@ -46,10 +46,10 @@ function atNight(s: RunState): RunState {
 }
 
 describe('アイテム50個（P4後半⑤）', () => {
-  it('アイテムは50個以上、素材は12種、レシピは20種（うち料理5つ）', () => {
+  it('アイテムは50個以上、素材は12種、レシピは22種（うち料理7つ）', () => {
     expect(c.items.length).toBeGreaterThanOrEqual(50);
     expect(c.materials).toHaveLength(12);
-    expect(c.recipes).toHaveLength(20);
+    expect(c.recipes).toHaveLength(22);
     for (const id of ['fuel', 'bottle', 'rubber']) expect(c.materials.some((m) => m.id === id)).toBe(true);
   });
 
@@ -107,7 +107,7 @@ describe('アイテム50個（P4後半⑤）', () => {
   });
 
   it('料理：食材・水・燃料から作り、体力と精神力が戻る。何度でも作れる', () => {
-    const want = { r_onigiri: [3, 0], r_tea: [0, 3], r_hot_meal: [3, 5], r_zosui: [8, 0], r_bento: [3, 0] } as const;
+    const want = { r_onigiri: [1, 0], r_tea: [0, 1], r_hot_meal: [2, 2], r_zosui: [0, 0], r_bento: [0, 0], r_miso: [0, 0], r_curry: [0, 0] } as const;
     for (const [id, [hp, mind]] of Object.entries(want)) {
       let s = inHub();
       const r = c.recipes.find((x) => x.id === id)!;
@@ -127,9 +127,9 @@ describe('アイテム50個（P4後半⑤）', () => {
     }
   });
 
-  it('料理は戦闘中にも2APで食べられる。弁当は、次に終わる戦闘までAPが1増える', () => {
+  it('料理は戦闘中にも2APで食べられる。しばらく効く料理は、戦闘中には食べられない', () => {
     const s = inHub();
-    s.inventory = [{ itemId: 'c_bento', qty: 1 }, { itemId: 'c_onigiri', qty: 1 }];
+    s.inventory = [{ itemId: 'c_bento', qty: 2 }, { itemId: 'c_onigiri', qty: 1 }];
     s.player.hp = 5;
     const base = apMax(s, c);
     const ctx: Ctx = { s, c, rng: new Rng(1), changes: [] };
@@ -138,6 +138,7 @@ describe('アイテム50個（P4後半⑤）', () => {
     startCombat(ctx, { enemies: ['EN01'], start: 'first' });
     s.combat!.enemies[0]!.hp = 1;
     const eat = { action: 'eat', itemId: 'c_onigiri' } as const;
+    expect(canReserve(s, c, [], { action: 'eat', itemId: 'c_bento' }).ok).toBe(false);
     expect(actionAp(s, c, 'eat')).toBe(2);
     expect(canReserve(s, c, [], eat).ok).toBe(true);
     expect(canReserve(s, c, [eat], eat).reason).toBe('料理がない');
@@ -148,13 +149,14 @@ describe('アイテム50個（P4後半⑤）', () => {
     s.combat!.enemies[0]!.intent = 'stunned';
     s.combat!.enemies[0]!.hp = 99;
     executeRound(ctx, [eat]);
-    expect(s.player.hp).toBe(11);
+    expect(s.player.hp).toBe(6);
     expect(countItem(s, 'c_onigiri')).toBe(0);
     s.combat!.enemies[0]!.hp = 1;
     s.player.stats.STR = 30;
     for (let i = 0; i < 30 && !s.combat!.over; i++) executeRound(ctx, [{ action: 'attack', target: s.combat!.enemies[0]!.uid }]);
     expect(s.combat!.over).toBe('win');
-    expect(apMax(s, c)).toBe(base);
+    // 効き目は、戦闘が終わっても時間まで続く
+    expect(apMax(s, c)).toBe(base + 1);
   });
 
   it('手製のランタン：灯すと6時間、夜の不利がない', () => {

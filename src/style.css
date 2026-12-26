@@ -996,7 +996,8 @@ button.chip {
   color: var(--card);
   font-weight: 700;
 }
-button.chip.alert {
+button.chip.alert,
+button.chip.meal {
   min-height: 28px;
   padding: 0 8px;
   display: inline-flex;
@@ -1006,10 +1007,12 @@ button.chip.alert::before {
   content: '！';
 }
 /* 見た目は小さいまま、押せる範囲を上下に広げて44px以上にする */
-button.chip.alert {
+button.chip.alert,
+button.chip.meal {
   position: relative;
 }
-button.chip.alert::after {
+button.chip.alert::after,
+button.chip.meal::after {
   content: '';
   position: absolute;
   left: 0;
@@ -1018,7 +1021,8 @@ button.chip.alert::after {
   height: 44px;
   transform: translateY(-50%);
 }
-button.chip.alert:focus-visible {
+button.chip.alert:focus-visible,
+button.chip.meal:focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 1px;
 }
@@ -2162,6 +2166,8 @@ details.plan > summary:focus-visible {
   border-radius: 0;
 }
 .slot-name {
+  line-break: strict;
+  text-wrap: balance;
   font-size: clamp(12px, 3.4vw, 14px);
   line-height: 1.25;
   word-break: break-all;
@@ -4688,4 +4694,10 @@ span.detail-icon.empty-icon {
 /* 装備のまとめ：「筋力+1」が途中で折れないようにする */
 .eq-summary span {
   display: inline-block;
+}
+
+/* 料理・作業台などの一覧：短い名前だけのボタンも、左にそろえる */
+.game-screen[data-view='act'] .cmds.list .cmd .cmd-body {
+  flex: 1;
+  text-align: left;
 }

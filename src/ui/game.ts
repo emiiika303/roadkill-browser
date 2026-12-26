@@ -3,7 +3,7 @@
  * 体力などの数値をUIが直接書き換えることはない（GDD 15.3）。
  * 見た目は「紙とインクのカード」＋差し色1色（GDD 4.1）。
  */
-import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, EDGE_LABEL, enemyLine, intentLabel, OPENING_LABEL, talkReady, UNARMED, weaponRange, weaponWeightText, biteCount, bossGuarded } from '../core/combat';
+import { ACTION_DEFS, actionAp, apMax, canReserve, combatTurns, eatable, EDGE_LABEL, enemyLine, intentLabel, OPENING_LABEL, talkReady, UNARMED, weaponRange, weaponWeightText, biteCount, bossGuarded } from '../core/combat';
 import { buyCheck, goodsName, isWanted, shopPrice, shopStock, shopWanted, takeInValue, tradeable } from '../core/shop';
 import { ASK_REFUSE_FEAR, askPercent, companionDef, presentCompanions } from '../core/companions';
 import { letterOf, meOf, type Side, splitLog, titleOf, whoOf } from '../core/narrate';
@@ -32,7 +32,9 @@ import {
   type QuestStageRef,
 } from '../core/engine';
 import { openLeads } from '../core/leads';
+import { mealEffectText, mealText, swapText } from './meal';
 import {
+  activeMeal,
   areaRisk,
   checkMod,
   clockText,
@@ -703,6 +705,9 @@ export function mountGame(
     if (p.fatigue > 0) chips.push(`<button type="button" class="chip alert cond">疲労${p.fatigue}</button>`);
     if (shaken(s)) chips.push('<button type="button" class="chip alert cond">動揺</button>');
     for (const x of p.conditions) chips.push(`<button type="button" class="chip alert cond" data-cond="${x.id}">${esc(byId(c.conditions, x.id).name)}</button>`);
+    // 効いている料理（良いことなので、反転させない）
+    const meal = activeMeal(s, c);
+    if (meal) chips.push(`<button type="button" class="chip cond meal">${mealText(meal)}</button>`);
     return chips.join('');
   };
   const bindAlerts = (el: HTMLElement): void => {
@@ -1924,7 +1929,7 @@ export function mountGame(
       if (id === 'throw' && !state.inventory.some((x) => byId(c.items, x.itemId).category === 'throw')) continue;
       if (id === 'eat') {
         // 料理は、持っている種類ごとにボタンを出す
-        for (const iid of new Set(state.inventory.map((x) => x.itemId).filter((x) => byId(c.items, x).dish))) {
+        for (const iid of new Set(state.inventory.map((x) => x.itemId).filter((x) => eatable(c, x)))) {
           const eat: CombatAction = { action: 'eat', itemId: iid };
           const ck = canReserve(state, c, queue, eat);
           const dish = byId(c.items, iid);
@@ -2495,6 +2500,8 @@ export function mountGame(
     if (p.fatigue > 0) others.push(`<div class="pv-cond"><div class="pv-cond-name">疲労${p.fatigue}</div><div>影響：すべての判定−${p.fatigue}</div><div class="dim">治し方：休む</div></div>`);
     if (shaken(s)) others.push(`<div class="pv-cond"><div class="pv-cond-name">動揺</div><div>影響：判定−${shaken(s)}（精神力${SHAKEN_AT[0]}以下で−1、${SHAKEN_AT[1]}以下で−2）</div><div class="dim">治し方：精神力を${SHAKEN_AT[0] + 1}以上に戻す</div></div>`);
     html += others.length ? others.join('') : '<div class="pv-none">そのほかの状態異常：なし</div>';
+    const meal = activeMeal(s, c);
+    if (meal && p.meal) html += `<div class="pv-cond"><div class="pv-cond-name">${mealText(meal)}</div><div>効き目：${mealEffectText(meal)}</div><div class="dim">しばらく効く料理は、1つだけ効く。</div></div>`;
     condSec.insertAdjacentHTML('beforeend', html);
     infoEl.appendChild(condSec);
 
@@ -2583,7 +2590,7 @@ export function mountGame(
       if (!e) return null;
       const def = byId(c.items, e.itemId);
       const title = `${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}${e.durability !== undefined ? `（耐久${e.durability}）` : ''}`;
-      let desc = itemDesc(def);
+      let desc = itemDesc(def) + swapText(activeMeal(s, c), def.use?.meal);
       if (picked.kind === 'store') cmds.push({ label: '持ち物に出す', sub: s.inventory.length >= INV_SLOTS ? '持ち物がいっぱい' : undefined, disabled: s.inventory.length >= INV_SLOTS, run: () => act({ type: 'withdraw', index: idx }) });
       else {
         if (['weapon', 'armor', 'accessory'].includes(def.category)) cmds.push({ label: '装備する', sub: note, primary: true, disabled: !manage, run: () => act({ type: 'equip', index: idx }) });
@@ -2828,11 +2835,13 @@ export function mountGame(
           run: () => act({ type: 'craft', recipeId: rid }),
         };
       });
+    // いま効いている料理があれば、入れかわることを知らせる
+    const now = activeMeal(s, c);
     // 持っている料理は、台所でそのまま食べられる
     if (cook)
       s.inventory.forEach((e, i) => {
         const def = byId(c.items, e.itemId);
-        if (def.dish) cmds.push({ label: `食べる：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: def.description, run: () => act({ type: 'useItem', index: i }) });
+        if (def.dish) cmds.push({ label: `食べる：${def.name}${e.qty > 1 ? ` ×${e.qty}` : ''}`, sub: `${def.description}${swapText(now, def.use?.meal)}`, run: () => act({ type: 'useItem', index: i }) });
       });
     renderCmds(cmds, 'list');
     renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);

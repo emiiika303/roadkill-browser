@@ -74,7 +74,7 @@ export function healBonusPercent(s: RunState, c: Content): number {
   return Math.min(100, trait + comp);
 }
 
-/** 料理の回復の倍率（千鶴がいると2倍） */
+/** 料理の回復の倍率（千鶴がいると2倍。しばらく効く料理は、時間が長くなる） */
 export function dishMultiplier(s: RunState, c: Content): number {
   return companionBuffs(s, c, 'foodDouble').length > 0 ? 2 : 1;
 }

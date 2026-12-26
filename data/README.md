@@ -17,7 +17,7 @@ locations/ materials/ quests/ recipes/ text/ traits/ world_changes/
 
 - `quests/`：1ファイル1クエスト（部品1種につき1本、P2は5本）。結末はイベントの効果 `{"type":"quest","action":"complete","ending":"normal|special|cost"}` で指定する（A=special、B=normal、C=cost）。
 - `endings/`：結末。`illust` は結末の絵のid（`assets/scenes/scene_ev_（id）.png`、`ed_○○`）、`characterIllust` はキャラごとの絵（あれば `closing` の前まで出し、`closing` で `illust` に切りかえる）。**絵がなければ、いまの場所の絵のまま。あとからファイルを置くだけで、1枚ずつ出る。** `linesFirst: true` は、仲間の脱出の台詞を結末の文より先に読ませる。仲間の脱出の台詞には、座っている場所を書かない（ひとりなら助手席、ふたりなら後部座席にいる）。
-- 料理は `items/` に `dish: true` と `use.nextAp`（次の戦闘だけのAP）で、作り方は `recipes/` に `kitchen: true` と `cookText`（作った時の文）で書く。食材と水は素材（`food`・`water`）。
+- 料理は `items/` に `dish: true` と `use`（回復は `hp`・`mind`、仲間の恐怖は `fear`、しばらく効く物は `meal`：短い名前 `label`、効果 `effect` は `endure` こらえる・`ap`・`mindGuard` 精神力の減り・`power` ダメージ、`value`、匂い `smell`）で、作り方は `recipes/` に `kitchen: true` と `cookText`（作った時の文）で書く。食材と水は素材（`food`・`water`）。
 - 進む時間（イベントの `time`、レシピと修理の `minutes`）は **30か60だけ**。小さな動作では時間を進めない（GDD C81）。`validate:data` が確かめる。
 - `locations.json` の `lootPools`：`find_（場所）` は、探索1回で見つかる物の表（GDD C83）。重みの合計を100にする（`tests/unit/finds.test.ts` が確かめる）。ほかの表は、出来事の中で使う。
 - `text/story.json` の `explore`：探索で物を見つけた時の文。`safehouse.rest` の `bleeding`・`infected`：休めないわけ（ボタンに出る）。

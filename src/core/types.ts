@@ -142,6 +142,18 @@ export type WeaponWeight = 'light' | 'normal' | 'heavy';
 
 export type ItemCategory = 'weapon' | 'armor' | 'accessory' | 'decoy' | 'throw' | 'medical' | 'food' | 'key' | 'tool' | 'vehicle' | 'base';
 
+/** 料理の効き目（GDD C97）：倒れる一撃を1回こらえる・戦闘のAP・精神力の減りを減らす・攻撃のダメージ */
+export type MealEffect = 'endure' | 'ap' | 'mindGuard' | 'power';
+
+export interface MealDef {
+  /** 上の欄に出す短い名前 */
+  label: string;
+  effect: MealEffect;
+  value: number;
+  /** 匂い：エリアの気配が増えるとき、この分だけ多く増える */
+  smell?: number;
+}
+
 export interface ItemDef {
   id: string;
   name: string;
@@ -164,8 +176,8 @@ export interface ItemDef {
   decoy?: { rounds: number };
   /** 戦闘で投げる（火炎瓶）：敵全員にダメージ。屋内では使えない */
   throw?: { damage: number; noise: number };
-  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、nextAp：次の戦闘だけAPが増える、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
-  use?: { hp?: number; mind?: number; nextAp?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
+  /** 使ったときの効果（治療・食事）。suppress：感染の進行を止める時間（分、抑制薬）、meal：食べてからしばらく効く（1つだけ。戦闘中は食べられない）、fear：同行している仲間の恐怖の増減、light：夜の不利をなくす時間（分）、repairWeapon：装備中の武器の耐久を戻す */
+  use?: { hp?: number; mind?: number; meal?: MealDef; fear?: number; cures?: string[]; suppress?: number; light?: number; repairWeapon?: boolean };
   /** 台所で作った料理。千鶴がいると回復が2倍、戦闘中にも食べられる、「食べた料理」に数える */
   dish?: boolean;
   /** 拠点の設備（持ち物の枠を使わない）。firstStrike：拠点が襲われたとき必ず先制 */
@@ -389,6 +401,8 @@ export interface CombatText {
   throw: string[];
   heal: string[];
   eat: string[];
+  /** 雑炊のおかげで、倒れる一撃をこらえた */
+  endure: string[];
   shake: string[];
   shakeFail: string[];
   release: string[];
@@ -1377,8 +1391,8 @@ export interface PlayerState {
   suppressedUntil: number;
   /** 手製のランタン：この時刻まで夜の不利がない */
   lightUntil?: number;
-  /** 力の出る弁当：次に終わる戦闘まで、APがこれだけ増える */
-  mealAp?: number;
+  /** いま効いている料理（1つだけ）と、効き目が切れる時刻 */
+  meal?: { itemId: string; until: number };
   /** 七海［処置の手順］の判定を使ったか（1ランに1回） */
   biteCareUsed: boolean;
 }

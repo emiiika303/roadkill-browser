@@ -245,7 +245,7 @@
     "minutes": 30,
     "basic": true,
     "resultItemId": "c_onigiri",
-    "description": "体力+3。",
+    "description": "体力+1。",
     "cookText": "残りの飯に塩をつけて、握った。\n三つとも、形がちがう。\n誰かに持たせるつもりの、\n大きさになっていた。"
   },
   {
@@ -262,7 +262,7 @@
     "minutes": 30,
     "basic": true,
     "resultItemId": "c_tea",
-    "description": "精神力+3。",
+    "description": "精神力+1。",
     "cookText": "やかんが鳴る前に、火を止めた。\n音を立てれば、外に聞こえる。\n湯気ごと、水筒に詰めた。"
   },
   {
@@ -287,7 +287,7 @@
     "minutes": 30,
     "basic": false,
     "resultItemId": "c_hot_meal",
-    "description": "体力+3、精神力+5。",
+    "description": "体力+2、精神力+2。仲間の恐怖−3。",
     "cookText": "コンロに小さな鍋をかけ、\n缶詰と残りの米を温めた。\nふたの隙間から、湯気が立つ。\n雨の音が、少し遠くなった。"
   },
   {
@@ -308,7 +308,7 @@
     "minutes": 30,
     "basic": true,
     "resultItemId": "c_zosui",
-    "description": "体力+8。",
+    "description": "6時間、倒れる一撃を1回だけこらえる。",
     "cookText": "缶詰を二つ開けて、米と煮こむ。\nいい匂いが、部屋に広がった。\n窓の外で、足音が止まる。\n火を消して、しばらく待った。"
   },
   {
@@ -329,8 +329,54 @@
     "minutes": 30,
     "basic": true,
     "resultItemId": "c_bento",
-    "description": "体力+3。次の戦闘だけAP+1。",
+    "description": "6時間、戦闘のAP+1。",
     "cookText": "ある物を、残らず弁当箱に詰めた。\nすみに、梅干しを一つ入れる。\nふたを閉めると、\n出かける日の朝のようだった。"
+  },
+  {
+    "id": "r_miso",
+    "name": "みそ汁",
+    "category": "料理",
+    "kitchen": true,
+    "materials": [
+      {
+        "materialId": "food",
+        "qty": 1
+      },
+      {
+        "materialId": "water",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "c_miso",
+    "description": "6時間、精神力の減りが毎回1少ない。",
+    "cookText": "具は、缶詰の大根だけだった。\nみそを溶くと、匂いが立つ。\n知らない家の台所が、\n朝の台所になった。"
+  },
+  {
+    "id": "r_curry",
+    "name": "缶詰のカレー",
+    "category": "料理",
+    "kitchen": true,
+    "materials": [
+      {
+        "materialId": "food",
+        "qty": 2
+      },
+      {
+        "materialId": "water",
+        "qty": 1
+      },
+      {
+        "materialId": "fuel",
+        "qty": 1
+      }
+    ],
+    "minutes": 30,
+    "basic": true,
+    "resultItemId": "c_curry",
+    "description": "6時間、攻撃のダメージ+2。気配が増えやすい。",
+    "cookText": "缶の中身を、鍋で温め直す。\n匂いは、雨戸のすき間から\n外へ出ていった。\n隣の家で、戸の開く音がした。"
   },
   {
     "id": "r_lantern",

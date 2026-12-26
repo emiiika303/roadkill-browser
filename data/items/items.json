@@ -9,7 +9,11 @@
     "durability": 21,
     "weapon": {
       "weight": "normal",
-      "damage": { "n": 1, "s": 6, "plus": 2 },
+      "damage": {
+        "n": 1,
+        "s": 6,
+        "plus": 2
+      },
       "accuracy": 0,
       "pushBonus": 1,
       "noise": 1
@@ -28,7 +32,11 @@
     "durability": 15,
     "weapon": {
       "weight": "heavy",
-      "damage": { "n": 2, "s": 6, "plus": 2 },
+      "damage": {
+        "n": 2,
+        "s": 6,
+        "plus": 2
+      },
       "accuracy": 0,
       "pushBonus": 2,
       "noise": 2
@@ -44,7 +52,11 @@
     "durability": 15,
     "weapon": {
       "weight": "heavy",
-      "damage": { "n": 1, "s": 12, "plus": 4 },
+      "damage": {
+        "n": 1,
+        "s": 12,
+        "plus": 4
+      },
       "accuracy": -1,
       "pushBonus": 0,
       "noise": 2
@@ -60,7 +72,11 @@
     "durability": 12,
     "weapon": {
       "weight": "normal",
-      "damage": { "n": 1, "s": 8, "plus": 3 },
+      "damage": {
+        "n": 1,
+        "s": 8,
+        "plus": 3
+      },
       "accuracy": 0,
       "pushBonus": 0,
       "noise": 0
@@ -76,7 +92,11 @@
     "durability": 12,
     "weapon": {
       "weight": "normal",
-      "damage": { "n": 1, "s": 8, "plus": 1 },
+      "damage": {
+        "n": 1,
+        "s": 8,
+        "plus": 1
+      },
       "accuracy": 0,
       "pushBonus": 3,
       "noise": 1
@@ -198,7 +218,11 @@
     "durability": 21,
     "weapon": {
       "weight": "light",
-      "damage": { "n": 1, "s": 6, "plus": 1 },
+      "damage": {
+        "n": 1,
+        "s": 6,
+        "plus": 1
+      },
       "accuracy": 2,
       "pushBonus": 0,
       "noise": 0
@@ -454,7 +478,11 @@
     "durability": 18,
     "weapon": {
       "weight": "light",
-      "damage": { "n": 2, "s": 4, "plus": 0 },
+      "damage": {
+        "n": 2,
+        "s": 4,
+        "plus": 0
+      },
       "accuracy": 2,
       "pushBonus": 0,
       "noise": 0
@@ -470,7 +498,11 @@
     "durability": 18,
     "weapon": {
       "weight": "light",
-      "damage": { "n": 2, "s": 4, "plus": 0 },
+      "damage": {
+        "n": 2,
+        "s": 4,
+        "plus": 0
+      },
       "accuracy": 2,
       "pushBonus": 0,
       "noise": 0
@@ -514,7 +546,11 @@
     "durability": 30,
     "weapon": {
       "weight": "heavy",
-      "damage": { "n": 2, "s": 6, "plus": 2 },
+      "damage": {
+        "n": 2,
+        "s": 6,
+        "plus": 2
+      },
       "accuracy": 0,
       "pushBonus": 1,
       "noise": 2,
@@ -573,7 +609,11 @@
     "durability": 18,
     "weapon": {
       "weight": "normal",
-      "damage": { "n": 1, "s": 6, "plus": 3 },
+      "damage": {
+        "n": 1,
+        "s": 6,
+        "plus": 3
+      },
       "accuracy": 0,
       "pushBonus": 2,
       "noise": 1
@@ -589,7 +629,11 @@
     "durability": 9,
     "weapon": {
       "weight": "light",
-      "damage": { "n": 2, "s": 4, "plus": 1 },
+      "damage": {
+        "n": 2,
+        "s": 4,
+        "plus": 1
+      },
       "accuracy": 1,
       "pushBonus": 0,
       "noise": 0
@@ -605,7 +649,11 @@
     "durability": 15,
     "weapon": {
       "weight": "heavy",
-      "damage": { "n": 2, "s": 8, "plus": 3 },
+      "damage": {
+        "n": 2,
+        "s": 8,
+        "plus": 3
+      },
       "accuracy": -1,
       "pushBonus": 0,
       "noise": 2
@@ -621,7 +669,11 @@
     "durability": 12,
     "weapon": {
       "weight": "normal",
-      "damage": { "n": 1, "s": 10, "plus": 1 },
+      "damage": {
+        "n": 1,
+        "s": 10,
+        "plus": 1
+      },
       "accuracy": 0,
       "pushBonus": 0,
       "noise": 1
@@ -694,51 +746,104 @@
     "id": "c_onigiri",
     "name": "おにぎり",
     "category": "food",
-    "description": "塩だけで握った、小さなおにぎり。食べると体力+3。",
+    "description": "塩だけで握った、小さなおにぎり。食べると体力+1。",
     "stackLimit": 3,
     "value": 20,
     "dish": true,
-    "use": { "hp": 3 }
+    "use": {
+      "hp": 1
+    }
   },
   {
     "id": "c_tea",
     "name": "熱いお茶",
     "category": "food",
-    "description": "水筒に詰めた、熱いお茶。飲むと精神力+3。",
+    "description": "水筒に詰めた、熱いお茶。飲むと精神力+1。",
     "stackLimit": 3,
     "value": 15,
     "dish": true,
-    "use": { "mind": 3 }
+    "use": {
+      "mind": 1
+    }
   },
   {
     "id": "c_hot_meal",
     "name": "温かい食事",
     "category": "food",
-    "description": "燃料で温めた、湯気の立つ食事。食べると体力+3、精神力+5。",
+    "description": "燃料で温めた、湯気の立つ食事。食べると体力+2、精神力+2。いっしょにいる仲間の恐怖が3下がる。",
     "stackLimit": 3,
     "value": 35,
     "dish": true,
-    "use": { "hp": 3, "mind": 5 }
+    "use": {
+      "hp": 2,
+      "mind": 2,
+      "fear": -3
+    }
   },
   {
     "id": "c_zosui",
     "name": "具だくさんの雑炊",
     "category": "food",
-    "description": "缶詰を二つ使った、濃い雑炊。食べると体力+8。",
+    "description": "缶詰を二つ使った、濃い雑炊。食べて6時間、倒れる一撃を一度だけ、体力1でこらえる。",
     "stackLimit": 3,
     "value": 45,
     "dish": true,
-    "use": { "hp": 8 }
+    "use": {
+      "meal": {
+        "label": "雑炊",
+        "effect": "endure",
+        "value": 1
+      }
+    }
   },
   {
     "id": "c_bento",
     "name": "力の出る弁当",
     "category": "food",
-    "description": "すみまで詰めた弁当。食べると体力+3。次の戦闘だけ、APが1増える。",
+    "description": "すみまで詰めた弁当。食べて6時間、戦闘のAPが1増える。",
     "stackLimit": 3,
     "value": 45,
     "dish": true,
-    "use": { "hp": 3, "nextAp": 1 }
+    "use": {
+      "meal": {
+        "label": "弁当",
+        "effect": "ap",
+        "value": 1
+      }
+    }
+  },
+  {
+    "id": "c_miso",
+    "name": "みそ汁",
+    "category": "food",
+    "description": "具の少ない、熱いみそ汁。飲んで6時間、精神力の減りが毎回1少なくなる。",
+    "stackLimit": 3,
+    "value": 30,
+    "dish": true,
+    "use": {
+      "meal": {
+        "label": "みそ汁",
+        "effect": "mindGuard",
+        "value": 1
+      }
+    }
+  },
+  {
+    "id": "c_curry",
+    "name": "缶詰のカレー",
+    "category": "food",
+    "description": "匂いの強い、缶詰のカレー。食べて6時間、攻撃のダメージ+2。ただし、気配が増える時は1多く増える。",
+    "stackLimit": 3,
+    "value": 50,
+    "dish": true,
+    "use": {
+      "meal": {
+        "label": "カレー",
+        "effect": "power",
+        "value": 2,
+        "smell": 1
+      }
+    }
   },
   {
     "id": "t_repair_kit",

@@ -163,6 +163,9 @@ export function validate(root) {
     if (it.category !== 'throw' && it.throw) errors.push(`item ${it.id}: throw は投げる物（throw）にだけつける`);
     // リザルトの「口にした食料・水」に足す数。付け忘れると、食べても記録に残らない（どちらにも数えない物は {}）
     if (it.dish && it.category !== 'food') errors.push(`item ${it.id}: dish は食べ物・飲み物（food）にだけつける`);
+    const meal = it.use?.meal;
+    if (meal && !(it.dish && meal.label && ['endure', 'ap', 'mindGuard', 'power'].includes(meal.effect) && int(meal.value, 1, 3) && (meal.smell === undefined || int(meal.smell, 1, 2)) && !it.use.hp && !it.use.mind)) errors.push(`item ${it.id}: しばらく効く料理（meal）は、dish で、名前（label）・種類（effect：endure・ap・mindGuard・power）・値1〜3・匂い（smell）1〜2。回復とはいっしょにしない`);
+    if (it.use?.fear !== undefined && !(it.dish && int(it.use.fear, -5, -1))) errors.push(`item ${it.id}: 仲間の恐怖（fear）は料理だけで、-5〜-1`);
     if (it.category === 'base' && !it.base) errors.push(`item ${it.id}: 拠点のしかけには base が要る`);
     if (it.armor?.shakeBonus !== undefined && !int(it.armor.shakeBonus, 1, 3)) errors.push(`item ${it.id}: 振りほどく補正（shakeBonus）は1〜3`);
     if (it.use?.light !== undefined && !(int(it.use.light, 60, 720) && it.use.light % 60 === 0)) errors.push(`item ${it.id}: 明かりの時間（light）は60〜720分、60分単位`);
@@ -234,6 +237,7 @@ export function validate(root) {
     if (!combatText.hit?.[style] || !combatText.strong?.[style]) errors.push(`combat.json: 武器の種類 ${style} の文（hit・strong）がない`);
   }
   for (const i of items) if (i.category === 'weapon' && !combatText.styles?.[i.id]) errors.push(`combat.json: 武器 ${i.id} の種類（styles）がない`);
+  if (!combatText.endure?.length) errors.push('combat.json: 雑炊でこらえた時の文（endure）がない');
   checkNarration({ ...combatText, styles: undefined }, 'combat.json', ['me', 'who', 'weapon', 'item', 'enemy'], errors);
   for (const e of enemies) {
     if (e.groupChance !== undefined && !(e.groupChance > 0 && e.groupChance <= 1)) errors.push(`enemy ${e.id}: いっしょに現れる確率（groupChance）は0より大きく1以下`);

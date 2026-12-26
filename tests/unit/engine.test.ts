@@ -41,8 +41,8 @@ describe('ラン生成とキャラ（T01・T22）', () => {
     expect(foundRun(c, 'miho', 'miho_b', 1).decoded).not.toContain('EN03');
   });
 
-  it('基本レシピ6つと、料理4つを最初から知っている', () => {
-    expect(foundRun(c, 'aoi', 'aoi_a', 1).knownRecipes).toHaveLength(10);
+  it('基本レシピ6つと、料理6つを最初から知っている', () => {
+    expect(foundRun(c, 'aoi', 'aoi_a', 1).knownRecipes).toHaveLength(12);
   });
 });
 

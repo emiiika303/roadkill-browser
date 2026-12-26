@@ -12,7 +12,7 @@ import { truthOf } from '../core/mystery';
 import { Rng } from '../core/rng';
 import { buyCheck, canEnterShop, shopPrice, shopStock, tradeable } from '../core/shop';
 import { checkTarget } from '../core/raid';
-import { chancePercent, checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
+import { activeMeal, chancePercent, checkMod, countItem, individualKnown, isNight, maxHp } from '../core/rules';
 import type { ChoiceDef, CombatAction, CombatActionId, Command, Content, RunState, Stat } from '../core/types';
 
 export type Policy = 'random' | 'quest' | 'questSub';
@@ -162,6 +162,8 @@ export function legalCommands(s: RunState, c: Content, rng: Rng, policy: Policy,
         if (sleep && (s.player.hp < 14 || s.player.mind < 10)) return [{ type: 'rest' }];
         // 疲れがたまると判定が下がる。料理では疲れは取れないので、出かける前に休む
         if (sleep && s.player.fatigue >= 1 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
+        const packed = buffMealCommand(s, c);
+        if (packed) return [packed];
         // クエストの主に挑む前は、体力を満タン近くまで戻す
         // 依頼は途中で戻れずにボスまで続くことがあるので、出発前は満タン近くまで戻す
         if (sleep && s.player.hp < maxHp(s, c) - 3 && s.despair < 85 && !s.vehicle.repaired) return [{ type: 'rest' }];
@@ -277,7 +279,7 @@ function simCraftOk(s: RunState, c: Content, recipeId: string): boolean {
 /** 戦闘中：体力の戻る料理を1つ食べる（同じターンに1つまで） */
 function eatInFight(s: RunState, c: Content, queue: CombatAction[]): boolean {
   if (queue.some((a) => a.action === 'eat')) return false;
-  const best = s.inventory.map((e) => byId(c.items, e.itemId)).filter((d) => d.dish && d.use?.hp).sort((a, b) => (b.use?.hp ?? 0) - (a.use?.hp ?? 0))[0];
+  const best = s.inventory.map((e) => byId(c.items, e.itemId)).filter((d) => d.dish && !d.use?.meal && d.use?.hp).sort((a, b) => (b.use?.hp ?? 0) - (a.use?.hp ?? 0))[0];
   const a: CombatAction | null = best ? { action: 'eat', itemId: best.id } : null;
   if (!a || !canReserve(s, c, queue, a).ok) return false;
   queue.push(a);
@@ -290,11 +292,21 @@ function mealCommand(s: RunState, c: Content): Command | null {
   const lost = { hp: maxHp(s, c) - p.hp, mind: p.mindMax - p.mind };
   const fits = (id: string): boolean => {
     const u = byId(c.items, id).use;
+    if (u?.meal) return false;
     return (u?.hp ?? 0) <= lost.hp && (u?.mind ?? 0) <= lost.mind && (lost.hp >= 3 || lost.mind >= 6);
   };
   const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).dish && fits(e.itemId));
   if (idx >= 0) return { type: 'useItem', index: idx };
-  const cook = ['r_hot_meal', 'r_zosui', 'r_onigiri', 'r_tea'].find((id) => canCraft(s, c, id).ok && fits(byId(c.recipes, id).resultItemId));
+  const cook = ['r_hot_meal', 'r_onigiri', 'r_tea'].find((id) => canCraft(s, c, id).ok && fits(byId(c.recipes, id).resultItemId));
+  return cook ? { type: 'craft', recipeId: cook } : null;
+}
+
+/** 出かける前の食事：しばらく効く料理が切れていたら、食べるか作る（GDD C97） */
+function buffMealCommand(s: RunState, c: Content): Command | null {
+  if (s.despair >= 85 || activeMeal(s, c)) return null;
+  const idx = s.inventory.findIndex((e) => byId(c.items, e.itemId).use?.meal);
+  if (idx >= 0) return { type: 'useItem', index: idx };
+  const cook = ['r_zosui', 'r_bento', 'r_miso', 'r_curry'].find((id) => canCraft(s, c, id).ok);
   return cook ? { type: 'craft', recipeId: cook } : null;
 }
 

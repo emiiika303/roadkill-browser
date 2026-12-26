@@ -310,6 +310,8 @@
 | item_c_tea.png | 熱いお茶（湯のみ、湯気） | 料理 |
 | item_c_zosui.png | 具だくさんの雑炊（どんぶり、湯気） | 料理 |
 | item_c_bento.png | 力の出る弁当 | 料理 |
+| item_c_miso.png | みそ汁（未着。頼み方は `docs/dish-illustrations.md`） | 料理 |
+| item_c_curry.png | 缶詰のカレー（未着。同じ） | 料理 |
 | item_k_letter.png | 妻の手紙 | 大事な物 |
 | item_k_bundle.png | 風呂敷包み（結び目に無地の名札） | 大事な物 |
 | item_k_dose.png | さとみちゃんの薬（紙の薬袋と折り鶴） | 大事な物 |

@@ -243,7 +243,7 @@
     "buff": {
       "type": "foodDouble"
     },
-    "buffText": "料理を食べたときの回復が2倍",
+    "buffText": "料理の回復が2倍。しばらく効く料理は、6時間が9時間に",
     "skill": {
       "type": "soupKitchen",
       "mind": 3

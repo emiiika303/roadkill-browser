@@ -2,6 +2,7 @@
  * セーブデータの入れ物と検証（GDD 16.3）。DOMや保存先には触らない純粋な関数だけを置く。
  * 実際の保存（IndexedDB）は src/ui/store.ts。
  */
+import { MEAL_MINUTES } from './rules';
 import type { Content, Phase, RunState } from './types';
 import { CONTENT_VERSION, GAME_VERSION, RNG_VERSION, SAVE_SCHEMA_VERSION } from './version';
 
@@ -98,6 +99,22 @@ function foodToMaterials(run: Record<string, unknown>): Record<string, unknown> 
   return out;
 }
 
+/** 料理の見直し（GDD C97）の前のセーブ：弁当の「次の戦闘だけ」を時間で効く形に直し、あとから足した基本の作り方を覚えさせる */
+function refreshMeals(run: Record<string, unknown>, c: Content): Record<string, unknown> {
+  let out = run;
+  const p = run['player'];
+  if (isObj(p) && 'mealAp' in p) {
+    const { mealAp: _ap, ...player } = p;
+    out = { ...out, player: { ...player, meal: { itemId: 'c_bento', until: (isNum(run['clock']) ? run['clock'] : 0) + MEAL_MINUTES } } };
+  }
+  const known = run['knownRecipes'];
+  if (isStrArr(known)) {
+    const lack = c.recipes.filter((r) => r.basic && r.kitchen && !known.includes(r.id)).map((r) => r.id);
+    if (lack.length) out = { ...out, knownRecipes: [...known, ...lack] };
+  }
+  return out;
+}
+
 /** もう使わなくなった大事な物（前の版のセーブに残っていることがある） */
 const RETIRED_ITEMS = ['k_chime_key'];
 
@@ -164,7 +181,7 @@ export function parseSave(raw: unknown, c: Content): ParseResult {
   if (data['contentVersion'] !== CONTENT_VERSION) return { ok: false, reason: 'ゲームの版が違うため読み込めません' };
   if (data['rngVersion'] !== RNG_VERSION) return { ok: false, reason: '乱数の版が違うため読み込めません' };
   if (!isObj(data['run'])) return { ok: false, reason: 'ランのデータがありません' };
-  const run = resetRebuiltQuests(data['run'], c);
+  const run = refreshMeals(resetRebuiltQuests(data['run'], c), c);
   const problem = checkRun(run, c);
   if (problem) return { ok: false, reason: `データが壊れています（${problem}）` };
   return { ok: true, save: { ...data, run } as unknown as SaveFile };
@@ -183,6 +200,8 @@ function checkRun(r: Record<string, unknown>, c: Content): string | null {
   if (!has(c.vehicles, r['vehicleId'])) return 'vehicleId';
   const p = r['player'];
   if (!isObj(p) || !isNum(p['hp']) || !isNum(p['mind']) || !isNum(p['level'])) return 'player';
+  const meal = p['meal'];
+  if (meal !== undefined && !(isObj(meal) && isNum(meal['until']) && has(c.items, meal['itemId']))) return 'meal';
   const ch = c.characters.find((x) => x.id === p['characterId']);
   if (!ch || !ch.traitSets.some((t) => t.id === p['traitSetId'])) return 'character';
   if (!Array.isArray(r['inventory']) || !r['inventory'].every((e) => isObj(e) && has(c.items, e['itemId']))) return 'inventory';

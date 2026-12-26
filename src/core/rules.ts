@@ -5,7 +5,7 @@
 import { byId } from './content';
 import { hasClue, offeredSpots, searchesLeft, truthOf } from './mystery';
 import type { Rng } from './rng';
-import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, LootPoolDef, RunState, RunStats, Stat, TraitEffect } from './types';
+import type { CheckResult, CompanionBuff, Condition, ConditionDef, Content, EnemyState, InvEntry, ItemDef, LootPoolDef, MealDef, MealEffect, RunState, RunStats, Stat, TraitEffect } from './types';
 
 export interface Ctx {
   s: RunState;
@@ -237,10 +237,33 @@ export function maxHp(s: RunState, c: Content): number {
   return Math.max(1, s.player.hpMax + mod);
 }
 
+/** 料理の効き目が続く時間（分）。千鶴がいる時に食べると長くなる（GDD C97） */
+export const MEAL_MINUTES = 360;
+export const MEAL_MINUTES_LONG = 540;
+
+/** いま効いている料理。切れていれば null */
+export function activeMeal(s: RunState, c: Content): (MealDef & { left: number }) | null {
+  const m = s.player.meal;
+  const def = m && m.until > s.clock ? byId(c.items, m.itemId).use?.meal : undefined;
+  return m && def ? { ...def, left: m.until - s.clock } : null;
+}
+
+export function mealValue(s: RunState, c: Content, effect: MealEffect): number {
+  const m = activeMeal(s, c);
+  return m?.effect === effect ? m.value : 0;
+}
+
 export function changeHp(ctx: Ctx, delta: number, label = '体力'): void {
   const { s, c } = ctx;
   const prev = s.player.hp;
   s.player.hp = Math.max(0, Math.min(maxHp(s, c), s.player.hp + delta));
+  // 雑炊：倒れる一撃を、1回だけ体力1でこらえる。こらえたら、効き目は終わる
+  const meal = activeMeal(s, c);
+  if (prev > 0 && s.player.hp <= 0 && meal?.effect === 'endure') {
+    s.player.hp = meal.value;
+    delete s.player.meal;
+    ctx.changes.push(`${meal.label}のおかげで、こらえた`);
+  }
   const real = s.player.hp - prev;
   if (real !== 0) ctx.changes.push(label === '体力' ? `体力 ${sign(real)}` : `${label}：体力 ${sign(real)}`);
 }
@@ -252,6 +275,7 @@ export function changeMind(ctx: Ctx, delta: number): void {
     const reduce = hasTrait(s, c, 'mindLossReduce');
     let guard = companionMindGuard(s, c);
     if (reduce && (!reduce.needsCompanion || hasCompanion(s))) guard += reduce.value;
+    guard += mealValue(s, c, 'mindGuard');
     if (guard > 0) d = Math.min(0, d + guard);
   }
   const prev = s.player.mind;
@@ -263,8 +287,8 @@ export function changeMind(ctx: Ctx, delta: number): void {
 export function addAreaNoise(ctx: Ctx, value: number): void {
   const { s } = ctx;
   const loc = s.locationId;
-  // ［忍び足］：増えるときだけ減らす
-  const v = value > 0 ? Math.max(0, value - traitSum(s, ctx.c, 'noiseReduce')) : value;
+  // ［忍び足］とカレーの匂い：増えるときだけ変わる
+  const v = value > 0 ? Math.max(0, value - traitSum(s, ctx.c, 'noiseReduce') + (activeMeal(s, ctx.c)?.smell ?? 0)) : value;
   s.areaNoise[loc] = Math.max(0, Math.min(10, (s.areaNoise[loc] ?? 0) + v));
   if (v > 0) ctx.changes.push(`気配 +${v}`);
 }

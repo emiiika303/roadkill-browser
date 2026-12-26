@@ -168,9 +168,9 @@ describe('仲間（GDD 12章）', () => {
     u.player.hp = 5;
     u.player.mind = 5;
     useItemEffect(ctxOf(u), 'c_hot_meal');
-    expect([u.player.hp, u.player.mind]).toEqual([11, 15]);
+    expect([u.player.hp, u.player.mind]).toEqual([9, 9]);
     useItemEffect(ctxOf(u), 'c_drink');
-    expect(u.player.mind).toBe(17);
+    expect(u.player.mind).toBe(11);
   });
 
   it('美穂［母の強さ］は、仲間がいるときだけ精神力の減少が減る', () => {
