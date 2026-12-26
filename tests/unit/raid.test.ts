@@ -209,8 +209,8 @@ describe('襲撃の起こり方', () => {
 });
 
 describe('襲撃の場面', () => {
-  it('8つの場面があり、戦いは「拠点の襲撃」として始まる', () => {
-    expect(RAIDS.map((e) => e.raid!.who).sort()).toEqual(['caller', 'echo', 'echo', 'human', 'human', 'owner', 'owner', 'owner']);
+  it('11の場面があり、戦いは「拠点の襲撃」として始まる', () => {
+    expect(RAIDS.map((e) => e.raid!.who).sort()).toEqual(['caller', 'echo', 'echo', 'echo', 'echo', 'echo', 'human', 'human', 'owner', 'owner', 'owner']);
     const s = hub();
     startEvent(ctx(s), ev('ev_raid_key'));
     const r = step(s, { type: 'choose', choiceId: 'fight' }, c);

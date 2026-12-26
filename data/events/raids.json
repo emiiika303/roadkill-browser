@@ -1254,6 +1254,222 @@
     }
   },
   {
+    "id": "ev_raid_nurse",
+    "title": "四回目",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "echo",
+      "when": "night",
+      "enemyId": "EN09"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "額が冷たくて、目が覚めた。\n濡らした布が、のせてある。\n自分でのせた覚えは、なかった。",
+            "next": "枕もとを見る"
+          },
+          {
+            "text": "枕もとに、紙が置いてあった。\n一回目、三十六度四分。\n二回目、三十六度五分。\n三回目、三十六度四分。",
+            "illust": "raid_nurse_chart"
+          },
+          {
+            "text": "眠っているあいだに、測ったのだ。\n三回とも、気づかなかった。\n紙の下のほうに、もう一行ある。\n『四回目』。その先は、まだ白い。",
+            "next": "耳をすます",
+            "illust": "raid_nurse_chart"
+          },
+          {
+            "text": "家具は、寄せたままになっている。\n窓の板も、外れていない。\nそれなら、この人は\n夜になる前から、中にいたのだ。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 1
+              }
+            ]
+          },
+          {
+            "text": "かちゃ、かちゃ、と廊下で鳴った。\nお盆にのせた、金物の音だ。\n急がない足音が、寝室に入ってきて、\nベッドの横で止まる。",
+            "next": "薄目を開ける",
+            "sfx": "step"
+          },
+          {
+            "text": "「…シィィ……オ熱ゥ……測リマスネェ…」\n感染した、看護婦だった。\n体温計ではない。台所の、金串だ。",
+            "illust": "raid_nurse_skewer"
+          }
+        ],
+        "text": "金串の先が、わきの下へ近づく。\n熱を、測るつもりなのだ。\n前の三回も、きっと\n同じ物を使ったのだろう。",
+        "illust": "raid_nurse_skewer",
+        "choices": [
+          {
+            "id": "still",
+            "label": "目を閉じて測らせる",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "冷たい鉄が、わきにはさまる。\n動かずに、息だけをした。\n「…三十六度ォ……五分ンン……」\n鉄が抜かれて、鉛筆の音がした。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "chart"
+            },
+            "failure": {
+              "text": "鉄が触れて、体がはねた。\n「…動クトォ……刺サリマスヨォ……」\nささやく声の調子は、変わらない。\n金串が、毛布を突き抜けた。",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -2
+                },
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、毛布をはねのけて立った。\n{who}は、散らばった金物を拾っている。",
+                    "normal": "{who}が、金串を持ち直した。\n{who}の目は、{me}の腕だけを見ている。",
+                    "ambush": "{who}の手が、{me}の肩を押さえつけた。\n{who}は、金串を注射のように構える。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fine",
+            "label": "「もう測りました」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "「平熱でした」と、小さく言い足した。\n暗がりで、手が止まる。\n「……おやすみなさい」\n毛布を、肩まで掛け直された。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "despair",
+                  "value": -1
+                }
+              ],
+              "next": "chart"
+            },
+            "failure": {
+              "text": "「…起キテチャァ……ダメデスヨォォ」\n起きていると、教えてしまった。\nお盆が、床に落ちる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、毛布をはねのけて立った。\n{who}は、散らばった金物を拾っている。",
+                    "normal": "{who}が、金串を持ち直した。\n{who}の目は、{me}の腕だけを見ている。",
+                    "ambush": "{who}の手が、{me}の肩を押さえつけた。\n{who}は、金串を注射のように構える。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "kick",
+            "label": "お盆をけり上げる",
+            "kind": "check",
+            "check": {
+              "stat": "AGI",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "毛布の中から、お盆をけった。\n金物が、音を立てて飛び散る。\n「…アラァ……アラアラァ……」\n看護婦は、一本ずつ拾いはじめた。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "first",
+                  "open": {
+                    "first": "{me}は、毛布をはねのけて立った。\n{who}は、散らばった金物を拾っている。",
+                    "normal": "{who}が、金串を持ち直した。\n{who}の目は、{me}の腕だけを見ている。",
+                    "ambush": "{who}の手が、{me}の肩を押さえつけた。\n{who}は、金串を注射のように構える。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "足は、毛布にからまっただけだった。\n「…暴レル患者サンハァ……」\n熱い手が、足首をつかむ。\n「…シバリマスネェ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、毛布をはねのけて立った。\n{who}は、散らばった金物を拾っている。",
+                    "normal": "{who}が、金串を持ち直した。\n{who}の目は、{me}の腕だけを見ている。",
+                    "ambush": "{who}の手が、{me}の肩を押さえつけた。\n{who}は、金串を注射のように構える。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "手首をつかむ",
+            "kind": "auto",
+            "success": {
+              "text": "金串を持つ手首を、つかんで止めた。\n火のように熱い手だった。\n熱を測ってもらうべきなのは、\nこの人のほうだ。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN09"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、毛布をはねのけて立った。\n{who}は、散らばった金物を拾っている。",
+                    "normal": "{who}が、金串を持ち直した。\n{who}の目は、{me}の腕だけを見ている。",
+                    "ambush": "{who}の手が、{me}の肩を押さえつけた。\n{who}は、金串を注射のように構える。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "chart": {
+        "text": "足音が消えてから、紙を見た。\n『四回目』に、数字が入っている。\nその下に、一行ふえていた。\n『五回目』。その先は、まだ白い。",
+        "illust": "raid_nurse_chart",
+        "choices": [
+          {
+            "id": "end",
+            "label": "紙をしまう",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
     "id": "ev_raid_train",
     "title": "駆けこみ乗車",
     "area": "base",
@@ -1492,6 +1708,456 @@
           {
             "id": "end",
             "label": "雨戸に板を当てる",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_class",
+    "title": "帰りの会",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "echo",
+      "when": "back",
+      "enemyId": "EN05"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "拠点に戻って、居間の前で止まった。\n椅子が、一つ残らず動かしてある。\n台所の椅子も、物置の木箱も、\n同じ向きに、きれいに並んでいた。",
+            "next": "居間に入る",
+            "illust": "raid_class_chairs"
+          },
+          {
+            "text": "裏の窓が、割られていた。\n外に、木箱が二つ積んである。\n踏み台にして、入ったのだ。\n背の低い、誰かが。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 1
+              }
+            ]
+          },
+          {
+            "text": "どの椅子も、壁を向いている。\nそこには、街の地図が貼ってある。\n大きくて、四角くて、\n遠くから見れば、黒板に似ていた。",
+            "illust": "raid_class_chairs"
+          },
+          {
+            "text": "いちばん前の椅子に、\n詰め襟の背中が座っている。\n両手をひざに置いて、\n背すじを、まっすぐ伸ばしていた。",
+            "next": "息をひそめる",
+            "illust": "raid_class_back"
+          },
+          {
+            "text": "「…先生ェ……マダァ……カナァ……」\n首すじが、熱で真っ赤だった。\n感染した、中学生の男の子だ。\n授業が始まるのを、待っている。",
+            "illust": "raid_class_back"
+          }
+        ],
+        "text": "足もとで、床板が鳴った。\n生徒が、前を向いたまま立ち上がる。\n「…キリィツゥ……レェイィィ……」\n先生が来たと、思ったのだ。",
+        "illust": "raid_class_back",
+        "choices": [
+          {
+            "id": "teach",
+            "label": "「席に着きなさい」",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "「……はい、先生」\n椅子を引いて、きちんと座り直す。\n「今日は、これで終わりです」\nそう言うと、赤い目が細くなった。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "despair",
+                  "value": -1
+                }
+              ],
+              "next": "home"
+            },
+            "failure": {
+              "text": "先生の声に、ならなかった。\n「…ソレェ……先生ジャァ……ナイィィ」\n倒れた椅子が、床をすべってくる。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN05",
+                    "EN05"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に椅子を一つつかんでいた。\n{who}は、まだ地図のほうを向いている。",
+                    "normal": "{who}が、椅子を倒して走りだした。\n{who}は、{me}を先生だと思っていない。",
+                    "ambush": "{who}の腕が、横から{me}に巻きついた。\n{who}の熱い息が、{me}の耳にかかる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "bell",
+            "label": "目覚まし時計を鳴らす",
+            "kind": "check",
+            "check": {
+              "stat": "INT",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "棚の時計を取って、針を合わせる。\nベルが、家じゅうに鳴り響いた。\n「…チャイムゥ……鳴ッ…タァ……」\n廊下を走る足音が、外へ消えていく。",
+              "effects": [
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "desk"
+            },
+            "failure": {
+              "text": "針を合わせても、ベルが鳴らない。\nねじが、切れているのだ。\n「…先生ェ……ナニィ……シテルノォ」\n声は、もう背中のすぐ後ろだった。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN05",
+                    "EN05"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、先に椅子を一つつかんでいた。\n{who}は、まだ地図のほうを向いている。",
+                    "normal": "{who}が、椅子を倒して走りだした。\n{who}は、{me}を先生だと思っていない。",
+                    "ambush": "{who}の腕が、横から{me}に巻きついた。\n{who}の熱い息が、{me}の耳にかかる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "sit",
+            "label": "空いた椅子に座る",
+            "kind": "check",
+            "check": {
+              "stat": "WIL",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "何も言わずに、後ろの椅子に座った。\n前を向いて、来ない先生を待つ。\n長い時間のあと、生徒は鞄を持って、\n一人で、裏口から出ていった。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "desk"
+            },
+            "failure": {
+              "text": "座ると、椅子が大きくきしんだ。\n前を向いていた顔が、横にある。\n「…君ィ……ダレェ……？」\n「…ウチノォ……クラスジャナイィ…」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN05",
+                    "EN05"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、先に椅子を一つつかんでいた。\n{who}は、まだ地図のほうを向いている。",
+                    "normal": "{who}が、椅子を倒して走りだした。\n{who}は、{me}を先生だと思っていない。",
+                    "ambush": "{who}の腕が、横から{me}に巻きついた。\n{who}の熱い息が、{me}の耳にかかる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "地図の前に立つ",
+            "kind": "auto",
+            "success": {
+              "text": "椅子の間を通って、前に立った。\n赤い目が、こちらの顔を見上げる。\n「…先生ジャァ……ナイィィ……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN05",
+                    "EN05"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、先に椅子を一つつかんでいた。\n{who}は、まだ地図のほうを向いている。",
+                    "normal": "{who}が、椅子を倒して走りだした。\n{who}は、{me}を先生だと思っていない。",
+                    "ambush": "{who}の腕が、横から{me}に巻きついた。\n{who}の熱い息が、{me}の耳にかかる。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "home": {
+        "text": "「さようなら」と、礼をして帰った。\n椅子は、もとの場所に戻してある。\n地図のすみに、鉛筆の字があった。\n『また明日』と、書いてある。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "窓をふさぐ",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      },
+      "desk": {
+        "text": "椅子を、もとの場所へ戻していく。\n最後に、一つ余った。\n背もたれに、『灰見二中』とある。\n自分の席を、運んできたのだ。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "窓をふさぐ",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      }
+    }
+  },
+  {
+    "id": "ev_raid_guard",
+    "title": "立入禁止",
+    "area": "base",
+    "kind": "raid",
+    "raid": {
+      "who": "echo",
+      "when": "back",
+      "enemyId": "EN06"
+    },
+    "weight": 10,
+    "repeatPolicy": {
+      "maxPerRun": 1
+    },
+    "conditions": [],
+    "sceneId": "safehouse",
+    "entryNode": "start",
+    "nodes": {
+      "start": {
+        "pages": [
+          {
+            "text": "拠点の戸に、鍵を差しこんで回した。\nいつものように、かちりと鳴る。\nそれなのに、戸は途中で止まった。\n内側から、鎖がかけてある。",
+            "next": "顔を近づける",
+            "sfx": "locked",
+            "illust": "raid_guard_chain"
+          },
+          {
+            "text": "寄せておいた家具が、どけてある。\n廊下のはしに、角をそろえて\nまっすぐ並べてあった。\n通り道を、あけたのだ。",
+            "if": [
+              {
+                "type": "barricade",
+                "min": 1
+              }
+            ]
+          },
+          {
+            "text": "出かけた時、家は空だった。\n鎖は、中にいる人にしか\nかけられない。",
+            "next": "耳をすます",
+            "illust": "raid_guard_chain"
+          },
+          {
+            "text": "廊下を、靴音が歩いていた。\n台所で止まり、窓の鍵を鳴らす。\n風呂場で止まり、また鳴らす。\n戸締まりを、見て回っている。",
+            "sfx": "step"
+          },
+          {
+            "text": "「…異常ナシィ……異常ナシィ……」\n熱でかすれた、感染者の声だった。\n靴音が、玄関のほうへ来る。\nそして、急に止まった。",
+            "next": "動かずにいる"
+          },
+          {
+            "text": "戸のすき間から、光が差した。\n懐中電灯が、靴を照らす。\nひざ、胸、とゆっくり上がってきて、\nこちらの顔で、止まった。",
+            "illust": "raid_guard_light"
+          }
+        ],
+        "text": "「…関係者ァ……以外ィ……立入禁止ィ…」\nこの人は、この家を守っているのだ。\nあやしいのは、こちらだった。",
+        "illust": "raid_guard_light",
+        "choices": [
+          {
+            "id": "pass",
+            "label": "診察券を見せる",
+            "kind": "check",
+            "check": {
+              "stat": "CHA",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "財布の診察券を、明かりにかざした。\n赤い目が、名前の字をなぞっていく。\n「……ご苦労さまです」\n鎖が外れて、戸が大きく開いた。",
+              "effects": [
+                {
+                  "type": "mind",
+                  "value": 2
+                },
+                {
+                  "type": "despair",
+                  "value": -1
+                }
+              ],
+              "next": "shift"
+            },
+            "failure": {
+              "text": "手が震えて、診察券が落ちた。\n明かりは、もう字を見ていない。\n「…不審者ァ……確保ォォ……」\n鎖の外れる音がした。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、明かりの輪の外にいる。\n{who}は、さっきまでの場所を照らしている。",
+                    "normal": "{who}が、廊下をふさぐように立つ。\n{who}の目には、{me}が泥棒に見えている。",
+                    "ambush": "光が、{me}の目をくらませた。\n{who}の手が、{me}の襟をつかんでいる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "steps",
+            "label": "離れて靴音を数える",
+            "kind": "check",
+            "check": {
+              "stat": "PER",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "一周は、六十歩だった。\n三周目に、男は裏口から庭へ出る。\n入れちがいに、そこから中へ入り、\n全部の鍵を、内側からかけた。",
+              "effects": [
+                {
+                  "type": "time",
+                  "minutes": 30
+                },
+                {
+                  "type": "despair",
+                  "value": 1
+                }
+              ],
+              "next": "note"
+            },
+            "failure": {
+              "text": "四十歩で、靴音が止まった。\n数えまちがえたのだと、思った。\n明かりが、うしろから足もとを照らす。\n外まで、見回りに出ていたのだ。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "ambush",
+                  "open": {
+                    "first": "{me}は、明かりの輪の外にいる。\n{who}は、さっきまでの場所を照らしている。",
+                    "normal": "{who}が、廊下をふさぐように立つ。\n{who}の目には、{me}が泥棒に見えている。",
+                    "ambush": "光が、{me}の目をくらませた。\n{who}の手が、{me}の襟をつかんでいる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "ram",
+            "label": "体当たりで鎖を切る",
+            "kind": "check",
+            "check": {
+              "stat": "STR",
+              "difficulty": 11
+            },
+            "success": {
+              "text": "明かりがそれた時に、肩から当たった。\n鎖を留めた金具が、木ごと抜ける。\n先に、廊下へ飛びこんだ。",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "first",
+                  "open": {
+                    "first": "{me}は、明かりの輪の外にいる。\n{who}は、さっきまでの場所を照らしている。",
+                    "normal": "{who}が、廊下をふさぐように立つ。\n{who}の目には、{me}が泥棒に見えている。",
+                    "ambush": "光が、{me}の目をくらませた。\n{who}の手が、{me}の襟をつかんでいる。"
+                  }
+                }
+              ]
+            },
+            "failure": {
+              "text": "金具は抜けず、肩を痛めた。\n戸が、内側から勢いよく開く。\n「…止マレェ……止マリナサイィ……」",
+              "effects": [
+                {
+                  "type": "hp",
+                  "value": -2
+                },
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、明かりの輪の外にいる。\n{who}は、さっきまでの場所を照らしている。",
+                    "normal": "{who}が、廊下をふさぐように立つ。\n{who}の目には、{me}が泥棒に見えている。",
+                    "ambush": "光が、{me}の目をくらませた。\n{who}の手が、{me}の襟をつかんでいる。"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "id": "fight",
+            "label": "裏口から入る",
+            "kind": "auto",
+            "success": {
+              "text": "裏口の鍵を開けて、廊下に出た。\n制服の男が、玄関の前に立っている。\n帽子を直して、こちらを向いた。\n「…ココハァ……通セマセンンン……」",
+              "effects": [
+                {
+                  "type": "combat",
+                  "enemies": [
+                    "EN06"
+                  ],
+                  "start": "normal",
+                  "open": {
+                    "first": "{me}は、明かりの輪の外にいる。\n{who}は、さっきまでの場所を照らしている。",
+                    "normal": "{who}が、廊下をふさぐように立つ。\n{who}の目には、{me}が泥棒に見えている。",
+                    "ambush": "光が、{me}の目をくらませた。\n{who}の手が、{me}の襟をつかんでいる。"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      },
+      "shift": {
+        "text": "男は敬礼をして、道へ出ていった。\nどの窓にも、鍵がかかっている。\nこの家が、こんなに\n守られていた日は、なかった。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "中に入る",
+            "kind": "auto",
+            "success": {}
+          }
+        ]
+      },
+      "note": {
+        "text": "台所に、紙が一枚置いてあった。\n『窓、六か所。異常なし。\n　玄関に、不審者一名』\n時刻は、ついさっきのものだった。",
+        "choices": [
+          {
+            "id": "end",
+            "label": "紙を捨てる",
             "kind": "auto",
             "success": {}
           }
