@@ -7,7 +7,7 @@ import { CMD_ICONS, iconRows, iconSvg } from '../../src/ui/art/cmdIcons';
 import { ROOMS } from '../../src/ui/rooms';
 import { legalCommands, pickCommand } from '../../src/devtools/sim';
 import { Rng } from '../../src/core/rng';
-import { areaTiles, choiceTiles, homeButton, levelTiles, roomMark, roomTiles, type Tile } from '../../src/ui/tiles';
+import { areaTiles, choiceTiles, homeButton, levelTiles, roomMark, roomTiles, shopTiles, type Tile } from '../../src/ui/tiles';
 import { foundRun } from './fixtures';
 
 function base(patch: (s: RunState) => void = () => {}): RunState {
@@ -190,5 +190,16 @@ describe('レベルアップのタイル', () => {
     expect(ts.some((t) => t.icon === 'star')).toBe(true);
     expect(tile(ts, '筋力')).toMatchObject({ disabled: true, sub: ['いま 10/10（上限）'] });
     for (const t of ts.filter((x) => !x.disabled)) if ('cmd' in t.run) expect(step(s, t.run.cmd, c).player.pendingLevelUps, t.label).toBe(0);
+  });
+});
+
+describe('八木質店のタイル', () => {
+  it('入ったところは「取引する」と「店を出る」だけ。貸しの数が出て、店を出られる', () => {
+    const s = step(area('shopping', (x) => (x.shop.credit = 24)), { type: 'shop', action: 'enter' }, c);
+    const ts = shopTiles(s);
+    expect(ts.map((t) => t.label)).toEqual(['取引する', '店を出る']);
+    expect(ts[0]).toMatchObject({ sub: ['帳面の貸し 24'], run: { panel: 'trade' } });
+    const leave = ts[1]!.run;
+    expect('cmd' in leave && step(s, leave.cmd, c).shop.inside).toBe(false);
   });
 });

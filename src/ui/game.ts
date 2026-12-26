@@ -85,7 +85,7 @@ import { type Cue, soundCues } from './audio/cues';
 import { easyFinds, whereToFind } from '../core/finds';
 import { applyMusic } from './audio/music';
 import { type ActScreen, actScreen, type Room, ROOM_ART, ROOMS, roomText } from './rooms';
-import { areaTiles, choiceTiles, homeButton, isModRecipe, levelTiles, ROOM_TABS, roomMark, roomTiles, STAT_NAME, type Tile } from './tiles';
+import { areaTiles, choiceTiles, homeButton, isModRecipe, levelTiles, ROOM_TABS, roomMark, roomTiles, shopTiles, STAT_NAME, type Tile } from './tiles';
 import { hudHintDone, markHudHint } from './hints';
 import { type CmdIcon, iconSvg } from './art/cmdIcons';
 import { openDice } from './dice';
@@ -128,7 +128,7 @@ const SLOTS: EquipSlot[] = ['weapon', 'armor', 'accessory'];
 /** 持ち物の枠の数 */
 const INV_SLOTS = 8;
 
-type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'kitchen' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues';
+type Panel = null | 'map' | 'equip' | 'person' | 'record' | 'craft' | 'kitchen' | 'modify' | 'storage' | 'mates' | 'quest' | 'escape' | 'clues' | 'trade';
 
 interface Cmd {
   label: string;
@@ -212,6 +212,8 @@ export function mountGame(
   let planOpen = false;
   /** 人物画面：本人と仲間のどちらを見ているか、開いている折りたたみ */
   let personTab: 'self' | 'mates' = 'self';
+  /** 質店の取引：もらう・渡すのどちらを見ているか */
+  let tradeTab: 'buy' | 'sell' = 'sell';
   const personOpen = new Set<string>();
   /** 上の欄を、顔・能力値まで開いているか（ふだんは2行に縮める） */
   let hudOpen = false;
@@ -643,7 +645,7 @@ export function mountGame(
       seenResult = resultKey(state.lastResult);
     }
     panelNote = null;
-    if (panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage') {
+    if (panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'trade') {
       panelNote = state.lastResult;
       seenResult = resultKey(state.lastResult);
     }
@@ -987,16 +989,18 @@ export function mountGame(
     else focusFirst();
   };
   /** 拠点の部屋から開くパネル（閉じたら、開いたボタンを選んでおく） */
-  const ROOM_PANELS: Panel[] = ['craft', 'kitchen', 'modify', 'storage', 'mates', 'quest', 'escape'];
+  const ROOM_PANELS: Panel[] = ['craft', 'kitchen', 'modify', 'storage', 'mates', 'quest', 'escape', 'trade'];
   const openPanel = (p: Panel): void => {
     const was = panel;
     if (p && ROOM_PANELS.includes(p)) actFrom = buttonKey(document.activeElement instanceof HTMLButtonElement ? document.activeElement : undefined);
     panel = panel === p ? null : p;
     if (panel) sfx.menuOpen();
+    // 貸しがあれば品物から、なければ渡す物から見せる
+    if (panel === 'trade') tradeTab = state.shop.credit > 0 ? 'buy' : 'sell';
     picked = null;
     panelNote = null;
     render();
-    focusKey(!panel && was && ROOM_PANELS.includes(was) ? actFrom : null);
+    focusKey(panel === 'trade' ? `trade:${tradeTab}` : !panel && was && ROOM_PANELS.includes(was) ? actFrom : null);
   };
   /** 専用の画面を閉じて、部屋（知らせ・戦闘があればそちら）へ */
   const closeAct = (): void => {
@@ -1343,17 +1347,48 @@ export function mountGame(
 
   // 物々交換の店（P4）：渡した物の価値が帳面の「貸し」になり、その分だけ品物をもらえる
   const renderShop = (): void => {
+    showResultOr('', c.shop.texts.again, resultKey(state.lastResult) === seenResult ? null : state.lastResult);
+    renderTiles(shopTiles(state), 2);
+  };
+  const setTradeTab = (t: 'buy' | 'sell'): void => {
+    if (tradeTab === t) return;
+    sfx.move();
+    tradeTab = t;
+    panelNote = null;
+    render();
+    focusKey(`trade:${t}`);
+  };
+  /** 取引の専用の画面：もらう・渡すを切り替えて、品物を並べる */
+  const renderTrade = (): void => {
     const s = state;
     const shop = c.shop;
-    showResultOr('', shop.texts.again, s.lastResult);
+    typeText('', panelNote?.text || shop.texts.trade, panelNote?.changes ?? []);
+    skipTyping();
     const wanted = shopWanted(s, c);
-    const mods = shop.priceMods.filter((pm) => s.worldChanges.includes(pm.worldChange) && pm.note).map((pm) => pm.note ?? '');
-    const box = document.createElement('div');
-    box.className = 'panel card shop-info';
-    box.innerHTML = `<p><b>帳面の貸し ${s.shop.credit}</b>　引き取りは価値の${Math.round(shop.buyRate * 100)}%${wanted ? `。いまは「${esc(wanted.label)}」なら満額` : ''}</p>
-      ${mods.map((m) => `<p>${esc(m)}</p>`).join('')}
-      <p class="dim small">装備している物は、先に「装備」で外す。品物は、部品を1つ手に入れるたびに入れ替わる。</p>`;
-    infoEl.appendChild(box);
+    const row = document.createElement('div');
+    row.className = 'pv-tabs';
+    row.setAttribute('role', 'tablist');
+    for (const [id, label] of [
+      ['buy', 'もらう'],
+      ['sell', '渡す'],
+    ] as const) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = `pv-btn pv-tab${tradeTab === id ? ' on' : ''}`;
+      b.dataset.key = `trade:${id}`;
+      b.setAttribute('role', 'tab');
+      b.setAttribute('aria-selected', tradeTab === id ? 'true' : 'false');
+      b.textContent = label;
+      b.addEventListener('click', () => setTradeTab(id));
+      row.appendChild(b);
+    }
+    infoEl.appendChild(row);
+    const notes =
+      tradeTab === 'buy'
+        ? ['貸しを使って、品物をもらう。品物は、部品を1つ手に入れるたびに入れ替わる。']
+        : [`渡した物の価値の${Math.round(shop.buyRate * 100)}%が、貸しになる。${wanted ? `いまは「${wanted.label}」なら満額。` : ''}`, '装備している物は、先に「装備」で外す。'];
+    for (const pm of shop.priceMods) if (pm.note && s.worldChanges.includes(pm.worldChange)) notes.push(pm.note);
+    infoEl.insertAdjacentHTML('beforeend', `<div class="trade-note">${notes.map((x) => `<p>${esc(x)}</p>`).join('')}</div>`);
     const buy = shopStock(s, c).map((g): Tile => {
       const ck = buyCheck(s, c, g.slot);
       const item = g.ref.kind === 'item' ? byId(c.items, g.ref.id) : null;
@@ -1392,17 +1427,10 @@ export function mountGame(
         run: { cmd: { type: 'shopSell', kind: 'material', id: m.id } },
       });
     }
-    renderTiles([...buy, ...sell], 2);
-    const head = (text: string, at: number): void => {
-      const h = document.createElement('h3');
-      h.className = 'tile-head';
-      h.textContent = text;
-      cmdsEl.insertBefore(h, cmdsEl.querySelectorAll('button.cmd')[at] ?? null);
-    };
-    // うしろの見出しから入れる（前の数え方がずれないように）
-    head(sell.length ? '渡す（貸しが増える）' : '渡せる物は、持っていない', buy.length);
-    head(buy.length ? 'もらう（貸しを使う）' : '品物は、もうない', 0);
-    renderFoot([{ label: '店を出る', primary: true, run: () => act({ type: 'shop', action: 'leave' }) }]);
+    const tiles = tradeTab === 'buy' ? buy : sell;
+    renderTiles(tiles, 2);
+    if (!tiles.length) infoEl.insertAdjacentHTML('beforeend', `<p class="trade-none">${tradeTab === 'buy' ? '品物は、もうない。' : '渡せる物は、持っていない。'}</p>`);
+    renderFoot([{ label: 'もどる', primary: true, run: () => openPanel(null) }]);
   };
 
   const renderArea = (): void => {
@@ -2890,7 +2918,7 @@ export function mountGame(
   type View = 'explore' | 'combat' | 'map' | 'equip' | 'person' | 'record' | 'act' | 'after' | 'result';
   const viewOf = (): View => {
     if (saveFailed) return 'explore';
-    if (actView || panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates') return 'act';
+    if (actView || panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'trade') return 'act';
     if (panel === 'record') return 'record';
     if (panel === 'map') return 'map';
     if (panel === 'equip') return 'equip';
@@ -2903,7 +2931,7 @@ export function mountGame(
 
   /** 描き直しても、ページの位置と選んでいたボタンの位置を保つ（GDD v0.7 4.1） */
   let keptKey = '';
-  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : ''}|${room}|${actView?.title ?? ''}|${levelShown()?.to ?? ''}`;
+  const screenKey = (): string => `${state.phase}${state.combat?.over ?? ''}|${panel ?? ''}|${state.shop.inside ? 'shop' : ''}|${panel === 'person' ? personTab : panel === 'trade' ? tradeTab : ''}|${room}|${actView?.title ?? ''}|${levelShown()?.to ?? ''}`;
   let keptHeight = 0;
   const render = (): void => {
     const y = window.scrollY;
@@ -2940,6 +2968,7 @@ export function mountGame(
   const renderInner = (): void => {
     if ((panel === 'craft' || panel === 'kitchen' || panel === 'modify' || panel === 'storage' || panel === 'mates' || panel === 'escape') && state.phase !== 'hub') panel = null;
     if (panel === 'quest' && !canManage()) panel = null;
+    if (panel === 'trade' && !(state.phase === 'area' && state.shop.inside)) panel = null;
     if (panel === 'clues' && !eventClues().length) panel = null;
     if (state.phase !== 'combat') combatMore = false;
     const view = viewOf();
@@ -2978,12 +3007,13 @@ export function mountGame(
     screenEl.classList.toggle('fit', framed);
     screenEl.classList.toggle('tiled', framed);
     screenEl.classList.toggle('in-story', framed && (!canManage() || currentPages()?.pages[pageAt] !== undefined));
-    screenEl.classList.toggle('in-shop', framed && state.phase === 'area' && state.shop.inside && panel === null);
+    // 質店の取引：絵をしまって、品物だけを広く並べる
+    screenEl.classList.toggle('in-trade', view === 'act' && panel === 'trade');
     eqHeadEl.innerHTML = '';
     if (view === 'act') {
       const p = state.player;
-      const title = actView?.title ?? (panel === 'craft' ? '作業台' : panel === 'kitchen' ? '料理' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
-      eqHeadEl.innerHTML = `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
+      const title = actView?.title ?? (panel === 'trade' ? c.shop.shopName : panel === 'craft' ? '作業台' : panel === 'kitchen' ? '料理' : panel === 'modify' ? '車の改造' : panel === 'storage' ? '物置' : '仲間と話す');
+      eqHeadEl.innerHTML = panel === 'trade' && !actView ? `<span class="eh-title">${esc(title)}</span><span class="eh-credit">帳面の貸し <b>${state.shop.credit}</b></span>` : `<span class="eh-title">${esc(title)}</span><span class="eh-vitals">体力 ${p.hp}/${maxHp(state, c)}　精神 ${p.mind}/${p.mindMax}　絶望 ${state.despair}</span>`;
     }
     renderMate();
     if (view !== 'equip') equipNote = null;
@@ -2999,6 +3029,7 @@ export function mountGame(
     else if (panel === 'modify') renderCraft('modify');
     else if (panel === 'mates') renderMateSelect();
     else if (panel === 'storage') renderStorage();
+    else if (panel === 'trade') renderTrade();
     else if (panel === 'quest') renderQuest();
     else if (panel === 'escape') renderEscape();
     else if (panel === 'clues') renderClues();
@@ -3118,6 +3149,12 @@ export function mountGame(
     if (e.key.toLowerCase() === 'h' && !moreBtn.hidden && !e.ctrlKey && !e.metaKey && !e.altKey) {
       e.preventDefault();
       toggleHud();
+      return;
+    }
+    // 質店の取引：Q・Eで、もらう・渡すを切り替える
+    if (panel === 'trade' && /^[qe]$/i.test(e.key) && !e.ctrlKey && !e.metaKey && !e.altKey) {
+      e.preventDefault();
+      setTradeTab(tradeTab === 'buy' ? 'sell' : 'buy');
       return;
     }
     // 拠点：Q・Eで部屋を切り替える。タイルの画面では、Cで本文の続きを読む

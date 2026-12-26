@@ -4537,7 +4537,7 @@ span.detail-icon.empty-icon {
   image-rendering: pixelated;
   background: var(--g0);
 }
-.in-shop .tile.wide .cmd-sub > span {
+.in-trade .tile.wide .cmd-sub > span {
   word-break: normal;
 }
 .tile-head {
@@ -4552,13 +4552,6 @@ span.detail-icon.empty-icon {
 .fit > .cmd-window .foot-cmds,
 .in-notebook .foot-cmds {
   grid-template-columns: 1fr;
-}
-.in-shop .cmd-foot {
-  position: sticky;
-  bottom: calc(56px + env(safe-area-inset-bottom));
-  z-index: 8;
-  padding: 6px 0;
-  background: var(--bg);
 }
 /* 脱出計画：行き先を先に、部品の一覧はその下。「閉じる」はいつも下に見える */
 .in-notebook > .cmd-window {
@@ -4604,19 +4597,6 @@ span.detail-icon.empty-icon {
   .tiled.fit.in-story > .cmd-window {
     min-height: 250px;
   }
-  /* 店：左に絵と店主の言葉、右に品物を上から下まで */
-  .game-screen.tiled.fit.in-shop[data-view='explore'] {
-    grid-template-rows: auto auto minmax(0, 1fr);
-    grid-template-areas: 'hud hud' 'scene cmds' 'text cmds';
-  }
-  .tiled.fit.in-shop > .scene-card .scene-frame {
-    flex: none;
-    aspect-ratio: 256 / 144;
-  }
-  .game-screen.in-shop[data-view='explore'] > .text-window {
-    align-self: start;
-    height: 240px;
-  }
 }
 /* 棒グラフを上に寄せて、つまみと重ならないようにする */
 .compact .hud-bars {
@@ -4629,5 +4609,37 @@ span.detail-icon.empty-icon {
   }
   .tiled.fit.in-story .cmds.tiles:not(:has(> :nth-child(4))) > * {
     grid-column: 1 / -1;
+  }
+}
+/* ---- 八木質店の取引（GDD C86）：絵はしまい、店主の言葉の下に、もらう・渡すの一覧を広く出す ---- */
+.game-screen.in-trade .scene-card {
+  display: none;
+}
+.game-screen.in-trade {
+  gap: 8px;
+}
+.game-screen.in-trade[data-view='act'] .eq-head {
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+}
+.eh-credit b {
+  font-size: 20px;
+}
+.game-screen.in-trade[data-view='act'] .text-window {
+  min-height: 132px; /* やりとりのたびに、下の一覧が動かないように */
+}
+.trade-note {
+  margin: 8px 0;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.trade-note p,
+.trade-none {
+  margin: 0;
+}
+@media (min-width: 760px) {
+  .in-trade .cmds.tiles > .tile.wide {
+    grid-column: auto;
   }
 }

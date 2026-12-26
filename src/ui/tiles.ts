@@ -38,7 +38,7 @@ import type { Room } from './rooms';
 export const STAT_NAME: Record<Stat, string> = { STR: '筋力', AGI: '敏捷', INT: '知力', PER: '感覚', WIL: '意志', CHA: '魅力' };
 
 /** タイルから開く画面 */
-export type TilePanel = 'clues' | 'quest' | 'mates' | 'craft' | 'kitchen' | 'storage' | 'modify' | 'escape';
+export type TilePanel = 'clues' | 'quest' | 'mates' | 'craft' | 'kitchen' | 'storage' | 'modify' | 'escape' | 'trade';
 export interface Tile {
   icon?: CmdIcon;
   /** アイコンの代わりに出す絵（店の品物） */
@@ -244,3 +244,11 @@ export const isModRecipe = (c: Content, rid: string): boolean => byId(c.items, b
 
 const barricadeCost = (c: Content): string => BARRICADE_COST.map((m) => `${byId(c.materials, m.materialId).name}${m.qty}`).join('、');
 const repairChance = (s: RunState, c: Content): number => chancePercent(repairMod(s, c), vehicleDef(s, c).repairTarget);
+
+/** 八木質店に入ったところ。品物のやりとりは、「取引する」で開く専用の画面でする（GDD C86） */
+export function shopTiles(s: RunState): Tile[] {
+  return [
+    { icon: 'trade', label: '取引する', sub: [`帳面の貸し ${s.shop.credit}`], primary: true, run: { panel: 'trade' } },
+    { icon: 'step', label: '店を出る', sub: [], run: { cmd: { type: 'shop', action: 'leave' } } },
+  ];
+}
