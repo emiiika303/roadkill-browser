@@ -961,6 +961,30 @@
                 {
                   "type": "truth",
                   "questId": "q_garage",
+                  "id": "car"
+                }
+              ],
+              "text": "壁に、月めくりの暦が掛かっていた。\n一日だけ、濃く印がついている。",
+              "illust": "search_garage_calendar",
+              "next": "暦に近づく"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
+                  "id": "home"
+                }
+              ],
+              "text": "壁に、月めくりの暦が掛かっていた。\n一日だけ、濃く印がついている。",
+              "illust": "search_garage_calendar",
+              "next": "暦に近づく"
+            },
+            {
+              "if": [
+                {
+                  "type": "truth",
+                  "questId": "q_garage",
                   "id": "alone"
                 }
               ],
@@ -987,8 +1011,7 @@
                 }
               ],
               "text": "『ふみこ　退院』に、大きな赤い丸。\nその前の日まで、毎日×印がある。\n指折り数えて、待っていたのだ。",
-              "next": "丸に顔を近づける",
-              "illust": "search_garage_calendar"
+              "next": "丸に顔を近づける"
             },
             {
               "if": [
@@ -1009,8 +1032,7 @@
                 }
               ],
               "text": "『ふみこ　退院』が、花の形に\n囲んである。次の日は『写真』。\nうれしい予定が、並んでいた。",
-              "next": "その先を見る",
-              "illust": "search_garage_calendar"
+              "next": "その先を見る"
             },
             {
               "if": [
